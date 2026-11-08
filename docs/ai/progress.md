@@ -9,6 +9,8 @@
   - 미확인(세션 밖, 남음): Edge·Firefox·Windows 시스템 프록시 설정 → SEC 큰 단위.
   - 지금 루트 CA는 **등록 안 됨**(2026-11-09 사용자 해제).
   - 다음: INFRA(O55~O61을 CLAUDE.md·check-method에) → UI-7(필터 0건 안내) → SEC 큰 단위.
+- 2026-11-09: **SEC 큰 단위 시작** — 검토 에이전트 사례 `docs/ai/sec-cases.md`, 결정 Q1~Q10 "모두 추천대로"(Q5는 Claude 추천 = 전부 복호화), `[RULE]` 보안 규칙 문구(루프백 127.0.0.1·::1). 작은 단위 SEC-4~8. [SEC-T] 테스트·문서 끝(E206·E207 일치, E208 첫 실행 불일치 → 다시 일치) — 계획·실측은 아래 "[SEC-T] 계획".
+- 2026-11-09: GitHub `wooni-dev/sumun`(PUBLIC)에 main push(107825e, 사용자 요청). push 전 이력 점검: 키 파일·개인키·대시보드 토큰 없음. 이 저장소 `user.name` = wooni-dev(사용자 요청), gh 기본 계정 wooni-dev.
 - [UI-7] 완료: 54f3a5b..d7b8807, 병합 62ebb75. `node scripts/check-method.mjs --id UI-7`(62ebb75) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 다음: **SEC 큰 단위** 시작(SEC-T 큰 단위 테스트부터 — UI-T 행동을 이어 붙임; 다시 볼 것 X1·W1~W4·UI-6 재배정 K14·K19·K24·K8·X1~X4, Edge·Firefox·Windows 시스템 프록시 loopback 예외).
 - 2026-11-09: **[UI-7] 구현·문서 끝** — 호스트 필터 0건 안내(결정 23). E203~E205 일치, `npm test` 816/816. 계획·실측은 아래 "[UI-7] 계획", 설명은 `docs/for-me/UI-7.md`.
 - [INFRA-14] 완료: 57b4233([RULE])·1ad5b5f..fb00127, 병합 9b19774. `node scripts/check-method.mjs --id INFRA-14`(9b19774) → 10개 ✅, tree-updated ➖(INFRA), merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 다음: UI-7(필터 0건일 때 "도메인 전체를 넣으세요" 안내, UI 보고서 결정 23) → SEC 큰 단위.
@@ -1516,7 +1518,41 @@
 - hook이 막은 것: stub을 `Add-Content`로 붙이면서 같은 명령에 테스트 경로(`test/ui/UI-7.test.ts`)를 함께 써서 "테스트 수정"으로 막힘 — 의도한 보수적 동작(O45와 같은 종류). Edit 도구로 stub을 넣고 명령을 나눴다.
 - 계획과 달라진 점: 없음.
 
+### [SEC-T] 계획
+- 근거: 사용자 지시(2026-11-09) "SEC를 시작", 결정 질문에 "모두 추천대로"(Q5만 Claude 추천 = 지금대로 전부, 에이전트 추천과 다름). CLAUDE.md 큰 단위 절(O33) — 시작할 때 큰 단위 테스트를 먼저. 형식은 INFRA-9(`test/sec/SEC-T.test.ts`, 동적 import, export 없음). 보안 규칙 문구 변경(Q2)은 앞의 `[RULE]` 커밋.
+- 미확인 항목(O13): 변화 없음 — Edge·Firefox·Windows 시스템 프록시 설정의 loopback 예외(세션 밖, SEC 마무리 보고서의 실측 때). `game` 계정 사용 여부는 답 없음 → 쓰는 계정으로 본다.
+- 보안 사례(O10): 별도 컨텍스트 검토 에이전트 → `docs/ai/sec-cases.md`(S1~S27, F1~F10, 결정 질문 Q1~Q10, 실험 s1~s4). 해결안은 알려 주지 않았다. 에이전트 실험 스크립트는 이미 `scripts/probe/sec-review/`에 있다(O19, 실측 커밋으로 둔다).
+- 작은 단위(목적 나무에 추가, Claude가 나눔): SEC-4 리바인딩 차단 → SEC-5 [::1] 같은 포트 → SEC-6 코드 폴더 권한 → SEC-7 끌 때·시작할 때 안내 → SEC-8 목적지 인증서 표시.
+- 대기 파일 P = `src/tls/peer-cert.ts`: 마지막 작은 단위 SEC-8이 만든다.
+- SEC-T가 보지 않는 것: SEC-6(이 PC의 폴더 ACL)·SEC-7(인증서 저장소·레지스트리 상태)은 PC 상태에 따라 결과가 달라 작은 단위 테스트(주입)와 보고서 실측에서 본다 [추측].
+- **다시 할 행동(O42)** — 같은 실행 안에서:
+  - PRX-T 1: 실제 curl로 평문 `POST http://127.0.0.1:<목적지>/submit?x=1`(Cookie, 본문 `hello-sumun`) → 200
+  - PRX-T 2: 실제 curl로 닫힌 포트 → 502
+  - TLS-T 1: CONNECT localhost → TLS(프록시 CA만 믿음) → `GET /hello?q=1` → 200 `secure-hello`
+  - STO-T 1: 위 세 기록이 저장소에 쌓인다(완료 3건)
+  - UI-T 1: 대시보드 API(토큰)로 목록 3건을 보고 HTTPS 기록의 상세를 연다
+  - 그 뒤 새 단계: 상세의 목적지 인증서, ::1 같은 포트, localhost 개발 서버 기록, 리바인딩 거절
+- 설계 [추측] — 큰 단위 테스트가 고정하는 모양. 바꿀 땐 SEC 보고서 결정 항목으로 올린다:
+  - SEC-8: 복호화한 요청의 상세 JSON `tls` 안 어딘가에 목적지 인증서의 SHA-256(대소문자·콜론 무관)과 발급자 이름(목적지 CA의 CN)이 있다.
+  - SEC-5: `startProxy`·`startDashboard`가 열린 뒤 다른 서버가 `[::1]:<같은 포트>`에 열면 EADDRINUSE.
+  - SEC-4: `startProxy({ lookup })`에서 공개 이름(`rebind.example`)이 127.0.0.1·10.x로 풀리면 평문 요청은 403이고 목적지에 닿지 않으며, `CONNECT rebind.example:<포트>`는 200이 아니다. `startProxy({ allowLocalNames: true })`이면 같은 요청이 200. `localhost:<포트>`(F1)는 옵션 없이 200이고 기록된다.
+- 한 줄 보고: 목표 = SEC 사용자 흐름과 보호를 처음부터 끝까지 확인하는 큰 단위 테스트를 먼저 둔다 / 범위 =
+  - 새 `test/sec/SEC-T.test.ts`: (1) 흐름 — 위 행동 → 상세의 목적지 인증서, 프록시·대시보드의 [::1] 같은 포트가 차 있음, `http://localhost:<개발 서버>` 200·기록 (2) 보호 — 리바인딩 이름(루프백·사설) 평문 403·목적지 0회, CONNECT 거절, `allowLocalNames`면 200. 도우미는 파일 안에 두고 export하지 않는다
+  - `scripts/probe/sec-review/s1-loopback-relay.mjs`·`s2-chrome-rebind.ts`·`s3-ipv6-squat.mjs`·`s4-ca-upstream.ts`(에이전트 실험, 그대로)
+  - 새 `docs/ai/sec-cases.md`, `docs/ai/purpose-tree.md`(SEC 🔨, SEC-T·SEC-4~8, SEC-1 문구), `docs/for-me/SEC-T.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 구현(SEC-4~8), 폴더 ACL 바꾸기(사용자가 직접 — SEC-6 문서), 인증서 저장소·레지스트리 쓰기
+- 예상 [추측] (판정 기준 포함):
+  - E206: 실험 스크립트가 저장소 안에서도 에이전트 결과와 같다 — `node scripts/probe/sec-review/s1-loopback-relay.mjs` → 루프백 서비스 4가지 표기 모두 200 `LOCAL-SECRET`, CONNECT 200. `node scripts/probe/sec-review/s3-ipv6-squat.mjs` → `[::1]:P` LISTENING, `-x localhost` 요청을 가짜가 받음. 판정: 넷 다 같으면 일치.
+  - E207: `npm run test:red -- test/sec/SEC-T.test.ts` → tests 2 / todo 2, 둘 다 AssertionError(모듈은 있다 — 흐름은 상세에 목적지 인증서 없음, 보호는 리바인딩 이름이 200). 판정: 대기 2·각각 AssertionError면 일치.
+  - E208: 테스트 커밋 뒤 `npm test`는 종료 코드 0, 출력에 "큰 단위 대기(todo) SEC: 2개, 그중 실패 2개", 그 밖 실패 0. 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - E206 일치(8352a72): `node scripts/probe/sec-review/s1-loopback-relay.mjs` → 127.0.0.1·localhost·0.0.0.0·[::1] 루프백 서비스 모두 `200 OK` `LOCAL-SECRET`, CONNECT `200 Connection Established`(터널 안 Host attacker.example), 목적지·응답 `via: 1.1 sumun`. `node scripts/probe/sec-review/s3-ipv6-squat.mjs` → `[::1]` LISTENING, `curl -x localhost` → `FAKE-PROXY saw … auth=Basic …`, Chrome localhost 대시보드 → `FAKE-DASH saw #t=…`, 127.0.0.1 → `sumun 대시보드`.
+  - E207 일치(467ac56 커밋 전): `npm run test:red -- test/sec/SEC-T.test.ts` → tests 2 / todo 2, AssertionError 2(흐름 "상세 tls에 목적지 인증서 SHA-256: {"sni":"localhost"}", 보호 "rebind.example → 127.0.0.1: 200"), 오류 0.
+  - E208 **첫 실행 불일치, 다시 실행 일치**(467ac56): `npm test` 첫 번 → tests 818 / pass 814 / fail 2 / todo 2, 종료 코드 1. 실패 = `test/ui/UI-2.test.ts` "평문: 루프백으로 풀리는 이름은 주입 lookup으로 한 번만 해석해 막는다…", `test/ui/UI-2b.test.ts` "대시보드: 직전에 받은 임시 포트 P의 다음 번호 P+1로 시작하면…(Z1) — 2번". 두 파일만 `npm test -- test/ui/UI-2.test.ts test/ui/UI-2b.test.ts` → 11 / 11. 전체 다시 → tests 818 / pass 816 / fail 0 / todo 2, 종료 코드 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 2개". 이 PR은 src를 바꾸지 않았다 → 병렬 실행의 포트·부하 흔들림으로 본다 [추측: 실패 상세는 다음 실행에 덮여 못 봄]. 범위 밖 문제에 기록.
+- 계획과 달라진 점: E208 첫 실행(위). 그 밖 없음.
+
 ## 범위 밖 문제
+- [SEC-T 중 발견, 범위 밖] 전체 `npm test`(818개)에서 `test/ui/UI-2.test.ts`(루프백 이름 lookup 403)·`test/ui/UI-2b.test.ts`(Z1 P+1 self-connect — 2번)가 한 번 실패, 두 파일만·전체 다시는 통과 [확인됨: 467ac56]. SEC-T 보호 테스트는 구현 전 대기 상태에서 `lan.example → 10.255.255.1` 연결을 curl 10초 동안 기다리고, 흐름 테스트는 CA 두 개를 만든다 — 병렬 부하·포트가 겹쳤을 수 있다 [추측]. 다시 나오면 junit(.claude/state)에서 실패 상세를 먼저 남긴다(O43).
 - ⚠ [UI 검토에서 발견, 범위 밖 — ui-cases.md X1] 프록시의 루프 검사는 자기 포트만 본다. 같은 PC의 루프백 서비스(개발 서버 등) 모두가 프록시를 거친 DNS 리바인딩에 노출된다 [확인됨: `node scripts/probe/ui-review/e1.mjs` E1~E3]. 개발 앱 기록(F5)이 주된 사용 사례라 막지 않는다 → UI 보고서 결정 항목.
   - [UI-2b 검토, 범위 밖 — ui2b-cases.md W1~W4] [::1]:Q의 가짜가 검사 순간만 거절·지연하면 대시보드가 시작되고 `localhost:Q`는 가짜가 받는다(W1·W2), 프록시 검사는 ::1을 보지 않는다(W3), 시작한 뒤 남이 [::1]:Q를 잡으면 막을 수 없다(W4) [확인됨: 에이전트 scripts/probe/ui2b-review/e3·e4·e5·e9]. "127.0.0.1에만 바인딩" 규칙과 걸리므로 UI 보고서 결정 항목.
   - ⚠ [UI-2b 중 발견, 범위 밖] test/tls/TLS-4c-regression.test.ts "K7: 평문 프록시 — 헤더를 1바이트씩 보내면 h 안에 408 …"이 전체 실행에서 한 번 실패(deepEqual), 다음 실행은 통과 — 시간 민감 assertion으로 보인다(O43) [추측].
