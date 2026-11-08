@@ -9,6 +9,7 @@
   - 미확인(세션 밖, 남음): Edge·Firefox·Windows 시스템 프록시 설정 → SEC 큰 단위.
   - 지금 루트 CA는 **등록 안 됨**(2026-11-09 사용자 해제).
   - 다음: INFRA(O55~O61을 CLAUDE.md·check-method에) → UI-7(필터 0건 안내) → SEC 큰 단위.
+- [SEC-T] 완료: 9036329..fec493c(앞에 [RULE] 커밋), 병합 b190dcb. `node scripts/check-method.mjs --id SEC-T`(b190dcb) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). SEC-T는 대기 2개(P = src/tls/peer-cert.ts). 다음: **SEC-4 리바인딩 차단**(Q1).
 - 2026-11-09: **SEC 큰 단위 시작** — 검토 에이전트 사례 `docs/ai/sec-cases.md`, 결정 Q1~Q10 "모두 추천대로"(Q5는 Claude 추천 = 전부 복호화), `[RULE]` 보안 규칙 문구(루프백 127.0.0.1·::1). 작은 단위 SEC-4~8. [SEC-T] 테스트·문서 끝(E206·E207 일치, E208 첫 실행 불일치 → 다시 일치) — 계획·실측은 아래 "[SEC-T] 계획".
 - 2026-11-09: GitHub `wooni-dev/sumun`(PUBLIC)에 main push(107825e, 사용자 요청). push 전 이력 점검: 키 파일·개인키·대시보드 토큰 없음. 이 저장소 `user.name` = wooni-dev(사용자 요청), gh 기본 계정 wooni-dev.
 - [UI-7] 완료: 54f3a5b..d7b8807, 병합 62ebb75. `node scripts/check-method.mjs --id UI-7`(62ebb75) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 다음: **SEC 큰 단위** 시작(SEC-T 큰 단위 테스트부터 — UI-T 행동을 이어 붙임; 다시 볼 것 X1·W1~W4·UI-6 재배정 K14·K19·K24·K8·X1~X4, Edge·Firefox·Windows 시스템 프록시 loopback 예외).
