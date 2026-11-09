@@ -9,6 +9,9 @@
   - 미확인(세션 밖, 남음): Edge·Firefox·Windows 시스템 프록시 설정 → SEC 큰 단위.
   - 지금 루트 CA는 **등록 안 됨**(2026-11-09 사용자 해제).
   - 다음: INFRA(O55~O61을 CLAUDE.md·check-method에) → UI-7(필터 0건 안내) → SEC 큰 단위.
+- 2026-11-10: **[SEC-6] 빼기(사용자 결정)** — 코드 폴더 권한 검사를 넣지 않는다. 경과(브랜치 `feat/SEC-6`, 병합 안 함): 계획 b95f099 → 실측 25878f5 → 테스트 c0dd5de → 구현(커밋 전, SEC-6 테스트 14/14 통과) → 사용자가 의미를 다시 묻고 "나혼자 사용하는데 PC", ① 골랐다가 잠금 명령을 본 뒤 "그냥 '기능 빼기'로 할게" → 기록 88b0a6a. 구현은 버림. 테스트가 구현 없이는 실패하므로 브랜치는 병합하지 않고, 사례 문서·실험 스크립트만 main에 옮김. 남는 위험 S5·S15·G10은 SEC 보고서 결정 항목.
+  - **잘못 전달한 것**: 검토 에이전트가 `net user game`의 "Password required: No"를 "암호 없음"으로 해석했고 Claude가 확인 없이 사용자에게 전달했다. 실제로는 암호가 있음(Password last set 2026-10-10) — 사용자 지적으로 정정. 교훈: 하위 에이전트가 보고한 시스템 사실은 사용자에게 전하기 전에 원문 출력을 직접 확인한다.
+  - SEC-T는 SEC-6을 보지 않으므로 대기 파일·테스트는 그대로. SEC 큰 단위 check-method는 `git log --all`의 `[SEC-6]` 커밋(병합 안 한 브랜치)을 하위 노드로 셀 수 있다 → 보고서 때 확인. 다음: **SEC-7 끌 때 CA 등록 안내·시스템 프록시 읽기 경고**(Q4·Q7).
 - [SEC-5] 완료: f392da3..217cbe2, 병합 4d86858. `node scripts/check-method.mjs --id SEC-5`(4d86858) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 고친 테스트 UI-1-regression은 UI-1의 test-unchanged에서 ⚠ 허용됨(d47fe1b). 다음: **SEC-6 코드 폴더 권한 검사**(Q3).
 - 2026-11-09: **[SEC-5] 구현·문서 끝** — [::1] 같은 포트 차지. E213·E215·E216 일치, E214 불일치(K7 흔들림), 사용자 허용 테스트 수정 d47fe1b. 검토 사례 `docs/ai/sec5-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-5] 계획". hook 오탐 2번째(같은 종류).
 - [SEC-4] 완료: d611b24..2ade590, 병합 facda3d. `node scripts/check-method.mjs --id SEC-4`(facda3d) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 고친 테스트의 원래 노드: TLS-1b·TLS-4·UI-2 test-unchanged ⚠ 허용됨(fdaeacf, O40 의도대로). 다음: **SEC-5 [::1] 같은 포트 차지**(Q2).

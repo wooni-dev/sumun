@@ -73,7 +73,7 @@
      ├ [SEC-3] CA 등록·해제 명령과 안내 ⚠ Windows 인증서 저장소를 바꾸므로 사용자 확인 필요   ✅  → src/ca/winstore.ts, src/ca/command.ts, src/ca-cmd.ts  (sec3-cases.md 배정 "3")
      ├ [SEC-4] 리바인딩 차단: 공개 이름이 루프백·사설로 풀리면 403·CONNECT 거절, --allow-local-names   ✅  → src/proxy/server.ts, src/tls/tunnel.ts, src/cli.ts  (Q1, 사례 sec4-cases.md)
      ├ [SEC-5] [::1] 같은 포트 차지(프록시·대시보드)   ✅  → src/net/loopback.ts, src/proxy/server.ts, src/dashboard/server.ts, src/index.ts  (Q2, 사례 sec5-cases.md)
-     ├ [SEC-6] 코드 폴더 권한 검사(--decrypt·ca 시작 때 거부와 안내)   ⬜  → src/  (Q3)
+     ├ [SEC-6] 코드 폴더 권한 검사(--decrypt·ca 시작 때 거부와 안내)   ➖ 빼기(2026-11-10 사용자 결정 — 혼자 쓰는 PC, 남는 위험은 SEC 보고서에. 사례 sec6-cases.md, 병합하지 않은 브랜치 feat/SEC-6)
      ├ [SEC-7] 끌 때 CA 등록 안내, 시스템 프록시 설정 읽기 경고   ⬜  → src/index.ts  (Q4·Q7)
      └ [SEC-8] 목적지 인증서를 기록·대시보드 상세에   ⬜  → src/tls/peer-cert.ts, src/flow, src/store, src/dashboard/public  (Q6)
            (SEC-T·SEC-4~8: 2026-11-09 Claude가 나눔 — 작은 기능 추가, 보고서에 표시)
