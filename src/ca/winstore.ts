@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { execFile } from 'node:child_process';
 
 const SYS = 'C:\\Windows\\System32';
 export const TOOLS = {
@@ -21,6 +22,16 @@ export const TOOLS = {
 };
 // 셸 없이 인자 배열로 실행한다(D2). stdout은 latin1 문자열(우리가 읽는 부분은 ASCII뿐이다)
 export type Run = (exe: string, args: string[], opts?: { timeoutMs?: number }) => Promise<{ code: number; stdout: string }>;
+// [SEC-7] 실제 실행기(src/index.ts의 켤 때·끌 때 안내용). src/ca-cmd.ts의 run과 같은 방식이고 창을 띄우지 않는다(읽기만 하는 도구).
+// 종료 코드가 0이 아니어도 결과로 돌려준다. 시간 초과·도구 없음은 예외
+export const execRun: Run = (exe, argv, opts) =>
+  new Promise((resolve, reject) => {
+    execFile(exe, argv, { encoding: 'latin1', windowsHide: true, timeout: opts?.timeoutMs ?? 10_000, maxBuffer: 64 * 1024 * 1024 }, (err, stdout) => {
+      const e = err as (NodeJS.ErrnoException & { killed?: boolean; code?: number | string }) | null;
+      if (e && (e.killed || typeof e.code !== 'number')) return reject(e);
+      resolve({ code: e ? Number(e.code) : 0, stdout: String(stdout) });
+    });
+  });
 export type StoreCert = { sha1: string; der: Buffer }; // sha1 = 대문자 40자리
 const USER_ROOT_KEY = 'HKCU\\Software\\Microsoft\\SystemCertificates\\Root\\Certificates';
 // 등록 명령의 인자. 확인 화면에 보이는 명령도 이 함수로 만든다 — 보여 준 것과 실행한 것이 같다(C6)
@@ -67,6 +78,7 @@ export function parseRegCerts(out: string): StoreCert[] {
 
 export type WinStore = {
   userRoot(): Promise<StoreCert[]>;
+  userRootThumbprints(): Promise<string[]>;
   machineRootThumbprints(): Promise<string[]>;
   add(der: Buffer): Promise<{ code: number }>;
   remove(sha1: string): Promise<{ code: number }>;
@@ -78,6 +90,15 @@ export function makeWinStore(run: Run): WinStore {
     // 항목이 없으면 reg가 종료 코드 1을 낸다 [확인됨: E123] — 출력에 항목이 없으면 빈 목록
     async userRoot() {
       return parseRegCerts((await run(TOOLS.reg, ['query', USER_ROOT_KEY, '/s', '/v', 'Blob'])).stdout);
+    },
+    // [SEC-7] Q4: 키 이름(= SHA-1)만. Blob까지 읽으면 인증서 1개당 약 0.1초라 끌 때 시간 제한을 넘는다(sec7-cases W1, r3 — 키 목록 24~38ms).
+    // 키 이름은 스스로 검증하지 않는다(안내용 — 남이 키를 심어도 "등록됨" 안내가 더 나올 뿐). 등록·해제 판정은 그대로 userRoot()로
+    async userRootThumbprints() {
+      const out = (await run(TOOLS.reg, ['query', USER_ROOT_KEY], { timeoutMs: 5000 })).stdout;
+      return out.split(/\r?\n/).flatMap((l) => {
+        const k = l.match(/^HKEY_[A-Z_]+\\.*\\Certificates\\([0-9A-Fa-f]{40})$/);
+        return k ? [k[1].toUpperCase()] : [];
+      });
     },
     async machineRootThumbprints() {
       const r = await run(TOOLS.powershell, ['-NoProfile', '-NonInteractive', '-Command', 'Get-ChildItem Cert:\\LocalMachine\\Root | ForEach-Object { $_.Thumbprint }']);

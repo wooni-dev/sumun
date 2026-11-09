@@ -61,7 +61,8 @@ function describe(der: Buffer, indent = '  ') {
 }
 
 // B5: 옛 sumun CA = 이름 형식 + 자체 서명 + CA + pathLen 0 + EKU serverAuth만. 이름만 같으면 후보가 아니다
-function sumunShape(der: Buffer): boolean {
+// [SEC-7] Q3: 켤 때·끌 때 안내(src/notice/ca-state.ts)도 uninstall이 지우는 범위와 같게 이 판정을 쓴다 — export만, 내용 그대로
+export function sumunShape(der: Buffer): boolean {
   const x = parse(der);
   if (!x || !SUMUN_CN.test(cnOf(x)) || x.subject !== x.issuer || !x.ca || !x.verify(x.publicKey)) return false;
   if (JSON.stringify(x.keyUsage ?? []) !== JSON.stringify([SERVER_AUTH])) return false;
