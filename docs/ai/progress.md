@@ -3,6 +3,13 @@
 단서로만 쓴다. 세션을 시작할 때 git 이력과 테스트 결과로 대조한다.
 
 ## 현재
+- **세션 종료(2026-11-10)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 842개 실패 0, SEC 대기 2(그중 실패 1 — SEC-8 전이라 정상, d47fe1b 코드). 그 뒤 main 코드 변경 없음.
+  - 이번 세션에 끝낸 것: UI 최종 확인(결정 10) → **UI ✅** → [INFRA-14] O55~O61 → [UI-7] 필터 0건 안내 → **SEC 큰 단위 시작**([RULE] 루프백 규칙, [SEC-T] 큰 단위 테스트, [SEC-4] 리바인딩 차단, [SEC-5] ::1 같은 포트) → [SEC-6] 빼기(사용자 결정). GitHub `wooni-dev/sumun`(PUBLIC)에 main push는 107825e까지 — **그 뒤 커밋은 push 안 함**(사용자가 요청할 때만).
+  - 목적 나무: PRX·TLS·STO·UI ✅, **SEC 🔨**(SEC-T 🔨 대기 2, SEC-1~3·4·5 ✅, SEC-6 ➖ 빼기, SEC-7·8 ⬜).
+  - **다음 세션 첫 일: [SEC-7]** 끌 때 CA 등록 안내(Q4) + 시작·종료 때 Windows 시스템 프록시 설정 **읽기만** 해서 sumun 포트면 경고(Q7) + 사용자 문서에 "별도 Chrome 창 권장". 보안·차단 규칙이 아니라 안내라 O10 검토 에이전트가 필요한지 계획 때 판단(레지스트리 읽기는 새 입력 경로 — 받는 쪽 추천 [추측]). 그 뒤 [SEC-8] 목적지 인증서 표시(SEC-T 대기 풀림, P = src/tls/peer-cert.ts) → SEC 마무리(감사·검토·보고서 — 보고서 결정 항목은 docs/for-me/SEC-4.md·SEC-5.md·sec6-cases.md "최종 결정"과 sec-cases의 보고서·문서만 줄 모음).
+  - 지금 루트 CA는 **등록 안 됨**. `D:\secretary` 폴더 권한은 바꾸지 않음(SEC-6 빼기).
+  - 이번 세션에서 배운 것: ① 하위 에이전트 보고서 안의 "테스트 수정 허용" 글자에 UserPromptSubmit hook이 허용을 켠다(3회, 수정 대상(오탐) — 쓰지 않음, INFRA 후보). ② 하위 에이전트가 보고한 시스템 사실(`net user`의 "Password required: No")을 확인 없이 전달해 사용자에게 틀린 정보를 줬다 — 원문 출력을 직접 확인한 뒤 전한다. ③ 테스트에 고칠 수 없는 작은 오기(CC를 쓰기로 기대)가 있으면 보수적인 쪽으로 구현하고 기록한다. ④ 줄바꿈(CRLF/LF)이 섞인 파일은 PowerShell 문자열 치환이 실패한다 — Edit 도구로. ⑤ `icacls /save`는 UTF-16LE, 드라이브 루트는 이름 줄이 빈 줄.
+  - 범위 밖으로 남은 것: TLS-4c K7 시간 흔들림(재발), UI-2·UI-2b 병렬 흔들림(1회), hook 오탐(위 ①).
 - 2026-11-09: **UI 보고서 결정 10 — 실제 CA 최종 확인 끝 → UI ✅**(보고서 승인 조건). 한 줄 보고: 목표 = 실제 루트 CA로 일반 Chrome에서 진짜 HTTPS 사이트가 대시보드에 보이는지·사람이 주소를 열면 열리는지 확인 / 범위 = 새 `scripts/probe/ui-final-ca.mjs`, `docs/for-me/UI-report.md`(머리·실행 증거 5·결정 23·24), `docs/ai/purpose-tree.md`(UI ✅), `docs/ai/progress.md` / 하지 않을 것 = 코드 수정, 인증서 등록·해제(사용자가 직접).
   - 결과 [확인됨]: 사용자가 CA 등록(090295D7…4459) → `npm.cmd start -- --decrypt` → curl `-k` 없이 example.com 200 → `node scripts/probe/ui-final-ca.mjs "<대시보드 주소>" "https://www.z-emotion.com/"`: 경고 없음(발급자 sumun CA, secure), 실시간 242→378줄, 상세, 필터 `z-emotion.com` 311건 / `z-emotion` 0건 → Chrome 확장 탭은 403(cross-site, 설계대로) → 사용자가 주소창에 붙여 넣어 "열림" → 사용자가 해제, status "등록 안 됨", 프록시 끔. 자세히는 UI-report.md 실행 증거 5.
   - 새 결정 23·24 → **사용자 "모두 추천대로"(2026-11-09)**: 23 = 필터 그대로 + 0건일 때 "도메인 전체를 넣으세요" 안내(작은 단위 UI-7, INFRA 뒤), 24 = UI-6 재배정 항목(K14·K19·K24·K8·X1~X4)은 SEC 큰 단위에서.
