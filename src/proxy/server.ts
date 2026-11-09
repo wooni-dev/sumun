@@ -15,7 +15,7 @@ import tls from 'node:tls';
 import type { AddressInfo, Socket } from 'node:net';
 import { stripHopByHop, addVia, hasOwnVia, VIA_ID } from './headers.ts';
 import { createBodyCapture, headerPairs, rawPath, parseTarget, type Flow, type FlowStart } from '../flow/flow.ts';
-import { openTunnel, parseConnectTarget, defaultLookup, defaultConnect, writeRefusal, isDashboardLiteral, isLoopTarget, DASHBOARD_REFUSAL, type Lookup, type ConnectUpstream } from '../tls/tunnel.ts';
+import { openTunnel, parseConnectTarget, defaultLookup, defaultConnect, writeRefusal, isDashboardLiteral, isLoopTarget, rebindRefused, DASHBOARD_REFUSAL, LOCAL_NAME_REFUSAL, type Lookup, type ConnectUpstream } from '../tls/tunnel.ts';
 import { openMitm, createCertCache, routeOf, type MitmRoute } from '../tls/mitm.ts';
 import type { CA } from '../ca/ca.ts';
 
@@ -30,6 +30,10 @@ function reply(res: http.ServerResponse, status: number, message: string, extra:
 const replyDashboard = (res: http.ServerResponse) =>
   reply(res, 403, `403 Forbidden: ${DASHBOARD_REFUSAL}`, { 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
 const DASHBOARD_LOOKUP = 'SUMUN_DASHBOARD_TARGET'; // 평문 lookup이 대시보드 주소를 만났을 때의 오류 코드
+// [SEC-4] 평문 lookup이 리바인딩(공개 이름 → 이 PC·내부망 주소)을 만났을 때의 오류 코드. 응답은 고정 문구 + nosniff·no-store(Q10)
+const LOCAL_NAME_LOOKUP = 'SUMUN_LOCAL_NAME_TARGET';
+const replyLocalName = (res: http.ServerResponse) =>
+  reply(res, 403, `403 Forbidden: ${LOCAL_NAME_REFUSAL}`, { 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' });
 // 평문 absolute-form의 목적지(정규화한 hostname, 포트 — 없으면 80). http://가 아니거나 해석할 수 없으면 undefined(뒤의 validateTarget이 거절한다)
 function plainHostPort(target: string): { host: string; port: number } | undefined {
   if (!/^http:\/\//i.test(target)) return undefined;
@@ -167,6 +171,8 @@ export async function startProxy({
   tlsHandshakeTimeoutMs = 10_000, // [TLS-4b] 복호화: 200 뒤 이 시간 안에 클라이언트 TLS 핸드셰이크가 끝나지 않으면 닫는다(결정 8)
   dashboardPort, // [UI-2] 대시보드 포트. 있으면 이 PC 자신의 주소 + 이 포트로 가는 평문·CONNECT를 403으로 거절한다(ui2-cases E-1~E-4)
   onDashboardRefused, // [UI-2] 대시보드 차단으로 거절할 때마다 부른다(인자 없음, 예외는 삼킨다). npm start가 안내 줄을 한 번 찍는다(E-8)
+  allowLocalNames = false, // [SEC-4] true면 리바인딩 검사를 끈다(--allow-local-names). 루프 508·대시보드 403은 그대로(R12)
+  onLocalNameRefused, // [SEC-4] 리바인딩으로 거절할 때마다 부른다(인자 없음, 예외는 삼킨다). npm start가 안내 줄을 한 번 찍는다(Q9)
 }: {
   port?: number;
   upstreamTimeoutMs?: number;
@@ -182,6 +188,8 @@ export async function startProxy({
   tlsHandshakeTimeoutMs?: number;
   dashboardPort?: number;
   onDashboardRefused?: () => unknown;
+  allowLocalNames?: boolean;
+  onLocalNameRefused?: () => unknown;
 } = {}) {
   if (onFlow !== undefined && typeof onFlow !== 'function') throw new TypeError('onFlow는 함수여야 합니다.');
   if (onFlowStart !== undefined && typeof onFlowStart !== 'function') throw new TypeError('onFlowStart는 함수여야 합니다.');
@@ -189,16 +197,19 @@ export async function startProxy({
   // [UI-2] E-6(V18): 잘못된 포트를 조용히 무시하면 차단이 꺼진 채로 돈다. 프록시 포트와 같으면 막아 둔 origin-form이 다시 열린다(U17)
   if (dashboardPort !== undefined && !(Number.isInteger(dashboardPort) && dashboardPort >= 1 && dashboardPort <= 65535)) throw new TypeError('dashboardPort는 1~65535 정수여야 합니다.');
   if (dashboardPort !== undefined && dashboardPort === port) throw new TypeError('dashboardPort는 프록시 포트와 달라야 합니다.');
+  if (onLocalNameRefused !== undefined && typeof onLocalNameRefused !== 'function') throw new TypeError('onLocalNameRefused는 함수여야 합니다.');
   // 구독자의 예외·reject는 삼킨다(거절 응답과 프록시 동작에 번지지 않게 — emitFlow와 같은 이유)
-  const dashboardRefused = () => {
-    if (!onDashboardRefused) return;
+  const safeCall = (f: (() => unknown) | undefined) => () => {
+    if (!f) return;
     try {
-      const r = onDashboardRefused() as PromiseLike<unknown> | undefined;
+      const r = f() as PromiseLike<unknown> | undefined;
       if (r && typeof r.then === 'function') r.then(undefined, () => {});
     } catch {
       /* 삼킨다 */
     }
   };
+  const dashboardRefused = safeCall(onDashboardRefused);
+  const localNameRefused = safeCall(onLocalNameRefused); // [SEC-4]
   if (port !== 0 && (await portAnswers(port))) {
     throw Object.assign(new Error(`포트 ${port}를 이미 다른 프로그램이 쓰고 있습니다.`), { code: 'EADDRINUSE' });
   }
@@ -318,6 +329,8 @@ export async function startProxy({
             (list) => {
               if (!list.length) return cb(Object.assign(new Error('주소 없음'), { code: 'ENOTFOUND' }));
               if (dashboardPort !== undefined && isLoopTarget(list.map((a) => a.address), port, dashboardPort)) return cb(Object.assign(new Error('대시보드 주소'), { code: DASHBOARD_LOOKUP }));
+              // [SEC-4] 대시보드 다음에 리바인딩(Q11). 주소 전부를 본다 — Node가 둘째 주소로 넘어가므로(R1). 이 콜백이 준 주소로만 연결한다(R13)
+              if (!allowLocalNames && rebindRefused(hostname, list.map((a) => a.address))) return cb(Object.assign(new Error('리바인딩'), { code: LOCAL_NAME_LOOKUP }));
               if (opts?.all) cb(null, list);
               else cb(null, list[0].address, list[0].family);
             },
@@ -365,6 +378,12 @@ export async function startProxy({
         fail({ by: 'proxy', code: 'rejected', status: 403 });
         dashboardRefused();
         return replyDashboard(res);
+      }
+      // [SEC-4] 공개 이름이 이 PC·내부망 주소로 풀렸다. 시작 알림이 나갔으므로 거절 기록이 남는다(Q9)
+      if (err.code === LOCAL_NAME_LOOKUP) {
+        fail({ by: 'proxy', code: 'rejected', status: 403 });
+        localNameRefused();
+        return replyLocalName(res);
       }
       // [PRX-3] 결정 10: 응답은 왔지만 HTTP로 해석할 수 없으면(Node의 HPE_* 오류) bad-response, 연결 자체가 안 되면 unreachable
       // [확인됨: scripts/probe/prx3-errcode.mjs — 깨진 상태 줄 HPE_INVALID_CONSTANT, 헤더 초과 HPE_HEADER_OVERFLOW, 닫힌 포트 ECONNREFUSED]
@@ -465,6 +484,8 @@ export async function startProxy({
           rejected: rejected ? { ...rejected, message: rejected.message.replace(/^508 Loop Detected: /, '') } : undefined,
           dashboardPort,
           onDashboard: dashboardRefused,
+          allowLocalNames,
+          onLocalName: localNameRefused,
           certs,
           inner,
           handshakeTimeoutMs: tlsHandshakeTimeoutMs,
@@ -489,6 +510,8 @@ export async function startProxy({
         rejected: rejected ? { ...rejected, message: rejected.message.replace(/^508 Loop Detected: /, '') } : undefined,
         dashboardPort,
         onDashboard: dashboardRefused,
+        allowLocalNames,
+        onLocalName: localNameRefused,
         track: (s) => (tunnels.add(s), s.once('close', () => tunnels.delete(s))),
         finish: (end) => {
           if (!onFlow) return;

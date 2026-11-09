@@ -20,8 +20,8 @@ const fatal = (message: string): never => {
 process.on('uncaughtException', (err: NodeJS.ErrnoException) => fatal(`예상하지 못한 오류로 종료합니다(${safeText(String(err?.code ?? err?.name ?? '알 수 없음'), 40)}).`));
 
 const args = parseArgs(process.argv.slice(2));
-if ('error' in args) fatal(`${args.error}\n사용법: npm start -- --port 8080 [--decrypt] [--dashboard-port 8081 | --no-dashboard]`);
-const { port, decrypt, dashboard, dashboardPort } = args as { port: number; decrypt?: true; dashboard?: false; dashboardPort?: number };
+if ('error' in args) fatal(`${args.error}\n사용법: npm start -- --port 8080 [--decrypt] [--dashboard-port 8081 | --no-dashboard] [--allow-local-names]`);
+const { port, decrypt, dashboard, dashboardPort, allowLocalNames } = args as { port: number; decrypt?: true; dashboard?: false; dashboardPort?: number; allowLocalNames?: true };
 
 // [TLS-4] --decrypt: 루트 CA를 %LOCALAPPDATA%\sumun\ca에서 불러오거나 처음이면 만든다(Windows 저장소 등록은 하지 않음 — SEC-3).
 // 깨졌거나 만료된 CA는 고치지 않고 멈춘다(TLS-2 사용자 결정). 오류에는 경로만 있고 키는 없다
@@ -69,6 +69,7 @@ if (dashboard !== false) {
 
 let proxy: Awaited<ReturnType<typeof startProxy>>;
 let guided = false;
+let localGuided = false;
 try {
   // [TLS-1] tunnel: true — HTTPS(CONNECT)를 복호화 없이 통과시킨다. 요약 줄에는 대상과 바이트 수만 나온다
   // 요약 줄을 먼저 찍고 저장한다(저장에서 오류가 나도 요약 줄은 남는다)
@@ -85,6 +86,15 @@ try {
       const D = dash?.port;
       process.stdout.write(
         `sumun: 대시보드로 가는 요청이 프록시로 들어와 거절했습니다. 대시보드는 프록시를 거치지 않고 직접 여세요 — Chrome·Edge는 --proxy-server만 주면 127.0.0.1·localhost를 원래 프록시로 보내지 않습니다. 로컬 개발 서버까지 기록하려고 <-loopback>을 넣었다면 대시보드 주소를 그 뒤에 덧붙이세요: --proxy-bypass-list="<-loopback>;127.0.0.1:${D};localhost:${D}" (Windows 시스템 프록시·Firefox에서는 확인하지 않았습니다. 이 안내는 한 번만 나옵니다).\n`,
+      );
+    },
+    // [SEC-4] DNS 리바인딩 차단(--allow-local-names로 끔). 거절은 기록·요약 줄이 남고, 이유 안내 줄은 실행마다 한 번만(Q9). 이름·주소는 찍지 않는다(요약 줄에 대상만)
+    allowLocalNames: !!allowLocalNames,
+    onLocalNameRefused: () => {
+      if (localGuided) return;
+      localGuided = true;
+      process.stdout.write(
+        'sumun: 공개 이름이 이 PC나 내부망 주소로 풀린 요청을 거절했습니다(DNS 리바인딩 방지 — 요약 줄의 rejected 403). hosts 파일의 개발용 이름·사내망·공유기·VPN을 기록하려면 npm start -- --allow-local-names로 다시 시작하세요(이 보호가 꺼집니다). 이 안내는 한 번만 나옵니다.\n',
       );
     },
     onFlowStart: hooks.onFlowStart,
