@@ -9,6 +9,7 @@
   - 미확인(세션 밖, 남음): Edge·Firefox·Windows 시스템 프록시 설정 → SEC 큰 단위.
   - 지금 루트 CA는 **등록 안 됨**(2026-11-09 사용자 해제).
   - 다음: INFRA(O55~O61을 CLAUDE.md·check-method에) → UI-7(필터 0건 안내) → SEC 큰 단위.
+- [SEC-4] 완료: d611b24..2ade590, 병합 facda3d. `node scripts/check-method.mjs --id SEC-4`(facda3d) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 고친 테스트의 원래 노드: TLS-1b·TLS-4·UI-2 test-unchanged ⚠ 허용됨(fdaeacf, O40 의도대로). 다음: **SEC-5 [::1] 같은 포트 차지**(Q2).
 - 2026-11-09: **[SEC-4] 구현·문서 끝** — 리바인딩 차단. E209~E212 일치, 사용자 허용 테스트 수정 fdaeacf, `npm test` 832개 실패 0. 검토 사례 `docs/ai/sec4-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-4] 계획". hook 오탐 1건(에이전트 보고서 글자로 테스트 수정 허용이 켜짐 — 쓰지 않음, INFRA 후보).
 - [SEC-T] 완료: 9036329..fec493c(앞에 [RULE] 커밋), 병합 b190dcb. `node scripts/check-method.mjs --id SEC-T`(b190dcb) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). SEC-T는 대기 2개(P = src/tls/peer-cert.ts). 다음: **SEC-4 리바인딩 차단**(Q1).
 - 2026-11-09: **SEC 큰 단위 시작** — 검토 에이전트 사례 `docs/ai/sec-cases.md`, 결정 Q1~Q10 "모두 추천대로"(Q5는 Claude 추천 = 전부 복호화), `[RULE]` 보안 규칙 문구(루프백 127.0.0.1·::1). 작은 단위 SEC-4~8. [SEC-T] 테스트·문서 끝(E206·E207 일치, E208 첫 실행 불일치 → 다시 일치) — 계획·실측은 아래 "[SEC-T] 계획".
