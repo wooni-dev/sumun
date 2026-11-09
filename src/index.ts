@@ -14,6 +14,11 @@ const fatal = (message: string): never => {
   process.stderr.write(`sumun: ${message}\n`);
   process.exit(1);
 };
+// [SEC-5] Q5: 시작 실패 문구의 막힌 주소. 오류의 address는 프록시·대시보드가 숫자로만 만든다 — 그래도 모양을 확인하고, 아니면 127.0.0.1:P
+const blockedAt = (err: unknown, port: number) => {
+  const a = (err as { address?: unknown })?.address;
+  return typeof a === 'string' && /^(?:127\.0\.0\.1|\[::1\]):\d{1,5}$/.test(a) ? a : `127.0.0.1:${port}`;
+};
 
 // M8: 처리되지 않은 예외를 Node 기본 방식으로 찍으면 오류 객체의 속성까지 펼쳐 보여 준다(기록이 붙어 있으면 유출).
 // 고정 문구와 오류 코드만 남기고 끝낸다.
@@ -54,15 +59,18 @@ if (dashboard !== false) {
     try {
       dash = await startDashboard({ store, port: dport, decrypt: !!ca });
     } catch (err) {
-      if (dashboardPort !== undefined || (err as NodeJS.ErrnoException)?.code !== 'EADDRINUSE') throw err;
+      // [SEC-5] Q4: 기본 포트(직접 주지 않음)는 EACCES(남의 배타 바인딩·예약 포트)여도 다른 빈 포트로 — 대체 포트도 두 주소를 함께 잡는다
+      const c = (err as NodeJS.ErrnoException)?.code;
+      if (dashboardPort !== undefined || (c !== 'EADDRINUSE' && c !== 'EACCES')) throw err;
       // [UI-2] E-5: 대시보드를 프록시보다 먼저 연다. OS가 고른 포트가 프록시 포트와 같으면(프록시는 아직 열리지 않았다) 다시 고른다
       dash = await startDashboard({ store, port: 0, decrypt: !!ca });
       for (let i = 0; i < 3 && dash.port === port; i++) (await dash.close(), (dash = await startDashboard({ store, port: 0, decrypt: !!ca })));
     }
   } catch (err) {
     const code = (err as NodeJS.ErrnoException)?.code;
-    if (code === 'EADDRINUSE') fatal(`대시보드 포트 ${dport}를 이미 다른 프로그램이 쓰고 있습니다. 다른 포트로 시작하세요: npm start -- --dashboard-port 9001`);
-    if (code === 'EACCES') fatal(`대시보드 포트 ${dport}를 쓸 권한이 없습니다(Windows가 예약한 포트일 수 있습니다).`);
+    const at = blockedAt(err, dport);
+    if (code === 'EADDRINUSE') fatal(`대시보드 포트 ${dport}를 이미 다른 프로그램이 쓰고 있습니다(${at}). 다른 포트로 시작하세요: npm start -- --dashboard-port 9001`);
+    if (code === 'EACCES') fatal(`대시보드 포트 ${dport}를 열 수 없습니다(${at} 권한 없음 — Windows가 예약한 포트이거나 다른 프로그램이 독점하고 있을 수 있습니다).`);
     fatal(`대시보드를 시작하지 못했습니다(${safeText(String(code ?? '알 수 없는 오류'), 40)}).`);
   }
 }
@@ -106,8 +114,9 @@ try {
 } catch (err) {
   // M1, M4: 시작 실패는 코드별 고정 문구. 스택 트레이스를 찍지 않는다
   const code = (err as NodeJS.ErrnoException)?.code;
-  if (code === 'EADDRINUSE') fatal(`포트 ${port}를 이미 다른 프로그램이 쓰고 있습니다. 다른 포트로 시작하세요: npm start -- --port 9000`);
-  if (code === 'EACCES') fatal(`포트 ${port}를 쓸 권한이 없습니다(Windows가 예약한 포트일 수 있습니다).`);
+  const at = blockedAt(err, port);
+  if (code === 'EADDRINUSE') fatal(`포트 ${port}를 이미 다른 프로그램이 쓰고 있습니다(${at}). 다른 포트로 시작하세요: npm start -- --port 9000`);
+  if (code === 'EACCES') fatal(`포트 ${port}를 열 수 없습니다(${at} 권한 없음 — Windows가 예약한 포트이거나 다른 프로그램이 독점하고 있을 수 있습니다).`);
   fatal(`시작하지 못했습니다(${safeText(String(code ?? '알 수 없는 오류'), 40)}).`);
 }
 
@@ -115,6 +124,8 @@ try {
 process.stdout.write(
   `sumun: 127.0.0.1:${proxy!.port} 에서 프록시를 시작했습니다. 브라우저 프록시를 이 주소로 설정하세요. 끝내려면 Ctrl+C${dash ? ` / 대시보드: ${dash.url} (이 주소는 실행마다 바뀌고, 남에게 보여 주면 기록을 볼 수 있습니다)` : ''}\n`,
 );
+// [SEC-5] 결정 A: 이 PC에 IPv6 루프백(::1)이 없어 127.0.0.1에만 열었으면 한 줄 알린다(::1이 없으면 남도 열 수 없어 가로채기는 없다)
+if (!(proxy! as { ipv6?: boolean }).ipv6 || (dash && !dash.ipv6)) process.stdout.write('sumun: 이 PC에 IPv6 루프백(::1)이 없어 127.0.0.1에만 열었습니다.\n');
 if (ca) process.stdout.write(`sumun: HTTPS 복호화를 켰습니다. 루트 CA: ${safeText(defaultCADir(), 300)}\\ca-cert.pem (Windows에 등록하기 전에는 브라우저가 경고합니다)\n`);
 
 // D7: Ctrl+C → 연결을 모두 닫고 종료(코드 0). 2초 안에 안 끝나거나 Ctrl+C를 한 번 더 누르면 바로 끝낸다
