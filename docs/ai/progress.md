@@ -1577,6 +1577,12 @@
   - E210: 구현 뒤(테스트 수정 전) `npm test`(전체) → 실패한 테스트가 모두 F13의 파일(TLS-1·TLS-1b·TLS-4·TLS-4b·TLS-4c·UI-2 계열)에 있고, SEC-4 새 동작·회귀는 통과. 판정: 실패 파일이 모두 그 목록 안이면 일치.
   - E211: 사용자 허용 테스트 수정 뒤 `npm test`(전체) → 실패 0, 출력 "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개"(SEC-T 보호는 통과, 흐름은 SEC-8 전이라 실패). 판정: 둘 다면 일치.
   - E212(O31, 실제 클라이언트): ① `npm start -- --port <P> --no-dashboard`를 띄우고 실제 curl `-x 127.0.0.1:<P> http://<이 PC 컴퓨터 이름>:<닫힌 포트>/` → 403, 본문에 컴퓨터 이름·주소 없음, 터미널 안내 줄 1번(두 번 보내도 1번) ② `--allow-local-names`로 다시 띄우면 같은 요청이 403이 아님 ③ `node scripts/probe/sec-review/s2-chrome-rebind.ts`(Chrome 156) → 페이지 제목에 `STOLEN`·`LOCAL-SECRET` 없음. 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - E209 일치(5f2ae46 커밋 전, stub = tunnel.ts에 addressClass 늘 'public'·rebindRefused 늘 false·LOCAL_NAME_REFUSAL ''): `npm run test:red -- test/sec/SEC-4.test.ts` → tests 11 / fail 11, 모두 AssertionError, 오류 0. `npm test -- test/sec/SEC-4-regression.test.ts` → 첫 번 2/3(공인 주소 평문 요청이 8초 안에 응답 없음 — 구조 수정, 테스트 커밋에 기록 O48) → 고친 뒤 3 / 3.
+  - 중간 1(b0a0ad5, tunnel.ts·mitm.ts): `npm test -- test/sec/SEC-4.test.ts test/sec/SEC-4-regression.test.ts` → 14 중 10, 4 실패(다음 커밋 필요 — 평문·옵션 전달·CLI·안내 줄).
+  - 0687ded(server.ts·cli.ts·index.ts, 남은 구현 묶음): 같은 명령 → 14 / 14.
+  - E210 일치(0687ded): `npm test`(전체) → tests 832 / pass 826 / fail 4 / todo 2, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개"(SEC-T 보호 통과). 실패 4 = `test/tls/TLS-1b.test.ts:100` R8("hang.test" CONNECT가 504 대신 403), `test/tls/TLS-4.test.ts:362` C1("CONNECT 403"), `test/ui/UI-2.test.ts:128`(rebind.test:<다른 포트> 평문 200 기대 → 403), `test/ui/UI-2.test.ts:172`(CONNECT rebind.test:<다른 포트> 200 기대 → 403). 세 파일만 다시 → 같은 4개 실패(결정적). 모두 F13 목록 안(TLS-1·TLS-4b·TLS-4c는 실패 없음 — 이름이 다른 경로로 쓰이거나 이미 IP).
+- **테스트 수정 필요(멈춤 — 사용자 "테스트 수정 허용" 대기)**: 결정 C대로 네 테스트의 프록시 시작에 `allowLocalNames: true`만 더한다 — `test/tls/TLS-1b.test.ts:25`(ctx.proxy), `test/tls/TLS-4.test.ts:82`(ctx.proxy), `test/ui/UI-2.test.ts:139`·`:177`(proxyWith 호출). 기대값은 그대로. 이 4개 테스트는 이미 2회 연속 실패 → 고치기 전에는 다시 돌리지 않는다(멈춤 장치 3회).
 
 ## 범위 밖 문제
 - [SEC-T 중 발견, 범위 밖] 전체 `npm test`(818개)에서 `test/ui/UI-2.test.ts`(루프백 이름 lookup 403)·`test/ui/UI-2b.test.ts`(Z1 P+1 self-connect — 2번)가 한 번 실패, 두 파일만·전체 다시는 통과 [확인됨: 467ac56]. SEC-T 보호 테스트는 구현 전 대기 상태에서 `lan.example → 10.255.255.1` 연결을 curl 10초 동안 기다리고, 흐름 테스트는 CA 두 개를 만든다 — 병렬 부하·포트가 겹쳤을 수 있다 [추측]. 다시 나오면 junit(.claude/state)에서 실패 상세를 먼저 남긴다(O43).
