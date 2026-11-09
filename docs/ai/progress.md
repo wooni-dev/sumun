@@ -9,6 +9,7 @@
   - 미확인(세션 밖, 남음): Edge·Firefox·Windows 시스템 프록시 설정 → SEC 큰 단위.
   - 지금 루트 CA는 **등록 안 됨**(2026-11-09 사용자 해제).
   - 다음: INFRA(O55~O61을 CLAUDE.md·check-method에) → UI-7(필터 0건 안내) → SEC 큰 단위.
+- 2026-11-09: **[SEC-4] 구현·문서 끝** — 리바인딩 차단. E209~E212 일치, 사용자 허용 테스트 수정 fdaeacf, `npm test` 832개 실패 0. 검토 사례 `docs/ai/sec4-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-4] 계획". hook 오탐 1건(에이전트 보고서 글자로 테스트 수정 허용이 켜짐 — 쓰지 않음, INFRA 후보).
 - [SEC-T] 완료: 9036329..fec493c(앞에 [RULE] 커밋), 병합 b190dcb. `node scripts/check-method.mjs --id SEC-T`(b190dcb) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). SEC-T는 대기 2개(P = src/tls/peer-cert.ts). 다음: **SEC-4 리바인딩 차단**(Q1).
 - 2026-11-09: **SEC 큰 단위 시작** — 검토 에이전트 사례 `docs/ai/sec-cases.md`, 결정 Q1~Q10 "모두 추천대로"(Q5는 Claude 추천 = 전부 복호화), `[RULE]` 보안 규칙 문구(루프백 127.0.0.1·::1). 작은 단위 SEC-4~8. [SEC-T] 테스트·문서 끝(E206·E207 일치, E208 첫 실행 불일치 → 다시 일치) — 계획·실측은 아래 "[SEC-T] 계획".
 - 2026-11-09: GitHub `wooni-dev/sumun`(PUBLIC)에 main push(107825e, 사용자 요청). push 전 이력 점검: 키 파일·개인키·대시보드 토큰 없음. 이 저장소 `user.name` = wooni-dev(사용자 요청), gh 기본 계정 wooni-dev.
@@ -1551,6 +1552,42 @@
   - E207 일치(467ac56 커밋 전): `npm run test:red -- test/sec/SEC-T.test.ts` → tests 2 / todo 2, AssertionError 2(흐름 "상세 tls에 목적지 인증서 SHA-256: {"sni":"localhost"}", 보호 "rebind.example → 127.0.0.1: 200"), 오류 0.
   - E208 **첫 실행 불일치, 다시 실행 일치**(467ac56): `npm test` 첫 번 → tests 818 / pass 814 / fail 2 / todo 2, 종료 코드 1. 실패 = `test/ui/UI-2.test.ts` "평문: 루프백으로 풀리는 이름은 주입 lookup으로 한 번만 해석해 막는다…", `test/ui/UI-2b.test.ts` "대시보드: 직전에 받은 임시 포트 P의 다음 번호 P+1로 시작하면…(Z1) — 2번". 두 파일만 `npm test -- test/ui/UI-2.test.ts test/ui/UI-2b.test.ts` → 11 / 11. 전체 다시 → tests 818 / pass 816 / fail 0 / todo 2, 종료 코드 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 2개". 이 PR은 src를 바꾸지 않았다 → 병렬 실행의 포트·부하 흔들림으로 본다 [추측: 실패 상세는 다음 실행에 덮여 못 봄]. 범위 밖 문제에 기록.
 - 계획과 달라진 점: E208 첫 실행(위). 그 밖 없음.
+
+### [SEC-4] 계획
+- 근거: SEC 결정 Q1(2026-11-09). 사용자 지시 "진행해", 세부 결정 A·B·C와 나머지 "모두 추천대로"(2026-11-09) → `docs/ai/sec4-cases.md` 사용자 결정 절.
+- O10·O59: 차단 규칙을 새로 넣는다 → 큰 단위 사례(S1~S3)는 "막을 공격"이라 규칙 자체의 우회는 없었다 → 별도 컨텍스트 검토 에이전트에게 규칙 문구만 주고 우회 R1~R15·오탐 F1~F14·질문 Q1~Q14를 받았다(`docs/ai/sec4-cases.md`). 해결안은 알려 주지 않았다.
+- 미확인 항목(O13): 변화 없음(세션 밖 조건 — SEC 보고서 실측 때).
+- hook이 막은·연 것: 검토 에이전트 보고서 안의 "테스트 수정 허용" 글자에 UserPromptSubmit hook이 "30분간 허용"을 켰다 — **수정 대상(오탐)**: 사용자가 입력하지 않았다. 이 허용은 쓰지 않았다. 사용자에게 알림. 고치는 것은 범위 밖(INFRA, 다음 작업 전에 보고 — O8).
+- 설계 [추측]:
+  - `src/tls/tunnel.ts`: 새 `addressClass(a)` → 'public' | 'loopback' | 'private' | 'link-local' | 'unspecified' | 'special' | 'invalid'(범위 ID 제거, 대괄호·대소문자·줄이지 않은 v6 정규화, v4를 품은 v6는 안의 v4로 — 예외를 던지지 않음), 새 `rebindRefused(host, addresses, own?)` → boolean(IP 표기·끝 점 뗀 IP는 허용, `localhost`·`*.localhost`는 모든 주소가 루프백일 때만 허용, 그 밖의 이름은 주소 하나라도 public이 아니거나 이 PC 인터페이스 주소면 거절), 새 고정 문구 `LOCAL_NAME_REFUSAL`. `isSelfAddress`는 범위 ID를 떼고 예외를 던지지 않게. `checkConnect`에 `allowLocalNames`·`onLocalName` — 루프 508 → 대시보드 403 다음에 리바인딩 403. `openTunnel`·`mitm.ts openMitm`은 옵션을 넘긴다.
+  - `src/proxy/server.ts`: `startProxy({ allowLocalNames = false, onLocalNameRefused })`. 평문 lookup 콜백에서 대시보드 판정 다음에 `rebindRefused` → 오류 코드로 403(기록 rejected 403, nosniff·no-store, 고정 문구). 이름은 한 번만 해석(V10 유지).
+  - `src/cli.ts`: `--allow-local-names`(줄 때만 `allowLocalNames: true`). `src/index.ts`: startProxy에 넘기고, 거절 안내 줄을 실행마다 한 번.
+- 한 줄 보고: 목표 = DNS 리바인딩 차단(공개 이름이 이 PC·내부망 주소로 풀리면 거절, 옵션으로 끔) / 범위 =
+  - `src/tls/tunnel.ts`: 새 `addressClass()`·`rebindRefused()`·`LOCAL_NAME_REFUSAL`, `isSelfAddress()`(범위 ID), `checkConnect()`·`openTunnel()` 옵션
+  - `src/tls/mitm.ts`: `openMitm()` 옵션 전달
+  - `src/proxy/server.ts`: `startProxy()` 옵션, 평문 lookup 콜백·오류 처리
+  - `src/cli.ts`: `parseArgs()`(--allow-local-names), `src/index.ts`(옵션 전달·안내 줄)
+  - 새 `test/sec/SEC-4.test.ts`(새 동작), 새 `test/sec/SEC-4-regression.test.ts`(구현 전에도 통과해야 정상 — 루프 508·대시보드 403 순서와 문구, 공개 주소·localhost·IP 표기는 막지 않음, O9)
+  - 기존 테스트 F13(사용자 허용 시): `test/tls/TLS-1*.test.ts`, `test/tls/TLS-4*.test.ts`, `test/ui/UI-2*.test.ts` 중 공개 이름을 루프백으로 푸는 startProxy 호출에 `allowLocalNames: true`만
+  - `scripts/probe/sec4-review/`(에이전트 실험, 실측 커밋), 브라우저 실측은 `scripts/probe/sec-review/s2-chrome-rebind.ts` 다시 실행
+  - `docs/ai/sec4-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/SEC-4.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 기록 모양(Flow error code) 변경, 이름 목록 옵션(Q12), WAN IP 막기, hook 오탐 고치기
+- 예상 [추측] (판정 기준 포함):
+  - E209: stub(tunnel.ts에 `addressClass`는 늘 'public', `rebindRefused`는 늘 false, `LOCAL_NAME_REFUSAL` 빈 문자열을 붙임, 나머지 그대로)에서 `npm run test:red -- test/sec/SEC-4.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. `npm test -- test/sec/SEC-4-regression.test.ts` → 모두 통과. 판정: 실패 수 = 새 동작 테스트 수·오류 0, 회귀 실패 0이면 일치.
+  - E210: 구현 뒤(테스트 수정 전) `npm test`(전체) → 실패한 테스트가 모두 F13의 파일(TLS-1·TLS-1b·TLS-4·TLS-4b·TLS-4c·UI-2 계열)에 있고, SEC-4 새 동작·회귀는 통과. 판정: 실패 파일이 모두 그 목록 안이면 일치.
+  - E211: 사용자 허용 테스트 수정 뒤 `npm test`(전체) → 실패 0, 출력 "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개"(SEC-T 보호는 통과, 흐름은 SEC-8 전이라 실패). 판정: 둘 다면 일치.
+  - E212(O31, 실제 클라이언트): ① `npm start -- --port <P> --no-dashboard`를 띄우고 실제 curl `-x 127.0.0.1:<P> http://<이 PC 컴퓨터 이름>:<닫힌 포트>/` → 403, 본문에 컴퓨터 이름·주소 없음, 터미널 안내 줄 1번(두 번 보내도 1번) ② `--allow-local-names`로 다시 띄우면 같은 요청이 403이 아님 ③ `node scripts/probe/sec-review/s2-chrome-rebind.ts`(Chrome 156) → 페이지 제목에 `STOLEN`·`LOCAL-SECRET` 없음. 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - E209 일치(5f2ae46 커밋 전, stub = tunnel.ts에 addressClass 늘 'public'·rebindRefused 늘 false·LOCAL_NAME_REFUSAL ''): `npm run test:red -- test/sec/SEC-4.test.ts` → tests 11 / fail 11, 모두 AssertionError, 오류 0. `npm test -- test/sec/SEC-4-regression.test.ts` → 첫 번 2/3(공인 주소 평문 요청이 8초 안에 응답 없음 — 구조 수정, 테스트 커밋에 기록 O48) → 고친 뒤 3 / 3.
+  - 중간 1(b0a0ad5, tunnel.ts·mitm.ts): `npm test -- test/sec/SEC-4.test.ts test/sec/SEC-4-regression.test.ts` → 14 중 10, 4 실패(다음 커밋 필요 — 평문·옵션 전달·CLI·안내 줄).
+  - 0687ded(server.ts·cli.ts·index.ts, 남은 구현 묶음): 같은 명령 → 14 / 14.
+  - E210 일치(0687ded): `npm test`(전체) → tests 832 / pass 826 / fail 4 / todo 2, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개"(SEC-T 보호 통과). 실패 4 = `test/tls/TLS-1b.test.ts:100` R8("hang.test" CONNECT가 504 대신 403), `test/tls/TLS-4.test.ts:362` C1("CONNECT 403"), `test/ui/UI-2.test.ts:128`(rebind.test:<다른 포트> 평문 200 기대 → 403), `test/ui/UI-2.test.ts:172`(CONNECT rebind.test:<다른 포트> 200 기대 → 403). 세 파일만 다시 → 같은 4개 실패(결정적). 모두 F13 목록 안(TLS-1·TLS-4b·TLS-4c는 실패 없음 — 이름이 다른 경로로 쓰이거나 이미 IP).
+- **테스트 수정 필요(멈춤 — 사용자 "테스트 수정 허용" 대기)**: 결정 C대로 네 테스트의 프록시 시작에 `allowLocalNames: true`만 더한다 — `test/tls/TLS-1b.test.ts:25`(ctx.proxy), `test/tls/TLS-4.test.ts:82`(ctx.proxy), `test/ui/UI-2.test.ts:139`·`:177`(proxyWith 호출). 기대값은 그대로. 이 4개 테스트는 이미 2회 연속 실패 → 고치기 전에는 다시 돌리지 않는다(멈춤 장치 3회).
+- [SEC-4 테스트 수정] fdaeacf 사용자 "테스트 수정 허용"(2026-11-09 채팅): `test/tls/TLS-1b.test.ts`·`test/tls/TLS-4.test.ts` ctx 프록시, `test/ui/UI-2.test.ts` 두 테스트의 proxyWith에 `allowLocalNames: true`만, 기대값 그대로. 고친 세 파일 → 27 / 27. 구현 전 코드(main f02b4a6 임시 worktree): 같은 세 파일 27 / 27(회귀 테스트라 구현 전에도 통과가 정상 — O44의 "구현 전 실패"는 해당 없음).
+  - E211 일치(fdaeacf): `npm test` → tests 832 / pass 830 / fail 0 / todo 2, 종료 코드 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개".
+  - E212 일치(fdaeacf 코드, 스크립트 2640d53): ①② `node scripts/probe/sec4-real.mjs` → 컴퓨터 이름이 fe80 2개·172.18.x.x·192.168.x.x로 풀림, 기본 실행 statuses [403,403]·bodyLeaks 0·guideLines 1(요약 줄 `GET <PC>:<포트> rejected 403` 두 줄), `--allow-local-names` → [502,502]·guideLines 0. ③ `node scripts/probe/sec-review/s2-chrome-rebind.ts` → Chrome 156 제목 ""(STOLEN 없음), rebind.test 페이지·favicon 403. 한계: 이 실험은 공격자 서버를 127.0.0.2(루프백)로 흉내 내서 첫 페이지부터 막혔다 — "공인 → 루프백으로 바뀜"은 SEC-4 테스트(multi.example 등)가 본다.
+- 계획과 달라진 점: 회귀 테스트 구조 하나를 커밋 전에 고침(테스트 커밋에 기록), E210에서 실제 실패 파일은 F13 목록 중 셋(TLS-1·TLS-4b·TLS-4c는 실패 없음). 그 밖 없음.
+- SEC 보고서에 올릴 것: 거절 기록이 대시보드 차단과 같은 rejected 403, `--allow-local-names` 전부 끄기(Q12 이름 목록), WAN IP(R5), hook 오탐(하위 에이전트 보고서 글자로 테스트 수정 허용) — `docs/for-me/SEC-4.md`.
 
 ## 범위 밖 문제
 - [SEC-T 중 발견, 범위 밖] 전체 `npm test`(818개)에서 `test/ui/UI-2.test.ts`(루프백 이름 lookup 403)·`test/ui/UI-2b.test.ts`(Z1 P+1 self-connect — 2번)가 한 번 실패, 두 파일만·전체 다시는 통과 [확인됨: 467ac56]. SEC-T 보호 테스트는 구현 전 대기 상태에서 `lan.example → 10.255.255.1` 연결을 curl 10초 동안 기다리고, 흐름 테스트는 CA 두 개를 만든다 — 병렬 부하·포트가 겹쳤을 수 있다 [추측]. 다시 나오면 junit(.claude/state)에서 실패 상세를 먼저 남긴다(O43).

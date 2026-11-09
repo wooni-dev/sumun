@@ -26,6 +26,7 @@ before(async () => {
     port: 0,
     tunnel: true,
     upstreamTimeoutMs: 300,
+    allowLocalNames: true, // [SEC-4] hang.test → 127.0.0.1은 리바인딩 차단에 걸린다. 이 파일은 그 규칙이 아니라 터널 동작을 본다(사용자 허용 — sec4-cases F13)
     lookup: async (host: string) => {
       if (host === 'hang.test') return [{ address: '127.0.0.1', family: 4 }];
       throw Object.assign(new Error('없는 이름'), { code: 'ENOTFOUND' });

@@ -71,7 +71,7 @@
      ├ [SEC-1] 루프백 바인딩(127.0.0.1, 2026-11-09부터 ::1 같은 포트도 차지 — SEC-5) (PRX-1, UI에서 함께 검증)
      ├ [SEC-2] CA 키를 저장소 밖에 두고 git에서 제외 (TLS-2에서 함께 검증)
      ├ [SEC-3] CA 등록·해제 명령과 안내 ⚠ Windows 인증서 저장소를 바꾸므로 사용자 확인 필요   ✅  → src/ca/winstore.ts, src/ca/command.ts, src/ca-cmd.ts  (sec3-cases.md 배정 "3")
-     ├ [SEC-4] 리바인딩 차단: 공개 이름이 루프백·사설로 풀리면 403·CONNECT 거절, --allow-local-names   ⬜  → src/proxy/server.ts, src/tls/tunnel.ts, src/cli.ts  (Q1)
+     ├ [SEC-4] 리바인딩 차단: 공개 이름이 루프백·사설로 풀리면 403·CONNECT 거절, --allow-local-names   ✅  → src/proxy/server.ts, src/tls/tunnel.ts, src/cli.ts  (Q1, 사례 sec4-cases.md)
      ├ [SEC-5] [::1] 같은 포트 차지(프록시·대시보드)   ⬜  → src/proxy/server.ts, src/dashboard/server.ts  (Q2)
      ├ [SEC-6] 코드 폴더 권한 검사(--decrypt·ca 시작 때 거부와 안내)   ⬜  → src/  (Q3)
      ├ [SEC-7] 끌 때 CA 등록 안내, 시스템 프록시 설정 읽기 경고   ⬜  → src/index.ts  (Q4·Q7)

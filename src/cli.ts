@@ -27,17 +27,25 @@ export function safeText(s: string, max = HOST_MAX): string {
 // 줄 때만 결과에 decrypt: true를 붙인다(없을 때의 모양은 PRX-4 그대로)
 // [UI-1] `--no-dashboard`(대시보드를 켜지 않음), `--dashboard-port N`(기본은 src/index.ts가 정한다 — 프록시 포트 + 1).
 // 줄 때만 결과에 dashboard: false / dashboardPort: N을 붙인다(없을 때의 모양은 그대로). 둘을 함께 주거나 프록시 포트와 같으면 오류
+// [SEC-4] `--allow-local-names`: DNS 리바인딩 검사를 끈다(hosts 파일 개발 이름·사내망·공유기·VPN — sec4-cases F1~F10). 줄 때만 allowLocalNames: true
 const PORT_RE = /^[1-9][0-9]{0,4}$/;
-export function parseArgs(argv: string[]): { port: number; decrypt?: true; dashboard?: false; dashboardPort?: number } | { error: string } {
+type Args = { port: number; decrypt?: true; dashboard?: false; dashboardPort?: number; allowLocalNames?: true };
+export function parseArgs(argv: string[]): Args | { error: string } {
   // 오류 메시지 속 입력값: 이스케이프하고 40자까지만(L10). 잘림 표시도 ASCII로 쓴다
   const show = (v: string) => `"${safeText(v.slice(0, 40), 1000)}${v.length > 40 ? '...' : ''}"`;
   let port: number | undefined;
   let decrypt = false;
   let noDashboard = false;
   let dashboardPort: number | undefined;
+  let allowLocalNames = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     let v: string;
+    if (a === '--allow-local-names') {
+      if (allowLocalNames) return { error: '--allow-local-names는 한 번만 줄 수 있습니다.' };
+      allowLocalNames = true;
+      continue;
+    }
     if (a === '--decrypt') {
       if (decrypt) return { error: '--decrypt는 한 번만 줄 수 있습니다.' };
       decrypt = true;
@@ -67,8 +75,9 @@ export function parseArgs(argv: string[]): { port: number; decrypt?: true; dashb
     if (!PORT_RE.test(v) || Number(v) > 65535) return { error: `포트는 1~65535의 정수여야 합니다: ${show(v)}` };
     port = Number(v);
   }
-  const out: { port: number; decrypt?: true; dashboard?: false; dashboardPort?: number } = { port: port ?? DEFAULT_PORT };
+  const out: Args = { port: port ?? DEFAULT_PORT };
   if (decrypt) out.decrypt = true;
+  if (allowLocalNames) out.allowLocalNames = true;
   if (noDashboard && dashboardPort !== undefined) return { error: '--no-dashboard와 --dashboard-port는 함께 줄 수 없습니다.' };
   if (noDashboard) out.dashboard = false;
   if (dashboardPort !== undefined) {
