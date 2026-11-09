@@ -15,6 +15,7 @@ import path from 'node:path';
 import type { Store } from '../store/store.ts';
 import { handleApi, type ApiResult } from './api.ts';
 import { createEventHub, type EventOptions } from './events.ts';
+import { listenLoopback } from '../net/loopback.ts';
 
 const BIND_HOST = '127.0.0.1';
 export const DASHBOARD_LIMITS = { bodyBytes: 16 * 1024, headerBytes: 16 * 1024 }; // D-13 [추측 수치]
@@ -146,9 +147,13 @@ export async function startDashboard({
   headersTimeoutMs?: number;
   events?: EventOptions;
   decrypt?: boolean;
-}): Promise<{ port: number; token: string; url: string; close: () => Promise<void> }> {
-  if (port !== 0 && ((await portAnswers(port, BIND_HOST)) || (await portAnswers(port, '::1'))))
-    throw Object.assign(new Error(`대시보드 포트 ${port}를 이미 다른 프로그램이 쓰고 있습니다.`), { code: 'EADDRINUSE' });
+}): Promise<{ port: number; token: string; url: string; ipv6: boolean; close: () => Promise<void> }> {
+  // [SEC-5] Q5: 어느 주소가 막혔는지 문구와 address에(숫자 주소만)
+  if (port !== 0) {
+    for (const [host, address] of [[BIND_HOST, `${BIND_HOST}:${port}`], ['::1', `[::1]:${port}`]]) {
+      if (await portAnswers(port, host)) throw Object.assign(new Error(`대시보드 포트 ${port}를 이미 다른 프로그램이 쓰고 있습니다(${address}).`), { code: 'EADDRINUSE', address });
+    }
+  }
 
   const token = crypto.randomBytes(32).toString('base64url'); // 43자, 실행마다 새로(D-2)
   const tokenBuf = Buffer.from(token);
@@ -206,16 +211,15 @@ export async function startDashboard({
   server.headersTimeout = headersTimeoutMs;
   server.requestTimeout = Math.max(30_000, headersTimeoutMs * 2);
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, BIND_HOST, () => (server.off('error', reject), resolve()));
-  });
-  actualPort = (server.address() as net.AddressInfo).port;
+  // [SEC-5] 127.0.0.1:P와 [::1]:P를 함께 연다(src/net/loopback.ts). ::1로 와도 같은 guard(Host·Origin·Sec-Fetch-Site)를 지난다 — Host [::1]은 허용 목록 밖(Q6)
+  const lb = await listenLoopback(server, port);
+  actualPort = lb.port;
   return {
     port: actualPort,
     token,
-    url: `http://${BIND_HOST}:${actualPort}/#t=${token}`,
-    // [UI-4] 허브를 먼저 닫는다(하트비트 타이머·저장소 구독을 풀고 스트림을 끝냄)
-    close: () => new Promise<void>((r) => (hub.close(), server.closeAllConnections(), server.close(() => r()))),
+    url: `http://${BIND_HOST}:${actualPort}/#t=${token}`, // 안내 주소는 127.0.0.1 그대로
+    ipv6: lb.ipv6,
+    // [UI-4] 허브를 먼저 닫는다(하트비트 타이머·저장소 구독을 풀고 스트림을 끝냄). [SEC-5] ::1 리스너도 함께
+    close: () => new Promise<void>((r) => (hub.close(), server.closeAllConnections(), void Promise.all([lb.close(), new Promise<void>((c) => server.close(() => c()))]).then(() => r()))),
   };
 }
