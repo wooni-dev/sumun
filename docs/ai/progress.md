@@ -9,6 +9,7 @@
   - 미확인(세션 밖, 남음): Edge·Firefox·Windows 시스템 프록시 설정 → SEC 큰 단위.
   - 지금 루트 CA는 **등록 안 됨**(2026-11-09 사용자 해제).
   - 다음: INFRA(O55~O61을 CLAUDE.md·check-method에) → UI-7(필터 0건 안내) → SEC 큰 단위.
+- [SEC-5] 완료: f392da3..217cbe2, 병합 4d86858. `node scripts/check-method.mjs --id SEC-5`(4d86858) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 고친 테스트 UI-1-regression은 UI-1의 test-unchanged에서 ⚠ 허용됨(d47fe1b). 다음: **SEC-6 코드 폴더 권한 검사**(Q3).
 - 2026-11-09: **[SEC-5] 구현·문서 끝** — [::1] 같은 포트 차지. E213·E215·E216 일치, E214 불일치(K7 흔들림), 사용자 허용 테스트 수정 d47fe1b. 검토 사례 `docs/ai/sec5-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-5] 계획". hook 오탐 2번째(같은 종류).
 - [SEC-4] 완료: d611b24..2ade590, 병합 facda3d. `node scripts/check-method.mjs --id SEC-4`(facda3d) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 고친 테스트의 원래 노드: TLS-1b·TLS-4·UI-2 test-unchanged ⚠ 허용됨(fdaeacf, O40 의도대로). 다음: **SEC-5 [::1] 같은 포트 차지**(Q2).
 - 2026-11-09: **[SEC-4] 구현·문서 끝** — 리바인딩 차단. E209~E212 일치, 사용자 허용 테스트 수정 fdaeacf, `npm test` 832개 실패 0. 검토 사례 `docs/ai/sec4-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-4] 계획". hook 오탐 1건(에이전트 보고서 글자로 테스트 수정 허용이 켜짐 — 쓰지 않음, INFRA 후보).
