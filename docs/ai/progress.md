@@ -9,7 +9,7 @@
   - 미확인(세션 밖, 남음): Edge·Firefox·Windows 시스템 프록시 설정 → SEC 큰 단위.
   - 지금 루트 CA는 **등록 안 됨**(2026-11-09 사용자 해제).
   - 다음: INFRA(O55~O61을 CLAUDE.md·check-method에) → UI-7(필터 0건 안내) → SEC 큰 단위.
-- 2026-11-09: **[SEC-5] 진행 중** — [::1] 같은 포트 차지. 검토 사례 `docs/ai/sec5-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-5] 계획". hook 오탐 2번째(같은 종류).
+- 2026-11-09: **[SEC-5] 구현·문서 끝** — [::1] 같은 포트 차지. E213·E215·E216 일치, E214 불일치(K7 흔들림), 사용자 허용 테스트 수정 d47fe1b. 검토 사례 `docs/ai/sec5-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-5] 계획". hook 오탐 2번째(같은 종류).
 - [SEC-4] 완료: d611b24..2ade590, 병합 facda3d. `node scripts/check-method.mjs --id SEC-4`(facda3d) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 고친 테스트의 원래 노드: TLS-1b·TLS-4·UI-2 test-unchanged ⚠ 허용됨(fdaeacf, O40 의도대로). 다음: **SEC-5 [::1] 같은 포트 차지**(Q2).
 - 2026-11-09: **[SEC-4] 구현·문서 끝** — 리바인딩 차단. E209~E212 일치, 사용자 허용 테스트 수정 fdaeacf, `npm test` 832개 실패 0. 검토 사례 `docs/ai/sec4-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-4] 계획". hook 오탐 1건(에이전트 보고서 글자로 테스트 수정 허용이 켜짐 — 쓰지 않음, INFRA 후보).
 - [SEC-T] 완료: 9036329..fec493c(앞에 [RULE] 커밋), 병합 b190dcb. `node scripts/check-method.mjs --id SEC-T`(b190dcb) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). SEC-T는 대기 2개(P = src/tls/peer-cert.ts). 다음: **SEC-4 리바인딩 차단**(Q1).
@@ -1621,6 +1621,11 @@
   - 중간 1(35c5034, loopback·프록시·대시보드): `npm test -- test/sec/SEC-5.test.ts test/sec/SEC-5-regression.test.ts` → 10 중 9, 1 실패(다음 커밋 필요 — index.ts 문구). 49aa087(index.ts): 같은 명령 → 10 / 10.
   - E214 **불일치**(49aa087): `npm test` → tests 842 / pass 838 / fail 2 / todo 2. 실패 = `test/ui/UI-1-regression.test.ts` "회귀: 127.0.0.1로는 접속되고 [::1]로는 안 된다…"(예상), 그리고 예상 밖 `test/tls/TLS-4c-regression.test.ts` K7(평문 1바이트 헤더 408 — deepEqual). `npm test -- test/tls/TLS-4c-regression.test.ts` → 15 / 15. K7은 범위 밖 문제에 이미 있는 시간 민감 흔들림(UI-2b 때 같은 증상)으로 본다 [추측: 이 변경은 127.0.0.1 경로의 서버 설정을 바꾸지 않음].
 - **테스트 수정 필요(멈춤 — 사용자 "테스트 수정 허용" 대기)**: 결정 B대로 `test/ui/UI-1-regression.test.ts`의 "[::1]로는 안 된다"를 "127.0.0.1과 [::1]로 접속되고, [::1]로 와도 Host [::1]은 403, close 뒤 둘 다 안 된다"로. 고친 테스트는 구현 전 코드에서 실패해야 한다(::1에 열리지 않음 — O44).
+- [SEC-5 테스트 수정] d47fe1b 사용자 "테스트 수정 허용"(2026-11-09 채팅): `test/ui/UI-1-regression.test.ts` — 원래 기대 connects('::1') false → true + Host [::1] 403 + close 뒤 ::1도 false. 고친 파일 1 / 1. 구현 전 코드(main ad1b64f 임시 worktree): fail 1, AssertionError "[::1] 같은 포트(SEC-5)"(O44 충족).
+  - E215 일치(d47fe1b): `npm test` → tests 842 / pass 840 / fail 0 / todo 2, 종료 코드 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개".
+  - E216 일치(d47fe1b 코드, 스크립트 48fcb08): `node scripts/probe/sec5-real.mjs` → 프록시 `127.0.0.1:29789`·`[::1]:29789`, 대시보드 `127.0.0.1:29790`·`[::1]:29790` 모두 pid=4328, IPv6 경고 없음. [::1]:Q 선점 → exit 1, "포트 36731를 이미 다른 프로그램이 쓰고 있습니다([::1]:36731)…", 127.0.0.1:Q 남지 않음. `node scripts/probe/sec-review/s3-ipv6-squat.mjs` → 가짜 [::1] EADDRINUSE(프록시·대시보드), `curl -x localhost` → 진짜 sumun 502, Chrome localhost 대시보드 "sumun 대시보드".
+- 계획과 달라진 점: E214에 예상 밖 K7 흔들림(위). `test/prx/PRX-1.test.ts`는 고칠 필요 없었음(address()가 127.0.0.1 그대로 — 설계대로).
+- SEC 보고서에 올릴 것: 다른 계정 배타 바인딩 미실험, K7 흔들림 재발, hook 오탐 2회 — `docs/for-me/SEC-5.md`.
 
 ## 범위 밖 문제
 - [SEC-T 중 발견, 범위 밖] 전체 `npm test`(818개)에서 `test/ui/UI-2.test.ts`(루프백 이름 lookup 403)·`test/ui/UI-2b.test.ts`(Z1 P+1 self-connect — 2번)가 한 번 실패, 두 파일만·전체 다시는 통과 [확인됨: 467ac56]. SEC-T 보호 테스트는 구현 전 대기 상태에서 `lan.example → 10.255.255.1` 연결을 curl 10초 동안 기다리고, 흐름 테스트는 CA 두 개를 만든다 — 병렬 부하·포트가 겹쳤을 수 있다 [추측]. 다시 나오면 junit(.claude/state)에서 실패 상세를 먼저 남긴다(O43).
