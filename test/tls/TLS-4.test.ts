@@ -84,6 +84,7 @@ before(async () => {
     ca: ctx.proxyCA,
     upstreamCA: [ctx.upCA.certPem],
     upstreamTimeoutMs: 2000,
+    allowLocalNames: true, // [SEC-4] 가짜 이름 → 127.0.0.x는 리바인딩 차단에 걸린다. 이 파일은 복호화 동작을 본다(사용자 허용 — sec4-cases F13)
     // rebind.test: 처음엔 127.0.0.1, 그다음부터 127.0.0.2 — 다시 해석하면 다른 곳으로 간다(사례 C1)
     lookup: async (host: string) => {
       const n = (ctx.lookups[host] = (ctx.lookups[host] ?? 0) + 1);

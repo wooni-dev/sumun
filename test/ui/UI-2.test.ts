@@ -136,7 +136,7 @@ test('평문: 루프백으로 풀리는 이름은 주입 lookup으로 한 번만
     'zero.test': ['0.0.0.0'],
     'remote.test': ['203.0.113.9'], // G2: 원격 주소의 같은 포트 번호
   });
-  const { proxy, got } = await proxyWith({ dashboardPort: D, lookup, upstreamTimeoutMs: 500 });
+  const { proxy, got } = await proxyWith({ dashboardPort: D, lookup, upstreamTimeoutMs: 500, allowLocalNames: true }); // [SEC-4] 대시보드 차단만 본다 — 리바인딩 차단은 끔(사용자 허용, sec4-cases F13)
   try {
     for (const h of ['rebind.test', 'multi.test', 'six.test', 'zero.test']) {
       const r = await raw(proxy.port, plainGet(`http://${h}:${D}/api/ping`));
@@ -174,7 +174,7 @@ test('CONNECT(불투명 터널): 대시보드 포트의 글자 표기는 200 전
   const other = await server('OTHER');
   const D = dash.port;
   const { lookup } = fakeLookup({ 'rebind.test': ['127.0.0.1'], 'multi.test': ['203.0.113.7', '127.0.0.1'], localhost: ['::1', '127.0.0.1'] });
-  const { proxy, got } = await proxyWith({ dashboardPort: D, tunnel: true, lookup });
+  const { proxy, got } = await proxyWith({ dashboardPort: D, tunnel: true, lookup, allowLocalNames: true }); // [SEC-4] 대시보드 차단만 본다 — 리바인딩 차단은 끔(사용자 허용, sec4-cases F13)
   try {
     const literal = [`127.0.0.1:${D}`, `localhost:${D}`, `LOCALHOST:${D}`, `localhost.:${D}`, `[::1]:${D}`, `[::ffff:127.0.0.1]:${D}`, `0.0.0.0:${D}`];
     for (const t of literal) assert.equal(await connectLine(proxy.port, t), 'HTTP/1.1 403 Forbidden', t);
