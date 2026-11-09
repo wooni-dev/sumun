@@ -9,6 +9,7 @@
   - 미확인(세션 밖, 남음): Edge·Firefox·Windows 시스템 프록시 설정 → SEC 큰 단위.
   - 지금 루트 CA는 **등록 안 됨**(2026-11-09 사용자 해제).
   - 다음: INFRA(O55~O61을 CLAUDE.md·check-method에) → UI-7(필터 0건 안내) → SEC 큰 단위.
+- 2026-11-09: **[SEC-5] 구현·문서 끝** — [::1] 같은 포트 차지. E213·E215·E216 일치, E214 불일치(K7 흔들림), 사용자 허용 테스트 수정 d47fe1b. 검토 사례 `docs/ai/sec5-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-5] 계획". hook 오탐 2번째(같은 종류).
 - [SEC-4] 완료: d611b24..2ade590, 병합 facda3d. `node scripts/check-method.mjs --id SEC-4`(facda3d) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). 고친 테스트의 원래 노드: TLS-1b·TLS-4·UI-2 test-unchanged ⚠ 허용됨(fdaeacf, O40 의도대로). 다음: **SEC-5 [::1] 같은 포트 차지**(Q2).
 - 2026-11-09: **[SEC-4] 구현·문서 끝** — 리바인딩 차단. E209~E212 일치, 사용자 허용 테스트 수정 fdaeacf, `npm test` 832개 실패 0. 검토 사례 `docs/ai/sec4-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-4] 계획". hook 오탐 1건(에이전트 보고서 글자로 테스트 수정 허용이 켜짐 — 쓰지 않음, INFRA 후보).
 - [SEC-T] 완료: 9036329..fec493c(앞에 [RULE] 커밋), 병합 b190dcb. `node scripts/check-method.mjs --id SEC-T`(b190dcb) → 11개 ✅, merge-record ➖ 기록 대기(이 기록 커밋에서 ✅). SEC-T는 대기 2개(P = src/tls/peer-cert.ts). 다음: **SEC-4 리바인딩 차단**(Q1).
@@ -1589,6 +1590,42 @@
   - E212 일치(fdaeacf 코드, 스크립트 2640d53): ①② `node scripts/probe/sec4-real.mjs` → 컴퓨터 이름이 fe80 2개·172.18.x.x·192.168.x.x로 풀림, 기본 실행 statuses [403,403]·bodyLeaks 0·guideLines 1(요약 줄 `GET <PC>:<포트> rejected 403` 두 줄), `--allow-local-names` → [502,502]·guideLines 0. ③ `node scripts/probe/sec-review/s2-chrome-rebind.ts` → Chrome 156 제목 ""(STOLEN 없음), rebind.test 페이지·favicon 403. 한계: 이 실험은 공격자 서버를 127.0.0.2(루프백)로 흉내 내서 첫 페이지부터 막혔다 — "공인 → 루프백으로 바뀜"은 SEC-4 테스트(multi.example 등)가 본다.
 - 계획과 달라진 점: 회귀 테스트 구조 하나를 커밋 전에 고침(테스트 커밋에 기록), E210에서 실제 실패 파일은 F13 목록 중 셋(TLS-1·TLS-4b·TLS-4c는 실패 없음). 그 밖 없음.
 - SEC 보고서에 올릴 것: 거절 기록이 대시보드 차단과 같은 rejected 403, `--allow-local-names` 전부 끄기(Q12 이름 목록), WAN IP(R5), hook 오탐(하위 에이전트 보고서 글자로 테스트 수정 허용) — `docs/for-me/SEC-4.md`.
+
+### [SEC-5] 계획
+- 근거: SEC 결정 Q2와 `[RULE]` 보안 규칙(루프백 127.0.0.1·::1). 사용자 지시(2026-11-09) "이어서 진행해", 세부 결정 A·B·나머지 "모두 추천대로" → `docs/ai/sec5-cases.md` 사용자 결정 절.
+- O10·O59: ::1에 새로 귀를 여는 것은 새 입력 경로라 큰 단위 사례(S6·S7)를 그대로 쓰지 않고, 별도 컨텍스트 검토 에이전트에게 규칙 문구만 주고 V1~V14·F1~F11·Q1~Q9를 받았다. 해결안은 알려 주지 않았다. 다른 Windows 계정 실험은 못 함([추측]으로 남김).
+- 미확인 항목(O13): 변화 없음(세션 밖 조건 — SEC 보고서 실측 때). 새로: 다른 계정(`game`)의 Exclusive 바인딩 동작(세션 밖 — 그 계정으로 로그인 필요).
+- hook 오탐(두 번째): 검토 에이전트 보고서의 "테스트 수정 허용" 글자로 UserPromptSubmit hook이 허용을 켬 — **수정 대상(오탐)**, 쓰지 않음. INFRA 후보(SEC-4 기록과 같은 것, 2회).
+- 설계 [추측]:
+  - 새 `src/net/loopback.ts`: `listenLoopback(server, port)` → `{ port, ipv6: boolean, close() }`. 먼저 `server.listen(port, '127.0.0.1')`, 받은 번호 P로 `net.createServer`를 `::1:P`에 열고 받은 연결을 `server.emit('connection', socket)`으로 넘긴다(같은 설정·처리기·closeAllConnections — V5). ::1 실패: `ipv6Unavailable(code)`(EADDRNOTAVAIL·EAFNOSUPPORT)이면 ipv6:false로 계속, 아니면 127을 닫고(V1) port 0이면 새 번호로 3번까지(Q3), 아니면 `code`와 `address: '[::1]:P'`가 붙은 오류. 127 실패도 `address: '127.0.0.1:P'`.
+  - `src/proxy/server.ts`: 시작 전 접속 검사를 127과 ::1 둘 다(Q1), listen은 listenLoopback, close에서 ::1도 닫음, 반환에 `ipv6`. 평문 루프 검사 `isSelf`에 `isSelfAddress`(Q7 — `[::]`).
+  - `src/dashboard/server.ts`: listen은 listenLoopback, close·반환 `ipv6`. Host 허용 목록은 그대로(Q6).
+  - `src/index.ts`: 대시보드 기본 포트는 EADDRINUSE·EACCES면 대체 포트(Q4), 실패 문구에 막힌 주소(Q5), ipv6:false면 경고 한 줄(결정 A).
+- 한 줄 보고: 목표 = 프록시·대시보드가 [::1]의 같은 포트도 먼저 차지(가짜 localhost 프록시·대시보드 차단) / 범위 =
+  - 새 `src/net/loopback.ts`: `listenLoopback()`, `ipv6Unavailable()`
+  - `src/proxy/server.ts`: `portAnswers()` 주소 인자, `startProxy()` 검사·listen·close·`isSelf`
+  - `src/dashboard/server.ts`: `startDashboard()` listen·close
+  - `src/index.ts`: 대시보드 대체 포트 조건, 시작 실패 문구, IPv6 경고 줄
+  - 새 `test/sec/SEC-5.test.ts`(새 동작), 새 `test/sec/SEC-5-regression.test.ts`(구현 전에도 통과해야 정상 — address()는 127.0.0.1, 대시보드 ::1 선점 거절, localhost Host 200, O9)
+  - 사용자 허용 시: `test/ui/UI-1-regression.test.ts`의 `[::1]` 기대(결정 B)
+  - `scripts/probe/sec5-review/`(에이전트 실험, 실측 커밋), 새 `scripts/probe/sec5-real.mjs`(실제 npm start 실측)
+  - `docs/ai/sec5-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/SEC-5.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = Exclusive 바인딩 쓰기(Node에 옵션 없음), 다른 계정 실험, 대시보드 Host에 `[::1]` 허용, 대시보드 EACCES 시험(테스트로 만들 수 없음 — 코드와 문서로)
+- 예상 [추측] (판정 기준 포함):
+  - E213: stub(`src/net/loopback.ts`에 `listenLoopback`이 127만 열고 ipv6:false, `ipv6Unavailable`이 늘 false — 프록시·대시보드는 그대로)에서 `npm run test:red -- test/sec/SEC-5.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. `npm test -- test/sec/SEC-5-regression.test.ts` → 모두 통과. 판정: 실패 수 = 새 동작 테스트 수·오류 0, 회귀 실패 0이면 일치.
+  - E214: 구현 뒤(테스트 수정 전) `npm test`(전체) → 실패는 `test/ui/UI-1-regression.test.ts`의 `[::1]` 테스트 하나뿐. 판정: 실패가 그 하나면 일치.
+  - E215: 사용자 허용 테스트 수정 뒤 `npm test`(전체) → 실패 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개". 판정: 둘 다면 일치.
+  - E216(O31, 실제 클라이언트): `scripts/probe/sec5-real.mjs` — ① `node src/index.ts --port P` 뒤 `netstat -ano`에 `127.0.0.1:P`·`[::1]:P`·대시보드 두 주소가 LISTENING이고 PID가 같음 ② 다른 프로세스가 먼저 `[::1]:P`를 열면 시작 실패 문구에 `[::1]:P`, 127.0.0.1:P는 남지 않음 ③ `node scripts/probe/sec-review/s3-ipv6-squat.mjs` → sumun이 떠 있을 때 남의 `[::1]` LISTENING이 EADDRINUSE, `curl -x localhost`가 진짜 sumun에 감. 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - E213 일치(61ce0a3 커밋 전, stub = 새 src/net/loopback.ts에서 listenLoopback이 127만·ipv6:false, ipv6Unavailable 늘 false): `npm run test:red -- test/sec/SEC-5.test.ts` → tests 8 / fail 8, 모두 AssertionError, 오류 0. `npm test -- test/sec/SEC-5-regression.test.ts` → 2 / 2.
+  - 중간 1(35c5034, loopback·프록시·대시보드): `npm test -- test/sec/SEC-5.test.ts test/sec/SEC-5-regression.test.ts` → 10 중 9, 1 실패(다음 커밋 필요 — index.ts 문구). 49aa087(index.ts): 같은 명령 → 10 / 10.
+  - E214 **불일치**(49aa087): `npm test` → tests 842 / pass 838 / fail 2 / todo 2. 실패 = `test/ui/UI-1-regression.test.ts` "회귀: 127.0.0.1로는 접속되고 [::1]로는 안 된다…"(예상), 그리고 예상 밖 `test/tls/TLS-4c-regression.test.ts` K7(평문 1바이트 헤더 408 — deepEqual). `npm test -- test/tls/TLS-4c-regression.test.ts` → 15 / 15. K7은 범위 밖 문제에 이미 있는 시간 민감 흔들림(UI-2b 때 같은 증상)으로 본다 [추측: 이 변경은 127.0.0.1 경로의 서버 설정을 바꾸지 않음].
+- **테스트 수정 필요(멈춤 — 사용자 "테스트 수정 허용" 대기)**: 결정 B대로 `test/ui/UI-1-regression.test.ts`의 "[::1]로는 안 된다"를 "127.0.0.1과 [::1]로 접속되고, [::1]로 와도 Host [::1]은 403, close 뒤 둘 다 안 된다"로. 고친 테스트는 구현 전 코드에서 실패해야 한다(::1에 열리지 않음 — O44).
+- [SEC-5 테스트 수정] d47fe1b 사용자 "테스트 수정 허용"(2026-11-09 채팅): `test/ui/UI-1-regression.test.ts` — 원래 기대 connects('::1') false → true + Host [::1] 403 + close 뒤 ::1도 false. 고친 파일 1 / 1. 구현 전 코드(main ad1b64f 임시 worktree): fail 1, AssertionError "[::1] 같은 포트(SEC-5)"(O44 충족).
+  - E215 일치(d47fe1b): `npm test` → tests 842 / pass 840 / fail 0 / todo 2, 종료 코드 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개".
+  - E216 일치(d47fe1b 코드, 스크립트 48fcb08): `node scripts/probe/sec5-real.mjs` → 프록시 `127.0.0.1:29789`·`[::1]:29789`, 대시보드 `127.0.0.1:29790`·`[::1]:29790` 모두 pid=4328, IPv6 경고 없음. [::1]:Q 선점 → exit 1, "포트 36731를 이미 다른 프로그램이 쓰고 있습니다([::1]:36731)…", 127.0.0.1:Q 남지 않음. `node scripts/probe/sec-review/s3-ipv6-squat.mjs` → 가짜 [::1] EADDRINUSE(프록시·대시보드), `curl -x localhost` → 진짜 sumun 502, Chrome localhost 대시보드 "sumun 대시보드".
+- 계획과 달라진 점: E214에 예상 밖 K7 흔들림(위). `test/prx/PRX-1.test.ts`는 고칠 필요 없었음(address()가 127.0.0.1 그대로 — 설계대로).
+- SEC 보고서에 올릴 것: 다른 계정 배타 바인딩 미실험, K7 흔들림 재발, hook 오탐 2회 — `docs/for-me/SEC-5.md`.
 
 ## 범위 밖 문제
 - [SEC-T 중 발견, 범위 밖] 전체 `npm test`(818개)에서 `test/ui/UI-2.test.ts`(루프백 이름 lookup 403)·`test/ui/UI-2b.test.ts`(Z1 P+1 self-connect — 2번)가 한 번 실패, 두 파일만·전체 다시는 통과 [확인됨: 467ac56]. SEC-T 보호 테스트는 구현 전 대기 상태에서 `lan.example → 10.255.255.1` 연결을 curl 10초 동안 기다리고, 흐름 테스트는 CA 두 개를 만든다 — 병렬 부하·포트가 겹쳤을 수 있다 [추측]. 다시 나오면 junit(.claude/state)에서 실패 상세를 먼저 남긴다(O43).

@@ -15,9 +15,10 @@ import tls from 'node:tls';
 import type { AddressInfo, Socket } from 'node:net';
 import { stripHopByHop, addVia, hasOwnVia, VIA_ID } from './headers.ts';
 import { createBodyCapture, headerPairs, rawPath, parseTarget, type Flow, type FlowStart } from '../flow/flow.ts';
-import { openTunnel, parseConnectTarget, defaultLookup, defaultConnect, writeRefusal, isDashboardLiteral, isLoopTarget, rebindRefused, DASHBOARD_REFUSAL, LOCAL_NAME_REFUSAL, type Lookup, type ConnectUpstream } from '../tls/tunnel.ts';
+import { openTunnel, parseConnectTarget, defaultLookup, defaultConnect, writeRefusal, isDashboardLiteral, isLoopTarget, isSelfAddress, rebindRefused, DASHBOARD_REFUSAL, LOCAL_NAME_REFUSAL, type Lookup, type ConnectUpstream } from '../tls/tunnel.ts';
 import { openMitm, createCertCache, routeOf, type MitmRoute } from '../tls/mitm.ts';
 import type { CA } from '../ca/ca.ts';
+import { listenLoopback } from '../net/loopback.ts';
 
 const BIND_HOST = '127.0.0.1';
 const SELF_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -144,9 +145,10 @@ const TIMEOUT = 'SUMUN_UPSTREAM_TIMEOUT';
 // (0.0.0.0에 잠깐 바인딩해 보는 방법은 Windows 방화벽 "액세스 허용" 창을 띄울 수 있어서 쓰지 않는다 — 사례 A3)
 // [UI-2b] B-1: 자기 자신에게 연결된 것(TCP self-connect)은 응답이 아니다 — src/dashboard/server.ts portAnswers와 같은 규칙(ui2b-cases Z3).
 // 대시보드가 먼저 검사하며 임시 포트를 쓰면, 프록시 검사의 로컬 포트가 마침 P가 될 수 있다 [확인됨: 에이전트 e9 S1 5/5]. 값은 destroy 전에 읽는다(Z4)
-function portAnswers(port: number): Promise<boolean> {
+// [SEC-5] Q1: ::1도 본다 — IPv6 전용 와일드카드([::]:P)는 127.0.0.1로는 응답하지 않는다 [확인됨: sec5-review v1·v4]
+function portAnswers(port: number, host: string): Promise<boolean> {
   return new Promise((resolve) => {
-    const s = net.connect(port, BIND_HOST, () => {
+    const s = net.connect(port, host, () => {
       const self = s.localPort === s.remotePort && s.localAddress === s.remoteAddress;
       s.destroy();
       resolve(!self);
@@ -210,8 +212,12 @@ export async function startProxy({
   };
   const dashboardRefused = safeCall(onDashboardRefused);
   const localNameRefused = safeCall(onLocalNameRefused); // [SEC-4]
-  if (port !== 0 && (await portAnswers(port))) {
-    throw Object.assign(new Error(`포트 ${port}를 이미 다른 프로그램이 쓰고 있습니다.`), { code: 'EADDRINUSE' });
+  if (port !== 0) {
+    for (const address of [`${BIND_HOST}:${port}`, `[::1]:${port}`]) {
+      if (await portAnswers(port, address.startsWith('[') ? '::1' : BIND_HOST)) {
+        throw Object.assign(new Error(`포트 ${port}를 이미 다른 프로그램이 쓰고 있습니다(${address}).`), { code: 'EADDRINUSE', address });
+      }
+    }
   }
   const server = http.createServer({
     headersTimeout: headersTimeoutMs,
@@ -221,7 +227,8 @@ export async function startProxy({
   let selfPort = 0;
   let nextFlowId = 1;
   // 자기 자신으로 보내면 끝없이 자신에게 요청을 보내다 자원이 바닥난다 (B1, B2)
-  const isSelf = (url: URL, port: number) => SELF_HOSTS.has(url.hostname.toLowerCase()) && port === selfPort;
+  // [SEC-5] Q7: [::]·[::ffff:127.0.0.1]처럼 이 PC를 뜻하는 IP 표기도 자기 자신이다(::1에도 열면서 [::]:P가 닿게 됨 — V8). CONNECT와 같은 판정(isSelfAddress)
+  const isSelf = (url: URL, port: number) => port === selfPort && (SELF_HOSTS.has(url.hostname.toLowerCase()) || isSelfAddress(url.hostname));
 
   // [TLS-4] 목적지 신뢰 목록 = Node의 공개 CA + upstreamCA. Windows 저장소는 쓰지 않는다 — 사용자가 등록한 우리 루트가 목적지 신뢰에 들어가지 않게(결정 11, 사례 A10)
   const trust = [...tls.rootCertificates, ...upstreamCA];
@@ -526,16 +533,23 @@ export async function startProxy({
     );
   });
 
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, BIND_HOST, () => resolve());
-  });
-  selfPort = (server.address() as AddressInfo).port;
+  // [SEC-5] 127.0.0.1:P와 [::1]:P를 함께 연다(src/net/loopback.ts). ::1로 온 연결도 이 server가 처리한다
+  const lb = await listenLoopback(server, port);
+  selfPort = lb.port;
 
   return {
     port: selfPort,
+    ipv6: lb.ipv6, // [SEC-5] false = 이 PC에 IPv6 루프백이 없어 127.0.0.1에만 열었다(결정 A — npm start가 경고)
     address: () => server.address() as AddressInfo,
     // inner.close(): [TLS-4c] 'listening'으로 켠 검사 타이머를 멈춘다(listen하지 않은 서버라 close 콜백에는 오류가 오지만 쓰지 않는다)
-    close: () => new Promise<void>((resolve) => (server.closeAllConnections(), inner?.closeAllConnections(), inner?.close(() => {}), tunnels.forEach((s) => s.destroy()), server.close(() => resolve()))),
+    // [SEC-5] 연결을 먼저 끊고 ::1 리스너와 server를 함께 닫는다(V14)
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.closeAllConnections();
+        inner?.closeAllConnections();
+        inner?.close(() => {});
+        tunnels.forEach((s) => s.destroy());
+        void Promise.all([lb.close(), new Promise<void>((r) => server.close(() => r()))]).then(() => resolve());
+      }),
   };
 }
