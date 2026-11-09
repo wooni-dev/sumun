@@ -5,6 +5,7 @@
 //                ◀── 200 Connection Established ──   이후 바이트는 그대로(head 포함), 양방향 바이트 수만 센다
 import net from 'node:net';
 import dns from 'node:dns';
+import os from 'node:os';
 import type { IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
 import type { Flow } from '../flow/flow.ts';
@@ -41,14 +42,114 @@ export function parseConnectTarget(t: string): { host: string; port: number } | 
 
 // 이 PC 자신을 뜻하는 주소인가: 127/8, ::1, 0.0.0.0, ::, IPv4-mapped(::ffff:127.0.0.1, ::ffff:7f00:1)
 // [UI-2] 대시보드 차단(server.ts의 평문 검사)도 같은 판정을 쓴다
+// [SEC-4] R11: 범위 ID(fe80::1%12)를 떼고 판정한다. 전에는 URL 정규화가 예외를 던져 프록시 프로세스가 끝났다 [확인됨: sec4-review r2 C]. 어떤 입력에도 예외를 던지지 않는다
 export function isSelfAddress(a: string): boolean {
-  const s = a.replace(/^\[|\]$/g, '').toLowerCase();
-  if (net.isIPv4(s)) return s.startsWith('127.') || s === '0.0.0.0';
-  if (!net.isIPv6(s)) return false;
-  const full = new URL(`http://[${s}]/`).hostname.slice(1, -1); // 정규화: ::ffff:127.0.0.1 → ::ffff:7f00:1
-  if (full === '::1' || full === '::') return true;
-  const mapped = full.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  return !!mapped && parseInt(mapped[1], 16) >> 8 === 127;
+  try {
+    const s = String(a).replace(/^\[|\]$/g, '').replace(/%.*$/, '').toLowerCase();
+    if (net.isIPv4(s)) return s.startsWith('127.') || s === '0.0.0.0';
+    if (!net.isIPv6(s)) return false;
+    const full = new URL(`http://[${s}]/`).hostname.slice(1, -1); // 정규화: ::ffff:127.0.0.1 → ::ffff:7f00:1
+    if (full === '::1' || full === '::') return true;
+    const mapped = full.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    return !!mapped && parseInt(mapped[1], 16) >> 8 === 127;
+  } catch {
+    return false;
+  }
+}
+
+// [SEC-4] DNS 리바인딩 차단. 사례·결정: docs/ai/sec4-cases.md(R1~R15, F1~F14, 사용자 결정 A·B·나머지).
+// 공격 사이트가 자기 이름을 이 PC·내부망 주소로 풀리게 바꾸면, 이름을 대신 푸는 프록시 때문에 브라우저의 DNS 고정이 소용없다(sec-cases S1~S3).
+// 그래서 "공개 이름인데 공인 유니캐스트가 아닌 주소로 풀림"을 거절한다. 문구는 고정(이름·주소를 넣지 않음 — 공격자 출처가 읽을 수 있다, Q10)
+export const LOCAL_NAME_REFUSAL =
+  '공개 이름이 이 PC나 내부망 주소로 풀려서 막았습니다(DNS 리바인딩 방지). hosts 파일의 개발용 이름·사내망·공유기·VPN 이름을 쓰려면 npm start -- --allow-local-names로 실행하세요(이 보호가 꺼집니다).';
+export type AddressClass = 'public' | 'loopback' | 'private' | 'link-local' | 'unspecified' | 'special' | 'invalid';
+
+function v4Class(a: number, b: number): AddressClass {
+  if (a === 0) return 'unspecified'; // 0/8 — 0.0.0.0은 Windows에서 127.0.0.1 리스너에 닿는다 [확인됨: sec4-review r1]
+  if (a === 127) return 'loopback';
+  if (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return 'private'; // 100.64/10 = 결정 A
+  if (a === 169 && b === 254) return 'link-local';
+  if (a >= 224) return 'special'; // 멀티캐스트 224/4, 예약 240/4(브로드캐스트 포함) — Q3
+  return 'public';
+}
+
+// IPv6 글자 → 16비트 8칸. URL 파서가 대소문자·생략·끝의 점 표기 v4를 정규화한다(::ffff:127.0.0.1 → ::ffff:7f00:1)
+function v6Groups(s: string): number[] {
+  const n = new URL(`http://[${s}]/`).hostname.slice(1, -1);
+  const [l, r] = n.split('::');
+  const part = (x: string | undefined) => (x ? x.split(':').map((g) => parseInt(g, 16)) : []);
+  if (r === undefined) return part(l);
+  const left = part(l);
+  const right = part(r);
+  return [...left, ...Array(8 - left.length - right.length).fill(0), ...right];
+}
+
+// 주소 하나의 종류. 대괄호·범위 ID(%12, %eth0)를 떼고 판정하며, 어떤 입력에도 예외를 던지지 않는다(R11, Q14). IP가 아니면 invalid
+export function addressClass(input: string): AddressClass {
+  try {
+    const s = String(input).trim().replace(/^\[|\]$/g, '').replace(/%.*$/, '').toLowerCase();
+    if (net.isIPv4(s)) {
+      const [a, b] = s.split('.').map(Number);
+      return v4Class(a, b);
+    }
+    if (!net.isIPv6(s)) return 'invalid';
+    const g = v6Groups(s);
+    if (g.length !== 8) return 'invalid';
+    const zeros = (n: number) => g.slice(0, n).every((x) => x === 0);
+    const inner = () => v4Class(g[6] >> 8, g[6] & 255); // v4를 품은 v6는 안의 v4로(Q4)
+    if (g.every((x) => x === 0)) return 'unspecified';
+    if (zeros(7) && g[7] === 1) return 'loopback';
+    if (zeros(5) && g[5] === 0xffff) return inner(); // 매핑 ::ffff:a.b.c.d
+    if (zeros(4) && g[4] === 0xffff && g[5] === 0) return inner(); // ::ffff:0:a.b.c.d
+    if (zeros(6)) return inner(); // compatible ::a.b.c.d
+    if (g[0] === 0x64 && g[1] === 0xff9b && (g.slice(2, 6).every((x) => x === 0) || g[2] === 1)) return inner(); // NAT64 64:ff9b::/96, 64:ff9b:1::/48(F11 — 접두어 통째로 막지 않는다)
+    if ((g[0] & 0xffc0) === 0xfe80) return 'link-local';
+    if ((g[0] & 0xfe00) === 0xfc00 || (g[0] & 0xffc0) === 0xfec0) return 'private'; // ULA fc00::/7, 옛 site-local fec0::/10 — 결정 A
+    if ((g[0] & 0xff00) === 0xff00) return 'special'; // 멀티캐스트
+    return 'public'; // 6to4·Teredo는 겉모양으로(Q4)
+  } catch {
+    return 'invalid';
+  }
+}
+
+// 같은 주소의 다른 표기를 한 글자로(이 PC 인터페이스 주소와 비교할 때). IP가 아니면 undefined
+function canonical(a: string): string | undefined {
+  try {
+    const s = String(a).trim().replace(/^\[|\]$/g, '').replace(/%.*$/, '').toLowerCase();
+    if (net.isIPv4(s)) return s;
+    if (net.isIPv6(s)) return new URL(`http://[${s}]/`).hostname.slice(1, -1);
+  } catch {}
+  return undefined;
+}
+
+// 이 PC 네트워크 인터페이스의 주소(Q5 — 전역 IPv6처럼 공인으로 보이는 자기 주소). 실행마다·요청마다 읽기만 한다
+function ownAddresses(): string[] {
+  try {
+    return Object.values(os.networkInterfaces()).flatMap((l) => (l ?? []).map((i) => i.address));
+  } catch {
+    return [];
+  }
+}
+
+// 요청 이름의 종류: IP 표기(끝 점 하나는 뗀다 — R9), 예외 이름(localhost·*.localhost — Q7), 그 밖
+function nameKind(host: string): 'ip' | 'local' | 'other' {
+  const h = String(host).replace(/^\[|\]$/g, '').toLowerCase().replace(/\.$/, '');
+  if (net.isIP(h.replace(/%.*$/, ''))) return 'ip';
+  if (h === 'localhost' || h.endsWith('.localhost')) return 'local';
+  return 'other';
+}
+
+// 거절할까: IP 표기는 아니다. 예외 이름은 모든 주소가 루프백이어야 한다. 그 밖의 이름은 주소 하나라도 공인이 아니거나 이 PC 주소면 거절(R1, Q6).
+// 주소가 없거나 IP가 아닌 글자면 거절(R10). own = 이 PC 주소(테스트에서 바꿔 끼움)
+export function rebindRefused(host: string, addresses: string[], own: string[] = ownAddresses()): boolean {
+  const kind = nameKind(host);
+  if (kind === 'ip') return false;
+  if (!addresses.length) return true;
+  const classes = addresses.map(addressClass);
+  if (kind === 'local') return classes.some((c) => c !== 'loopback');
+  if (classes.some((c) => c !== 'public')) return true;
+  const mine = new Set(own.map(canonical).filter(Boolean));
+  return addresses.some((a) => mine.has(canonical(a)));
 }
 
 // 해석한 주소 중 하나라도 자기 자신이고 포트가 프록시 포트면 루프다(사례 Q1, Q5). 터널 안은 해석하지 않아서 Via를 붙일 수 없으니 주소로만 막는다
@@ -97,6 +198,8 @@ export async function checkConnect(o: {
   rejected?: { status: number; message: string; code: 'rejected' | 'loop' };
   dashboardPort?: number; // [UI-2] 있으면: 해석한 주소 중 하나라도 자기 주소이고 포트가 이것이면 403
   onDashboard?: () => void; // [UI-2] 대시보드 차단으로 거절할 때 부른다(server.ts가 onDashboardRefused로 이어 준다)
+  allowLocalNames?: boolean; // [SEC-4] true면 리바인딩 검사를 하지 않는다(루프·대시보드 검사는 그대로 — R12)
+  onLocalName?: () => void; // [SEC-4] 리바인딩으로 거절할 때 부른다(server.ts가 onLocalNameRefused로 이어 준다)
 }): Promise<{ ok: { host: string; port: number; address: string; addresses: string[] } } | { refuse: Refusal } | { aborted: true }> {
   const no = (status: number, message: string, error: NonNullable<Flow['error']>) => ({ refuse: { status, message, error } });
   if (o.rejected) return no(o.rejected.status, o.rejected.message, { by: 'proxy', code: o.rejected.code, status: o.rejected.status });
@@ -124,6 +227,11 @@ export async function checkConnect(o: {
     o.onDashboard?.();
     return no(403, DASHBOARD_REFUSAL, { by: 'proxy', code: 'rejected', status: 403 });
   }
+  // [SEC-4] 순서 = 루프 508 → 대시보드 403 → 리바인딩 403(Q11). 검사한 그 주소들로만 연결한다(이름을 다시 풀지 않음 — R13). 200·인증서 발급 전
+  if (!o.allowLocalNames && rebindRefused(host, addresses)) {
+    o.onLocalName?.();
+    return no(403, LOCAL_NAME_REFUSAL, { by: 'proxy', code: 'rejected', status: 403 });
+  }
   return { ok: { host, port, address: addresses[0], addresses } }; // addresses = 검사한 주소 전부(루프 검사를 모두 통과)
 }
 
@@ -140,6 +248,8 @@ export async function openTunnel(o: {
   rejected?: { status: number; message: string; code: 'rejected' | 'loop' }; // 호출한 쪽이 먼저 거절한 경우(Host 중복 등)
   dashboardPort?: number; // [UI-2] checkConnect에 그대로 넘어간다
   onDashboard?: () => void;
+  allowLocalNames?: boolean; // [SEC-4] checkConnect에 그대로 넘어간다
+  onLocalName?: () => void;
   track: (s: Socket) => void; // 프록시를 닫을 때 남은 터널 소켓을 정리하기 위해
   finish: (end: End) => void;
 }) {
