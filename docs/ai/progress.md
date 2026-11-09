@@ -1616,6 +1616,11 @@
   - E214: 구현 뒤(테스트 수정 전) `npm test`(전체) → 실패는 `test/ui/UI-1-regression.test.ts`의 `[::1]` 테스트 하나뿐. 판정: 실패가 그 하나면 일치.
   - E215: 사용자 허용 테스트 수정 뒤 `npm test`(전체) → 실패 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개". 판정: 둘 다면 일치.
   - E216(O31, 실제 클라이언트): `scripts/probe/sec5-real.mjs` — ① `node src/index.ts --port P` 뒤 `netstat -ano`에 `127.0.0.1:P`·`[::1]:P`·대시보드 두 주소가 LISTENING이고 PID가 같음 ② 다른 프로세스가 먼저 `[::1]:P`를 열면 시작 실패 문구에 `[::1]:P`, 127.0.0.1:P는 남지 않음 ③ `node scripts/probe/sec-review/s3-ipv6-squat.mjs` → sumun이 떠 있을 때 남의 `[::1]` LISTENING이 EADDRINUSE, `curl -x localhost`가 진짜 sumun에 감. 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - E213 일치(61ce0a3 커밋 전, stub = 새 src/net/loopback.ts에서 listenLoopback이 127만·ipv6:false, ipv6Unavailable 늘 false): `npm run test:red -- test/sec/SEC-5.test.ts` → tests 8 / fail 8, 모두 AssertionError, 오류 0. `npm test -- test/sec/SEC-5-regression.test.ts` → 2 / 2.
+  - 중간 1(35c5034, loopback·프록시·대시보드): `npm test -- test/sec/SEC-5.test.ts test/sec/SEC-5-regression.test.ts` → 10 중 9, 1 실패(다음 커밋 필요 — index.ts 문구). 49aa087(index.ts): 같은 명령 → 10 / 10.
+  - E214 **불일치**(49aa087): `npm test` → tests 842 / pass 838 / fail 2 / todo 2. 실패 = `test/ui/UI-1-regression.test.ts` "회귀: 127.0.0.1로는 접속되고 [::1]로는 안 된다…"(예상), 그리고 예상 밖 `test/tls/TLS-4c-regression.test.ts` K7(평문 1바이트 헤더 408 — deepEqual). `npm test -- test/tls/TLS-4c-regression.test.ts` → 15 / 15. K7은 범위 밖 문제에 이미 있는 시간 민감 흔들림(UI-2b 때 같은 증상)으로 본다 [추측: 이 변경은 127.0.0.1 경로의 서버 설정을 바꾸지 않음].
+- **테스트 수정 필요(멈춤 — 사용자 "테스트 수정 허용" 대기)**: 결정 B대로 `test/ui/UI-1-regression.test.ts`의 "[::1]로는 안 된다"를 "127.0.0.1과 [::1]로 접속되고, [::1]로 와도 Host [::1]은 403, close 뒤 둘 다 안 된다"로. 고친 테스트는 구현 전 코드에서 실패해야 한다(::1에 열리지 않음 — O44).
 
 ## 범위 밖 문제
 - [SEC-T 중 발견, 범위 밖] 전체 `npm test`(818개)에서 `test/ui/UI-2.test.ts`(루프백 이름 lookup 403)·`test/ui/UI-2b.test.ts`(Z1 P+1 self-connect — 2번)가 한 번 실패, 두 파일만·전체 다시는 통과 [확인됨: 467ac56]. SEC-T 보호 테스트는 구현 전 대기 상태에서 `lan.example → 10.255.255.1` 연결을 curl 10초 동안 기다리고, 흐름 테스트는 CA 두 개를 만든다 — 병렬 부하·포트가 겹쳤을 수 있다 [추측]. 다시 나오면 junit(.claude/state)에서 실패 상세를 먼저 남긴다(O43).
