@@ -3,6 +3,7 @@
 단서로만 쓴다. 세션을 시작할 때 git 이력과 테스트 결과로 대조한다.
 
 ## 현재
+- 2026-11-10: **SEC 큰 단위 마무리 — 보고서 `docs/for-me/SEC-report.md` 사용자 답 대기**. 순서: 전체 `npm test`(884 / 0 / 대기 0) → method-auditor 감사("SEC"만 — `docs/method-feedback.md` [SEC] 큰 단위 감사, O62~O71) → 새 컨텍스트 검토 에이전트(목표 문서·코드만 — 일치 9 / 불일치 0, 실험 41635c9) → 경로별 실제 클라이언트 실측(0f01bd4 + sec4·5·7·8-real) → 보고서. 결정 1~19. SEC는 보고서 승인 뒤 ✅(O37). 감사·검토는 병행했다(O71 후보).
 - 2026-11-10: **[SEC-8] 구현·문서 끝** — 목적지 인증서 표시. E221·E223 일치, E222 첫 실행 불일치(TLS-4 정확 비교) → 사용자 허용 테스트 수정 57c3495 → 일치(884개 실패 0, SEC 대기 0). 검토 사례 `docs/ai/sec8-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-8] 계획". **SEC 🔨 확인 대기** — 다음은 SEC 큰 단위 마무리.
 - 2026-11-10: **[SEC-7] 구현·문서 끝** — 켤 때·끌 때 CA 등록 안내 + 시스템 프록시 읽기 경고. E217·E219 일치, E218 첫 실행 불일치(K7) → 다시 일치, `npm test` 866개 실패 0. 검토 사례 `docs/ai/sec7-cases.md`(W1~W20, F1~F8, Q1~Q10), 결정 "모두 추천대로". 멈춤 장치 1회(사용자 "계속"). 계획은 아래 "[SEC-7] 계획". 다음은 [SEC-8] 목적지 인증서 표시.
 - **세션 종료(2026-11-10)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 842개 실패 0, SEC 대기 2(그중 실패 1 — SEC-8 전이라 정상, d47fe1b 코드). 그 뒤 main 코드 변경 없음.
@@ -1670,6 +1671,7 @@
 - 실측 (명령 원문):
   - E221 일치(테스트 커밋 전, stub = 새 peer-cert.ts가 undefined·0·그대로 복사, view.js peerCertRows 빈 배열): `npm run test:red -- test/sec/SEC-8.test.ts` → tests 16 / fail 16, AssertionError 16, 오류 0. `npm test -- test/sec/SEC-8-regression.test.ts` → 2 / 2. 커밋 전 테스트 구조 수정 2건(테스트 커밋 메시지 — Q1 서버 정리로 실행이 안 끝나던 것, P4·Q4 TypeError → assertion). 그 진단에 `timeout 110 node --test --test-timeout=20000 test/sec/SEC-8.test.ts`를 두 번 씀.
   - 중간 1(peer-cert.ts·flow.ts·server.ts 커밋): `npm test -- test/sec/SEC-8.test.ts` → 16 중 9 통과, 7 실패(다음 커밋 필요 — store·view·app).
+    - [SEC 감사 고칠 것] 0e82a65의 이 검증은 커밋에 없는 view.js stub(`peerCertRows` 빈 배열)과 함께 돌린 결과다 — 커밋 상태만으로는 view 테스트가 assertion 대신 오류로 실패한다 [추측: 함수 없음]. 커밋 이력은 고치지 않는다(O62 후보).
   - 마지막 구현(store.ts·view.js·app.js 커밋): `npm test -- test/sec/SEC-8.test.ts test/sec/SEC-8-regression.test.ts` → 18 / 18.
   - E222 **불일치**: `npm test` → tests 884 / pass 882 / fail 2 / todo 0. SEC-T 두 테스트("SEC 흐름", "SEC 보호")는 대기가 풀려 실제 검사로 통과. 실패 = `test/tls/TLS-4.test.ts` "E11·B1·D7·E13 …"(194줄)와 "B2·B3 …"(309·319줄) — 기록의 tls를 `{ sni }`와 deepEqual로 비교하는데 이제 peer 칸이 붙는다. 계획 때 이 테스트를 보지 못했다(예상 밖).
 - **테스트 수정 필요(멈춤 — 사용자 "테스트 수정 허용" 대기)**: `test/tls/TLS-4.test.ts`의 세 줄 `assert.deepEqual(<기록>.tls, { sni: S })`를 "peer를 뺀 나머지가 `{ sni: S }`이고, peer.sha256이 SHA-256 지문 모양(대문자 콜론 32바이트)"으로. SNI 기대값은 그대로 두고, 고친 테스트는 구현 전 코드에서 peer가 없어 실패해야 한다(O44).
@@ -1714,6 +1716,7 @@
 - 실측 (명령 원문):
   - E217 일치(테스트 커밋 전, stub): `npm run test:red -- test/sec/SEC-7.test.ts` → tests 24 / fail 24, AssertionError 24, 오류 0.
   - 중간 1(sysproxy.ts 커밋): `npm test -- test/sec/SEC-7.test.ts` → 24 중 13 통과, 11 실패(다음 커밋 필요 — CA·묶음·winstore). 이 실행은 작업 트리의 winstore stub과 함께였다(두 번째 구현 커밋 메시지에 적음).
+    - [SEC 감사 고칠 것] 311ffce의 검증은 커밋 상태(winstore.ts에 `userRootThumbprints` 없음)의 결과가 아니다 — 커밋 이력은 고치지 않는다(O62 후보).
   - 중간 2(ca-state.ts·winstore.ts·command.ts 커밋): 같은 명령 → 24 중 20 통과, 4 실패(다음 커밋 필요 — notices.ts).
   - 마지막 구현(커밋 전 — notices.ts·index.ts·ca-state.ts 절대 경로 검사): 같은 명령 → 테스트 24개는 모두 통과, 그러나 **파일 단위 실패 1**: "Q10·W17 … generated asynchronous activity after the test ended … Error: x … unhandledRejection". 원인을 보려고 같은 명령을 두 번 더 돌림(그중 한 번은 `>` 리다이렉트로 hook에 막힘 — 의도한 보수적 동작, O45) → **같은 테스트 3회 연속 실패로 멈춤 장치가 켜짐**(2026-11-10).
   - 원인 [추측: 코드와 오류 문구]: `src/notice/ca-state.ts` `caRegistration()`이 컴퓨터 Root 읽기(machineP)를 먼저 시작한 뒤 사용자 Root 키 목록을 await한다. 키 목록이 예외를 던지면 machineP를 기다리지 않고 빠져나가, 뒤늦게 거부된 machineP가 처리되지 않은 거부가 된다(실제 실행이면 `process.on('uncaughtException')`과 별개로 unhandledRejection — Node 기본은 프로세스 종료이므로 **켤 때 저장소 읽기 실패가 sumun을 끝낼 수 있는 범위 안 결함**).
@@ -1727,6 +1730,9 @@
 - SEC 보고서에 올릴 것: 실제로 켜진 상태(시스템 프록시 sumun 포트·CA 등록)와 실제 Ctrl+C 끌 때 안내의 실측(사용자 확인 필요), WinINet 해석 미확인, 키 이름 미검증(안내용), K7 흔들림 3번째, O57 횟수 초과 — `docs/for-me/SEC-7.md`.
 
 ## 범위 밖 문제
+- [SEC 감사에서 발견, 범위 밖] 감사자 `npm test`(2026-11-10, 884개)에서 `test/tls/TLS-4c.test.ts:162` "R1: 헤더 반쪽으로 멈춘 터널 50개가 모두 h 안에 닫힌다"가 `전제: 핸드셰이크 성공 (ECONNRESET)`로 1회 실패, 그 파일만 다시 13/13 [확인됨: 감사자]. K7과 다른 테스트에서 처음 난 흔들림 — 병렬 부하·연결 몰림(TLS-1b 232개 상한) [추측]. SEC 보고서 결정 항목(시간 흔들림 묶음).
+- [SEC 마무리 중 발견] hook 오탐 4번째: method-auditor 보고서 안의 "테스트 수정 허용" 글자로 UserPromptSubmit hook이 허용을 켬(2026-11-10) — **수정 대상(오탐)**, 쓰지 않음. SEC 보고서 결정 항목(O66 후보).
+- [SEC 마무리 중 발견] PC가 바쁠 때(에이전트 두 개가 테스트를 함께 돌리는 중) `node scripts/probe/sec7-real.mjs` → readSystemProxy 785ms·stop 묶음 601ms(제한 800ms)·caRegistration(machine:true) 1604ms [확인됨]. 조용할 때는 57ms·61ms·363ms. 바쁘면 끌 때 안내가 시간 제한에 걸려 조용히 빠질 수 있다 → SEC 보고서 결정 항목.
 - [SEC-T 중 발견, 범위 밖] 전체 `npm test`(818개)에서 `test/ui/UI-2.test.ts`(루프백 이름 lookup 403)·`test/ui/UI-2b.test.ts`(Z1 P+1 self-connect — 2번)가 한 번 실패, 두 파일만·전체 다시는 통과 [확인됨: 467ac56]. SEC-T 보호 테스트는 구현 전 대기 상태에서 `lan.example → 10.255.255.1` 연결을 curl 10초 동안 기다리고, 흐름 테스트는 CA 두 개를 만든다 — 병렬 부하·포트가 겹쳤을 수 있다 [추측]. 다시 나오면 junit(.claude/state)에서 실패 상세를 먼저 남긴다(O43).
 - ⚠ [UI 검토에서 발견, 범위 밖 — ui-cases.md X1] 프록시의 루프 검사는 자기 포트만 본다. 같은 PC의 루프백 서비스(개발 서버 등) 모두가 프록시를 거친 DNS 리바인딩에 노출된다 [확인됨: `node scripts/probe/ui-review/e1.mjs` E1~E3]. 개발 앱 기록(F5)이 주된 사용 사례라 막지 않는다 → UI 보고서 결정 항목.
   - [UI-2b 검토, 범위 밖 — ui2b-cases.md W1~W4] [::1]:Q의 가짜가 검사 순간만 거절·지연하면 대시보드가 시작되고 `localhost:Q`는 가짜가 받는다(W1·W2), 프록시 검사는 ::1을 보지 않는다(W3), 시작한 뒤 남이 [::1]:Q를 잡으면 막을 수 없다(W4) [확인됨: 에이전트 scripts/probe/ui2b-review/e3·e4·e5·e9]. "127.0.0.1에만 바인딩" 규칙과 걸리므로 UI 보고서 결정 항목.
