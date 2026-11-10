@@ -9,6 +9,9 @@ import { parseArgs, formatSummary, safeText } from './cli.ts';
 import { createStore } from './store/store.ts';
 import { attachStore } from './store/attach.ts';
 import { startDashboard } from './dashboard/server.ts';
+import { execRun, makeWinStore } from './ca/winstore.ts';
+import { collectNotices } from './notice/notices.ts';
+import type { Phase } from './notice/sysproxy.ts';
 
 const fatal = (message: string): never => {
   process.stderr.write(`sumun: ${message}\n`);
@@ -23,6 +26,16 @@ const blockedAt = (err: unknown, port: number) => {
 // M8: 처리되지 않은 예외를 Node 기본 방식으로 찍으면 오류 객체의 속성까지 펼쳐 보여 준다(기록이 붙어 있으면 유출).
 // 고정 문구와 오류 코드만 남기고 끝낸다.
 process.on('uncaughtException', (err: NodeJS.ErrnoException) => fatal(`예상하지 못한 오류로 종료합니다(${safeText(String(err?.code ?? err?.name ?? '알 수 없음'), 40)}).`));
+
+// [SEC-7] 켤 때·끌 때·시작 실패 안내(시스템 프록시 읽기 경고, CA 등록 안내 — docs/ai/sec7-cases.md). 레지스트리·저장소를 읽기만 한다.
+// 실패하거나 시간 안에 끝나지 않으면 줄이 없다(Q10). 콘솔(TTY) 쓰기는 Windows에서 비동기라 줄을 다 쓴 뒤에 끝낸다
+let noticeCADir = '';
+try {
+  noticeCADir = defaultCADir();
+} catch {}
+const notices = (phase: Phase, timeoutMs: number, p: number) =>
+  collectNotices({ run: execRun, store: makeWinStore(execRun), caDir: noticeCADir, port: p, phase, timeoutMs }).catch(() => [] as string[]);
+const writeThen = (lines: string[], then: () => void) => (lines.length ? process.stdout.write(lines.map((l) => `${l}\n`).join(''), then) : then());
 
 const args = parseArgs(process.argv.slice(2));
 if ('error' in args) fatal(`${args.error}\n사용법: npm start -- --port 8080 [--decrypt] [--dashboard-port 8081 | --no-dashboard] [--allow-local-names]`);
@@ -115,6 +128,11 @@ try {
   // M1, M4: 시작 실패는 코드별 고정 문구. 스택 트레이스를 찍지 않는다
   const code = (err as NodeJS.ErrnoException)?.code;
   const at = blockedAt(err, port);
+  // [SEC-7] Q8: 남이 이 포트를 쓰고 있을 때 시스템 프록시가 이 포트를 가리키면 그 프로그램이 지금 트래픽을 받고 있을 수 있다
+  if (code === 'EADDRINUSE' || code === 'EACCES') {
+    const lines = await notices('fail', 800, port);
+    if (lines.length) await new Promise<void>((r) => writeThen(lines, r));
+  }
   if (code === 'EADDRINUSE') fatal(`포트 ${port}를 이미 다른 프로그램이 쓰고 있습니다(${at}). 다른 포트로 시작하세요: npm start -- --port 9000`);
   if (code === 'EACCES') fatal(`포트 ${port}를 열 수 없습니다(${at} 권한 없음 — Windows가 예약한 포트이거나 다른 프로그램이 독점하고 있을 수 있습니다).`);
   fatal(`시작하지 못했습니다(${safeText(String(code ?? '알 수 없는 오류'), 40)}).`);
@@ -127,12 +145,15 @@ process.stdout.write(
 // [SEC-5] 결정 A: 이 PC에 IPv6 루프백(::1)이 없어 127.0.0.1에만 열었으면 한 줄 알린다(::1이 없으면 남도 열 수 없어 가로채기는 없다)
 if (!(proxy! as { ipv6?: boolean }).ipv6 || (dash && !dash.ipv6)) process.stdout.write('sumun: 이 PC에 IPv6 루프백(::1)이 없어 127.0.0.1에만 열었습니다.\n');
 if (ca) process.stdout.write(`sumun: HTTPS 복호화를 켰습니다. 루트 CA: ${safeText(defaultCADir(), 300)}\\ca-cert.pem (Windows에 등록하기 전에는 브라우저가 경고합니다)\n`);
+// [SEC-7] Q1·Q2·Q6: 켤 때 안내 — 시작을 늦추지 않도록 기다리지 않는다(W18). 끌 때 안내가 사라질 수 있어(Ctrl+C 두 번·창 닫기 — W7) 켤 때도 보인다
+void notices('start', 3000, proxy!.port).then((lines) => writeThen(lines, () => {}));
 
 // D7: Ctrl+C → 연결을 모두 닫고 종료(코드 0). 2초 안에 안 끝나거나 Ctrl+C를 한 번 더 누르면 바로 끝낸다
+// [SEC-7] Q1: 닫는 동안 끌 때 안내를 함께 읽는다(800ms 제한 — 2초 강제 종료 안에, W1). 줄을 다 쓴 뒤 끝낸다
 let stopping = false;
 process.on('SIGINT', () => {
   if (stopping) process.exit(0);
   stopping = true;
   setTimeout(() => process.exit(0), 2000).unref();
-  Promise.all([proxy.close(), dash?.close()]).then(() => process.exit(0));
+  Promise.all([proxy.close(), dash?.close(), notices('stop', 800, proxy.port)]).then(([, , lines]) => writeThen(lines, () => process.exit(0)));
 });

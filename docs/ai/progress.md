@@ -3,6 +3,7 @@
 단서로만 쓴다. 세션을 시작할 때 git 이력과 테스트 결과로 대조한다.
 
 ## 현재
+- 2026-11-10: **[SEC-7] 구현·문서 끝** — 켤 때·끌 때 CA 등록 안내 + 시스템 프록시 읽기 경고. E217·E219 일치, E218 첫 실행 불일치(K7) → 다시 일치, `npm test` 866개 실패 0. 검토 사례 `docs/ai/sec7-cases.md`(W1~W20, F1~F8, Q1~Q10), 결정 "모두 추천대로". 멈춤 장치 1회(사용자 "계속"). 계획은 아래 "[SEC-7] 계획". 다음은 [SEC-8] 목적지 인증서 표시.
 - **세션 종료(2026-11-10)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 842개 실패 0, SEC 대기 2(그중 실패 1 — SEC-8 전이라 정상, d47fe1b 코드). 그 뒤 main 코드 변경 없음.
   - 이번 세션에 끝낸 것: UI 최종 확인(결정 10) → **UI ✅** → [INFRA-14] O55~O61 → [UI-7] 필터 0건 안내 → **SEC 큰 단위 시작**([RULE] 루프백 규칙, [SEC-T] 큰 단위 테스트, [SEC-4] 리바인딩 차단, [SEC-5] ::1 같은 포트) → [SEC-6] 빼기(사용자 결정). GitHub `wooni-dev/sumun`(PUBLIC)에 main push는 107825e까지 — **그 뒤 커밋은 push 안 함**(사용자가 요청할 때만).
   - 목적 나무: PRX·TLS·STO·UI ✅, **SEC 🔨**(SEC-T 🔨 대기 2, SEC-1~3·4·5 ✅, SEC-6 ➖ 빼기, SEC-7·8 ⬜).
@@ -1637,6 +1638,49 @@
   - E216 일치(d47fe1b 코드, 스크립트 48fcb08): `node scripts/probe/sec5-real.mjs` → 프록시 `127.0.0.1:29789`·`[::1]:29789`, 대시보드 `127.0.0.1:29790`·`[::1]:29790` 모두 pid=4328, IPv6 경고 없음. [::1]:Q 선점 → exit 1, "포트 36731를 이미 다른 프로그램이 쓰고 있습니다([::1]:36731)…", 127.0.0.1:Q 남지 않음. `node scripts/probe/sec-review/s3-ipv6-squat.mjs` → 가짜 [::1] EADDRINUSE(프록시·대시보드), `curl -x localhost` → 진짜 sumun 502, Chrome localhost 대시보드 "sumun 대시보드".
 - 계획과 달라진 점: E214에 예상 밖 K7 흔들림(위). `test/prx/PRX-1.test.ts`는 고칠 필요 없었음(address()가 127.0.0.1 그대로 — 설계대로).
 - SEC 보고서에 올릴 것: 다른 계정 배타 바인딩 미실험, K7 흔들림 재발, hook 오탐 2회 — `docs/for-me/SEC-5.md`.
+
+### [SEC-7] 계획
+- 근거: SEC 결정 Q4·Q7(sec-cases). 사용자 지시(2026-11-10) "이어서 해", 세부 결정 Q1~Q10 "모두 추천대로" → `docs/ai/sec7-cases.md` 사용자 결정 절.
+- O10·O59: 레지스트리·인증서 저장소를 새로 읽어 터미널에 보이는 것은 새 입력 경로라 큰 단위 사례(S9·S11·S13·S26)를 그대로 쓰지 않고, 별도 컨텍스트 검토 에이전트에게 규칙 문구만 주고 W1~W20·F1~F8·Q1~Q10을 받았다. 해결안은 알려 주지 않았다. 에이전트가 보고한 시스템 사실(이 PC 시스템 프록시 꺼짐, Blob 읽기 1.1초·키 목록 29ms)은 작업자가 직접 다시 확인했다 [확인됨: sec7-cases 머리].
+- 미확인 항목(O13): 변화 없음(세션 밖 조건 — SEC 보고서 실측 때). 새로(세션 밖): 실제 Ctrl+C 때 끌 때 안내가 보이는지(Windows에서 자식 프로세스에 SIGINT를 보낼 수 없음 — 사람이 터미널에서), 시스템 프록시·CA가 실제로 켜진 상태의 경고(PC 설정 변경 필요 — 사용자 확인 뒤 SEC 보고서 실측).
+- 설계 [추측]:
+  - 새 `src/notice/sysproxy.ts`: `parseProxyList(s)`(`;` 항목, `http=`·`https=`·`socks…=`·이름 없는 항목만 — `ftp=` 제외(F3), 스킴 접두어·공백 제거, WHATWG URL로 숫자 정규화 — `127.1`·`2130706433`·`0x7f.1`·`:08080`, W8), `parseConnBlob(hex)`(flags 0x2 = 프록시 문자열, 0x4 = PAC 주소, F1), `pacTarget(url)`(http·https 주소의 호스트:포트만, 내용은 받지 않음), `readSystemProxy(run)`(reg query만 — HKCU Internet Settings, HKCU Connections(SavedLegacySettings 제외, F4), HKLM 정책 ProxySettingsPerUser=0이면 HKLM 설정, WinHttpSettings), `proxyNotices(targets, port, phase)`.
+    - "sumun이 받는 주소" = 127.0.0.1·::1·::ffff:127.0.0.1·0.0.0.0·::·localhost·*.localhost. 그 밖의 루프백(127.0.0.2 등)은 "sumun 없음"(Q6).
+    - 출력은 정규화한 루프백 주소·포트와 고정된 출처 이름(사용자 설정·연결 설정·PAC 주소·컴퓨터 설정·WinHTTP)만(Q9), 종류마다 한 줄.
+  - 새 `src/notice/ca-state.ts`: `caRegistration(store, caDir, { machine })` — `ca-cert.pem`을 읽기만(만들지 않음, W4), 사용자 Root 키 목록 → 현재 CA 지문이 있으면 끝, 목록이 비면 끝, 아니면 Blob을 읽어 `sumunShape`(옛 sumun CA, Q3). `machine`이면 컴퓨터 Root 지문도(Q5). `caNotices(state, phase)`.
+  - 새 `src/notice/notices.ts`: `collectNotices({ run, store, caDir, port, phase, timeoutMs })` — 두 확인을 함께, 시간 제한 안에 끝나지 않거나 실패하면 그 부분은 줄 없음(Q10).
+  - `src/ca/winstore.ts`: `userRootThumbprints()`(키 이름 목록만 — `/s` 없이, Q4), 실제 `execRun`(ca-cmd.ts와 같은 방식 — ca-cmd.ts는 바꾸지 않음).
+  - `src/ca/command.ts`: `sumunShape` export만(내용 그대로).
+  - `src/index.ts`: 시작 줄 뒤 `collectNotices(start, 3000ms)`를 기다리지 않고 돌려 줄을 찍음, Ctrl+C 때 close와 함께 `collectNotices(stop, 800ms)` 뒤 줄을 찍고 종료(2초 강제 종료 그대로), 프록시 포트 EADDRINUSE·EACCES 때 `collectNotices(fail, 800ms)` 줄을 먼저 찍고 종료(Q8). `--decrypt`와 상관없이(Q2).
+- 한 줄 보고: 목표 = 켤 때·끌 때 sumun CA 등록 안내와 Windows 시스템 프록시가 sumun(또는 빈 루프백 포트)을 가리키면 경고 / 범위 =
+  - 새 `src/notice/sysproxy.ts`: `parseProxyList()`, `parseConnBlob()`, `pacTarget()`, `readSystemProxy()`, `proxyNotices()`
+  - 새 `src/notice/ca-state.ts`: `caRegistration()`, `caNotices()`
+  - 새 `src/notice/notices.ts`: `collectNotices()`
+  - `src/ca/winstore.ts`: `userRootThumbprints()`, `execRun`
+  - `src/ca/command.ts`: `sumunShape` export
+  - `src/index.ts`: 시작·종료·시작 실패 때 안내
+  - 새 `test/sec/SEC-7.test.ts`(새 동작)
+  - `scripts/probe/sec7-review/`(에이전트 실험, 실측 커밋), 새 `scripts/probe/sec7-real.mjs`(실제 reg·저장소·npm start 실측)
+  - `docs/ai/sec7-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/SEC-7.md`(별도 Chrome 창 권장 포함), `docs/ai/progress.md`
+  - 하지 않을 것 = 레지스트리·인증서 저장소·시스템 프록시 쓰기, PAC 내용 받기, 환경 변수 *_PROXY 읽기(문서로), 이름 비슷한 인증서 안내, ca-cmd.ts 변경, 실제 설정을 바꾼 실측(사용자 확인 뒤 SEC 보고서에서)
+- 예상 [추측] (판정 기준 포함):
+  - E217: stub(새 모듈 세 개가 빈 결과 — `parseProxyList`·`readSystemProxy` 빈 목록, `parseConnBlob` flags 0, `proxyNotices`·`caNotices`·`collectNotices` 빈 배열, `caRegistration` 등록 없음, `userRootThumbprints` 빈 목록)에서 `npm run test:red -- test/sec/SEC-7.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E218: 구현 뒤 `npm test`(전체) → 실패 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개". 판정: 둘 다면 일치.
+  - E219(O31, 실제 클라이언트): `node scripts/probe/sec7-real.mjs` — ① 실제 reg·저장소로 `collectNotices` start·stop·fail → 이 PC(시스템 프록시 꺼짐, CA 미등록)에서 줄 0개, 끝난 시간 start 3000ms 이하·stop 800ms 이하 ② 실제 `node src/index.ts --port P` → 시작 줄은 있고 ⚠ 시스템 프록시·CA 줄은 없음 ③ 다른 프로세스가 127.0.0.1:P를 먼저 잡은 채 시작 → 종료 코드 1, 포트 문구, 시스템 프록시 줄 없음. 판정: 셋 다면 일치.
+  - E220 [탐색]: 같은 스크립트에서 reg 읽기 다섯 번(readSystemProxy)과 CA 확인 각각의 실제 소요 시간.
+- 실측 (명령 원문):
+  - E217 일치(테스트 커밋 전, stub): `npm run test:red -- test/sec/SEC-7.test.ts` → tests 24 / fail 24, AssertionError 24, 오류 0.
+  - 중간 1(sysproxy.ts 커밋): `npm test -- test/sec/SEC-7.test.ts` → 24 중 13 통과, 11 실패(다음 커밋 필요 — CA·묶음·winstore). 이 실행은 작업 트리의 winstore stub과 함께였다(두 번째 구현 커밋 메시지에 적음).
+  - 중간 2(ca-state.ts·winstore.ts·command.ts 커밋): 같은 명령 → 24 중 20 통과, 4 실패(다음 커밋 필요 — notices.ts).
+  - 마지막 구현(커밋 전 — notices.ts·index.ts·ca-state.ts 절대 경로 검사): 같은 명령 → 테스트 24개는 모두 통과, 그러나 **파일 단위 실패 1**: "Q10·W17 … generated asynchronous activity after the test ended … Error: x … unhandledRejection". 원인을 보려고 같은 명령을 두 번 더 돌림(그중 한 번은 `>` 리다이렉트로 hook에 막힘 — 의도한 보수적 동작, O45) → **같은 테스트 3회 연속 실패로 멈춤 장치가 켜짐**(2026-11-10).
+  - 원인 [추측: 코드와 오류 문구]: `src/notice/ca-state.ts` `caRegistration()`이 컴퓨터 Root 읽기(machineP)를 먼저 시작한 뒤 사용자 Root 키 목록을 await한다. 키 목록이 예외를 던지면 machineP를 기다리지 않고 빠져나가, 뒤늦게 거부된 machineP가 처리되지 않은 거부가 된다(실제 실행이면 `process.on('uncaughtException')`과 별개로 unhandledRejection — Node 기본은 프로세스 종료이므로 **켤 때 저장소 읽기 실패가 sumun을 끝낼 수 있는 범위 안 결함**).
+  - 고칠 방법(멈춤 풀린 뒤): 두 읽기를 `Promise.all`로 함께 기다린다(테스트는 그대로). O57: 남은 구현(notices.ts·index.ts·ca-state.ts 수정)은 한 커밋에. 실패가 남은 채 돌린 횟수 규칙(두 번까지)을 이번에 넘겼다 — 원인 확인용 재실행도 세어진다는 것을 기록한다.
+  - 사용자 "계속"(2026-11-10 채팅)으로 멈춤 풀림 → 위 방법으로 고침. `npm test -- test/sec/SEC-7.test.ts` → 24 / 24, 파일 실패 0.
+  - E218 첫 실행 **불일치**(커밋 전 작업 트리 = 마지막 구현 커밋 내용): `npm test` → tests 866 / pass 863 / fail 1 / todo 2 — 실패는 `test/tls/TLS-4c-regression.test.ts` K7(이미 있는 시간 민감 흔들림, 세 번째). `npm test -- test/tls/TLS-4c-regression.test.ts` → 15 / 15. `npm test` 다시 → tests 866 / pass 864 / fail 0 / todo 2, 종료 코드 0, "큰 단위 대기(todo) SEC: 2개, 그중 실패 1개" → **일치**. 이번 변경으로 index.ts 시작마다 reg·PowerShell이 돌아 병렬 부하가 늘었을 수 있다 [추측].
+  - E219 일치(스크립트 커밋 뒤 실행): `node scripts/probe/sec7-real.mjs` → 종료 코드 0 "결과: 모두 OK". ① start 0줄 498ms·stop 0줄 61ms·fail 0줄 56ms ② 실제 `node src/index.ts --port P` → 시작 줄만, 안내 줄 없음 ③ 127.0.0.1:P 선점 → 종료 1, "포트 P를 이미 다른 프로그램이 쓰고 있습니다(127.0.0.1:P)…", 안내 줄 없음.
+  - E220 [탐색]: readSystemProxy 57ms(대상 0개), caRegistration machine:false 26ms·machine:true 363ms.
+- 계획과 달라진 점: 범위 안 결함 1건(caRegistration 처리되지 않은 거부 — 기존 테스트가 잡아 재현 테스트 따로 만들지 않음), 멈춤 장치 1회, `ca-state.ts`에 절대 경로가 아닌 caDir 거부를 더함(index.ts가 LOCALAPPDATA 없을 때 빈 글자를 줌).
+- SEC 보고서에 올릴 것: 실제로 켜진 상태(시스템 프록시 sumun 포트·CA 등록)와 실제 Ctrl+C 끌 때 안내의 실측(사용자 확인 필요), WinINet 해석 미확인, 키 이름 미검증(안내용), K7 흔들림 3번째, O57 횟수 초과 — `docs/for-me/SEC-7.md`.
 
 ## 범위 밖 문제
 - [SEC-T 중 발견, 범위 밖] 전체 `npm test`(818개)에서 `test/ui/UI-2.test.ts`(루프백 이름 lookup 403)·`test/ui/UI-2b.test.ts`(Z1 P+1 self-connect — 2번)가 한 번 실패, 두 파일만·전체 다시는 통과 [확인됨: 467ac56]. SEC-T 보호 테스트는 구현 전 대기 상태에서 `lan.example → 10.255.255.1` 연결을 curl 10초 동안 기다리고, 흐름 테스트는 CA 두 개를 만든다 — 병렬 부하·포트가 겹쳤을 수 있다 [추측]. 다시 나오면 junit(.claude/state)에서 실패 상세를 먼저 남긴다(O43).
