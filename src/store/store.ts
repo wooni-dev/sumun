@@ -12,6 +12,7 @@
 import crypto from 'node:crypto';
 import type { Flow, FlowStart, HeaderPairs, Target } from '../flow/flow.ts';
 import { parseFilter, matchesParsed, type Filter } from './filter.ts';
+import { copyPeerCert, peerCertCost } from '../tls/peer-cert.ts';
 
 export type Summary = {
   id: number;
@@ -104,7 +105,14 @@ function copyFlow(f: Flow): Flow {
   }
   if (f.error) out.error = copyError(f.error);
   if (f.tunnel) out.tunnel = copyTunnel(f.tunnel);
-  if (f.tls) out.tls = { sni: f.tls.sni, ...(f.tls.upstreamError === undefined ? {} : { upstreamError: f.tls.upstreamError }) };
+  // [SEC-8] P7: 목적지 인증서도 칸마다 복사한다(빠뜨리면 상세에 없고, 사본을 고치면 원본에 번진다)
+  if (f.tls)
+    out.tls = {
+      sni: f.tls.sni,
+      ...(f.tls.upstreamError === undefined ? {} : { upstreamError: f.tls.upstreamError }),
+      ...(f.tls.peer ? { peer: copyPeerCert(f.tls.peer) } : {}),
+      ...(f.tls.peerUnread ? { peerUnread: true as const } : {}),
+    };
   return out;
 }
 
@@ -147,7 +155,8 @@ const pairsCost = (h: HeaderPairs | undefined) => {
 function costOf(e: Entry): number {
   if (e.state === 'pending') return ENTRY_COST + 2 * (e.url.length + (e.target ? e.target.host.length + e.target.path.length : 0));
   const f = e.flow;
-  return ENTRY_COST + 2 * f.request.url.length + f.request.body.length + pairsCost(f.request.headers) + (f.response ? f.response.body.length + pairsCost(f.response.headers) : 0);
+  // [SEC-8] P6: 목적지 인증서 글자도 센다(칸마다 2,048자까지 — 그래도 기록 1만 건이면 커진다)
+  return ENTRY_COST + 2 * f.request.url.length + f.request.body.length + pairsCost(f.request.headers) + (f.response ? f.response.body.length + pairsCost(f.response.headers) : 0) + peerCertCost(f.tls?.peer);
 }
 
 function readOptions(o: unknown) {

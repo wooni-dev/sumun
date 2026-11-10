@@ -17,6 +17,7 @@ import { stripHopByHop, addVia, hasOwnVia, VIA_ID } from './headers.ts';
 import { createBodyCapture, headerPairs, rawPath, parseTarget, type Flow, type FlowStart } from '../flow/flow.ts';
 import { openTunnel, parseConnectTarget, defaultLookup, defaultConnect, writeRefusal, isDashboardLiteral, isLoopTarget, isSelfAddress, rebindRefused, DASHBOARD_REFUSAL, LOCAL_NAME_REFUSAL, type Lookup, type ConnectUpstream } from '../tls/tunnel.ts';
 import { openMitm, createCertCache, routeOf, type MitmRoute } from '../tls/mitm.ts';
+import { peerCertOf, type PeerCert } from '../tls/peer-cert.ts';
 import type { CA } from '../ca/ca.ts';
 import { listenLoopback } from '../net/loopback.ts';
 
@@ -262,6 +263,8 @@ export async function startProxy({
     let error: Flow['error'];
     const fail = (e: NonNullable<Flow['error']>) => (error ??= e); // 처음 일어난 실패가 원인이다
     let upstreamError: string | undefined; // [TLS-4b] 목적지 TLS 실패 코드(결정 9 조정)
+    let peer: PeerCert | undefined; // [SEC-8] 목적지 인증서(secureConnect 때 한 번 — P1)
+    let peerUnread = false;
     if (onFlow) {
       req.on('data', (c: Buffer) => reqBody.push(c));
       // 'close'는 응답을 다 보냈을 때와 중간에 끊겼을 때 모두 한 번 온다 → 요청당 정확히 한 번 기록한다 (I5)
@@ -276,7 +279,7 @@ export async function startProxy({
           request: { ...head(), body: rq.body, bodySize: rq.size, bodyTruncated: rq.truncated },
           response: response && { ...response, body: rs.body, bodySize: rs.size, bodyTruncated: rs.truncated },
           error,
-          ...(route ? { tls: { sni: route.sni(), ...(upstreamError ? { upstreamError } : {}) } } : {}),
+          ...(route ? { tls: { sni: route.sni(), ...(upstreamError ? { upstreamError } : {}), ...(peer ? { peer } : peerUnread ? { peerUnread: true as const } : {}) } } : {}),
         });
       });
     }
@@ -318,7 +321,15 @@ export async function startProxy({
         headers,
         agent: false,
       });
-      upstream.once('socket', (s) => (upstreamSocket = s)); // [TLS-4c] 오류가 났을 때 인증서 검증 실패인지 본다(아래 'error')
+      // [TLS-4c] 오류가 났을 때 인증서 검증 실패인지 본다(아래 'error')
+      // [SEC-8] 검증에 성공한 순간(secureConnect) 목적지 인증서를 한 번 읽어 둔다 — 응답·오류 때 읽으면 비어 있을 수 있다(P1). 검증 실패면 오지 않는다(Q1)
+      upstream.once('socket', (s) => {
+        upstreamSocket = s;
+        s.once('secureConnect', () => {
+          peer = peerCertOf(s as tls.TLSSocket);
+          peerUnread = !peer;
+        });
+      });
     } else {
       const checked = validateTarget(target);
       if ('status' in checked) return refuse(checked);

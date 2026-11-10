@@ -8,7 +8,7 @@
 //   - 오류 문구는 고정이다. 입력이나 기록 내용을 문구에 넣지 않는다(U30)
 //   - 본문은 텍스트·16진. [UI-5b] 래스터 이미지는 버튼으로 canvas 미리보기, 한 층 gzip·deflate는 10MiB까지 풀기, 원본 저장(docs/ai/ui5b-cases.md B-1~B-7)
 //   [UI-6] 토큰은 읽자마자 주소에서 지우고 이 페이지의 메모리에만 둔다(사용자 결정 — 새로고침하면 다시 터미널 주소로). docs/ai/ui6-cases.md G-1~G-7
-import { tokenFromHash, showHidden, hostLabel, displayUrl, clip, hexDump, bodyText, buildQuery, createSSEParser, createModel, previewDecision, contentEncodings, decompressPlan, inflate, downloadName, createRefresher, tunnelOutcome, utf8View, emptyFilterHint } from './view.js';
+import { tokenFromHash, showHidden, hostLabel, displayUrl, clip, hexDump, bodyText, buildQuery, createSSEParser, createModel, previewDecision, contentEncodings, decompressPlan, inflate, downloadName, createRefresher, tunnelOutcome, utf8View, emptyFilterHint, peerCertRows } from './view.js';
 
 const LIMITS = { domRows: 1000, url: 300, value: 4000, title: 8000, text: 256 * 1024, hex: 64 * 1024, pages: 20, idleMs: 45_000, pixels: 50_000_000, inflate: 10 * 1024 * 1024 };
 const token = tokenFromHash(location.hash);
@@ -491,6 +491,8 @@ async function select(id) {
   if (q.target) info.push(['목적지', `${hostLabel(q.target.host)} 포트 ${q.target.port}`]);
   info.push(['시작', new Date(f.startedAt).toLocaleString()], ['걸린 시간', `${Math.round(f.durationMs)}ms`], ['원래 요청 대상', q.url]);
   if (f.tls) info.push(['TLS SNI', f.tls.sni ?? '(없음)']);
+  // [SEC-8] 진짜 목적지 인증서(브라우저 자물쇠는 sumun 인증서를 보인다). 값은 kvTable → line()(showHidden·자르기) → textContent(P13)
+  info.push(...peerCertRows(f));
   if (f.tunnel) info.push(['터널', `↑${f.tunnel.bytesUp} ↓${f.tunnel.bytesDown} 바이트, ${f.tunnel.address} — 암호화된 채로 지나가서 내용은 없습니다`]);
   // [UI-6] G-2: 데이터가 오간 뒤 브라우저가 닫은 터널은 "실패"가 아니라 "끝남"(원래 값도 함께). 목적지가 끊음·응답 없음은 실패 그대로(K31·K32)
   const to = tunnelOutcome(f);

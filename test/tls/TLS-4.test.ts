@@ -191,7 +191,10 @@ test('E11·B1·D7·E13: CONNECT → 프록시 CA가 서명한 그 사이트 인�
     assert.equal(f.request.method, 'GET');
     assert.equal(f.request.url, '/hello?q=1');
     assert.deepEqual(f.request.target, { scheme: 'https', host: 'localhost', port: up.port, path: '/hello?q=1' });
-    assert.deepEqual(f.tls, { sni: 'localhost' });
+    // [SEC-8] 테스트 수정(사용자 허용): 기록의 tls에 목적지 인증서(peer)가 붙는다 — peer를 뺀 나머지는 그대로, peer는 SHA-256 지문 모양
+    const { peer, ...tlsRest } = f.tls;
+    assert.deepEqual(tlsRest, { sni: 'localhost' });
+    assert.match(peer?.sha256 ?? '', /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
     assert.ok(f.request.headers.some(([n, v]: string[]) => n === 'Cookie' && v === 'k=SECRET'));
     assert.equal(f.response.status, 200);
     assert.equal(f.response.body.toString(), 'secure-hello');
@@ -306,7 +309,11 @@ test('B2·B3: SNI가 CONNECT와 달라도 인증서와 목적지는 CONNECT 기�
     assert.equal(evil.got.length + evil.conns, 0, 'SNI의 이름으로 연결하지 않는다');
     m.t!.destroy();
     await until(() => newFlows().length >= 1);
-    assert.deepEqual(newFlows()[0].tls, { sni: 'evil.test' });
+    {
+      const { peer, ...tlsRest } = newFlows()[0].tls; // [SEC-8] 테스트 수정(사용자 허용)
+      assert.deepEqual(tlsRest, { sni: 'evil.test' });
+      assert.match(peer?.sha256 ?? '', /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
 
     mark = ctx.flows.length;
     const n = await connectMitm('localhost', up.port, { servername: null });
@@ -316,7 +323,11 @@ test('B2·B3: SNI가 CONNECT와 달라도 인증서와 목적지는 CONNECT 기�
     assert.match(await exchange(n.t!, GET('/n', `localhost:${up.port}`)), /^HTTP\/1\.1 200 /);
     n.t!.destroy();
     await until(() => newFlows().length >= 1);
-    assert.deepEqual(newFlows()[0].tls, { sni: null });
+    {
+      const { peer, ...tlsRest } = newFlows()[0].tls; // [SEC-8] 테스트 수정(사용자 허용)
+      assert.deepEqual(tlsRest, { sni: null });
+      assert.match(peer?.sha256 ?? '', /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+    }
   } finally {
     await up.close();
     await evil.close();
