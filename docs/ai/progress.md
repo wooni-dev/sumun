@@ -3,7 +3,7 @@
 단서로만 쓴다. 세션을 시작할 때 git 이력과 테스트 결과로 대조한다.
 
 ## 현재
-- 2026-11-10: **[SEC-8] 시작** — 목적지 인증서 표시. 검토 사례 `docs/ai/sec8-cases.md`(P1~P15, F1~F6, Q1~Q5), 사용자 결정 "모두 추천대로". 계획은 아래 "[SEC-8] 계획".
+- 2026-11-10: **[SEC-8] 구현·문서 끝** — 목적지 인증서 표시. E221·E223 일치, E222 첫 실행 불일치(TLS-4 정확 비교) → 사용자 허용 테스트 수정 57c3495 → 일치(884개 실패 0, SEC 대기 0). 검토 사례 `docs/ai/sec8-cases.md`, 결정 "모두 추천대로". 계획은 아래 "[SEC-8] 계획". **SEC 🔨 확인 대기** — 다음은 SEC 큰 단위 마무리.
 - 2026-11-10: **[SEC-7] 구현·문서 끝** — 켤 때·끌 때 CA 등록 안내 + 시스템 프록시 읽기 경고. E217·E219 일치, E218 첫 실행 불일치(K7) → 다시 일치, `npm test` 866개 실패 0. 검토 사례 `docs/ai/sec7-cases.md`(W1~W20, F1~F8, Q1~Q10), 결정 "모두 추천대로". 멈춤 장치 1회(사용자 "계속"). 계획은 아래 "[SEC-7] 계획". 다음은 [SEC-8] 목적지 인증서 표시.
 - **세션 종료(2026-11-10)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 842개 실패 0, SEC 대기 2(그중 실패 1 — SEC-8 전이라 정상, d47fe1b 코드). 그 뒤 main 코드 변경 없음.
   - 이번 세션에 끝낸 것: UI 최종 확인(결정 10) → **UI ✅** → [INFRA-14] O55~O61 → [UI-7] 필터 0건 안내 → **SEC 큰 단위 시작**([RULE] 루프백 규칙, [SEC-T] 큰 단위 테스트, [SEC-4] 리바인딩 차단, [SEC-5] ::1 같은 포트) → [SEC-6] 빼기(사용자 결정). GitHub `wooni-dev/sumun`(PUBLIC)에 main push는 107825e까지 — **그 뒤 커밋은 push 안 함**(사용자가 요청할 때만).
@@ -1673,6 +1673,13 @@
   - 마지막 구현(store.ts·view.js·app.js 커밋): `npm test -- test/sec/SEC-8.test.ts test/sec/SEC-8-regression.test.ts` → 18 / 18.
   - E222 **불일치**: `npm test` → tests 884 / pass 882 / fail 2 / todo 0. SEC-T 두 테스트("SEC 흐름", "SEC 보호")는 대기가 풀려 실제 검사로 통과. 실패 = `test/tls/TLS-4.test.ts` "E11·B1·D7·E13 …"(194줄)와 "B2·B3 …"(309·319줄) — 기록의 tls를 `{ sni }`와 deepEqual로 비교하는데 이제 peer 칸이 붙는다. 계획 때 이 테스트를 보지 못했다(예상 밖).
 - **테스트 수정 필요(멈춤 — 사용자 "테스트 수정 허용" 대기)**: `test/tls/TLS-4.test.ts`의 세 줄 `assert.deepEqual(<기록>.tls, { sni: S })`를 "peer를 뺀 나머지가 `{ sni: S }`이고, peer.sha256이 SHA-256 지문 모양(대문자 콜론 32바이트)"으로. SNI 기대값은 그대로 두고, 고친 테스트는 구현 전 코드에서 peer가 없어 실패해야 한다(O44).
+- [SEC-8 테스트 수정] 57c3495 사용자 "테스트 수정 허용"(2026-11-10 채팅): `test/tls/TLS-4.test.ts` 세 곳 — 원래 기대 deepEqual(tls, { sni }) → peer를 뺀 나머지 { sni } + peer.sha256 지문 모양. 지금 코드 16 / 16. 구현 전 코드(main 8712507 임시 worktree): fail 2, AssertionError "did not match /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/"(O44 충족).
+  - E222 다시 **일치**(57c3495): `npm test` → tests 884 / pass 884 / fail 0 / todo 0, 종료 코드 0. "큰 단위 대기" 줄 없음(SEC 대기 0) — SEC-T 두 테스트 실제 검사로 통과.
+  - E223 일치(스크립트 42251a2): `node scripts/probe/sec8-real.mjs` → 종료 코드 0 "결과: 모두 OK". https://example.com/ 직접 연결 지문 1종(85:CA:6A:B0:…:F0:7A), 발급자 "C=US\nO=SSL Corporation\nCN=Cloudflare TLS Issuing ECC CA 3". curl 200, 상세 tls.peer 발급자·SHA-256 같음, 목록 API에 지문 없음, Chrome 상세에 주체 1·발급자 3·SAN·SHA-256·유효 기간(UTC) 행. 첫 실행은 스크립트 결함(목록 url이 원문 경로 — target.host로 고침)으로 NG.
+  - E224 [탐색]: 주체 14자·발급자 57자·SAN 34자, truncated 없음. 저장소 bytes는 재지 못함(ping에 없음) — 계산상 기록당 약 464바이트 [추측].
+- 계획과 달라진 점: E222 첫 실행에서 기존 TLS-4 테스트의 정확 비교를 못 봐 테스트 수정 허용 필요. 테스트 커밋 전 구조 수정 2건(테스트 커밋 메시지).
+- SEC 하위 노드 모두 끝 → **SEC 🔨 확인 대기**(O37). 다음: SEC 큰 단위 마무리 — 전체 npm test → method-auditor 감사(노드 ID만) → 새 컨텍스트 검토 에이전트(목표 문서·코드만) → `docs/for-me/SEC-report.md` → `check-method --id SEC`.
+- SEC 보고서에 올릴 것: Q3(통과한 CA 종류 표시), P10(BMPString·동형 문자), P3(읽지 못함 경로는 지금 없음), 테스트 수정 허용 — `docs/for-me/SEC-8.md`.
 
 ### [SEC-7] 계획
 - 근거: SEC 결정 Q4·Q7(sec-cases). 사용자 지시(2026-11-10) "이어서 해", 세부 결정 Q1~Q10 "모두 추천대로" → `docs/ai/sec7-cases.md` 사용자 결정 절.

@@ -66,8 +66,8 @@
  │   ├ [UI-6] 화면 고침(UI 보고서 결정 1·3·4·5·6·8·9): 필터 스로틀, 터널 끝남 표시, 토큰을 sessionStorage로, 빈 아이콘, 헤더 UTF-8 다시 풀기, loopback 안내·403 문구   ✅  → src/dashboard/  (UI 보고서 결정 — 2026-11-08 사용자 승인)
  │   └ [UI-7] 호스트 필터 0건 안내: "도메인 전체로 찾습니다(예: example.com)" 고정 문구   ✅  → src/dashboard/public/  (UI 보고서 결정 23 — 2026-11-09 사용자 승인)
  │         (UI-T·UI-1~5: 2026-11-08 Claude가 나눔 — 작은 기능 추가, 보고서에 표시)
- └ [SEC] 안전장치 — 왜: MITM 도구는 잘못 쓰면 내 PC의 보안 구멍이 됨     🔨  모든 기능에 걸침  (사례·결정 docs/ai/sec-cases.md, 2026-11-09)
-     ├ [SEC-T] 큰 단위 테스트: UI-T 행동 → 목적지 인증서가 상세에, ::1 같은 포트 차지, localhost 개발 서버 기록 / 리바인딩(루프백·사설로 풀리는 공개 이름) 403·CONNECT 거절, 옵션으로 해제   🔨  → test/sec/SEC-T.test.ts
+ └ [SEC] 안전장치 — 왜: MITM 도구는 잘못 쓰면 내 PC의 보안 구멍이 됨     🔨 확인 대기(하위 노드 끝 2026-11-10 — 감사·검토·보고서 전)  모든 기능에 걸침  (사례·결정 docs/ai/sec-cases.md, 2026-11-09)
+     ├ [SEC-T] 큰 단위 테스트: UI-T 행동 → 목적지 인증서가 상세에, ::1 같은 포트 차지, localhost 개발 서버 기록 / 리바인딩(루프백·사설로 풀리는 공개 이름) 403·CONNECT 거절, 옵션으로 해제   ✅ (대기 풀림 2026-11-10: SEC-8이 peer-cert.ts를 만듦, 2개 통과)  → test/sec/SEC-T.test.ts
      ├ [SEC-1] 루프백 바인딩(127.0.0.1, 2026-11-09부터 ::1 같은 포트도 차지 — SEC-5) (PRX-1, UI에서 함께 검증)
      ├ [SEC-2] CA 키를 저장소 밖에 두고 git에서 제외 (TLS-2에서 함께 검증)
      ├ [SEC-3] CA 등록·해제 명령과 안내 ⚠ Windows 인증서 저장소를 바꾸므로 사용자 확인 필요   ✅  → src/ca/winstore.ts, src/ca/command.ts, src/ca-cmd.ts  (sec3-cases.md 배정 "3")
@@ -75,7 +75,7 @@
      ├ [SEC-5] [::1] 같은 포트 차지(프록시·대시보드)   ✅  → src/net/loopback.ts, src/proxy/server.ts, src/dashboard/server.ts, src/index.ts  (Q2, 사례 sec5-cases.md)
      ├ [SEC-6] 코드 폴더 권한 검사(--decrypt·ca 시작 때 거부와 안내)   ➖ 빼기(2026-11-10 사용자 결정 — 혼자 쓰는 PC, 남는 위험은 SEC 보고서에. 사례 sec6-cases.md, 병합하지 않은 브랜치 feat/SEC-6)
      ├ [SEC-7] 켤 때·끌 때 CA 등록 안내, 시스템 프록시 설정 읽기 경고(시작 실패 때도)   ✅  → src/notice/, src/ca/winstore.ts, src/index.ts  (Q4·Q7, 사례 sec7-cases.md)
-     └ [SEC-8] 목적지 인증서(주체·발급자·SAN·SHA-256·유효 기간)를 기록·대시보드 상세에   🔨  → src/tls/peer-cert.ts, src/proxy/server.ts, src/flow, src/store, src/dashboard/public  (Q6, 사례 sec8-cases.md)
+     └ [SEC-8] 목적지 인증서(주체·발급자·SAN·SHA-256·유효 기간)를 기록·대시보드 상세에   ✅  → src/tls/peer-cert.ts, src/proxy/server.ts, src/flow, src/store, src/dashboard/public  (Q6, 사례 sec8-cases.md)
            (SEC-T·SEC-4~8: 2026-11-09 Claude가 나눔 — 작은 기능 추가, 보고서에 표시)
 ```
 
