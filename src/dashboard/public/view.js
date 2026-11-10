@@ -474,3 +474,35 @@ export function utf8View(s) {
   }
   return { text, hex: Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ') };
 }
+
+// [SEC-8] 목적지 인증서 행(상세 화면의 [이름, 값] 쌍). 사례·결정: docs/ai/sec8-cases.md(P4·P9·P11·P13, Q4·Q5).
+//   주체·발급자는 RDN 줄마다 한 행(서버가 이스케이프한 글자 — 줄바꿈이 든 이름은 \0A로 와서 가짜 줄을 만들지 못한다, P4)
+//   유효 기간은 현지 시간과 UTC를 함께(Q5). 없을 때는 이유를 고정 문구로(P9). 복호화 기록이 아니면(평문·불투명 터널) 행 없음
+//   값은 글자 그대로 돌려준다 — 화면은 kvTable → line()(showHidden·자르기) → textContent로만 넣는다(P13)
+const PEER = '목적지 인증서';
+const utcText = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+function validityText(from, to) {
+  const ok = (n) => typeof n === 'number' && Number.isFinite(n) && n > 0;
+  if (!ok(from) || !ok(to)) return '(읽지 못함)';
+  return `${new Date(from).toLocaleString()} ~ ${new Date(to).toLocaleString()} (UTC ${utcText(from)} ~ ${utcText(to)})`;
+}
+export function peerCertRows(f) {
+  if (!f || typeof f !== 'object' || !f.tls || typeof f.tls !== 'object') return [];
+  const p = f.tls.peer;
+  if (!p || typeof p !== 'object') {
+    if (f.tls.peerUnread) return [[PEER, '읽지 못했습니다 — 목적지와 TLS 연결은 됐지만 인증서 정보가 비어 있었습니다.']];
+    if (f.error && f.error.code === 'bad-certificate') return [[PEER, '보이지 않음 — 목적지 인증서 검증에 실패했습니다(믿을 수 없는 인증서의 내용은 표시하지 않습니다).']];
+    return [[PEER, '없음 — 목적지와 TLS 연결이 이루어지지 않았습니다.']];
+  }
+  const lines = (s) => String(s ?? '').split('\n').filter((x) => x !== '');
+  const subject = lines(p.subject);
+  const rows = [
+    ...(subject.length ? subject : ['(비어 있음 — 이 인증서의 이름은 SAN에 있습니다)']).map((v) => [`${PEER} 주체`, v]),
+    ...lines(p.issuer).map((v) => [`${PEER} 발급자`, v]),
+    [`${PEER} SAN`, String(p.san || '(없음)')],
+    [`${PEER} SHA-256`, String(p.sha256 ?? '')],
+    [`${PEER} 유효 기간`, validityText(p.validFrom, p.validTo)],
+  ];
+  if (p.truncated) rows.push([PEER, '일부 칸이 너무 길어 2,048자에서 잘림']);
+  return rows;
+}
