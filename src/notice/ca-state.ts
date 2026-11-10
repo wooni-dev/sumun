@@ -17,6 +17,7 @@ export type CaStore = Pick<WinStore, 'userRootThumbprints' | 'userRoot' | 'machi
 
 // 현재 CA 인증서의 SHA-1(대문자). 파일이 없거나 인증서가 아니면 undefined. 폴더·파일을 만들지 않는다
 function currentSha1(caDir: string): string | undefined {
+  if (!path.isAbsolute(caDir)) return undefined; // LOCALAPPDATA가 없으면 index.ts가 빈 글자를 준다 — 현재 폴더의 파일을 읽지 않는다
   try {
     const x = new X509Certificate(fs.readFileSync(path.join(caDir, 'ca-cert.pem')));
     return crypto.createHash('sha1').update(x.raw).digest('hex').toUpperCase();
@@ -27,12 +28,16 @@ function currentSha1(caDir: string): string | undefined {
 
 export async function caRegistration(store: CaStore, caDir: string, o: { machine: boolean }): Promise<CaState> {
   const cur = currentSha1(caDir);
+  // 두 읽기를 함께 기다린다 — 한쪽이 먼저 실패해도 다른 쪽의 거부가 처리되지 않은 채 남지 않는다(구현 중 발견: unhandledRejection은 프로세스를 끝낸다)
   const machineP = o.machine && cur ? store.machineRootThumbprints().then((l) => l.includes(cur)) : Promise.resolve(false);
-  const thumbs = await store.userRootThumbprints();
-  let user: CaState['user'] = null;
-  if (cur && thumbs.includes(cur)) user = 'current';
-  else if (thumbs.length && (await store.userRoot()).some((c) => c.sha1 !== cur && sumunShape(c.der))) user = 'old';
-  return { user, machine: await machineP };
+  const userP = (async (): Promise<CaState['user']> => {
+    const thumbs = await store.userRootThumbprints();
+    if (cur && thumbs.includes(cur)) return 'current';
+    if (thumbs.length && (await store.userRoot()).some((c) => c.sha1 !== cur && sumunShape(c.der))) return 'old';
+    return null;
+  })();
+  const [user, machine] = await Promise.all([userP, machineP]);
+  return { user, machine };
 }
 
 export function caNotices(s: CaState, phase: Phase): string[] {
