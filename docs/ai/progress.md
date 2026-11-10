@@ -1678,6 +1678,7 @@
   - E223 일치(스크립트 42251a2): `node scripts/probe/sec8-real.mjs` → 종료 코드 0 "결과: 모두 OK". https://example.com/ 직접 연결 지문 1종(85:CA:6A:B0:…:F0:7A), 발급자 "C=US\nO=SSL Corporation\nCN=Cloudflare TLS Issuing ECC CA 3". curl 200, 상세 tls.peer 발급자·SHA-256 같음, 목록 API에 지문 없음, Chrome 상세에 주체 1·발급자 3·SAN·SHA-256·유효 기간(UTC) 행. 첫 실행은 스크립트 결함(목록 url이 원문 경로 — target.host로 고침)으로 NG.
   - E224 [탐색]: 주체 14자·발급자 57자·SAN 34자, truncated 없음. 저장소 bytes는 재지 못함(ping에 없음) — 계산상 기록당 약 464바이트 [추측].
 - 계획과 달라진 점: E222 첫 실행에서 기존 TLS-4 테스트의 정확 비교를 못 봐 테스트 수정 허용 필요. 테스트 커밋 전 구조 수정 2건(테스트 커밋 메시지).
+- 병합 2de22dc 뒤 `node scripts/check-method.mjs --id SEC-8` → 11개 ✅(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨]. 고친 테스트의 원래 노드(TLS-4)는 `--id TLS-4`에서 "⚠ 허용됨"으로 보일 것 [추측: O40 규칙].
 - SEC 하위 노드 모두 끝 → **SEC 🔨 확인 대기**(O37). 다음: SEC 큰 단위 마무리 — 전체 npm test → method-auditor 감사(노드 ID만) → 새 컨텍스트 검토 에이전트(목표 문서·코드만) → `docs/for-me/SEC-report.md` → `check-method --id SEC`.
 - SEC 보고서에 올릴 것: Q3(통과한 CA 종류 표시), P10(BMPString·동형 문자), P3(읽지 못함 경로는 지금 없음), 테스트 수정 허용 — `docs/for-me/SEC-8.md`.
 
