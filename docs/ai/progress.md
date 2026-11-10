@@ -3,6 +3,7 @@
 단서로만 쓴다. 세션을 시작할 때 git 이력과 테스트 결과로 대조한다.
 
 ## 현재
+- 2026-11-10: **[SEC-8] 시작** — 목적지 인증서 표시. 검토 사례 `docs/ai/sec8-cases.md`(P1~P15, F1~F6, Q1~Q5), 사용자 결정 "모두 추천대로". 계획은 아래 "[SEC-8] 계획".
 - 2026-11-10: **[SEC-7] 구현·문서 끝** — 켤 때·끌 때 CA 등록 안내 + 시스템 프록시 읽기 경고. E217·E219 일치, E218 첫 실행 불일치(K7) → 다시 일치, `npm test` 866개 실패 0. 검토 사례 `docs/ai/sec7-cases.md`(W1~W20, F1~F8, Q1~Q10), 결정 "모두 추천대로". 멈춤 장치 1회(사용자 "계속"). 계획은 아래 "[SEC-7] 계획". 다음은 [SEC-8] 목적지 인증서 표시.
 - **세션 종료(2026-11-10)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 842개 실패 0, SEC 대기 2(그중 실패 1 — SEC-8 전이라 정상, d47fe1b 코드). 그 뒤 main 코드 변경 없음.
   - 이번 세션에 끝낸 것: UI 최종 확인(결정 10) → **UI ✅** → [INFRA-14] O55~O61 → [UI-7] 필터 0건 안내 → **SEC 큰 단위 시작**([RULE] 루프백 규칙, [SEC-T] 큰 단위 테스트, [SEC-4] 리바인딩 차단, [SEC-5] ::1 같은 포트) → [SEC-6] 빼기(사용자 결정). GitHub `wooni-dev/sumun`(PUBLIC)에 main push는 107825e까지 — **그 뒤 커밋은 push 안 함**(사용자가 요청할 때만).
@@ -1638,6 +1639,34 @@
   - E216 일치(d47fe1b 코드, 스크립트 48fcb08): `node scripts/probe/sec5-real.mjs` → 프록시 `127.0.0.1:29789`·`[::1]:29789`, 대시보드 `127.0.0.1:29790`·`[::1]:29790` 모두 pid=4328, IPv6 경고 없음. [::1]:Q 선점 → exit 1, "포트 36731를 이미 다른 프로그램이 쓰고 있습니다([::1]:36731)…", 127.0.0.1:Q 남지 않음. `node scripts/probe/sec-review/s3-ipv6-squat.mjs` → 가짜 [::1] EADDRINUSE(프록시·대시보드), `curl -x localhost` → 진짜 sumun 502, Chrome localhost 대시보드 "sumun 대시보드".
 - 계획과 달라진 점: E214에 예상 밖 K7 흔들림(위). `test/prx/PRX-1.test.ts`는 고칠 필요 없었음(address()가 127.0.0.1 그대로 — 설계대로).
 - SEC 보고서에 올릴 것: 다른 계정 배타 바인딩 미실험, K7 흔들림 재발, hook 오탐 2회 — `docs/for-me/SEC-5.md`.
+
+### [SEC-8] 계획
+- 근거: SEC 결정 Q6(sec-cases). 사용자 지시(2026-11-10) "진행해", 세부 결정 Q1~Q5 "모두 추천대로"(Claude 추천 기준 — Q3은 에이전트와 다름) → `docs/ai/sec8-cases.md` 사용자 결정 절.
+- O10·O59: 목적지가 정한 인증서 글자를 기록·대시보드로 새로 내보내는 것은 새 외부 출력이라 큰 단위 사례(S17·S18)를 그대로 쓰지 않고, 별도 컨텍스트 검토 에이전트에게 규칙 문구만 주고 P1~P15·F1~F6·Q1~Q5를 받았다. 해결안은 알려 주지 않았다. 의외의 사실(P2 getPeerX509Certificate 한 번만, P1 오류 시점 null, P3 세션 재개 `{}`)은 작업자가 e3d·e3을 다시 돌려 확인했다 [확인됨: sec8-cases 머리].
+- 미확인 항목(O13): 변화 없음(세션 밖 조건 — SEC 보고서 실측 때).
+- 이 PR이 `src/tls/peer-cert.ts`를 만들어 SEC-T 대기가 풀린다(P = src/tls/peer-cert.ts — SEC-T 계획). 끝나면 SEC 하위 노드가 모두 끝나 SEC를 "🔨 확인 대기"로(O37).
+- 설계 [추측]:
+  - 새 `src/tls/peer-cert.ts`: `PeerCert = { subject, issuer, san, sha256, validFrom, validTo, truncated? }`. `peerCertOf(socket)` — `getPeerCertificate()`를 **한 번** 부르고(P2 — getPeerX509Certificate는 쓰지 않음) `raw`가 없거나 지문이 없으면 undefined(P3), 있으면 `new X509Certificate(raw)`의 `subject`·`issuer`(이스케이프·RDN마다 줄 — P4)·`subjectAltName`·`fingerprint256`(말단만 — P5)·유효 기간 epoch ms(P11). 칸마다 2,048자(Q4), 잘리면 `truncated: true`. `peerCertCost(c)`, `copyPeerCert(c)`.
+  - `src/flow/flow.ts`: `tls.peer?: PeerCert`, `tls.peerUnread?: true`(secureConnect는 왔는데 빈 값 — P3·P9).
+  - `src/proxy/server.ts`: 복호화 경로의 `upstream.once('socket')`에서 그 소켓의 `'secureConnect'`에 `peerCertOf`(P1 — 응답·오류 전에). 기록의 tls에 peer 또는 peerUnread. 검증 실패면 secureConnect가 오지 않아 저절로 없음(Q1).
+  - `src/store/store.ts`: `copyFlow`가 peer·peerUnread를 복사(P7), `costOf`에 `peerCertCost`(P6). 요약(summaryOf)·필터는 그대로(P8).
+  - `src/dashboard/public/view.js`: `peerCertRows(f)` → [이름, 값] 쌍 — 주체·발급자는 RDN 줄마다 한 행, SAN, SHA-256, 유효 기간(현지 + UTC — Q5), 잘림 표시, 없을 때 이유 고정 문구(검증 실패·읽지 못함·목적지 TLS 연결 없음 — P9). `app.js` 상세 info에 붙임(kvTable → textContent — P13).
+  - api.ts·cli.ts는 바꾸지 않음(detailOf는 tls 통째, 요약 줄은 tls를 안 씀 — P8 회귀 assertion).
+- 한 줄 보고: 목표 = 복호화한 요청의 상세에 진짜 목적지 인증서(주체·발급자·SAN·SHA-256·유효 기간)를 보인다 / 범위 =
+  - 새 `src/tls/peer-cert.ts`: `peerCertOf()`, `peerCertCost()`, `copyPeerCert()`, `PEER_MAX`
+  - `src/flow/flow.ts`: `Flow['tls']`에 peer·peerUnread
+  - `src/proxy/server.ts`: 복호화 목적지 요청의 secureConnect에서 읽기, 기록 tls
+  - `src/store/store.ts`: `copyFlow()`, `costOf()`
+  - `src/dashboard/public/view.js`: `peerCertRows()`, `src/dashboard/public/app.js`: `select()` 상세 info
+  - 새 `test/sec/SEC-8.test.ts`(새 동작), 새 `test/sec/SEC-8-regression.test.ts`(구현 전에도 통과해야 정상 — 목록·SSE 요약·터미널 요약 줄·평문 기록에 인증서 칸 없음, O9)
+  - `scripts/probe/sec8-review/`(에이전트 실험, 실측 커밋), 새 `scripts/probe/sec8-real.mjs`(실제 사이트·curl·Chrome 대시보드)
+  - `docs/ai/sec8-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/SEC-8.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 체인·발급자 지문, 검증 실패 인증서 표시(Q1), 통과한 CA 종류 표시(Q3 — 보고서로), OCSP·CT, 지문 바뀜 경고(F3), BMPString 복원(P10), 목록·필터에 인증서
+- 예상 [추측] (판정 기준 포함):
+  - E221: stub(새 `src/tls/peer-cert.ts`가 undefined·0·그대로 복사, `view.js` `peerCertRows`가 빈 배열 — server·store·app은 그대로)에서 `npm run test:red -- test/sec/SEC-8.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. `npm test -- test/sec/SEC-8-regression.test.ts` → 모두 통과. 판정: 실패 수 = 새 동작 테스트 수·오류 0, 회귀 실패 0이면 일치.
+  - E222: 구현 뒤 `npm test`(전체) → 실패 0, "큰 단위 대기(todo) SEC: 0개"(SEC-T 두 테스트가 실제 검사로 통과). 판정: 둘 다면 일치.
+  - E223(O31, 실제 클라이언트): `scripts/probe/sec8-real.mjs` — 임시 LOCALAPPDATA로 `node src/index.ts --decrypt`, curl(`--cacert` 임시 CA)로 실제 HTTPS 사이트 하나 → 대시보드 상세 API의 `tls.peer` 발급자가 프록시를 거치지 않은 직접 연결의 발급자와 같고 SHA-256이 직접 연결 3번 중 하나와 같음, headless Chrome 대시보드 상세 화면에 "목적지 인증서" 행·SHA-256·UTC가 보임, 목록 API에 지문 없음. 판정: 넷 다면 일치.
+  - E224 [탐색]: 실제 사이트 인증서의 주체·SAN 길이와 기록 하나의 저장소 bytes 증가.
 
 ### [SEC-7] 계획
 - 근거: SEC 결정 Q4·Q7(sec-cases). 사용자 지시(2026-11-10) "이어서 해", 세부 결정 Q1~Q10 "모두 추천대로" → `docs/ai/sec7-cases.md` 사용자 결정 절.
