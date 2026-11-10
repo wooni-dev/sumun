@@ -1680,6 +1680,7 @@
   - E219 일치(스크립트 커밋 뒤 실행): `node scripts/probe/sec7-real.mjs` → 종료 코드 0 "결과: 모두 OK". ① start 0줄 498ms·stop 0줄 61ms·fail 0줄 56ms ② 실제 `node src/index.ts --port P` → 시작 줄만, 안내 줄 없음 ③ 127.0.0.1:P 선점 → 종료 1, "포트 P를 이미 다른 프로그램이 쓰고 있습니다(127.0.0.1:P)…", 안내 줄 없음.
   - E220 [탐색]: readSystemProxy 57ms(대상 0개), caRegistration machine:false 26ms·machine:true 363ms.
 - 계획과 달라진 점: 범위 안 결함 1건(caRegistration 처리되지 않은 거부 — 기존 테스트가 잡아 재현 테스트 따로 만들지 않음), 멈춤 장치 1회, `ca-state.ts`에 절대 경로가 아닌 caDir 거부를 더함(index.ts가 LOCALAPPDATA 없을 때 빈 글자를 줌).
+- 병합 b183d8f 뒤 `node scripts/check-method.mjs --id SEC-7` → 11개 ✅(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨].
 - SEC 보고서에 올릴 것: 실제로 켜진 상태(시스템 프록시 sumun 포트·CA 등록)와 실제 Ctrl+C 끌 때 안내의 실측(사용자 확인 필요), WinINet 해석 미확인, 키 이름 미검증(안내용), K7 흔들림 3번째, O57 횟수 초과 — `docs/for-me/SEC-7.md`.
 
 ## 범위 밖 문제
