@@ -1667,6 +1667,12 @@
   - E222: 구현 뒤 `npm test`(전체) → 실패 0, "큰 단위 대기(todo) SEC: 0개"(SEC-T 두 테스트가 실제 검사로 통과). 판정: 둘 다면 일치.
   - E223(O31, 실제 클라이언트): `scripts/probe/sec8-real.mjs` — 임시 LOCALAPPDATA로 `node src/index.ts --decrypt`, curl(`--cacert` 임시 CA)로 실제 HTTPS 사이트 하나 → 대시보드 상세 API의 `tls.peer` 발급자가 프록시를 거치지 않은 직접 연결의 발급자와 같고 SHA-256이 직접 연결 3번 중 하나와 같음, headless Chrome 대시보드 상세 화면에 "목적지 인증서" 행·SHA-256·UTC가 보임, 목록 API에 지문 없음. 판정: 넷 다면 일치.
   - E224 [탐색]: 실제 사이트 인증서의 주체·SAN 길이와 기록 하나의 저장소 bytes 증가.
+- 실측 (명령 원문):
+  - E221 일치(테스트 커밋 전, stub = 새 peer-cert.ts가 undefined·0·그대로 복사, view.js peerCertRows 빈 배열): `npm run test:red -- test/sec/SEC-8.test.ts` → tests 16 / fail 16, AssertionError 16, 오류 0. `npm test -- test/sec/SEC-8-regression.test.ts` → 2 / 2. 커밋 전 테스트 구조 수정 2건(테스트 커밋 메시지 — Q1 서버 정리로 실행이 안 끝나던 것, P4·Q4 TypeError → assertion). 그 진단에 `timeout 110 node --test --test-timeout=20000 test/sec/SEC-8.test.ts`를 두 번 씀.
+  - 중간 1(peer-cert.ts·flow.ts·server.ts 커밋): `npm test -- test/sec/SEC-8.test.ts` → 16 중 9 통과, 7 실패(다음 커밋 필요 — store·view·app).
+  - 마지막 구현(store.ts·view.js·app.js 커밋): `npm test -- test/sec/SEC-8.test.ts test/sec/SEC-8-regression.test.ts` → 18 / 18.
+  - E222 **불일치**: `npm test` → tests 884 / pass 882 / fail 2 / todo 0. SEC-T 두 테스트("SEC 흐름", "SEC 보호")는 대기가 풀려 실제 검사로 통과. 실패 = `test/tls/TLS-4.test.ts` "E11·B1·D7·E13 …"(194줄)와 "B2·B3 …"(309·319줄) — 기록의 tls를 `{ sni }`와 deepEqual로 비교하는데 이제 peer 칸이 붙는다. 계획 때 이 테스트를 보지 못했다(예상 밖).
+- **테스트 수정 필요(멈춤 — 사용자 "테스트 수정 허용" 대기)**: `test/tls/TLS-4.test.ts`의 세 줄 `assert.deepEqual(<기록>.tls, { sni: S })`를 "peer를 뺀 나머지가 `{ sni: S }`이고, peer.sha256이 SHA-256 지문 모양(대문자 콜론 32바이트)"으로. SNI 기대값은 그대로 두고, 고친 테스트는 구현 전 코드에서 peer가 없어 실패해야 한다(O44).
 
 ### [SEC-7] 계획
 - 근거: SEC 결정 Q4·Q7(sec-cases). 사용자 지시(2026-11-10) "이어서 해", 세부 결정 Q1~Q10 "모두 추천대로" → `docs/ai/sec7-cases.md` 사용자 결정 절.
