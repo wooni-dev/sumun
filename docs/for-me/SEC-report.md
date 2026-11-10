@@ -107,7 +107,8 @@
 exit=0   ("큰 단위 대기" 줄 없음 = 모든 큰 단위 대기 0)
 ```
    감사자 실행: 884개 중 883개 — `test/tls/TLS-4c.test.ts:162` R1 `전제: 핸드셰이크 성공 (ECONNRESET)`, 그 파일만 13/13(결정 3). 검토 에이전트 실행: 884 / 884.
-2. 방식 검사: `node scripts/check-method.mjs --id SEC` — 감사 시점 표는 `docs/method-feedback.md` "[SEC] 큰 단위 감사". 하위 노드 SEC-T·4·5·7·8 모두 ✅, merge-records ✅, big-unit-todo ✅. 이 보고서 커밋 뒤 다시 실행해 진행 기록에 남깁니다.
+2. 방식 검사: `node scripts/check-method.mjs --id SEC` — 감사 시점 표는 `docs/method-feedback.md` "[SEC] 큰 단위 감사". 하위 노드 SEC-T·4·5·7·8 모두 ✅, merge-records ✅, big-unit-todo ✅.
+   보고서 커밋(2063c3d) 뒤 다시 실행: big-unit-test·big-unit-report·big-unit-review·big-unit-todo·merge-records ✅, sub-nodes ❌(SEC-3 message-format — 옛 커밋 8fecd7e·a3d42f5, 이미 기록 / SEC-6 user-doc·user-doc-lines — 뺀 노드를 검사기가 셈, O63 후보) [확인됨].
 3. 경로별 실제 클라이언트(O52)
 ```
 > node scripts/probe/sec-report/plain-real.mjs           (평문·닫힌 포트·localhost 개발 서버·대시보드 목록)
