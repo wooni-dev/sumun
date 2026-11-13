@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-13(새 세션): **[CORE] 큰 단위 시작** — 브랜치 `feat/CORE-T`. 보안 사례 `docs/ai/core-cases.md`(C1~C36, Q1~Q12 사용자 "모두 추천대로"), 창 확인 = WebDriver(사용자 "모두 추천대로"), 작은 단위 CORE-1~5. 계획은 아래 "[CORE-T] 계획". 이 세션의 셸 PATH에 cargo가 없다 — 실행기(`scripts/rust-tests.mjs:296-301`)가 `%USERPROFILE%\.cargo\bin`을 붙이므로 `npm test`는 상관없고, 직접 부를 때는 전체 경로.
 - **세션 종료(2026-11-13)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 294개 실패 0, 대기 0(19aae04 — 그 뒤 코드 변경 없음). GitHub push는 107825e까지(그 뒤 커밋·태그 `node-final`은 push 안 함 — 사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: 목표 변경(Rust + Tauri 설치형 + 위젯, HTTPS 복호화 보류) → [INFRA-15] Node 제품 정리(태그 node-final) → [INFRA-16] Rust 설치(스마트 앱 컨트롤 사용자가 끔) → [INFRA-17] Rust 테스트를 멈춤 장치에 연결.
   - **다음 세션 첫 일: [CORE] 큰 단위 시작** — ① 보안 사례(O10)를 검토 에이전트에게 받기(출발점 `docs/ai/sec-cases.md`, 프록시의 열린 프록시·루프·리바인딩·루프백 바인딩) ② CORE-T 큰 단위 테스트(Node, 실제 프로그램을 밖에서 실행 — R30: 이번 실행에서 빌드한 실행 파일인지 보장) ③ 첫 작은 단위 = 평문 HTTP 하나를 중계해 Tauri 창에 한 줄(루트 `Cargo.toml`: `autotests = false`, `[[test]] name = "sumun_tests"`, `path = "target/sumun-tests/harness.rs"`). Tauri CLI 설치와 Tauri 2 공식 문서 확인(R-4 [추측])이 필요하다.
@@ -135,6 +136,36 @@
 - 한계(사례 문서 배정 "한계"): R24(스레드 안 단언), R27(cargo fmt 등 — 커밋된 test/는 verify-tests가 되돌림), R21의 src 도우미·환경 변수, R32의 build.rs(결과 파일은 이번 실행에 생긴 것만 읽지만 build.rs가 그 사이에 쓰는 것은 막지 못함), 셸이 아닌 인터프리터 안에서 cargo를 띄우는 것(`node -e "spawn('cargo',['test'])"` — guard-bypass와 같은 갈래). CORE로 넘김: R30, R22의 -T 실제 실행 파일.
 - [INFRA-17] 완료: 70c9f11([RULE])·0bb67cf..19aae04, 병합 e149ba2. `node scripts/check-method.mjs --id INFRA-17`(e149ba2) → ✅ 10개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 없음.
 - 계획과 달라진 점: ① R23 처리(test/ 안 `process::exit` 위반)는 실측 뒤 정함 ② `outcomeOf`(종료 코드 해석)·`classifyFailure`·`cleanEnv` 함수 추가 ③ 테스트 파일은 계획한 세 개 그대로.
+
+### [CORE-T] 계획
+- 근거: 사용자 지시(2026-11-13) "CORE 시작". 사례 결정 Q1~Q12 "모두 추천대로", 큰 단위 테스트의 창 확인 방법 (가) WebDriver와 작은 단위 나누기 "모두 추천대로". CLAUDE.md 큰 단위 절(O33) — 시작할 때 큰 단위 테스트를 먼저. 형식은 INFRA-9(`test/core/CORE-T.test.ts`, 동적 import 없음 — 제품이 Rust라 import할 모듈이 없고 실제 실행 파일을 밖에서 켠다, export 없음).
+- 미확인 항목(O13): ① 방식 보정 후보 O62~O71 승인(세션 안 — 사용자 답 필요, 이번 보고 때 여쭘) ② Mac 시험 기기(세션 밖 — MAC 단계) ③ Tauri 2 Windows WebDriver 지원·`tauri:options`의 `args` [추측](세션 안 — CORE-1에서 설치하며 확인).
+- 보안 사례(O10): 별도 컨텍스트 검토 에이전트 → `docs/ai/core-cases.md`(C1~C36, F1~F14, Q1~Q12, 실험 `scripts/probe/core-review/`). 해결안은 알려 주지 않았다. 에이전트의 [확인됨] 사실은 작업자가 `node scripts/probe/core-review/run-rust.mjs all`로 다시 실행해 같음을 확인했다(사례 문서 0절). 실험 스크립트는 다음 `[CORE-T] 실측` 커밋에 둔다(O35·O55 — 이 계획 커밋의 사례 문서가 먼저 인용한다. SEC-T와 같은 순서).
+- O59: 작은 단위는 사례 문서의 배정(목적 나무 CORE-1~5 괄호)을 그대로 쓴다. 단 CORE-1은 Tauri 창(웹뷰·IPC)이라는 새 공격면을 처음 만들므로, C22·C24·C28 밖의 화면 사례가 필요한지 CORE-1 계획 때 다시 판단한다.
+- O42 이어 붙일 행동: 없음 — 목표 변경(2026-11-13) 뒤 첫 큰 단위다. 옛 PRX-T~SEC-T는 Node 제품과 함께 지웠다(태그 node-final). 대신 CORE-T의 흐름이 옛 PRX-T(평문 POST 중계·기록)·TLS-1(CONNECT 터널) 행동을 새 앱에서 다시 한다.
+- 작은 단위(목적 나무에 추가, Claude가 나눔 — 사용자 "모두 추천대로"): CORE-1 평문 하나 + 창 한 줄 + 루프백 둘 다 → CORE-2 요청 방어 → CORE-3 CONNECT → CORE-4 리바인딩·`*.localhost` → CORE-5 보관 상한·기록 멈춤.
+- 대기 파일 P = `src/core/retention.rs`: 마지막 작은 단위 CORE-5가 만든다(앞 단위는 이 이름을 쓰지 않는다).
+- 설계 [추측] — 큰 단위 테스트가 고정하는 모양. 바꿀 땐 CORE 보고서 결정 항목으로 올린다:
+  - 빌드(R30): 테스트가 저장소 루트에서 `cargo build --message-format=json-render-diagnostics`(`%USERPROFILE%\.cargo\bin\cargo.exe`)를 실행하고, **이번 실행의 출력에 나온** 패키지 `sumun`의 bin 대상 `sumun` 실행 파일 경로를 쓴다. 빌드 실패·대상 없음이면 실패.
+  - 실행: `tauri-driver`(`%USERPROFILE%\.cargo\bin\tauri-driver.exe --port <W> --native-driver <msedgedriver>`), msedgedriver는 `%LOCALAPPDATA%\sumun-dev\msedgedriver.exe`. WebDriver 세션 `capabilities.alwaysMatch["tauri:options"] = { application: <exe>, args: ["--port", "<P>"] }`. 클라이언트 라이브러리 없이 WebDriver HTTP를 `fetch`로 직접 부른다(의존성 없음).
+  - 창의 모양: 기록 줄마다 `[data-flow]` 요소(글자에 메서드·URL 또는 호스트:포트·상태 또는 거절 이유), 프록시 상태 `[data-proxy-state]`(글자에 "켜짐" 또는 "꺼짐"), 기록 멈춤 버튼 `button[data-action="pause"]`.
+  - 목적지 서버는 테스트가 127.0.0.1의 20000~39999 포트에 연다(임시 포트 범위 밖 — progress 주의 절).
+- 한 줄 보고: 목표 = CORE 사용자 흐름과 보호를 처음부터 끝까지 확인하는 큰 단위 테스트를 먼저 둔다 / 범위 =
+  - 새 `test/core/CORE-T.test.ts` 테스트 3개(모두 `{ todo: !existsSync(P) && \`대기: ${P}\` }`, 도우미는 파일 안, export 없음):
+    - (1) 흐름: 빌드 → 앱 켬 → `curl.exe -x http://127.0.0.1:P` 평문 `POST http://127.0.0.1:<목적지>/submit?x=1`(Cookie, 본문 `hello-sumun`) → 200, 목적지가 1번 받고 `via: 1.1 sumun` → 5초 안에 `[data-flow]` 줄(POST·`/submit?x=1`·200) / Node 소켓으로 `CONNECT localhost:<응답 없는 TCP 목적지>` → 터널이 열린 채 2초 안에 `localhost:<포트>` 줄(시작 때 바로)
+    - (2) 보호: `[::1]:P`에 다른 서버 열기 → EADDRINUSE, `-x http://localhost:P` 요청도 200(우리가 받음) / `http://lvh.me:<목적지>/`(공개 DNS로 127.0.0.1 — 긍정 전제로 `dns.lookup` 확인) → 200 아님·목적지 연결 0·거절 줄 / `http://app.localhost:<목적지>/` → 200 / latin1 헤더 값·`Content-Length: 99999999999999999999` 원시 요청 뒤에도 정상 요청 200, 앱 살아 있음 / 기록 멈춤 버튼 → 요청은 200, 1초 뒤 줄 수 그대로(긍정 전제: 멈춤 전에는 줄이 늘었음)
+    - (3) 시작 거절: 다른 서버가 `[::1]:Q`를 먼저 잡은 채 앱을 `--port Q`로 켬 → `[data-proxy-state]`가 "꺼짐", `127.0.0.1:Q` 연결 거부
+  - `docs/ai/core-cases.md`(새, 사례·결정), `docs/ai/purpose-tree.md`(CORE 🔨, CORE-T·CORE-1~5), `scripts/probe/core-review/rprobe.rs`·`run-rust.mjs`(에이전트 실험, 실측 커밋), `docs/for-me/CORE-T.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 구현(`Cargo.toml`·`src/` — CORE-1부터), tauri-driver·msedgedriver·Tauri CLI 설치(CORE-1), 시스템 프록시·인증서 저장소 변경, 화면 사례(APP)
+- 예상 [추측] (판정 기준 포함):
+  - E461: 테스트 커밋 전 `npm run test:red -- test/core/CORE-T.test.ts` → tests 3 / todo 3, 셋 다 AssertionError("빌드 성공" — 루트에 `Cargo.toml`이 없어 cargo build 실패), 그 밖 오류 0. 판정: 대기 3·각각 AssertionError·오류 0이면 일치.
+  - E462: 테스트 커밋 뒤 `npm test`(전체) → 종료 코드 0, 출력에 "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개", 그 밖 실패 0(기존 294개 통과). 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/core-review/run-rust.mjs all` → 에이전트 실험 표와 같음.
+  - E461 일치(9b56906 커밋 전): `npm.cmd run test:red -- test/core/CORE-T.test.ts` → tests 3 / todo 3, AssertionError 3("빌드 성공(이번 실행에서 sumun 실행 파일) — 종료 101: error: could not find `Cargo.toml`"), 오류 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개".
+  - E462 일치(9b56906): `npm.cmd test` → tests 297 / pass 294 / fail 0 / todo 3, 종료 코드 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개".
+- [CORE-T] 완료: fab7262..(문서 커밋). 다음: **CORE-1**(평문 HTTP 하나 + Tauri 창 한 줄 + 127.0.0.1·::1 둘 다) — 계획 때 O59 판단(창이라는 새 공격면), tauri-driver·msedgedriver·Tauri 설치(사용자 확인), Tauri 2 공식 문서 확인.
+- 계획과 달라진 점: 없음.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
