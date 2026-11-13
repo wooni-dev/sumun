@@ -36,5 +36,9 @@ test('CLI: STO-5의 기존 규칙 11개는 모두 ✅ 그대로', () => {
   const out = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'scripts', 'check-method.mjs'), '--id', 'STO-5', '--json'], { cwd: ROOT, encoding: 'utf8' }));
   const old = out.results.filter((r) => r.rule !== 'merge-record');
   assert.equal(old.length, 11);
-  for (const r of old) assert.equal(r.ok, true, `${r.rule}: ${r.detail}`);
+  // [INFRA-15] test-unchanged만 ⚠ 허용됨('warn')도 받는다: 46e8001(사용자 허용)이 Node 제품 테스트를 지워 옛 노드가 모두 ⚠가 된다(보관, 태그 node-final)
+  for (const r of old) {
+    if (r.rule === 'test-unchanged') assert.ok(r.ok === true || r.ok === 'warn', `${r.rule}: ${r.detail}`);
+    else assert.equal(r.ok, true, `${r.rule}: ${r.detail}`);
+  }
 });
