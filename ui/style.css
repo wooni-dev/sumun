@@ -1,0 +1,9 @@
+body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #fff; color: #111; }
+header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ddd; }
+#flows { margin: 0; padding: 0; list-style: none; }
+#flows li { padding: 4px 12px; border-bottom: 1px solid #f0f0f0; font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+@media (prefers-color-scheme: dark) {
+  body { background: #1b1b1b; color: #eee; }
+  header { border-color: #333; }
+  #flows li { border-color: #2a2a2a; }
+}

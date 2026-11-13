@@ -1,0 +1,10 @@
+[package]
+name = "core1bind"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# [CORE-1 검토] 실측용: Windows 소켓 바인딩 동작(SO_REUSEADDR 가로채기, 두 주소 바인딩, --port 값 해석)만 본다. 제품 코드가 아니다.
+[dependencies]
+
+[workspace]

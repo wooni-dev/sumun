@@ -1,0 +1,15 @@
+[package]
+name = "core1probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# [CORE-1 검토] 실측용 작은 Tauri 2 앱: 웹뷰 출처·CSP·IPC 권한·외부 이동·devUrl을 본다. 제품 코드가 아니다.
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "=2.12.5", features = [] }
+serde_json = "1"
+
+[workspace]

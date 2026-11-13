@@ -20,8 +20,24 @@ Node 버전의 지도는 태그 `node-final`의 이 파일에 있다.
                   목록·상세·필터              최근 요청                  켜기·끄기·건수
 ```
 
-## 모듈
-아직 없음. 큰 단위를 시작할 때 채운다.
+## 모듈 (CORE-1부터 [확인됨: 테스트·실측])
+| 파일 | 역할 | 주의 |
+|---|---|---|
+| `Cargo.toml` | 패키지 `sumun` = lib(코어, `src/lib.rs`) + bin(앱, `src/main.rs`) + 테스트 묶음 `sumun_tests` | 코어(lib)는 Tauri를 쓰지 않는다 — Rust 테스트 묶음이 Tauri를 링크하지 않게 |
+| `build.rs` | tauri-build. 창이 부를 수 있는 앱 명령 목록(`proxy_state`, `flows_since`) | 명령을 더하면 여기와 `capabilities/default.json` 둘 다 |
+| `tauri.conf.json` | 화면 폴더 `ui`, CSP, `withGlobalTauri` false, `devUrl` 없음 | `devUrl`을 넣으면 개발 빌드가 그 주소를 띄운다(core1-cases W1) |
+| `capabilities/default.json` | 창 `main`의 권한: 앱 명령 두 개만 | `core:default`를 넣지 않는다(사용자 경로·임의 이벤트, R3) |
+| `src/core/port.rs` | `parse_port`·`port_from_args`: 십진 1~65535, 기본 8080, `--port=P`·`--port P` | |
+| `src/core/listen.rs` | `bind_both`: [::1] 먼저, 다음 127.0.0.1, 하나라도 실패하면 둘 다 닫음 | SO_REUSEADDR를 켜지 않는다(W9) |
+| `src/core/flow.rs` | `Flow`(id·메서드·URL·상태 코드·실패 이유), `FlowLog`(push·since) | 상한 없음 — CORE-5 `retention.rs` |
+| `src/core/relay.rs` | `serve`: 연결마다 스레드, absolute-form `http://`만, Via·Connection: close, 고정 text/plain 오류 | Content-Length 본문만(Transfer-Encoding은 501) — CORE-2에서 엄격한 해석 |
+| `src/app.rs` | `run`: 인자 → bind → 상태 문구 → 창(`on_navigation`은 `http://tauri.localhost`만) | 상태는 창을 만들기 전에 정한다(W10) |
+| `ui/index.html`·`main.js`·`style.css` | 300ms마다 `__TAURI_INTERNALS__.invoke`로 상태·새 기록, `textContent`로만 | `[data-proxy-state]`, `[data-flow]`는 CORE-T·테스트가 읽는 계약 |
+
+### 테스트 도구 (CORE-1)
+- `test/core/_app.mjs`: 이번 빌드 실행 파일(R30), tauri-driver + msedgedriver(`%LOCALAPPDATA%\sumun-dev\msedgedriver.exe`, WebView2 버전과 같아야 함 — 지금 157.0.4341.46), 드라이버·네이티브 포트 무작위, 끝난 뒤 정리 확인. 앱 인자는 `--port=P` 한 덩어리(나눠 주면 msedgedriver가 바꿔 넘김).
+- WebDriver 세션 중에는 웹뷰가 127.0.0.1 임의 포트에 원격 디버깅을 연다(테스트 때만 — core1-cases W6, 문서: 테스트 도는 동안 낯선 사이트를 열지 않는다).
+- Edge·WebView2가 업데이트되면 msedgedriver도 같은 버전으로 다시 받아야 한다 [추측].
 
 ## 개발 방식 도구 (Node — 그대로 씀)
 | 파일 | 역할 |
