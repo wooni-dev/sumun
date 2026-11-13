@@ -17,3 +17,7 @@
   출처: 실측 2026-11-13(INFRA-16 E451~E453) → [확인됨]
   함정 [확인됨]: Windows 11 **스마트 앱 컨트롤**(`HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy` `VerifiedAndReputablePolicyState` 1 = 켜짐)이 서명 없는 `rustc.exe`·`cargo.exe`를 os error 4551로 막는다. 직접 빌드한 프로그램도 같은 이유로 막힌다 [추측]. 사용자가 끔(0). WebView2 런타임 157.0.4341.46 있음.
   관련 노드: INFRA-16, INFRA-17, APP, PKG(배포할 때는 코드 서명 검토)
+
+[R-6] cargo-nextest 0.9.151(`cargo install cargo-nextest --locked`, 8.9분). JUnit·종료 코드 실측: 이름 = 모듈 경로, 실패 `<failure>` 본문에 패닉 문구, 재시도 통과 `<flakyFailure>`(종료 0), 시간 초과 `<failure type="test timeout"/>`, `#[ignore]`는 testcase 없음, `process::exit(0)`은 통과, 종료 코드 0 통과·100 실패·101 빌드 실패·4 테스트 0개·96 설정 오류. `--tool-config-file <도구>:<절대 경로>`로 저장소 밖 고정 설정을 쓸 수 있다.
+  출처: 실측 2026-11-13(INFRA-17 E455·E456, scripts/probe/infra17-nextest.mjs) → [확인됨]
+  관련 노드: INFRA-17

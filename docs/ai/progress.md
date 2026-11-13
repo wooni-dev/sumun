@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-13: **[INFRA-17] 진행 중**(브랜치 `feat/INFRA-17`) — Rust 테스트를 멈춤 장치에 연결. 사례 `docs/ai/infra17-cases.md` R1~R32, 결정 "모두 추천대로". 계획은 아래 "[INFRA-17] 계획".
+- 2026-11-13: **[INFRA-17] 구현·문서 끝**(브랜치 `feat/INFRA-17`) — Rust 테스트를 멈춤 장치에 연결(cargo-nextest 0.9.151, `scripts/rust-tests.mjs`, `cargo test` 직접 실행 차단). E455·E457~E460 일치, `npm test` 294개 실패 0. 사례 `docs/ai/infra17-cases.md` R1~R32. 계획은 아래 "[INFRA-17] 계획". 다음: **[CORE] 큰 단위 시작**(CORE-T, 첫 작은 단위 = 평문 HTTP 하나 중계 + Tauri 창에 한 줄).
 - 2026-11-13: **[INFRA-16] Rust 설치 끝**(병합 4fcb02d) — VS Build Tools 2022 C++ 도구, rustc·cargo 1.100.0, 확인용 크레이트 테스트 통과. **스마트 앱 컨트롤을 사용자가 끔**(서명 없는 Rust 도구·직접 빌드한 프로그램을 막아서). `cargo test` 연결은 [INFRA-17] — 결정 1~3(테스트 위치 `test/`, cargo-nextest junit, 큰 단위 테스트는 Node로) 사용자 답 대기. 계획은 아래 "[INFRA-16] 계획".
 - 2026-11-13: **목표 변경 → [INFRA-15] 정리 끝**(병합 111d39a, 브랜치 `feat/SEC-6` 지움). 사용자 결정: "목표 변경 승인"(HTTPS 내용 복호화 보류), 설치형 프로그램 + 위젯(Windows·Mac), Tauri(Rust), 위젯 = 트레이 + 떠 있는 작은 창(추천대로), "처음 만든다고 가정"(다시 만듦), 목적 나무 초안 승인, "정리 진행". SEC는 보고서(결정 1~19) 답 없이 ⏸ — 목표 변경으로 대상 코드가 없어짐. 계획·실측은 아래 "[INFRA-15] 계획".
   - 지금 상태: 루트 CA **등록 안 됨**, CA 키 폴더 **지움**(`%LOCALAPPDATA%\sumun`은 빈 폴더로 남음), 시스템 프록시 꺼짐. Rust **설치 안 됨**, Visual Studio Build Tools 없음, winget v1.29 있음 [확인됨: 2026-11-13].
@@ -118,6 +118,17 @@
   - E458: 구현 뒤 `npm test`(전체) → 실패 0, 대기 0, 기존 235개 그대로 통과. `.claude/state/last-run.json`의 `rust.applicable` false(Cargo.toml·.rs 테스트 없음)이고 `full` true. 판정: 넷 다면 일치.
   - E459: 구현 뒤 실측 `node scripts/probe/infra17-e2e.mjs`(임시 폴더에 루트 Cargo 크레이트 + 실패하는 `test/a/b.rs`를 만들고 실행기를 3번) → 키 `test/a/b.rs::fails` 실패가 1→2→3으로 늘고 3번째에 "⛔ 같은 테스트가 3회 연속 실패" 출력, 컴파일 오류 크레이트는 `rust::build` 실패. 판정: 둘 다면 일치.
   - E460: 구현 뒤 hook에 `cargo test`·`cargo nextest run`·`cargo +stable t`·`.\target\debug\deps\x-1a2b.exe` → 막힘, `cargo build`·`cargo check` → 허용(테스트로 확인 — hooks-cargo.test.mjs). 판정: 모두 기대대로면 일치.
+- 실측 (명령 원문):
+  - E455 일치: `$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"; cargo install cargo-nextest --locked` → "Installed package `cargo-nextest v0.9.151`"(8.9분, 종료 0), `cargo nextest --version` → `cargo-nextest 0.9.151 (6b3f99457 2026-11-02)`.
+  - E456 [탐색] 기록(2dc2878, `node scripts/probe/infra17-nextest.mjs` 전부): testcase `name` = 모듈 경로(`d_a::basic::fails`), `classname` = `<패키지>::<대상>`, file 속성 없음. 실패 = `<failure message="thread … panicked at <파일>:<줄>:<칸>" type="test failure with exit code 101">`, 본문에 패닉 문구(단언은 "assertion `left == right` failed"). `todo!()` = "not yet implemented". `#[ignore]` = testcase 없음(요약에만 skipped). **`process::exit(0)` = PASS**(R23 → test/ 안 `process::exit`를 정적 검사 위반으로 정함). 재시도 통과 = 종료 0 + `<flakyFailure>`(R8). 시간 초과 = 종료 100 + `<failure type="test timeout"/>`. 테스트 0개 = 종료 4. 빌드 실패 = 종료 101, junit 없음. 도구 설정 없이 profile = 종료 96. `--tool-config-file sumun:<경로>`의 profile 이름에 접두어는 필요 없다.
+  - E457 일치(62d9c17 커밋 전): stub으로 `npm.cmd run test:red -- test/infra/rust-tests.test.mjs test/infra/hooks-cargo.test.mjs` → 50 / fail 50, AssertionError 50·그 밖 0. 회귀 9 / 9.
+  - E458 일치(2c1062e): `npm.cmd test`(전체) → 294 / 294 / fail 0 / todo 0, last-run full true·exitCode 0·rust.applicable false·ran false.
+  - E459 일치(e02881d): `node scripts/probe/infra17-e2e.mjs` → 셈 1→2→3, 3번째 "⛔ 같은 테스트가 3회 연속 실패 — test/a/b.rs::fails (3회)", 컴파일 오류 → `rust::build` 1·full false·종료 1. (그 밖 C1·C2 red, D 인라인 테스트 차단도 기대대로 — 커밋 e02881d 메시지)
+  - E460 일치(7b34ed2): `npm.cmd test -- test/infra/hooks-cargo.test.mjs test/infra/rust-tests-regression.test.mjs` → 35 / 35(차단 26·허용 9).
+- hook이 막은 것: 셸 heredoc(`cat >> test/infra/rust-tests.test.mjs <<'EOF'`)으로 새 테스트 파일에 덧붙이려다 규칙 1에 막힘 — **의도한 보수적 동작**(O45, 셸 명령 모양만으로는 커밋 여부를 모름) → Edit 도구로.
+- 알아 둘 것: 이제 `cargo test`라는 글자가 명령에 있으면 `grep "cargo test"`처럼 실행이 아닌 경우도 막힌다(의도한 보수적 동작). 확인용 크레이트 `scripts/probe/infra16-hello`도 이제 `cargo test`로 돌릴 수 없다(실측 크레이트라 셈 밖 — 필요하면 `cargo build`만).
+- 한계(사례 문서 배정 "한계"): R24(스레드 안 단언), R27(cargo fmt 등 — 커밋된 test/는 verify-tests가 되돌림), R21의 src 도우미·환경 변수, R32의 build.rs(결과 파일은 이번 실행에 생긴 것만 읽지만 build.rs가 그 사이에 쓰는 것은 막지 못함), 셸이 아닌 인터프리터 안에서 cargo를 띄우는 것(`node -e "spawn('cargo',['test'])"` — guard-bypass와 같은 갈래). CORE로 넘김: R30, R22의 -T 실제 실행 파일.
+- 계획과 달라진 점: ① R23 처리(test/ 안 `process::exit` 위반)는 실측 뒤 정함 ② `outcomeOf`(종료 코드 해석)·`classifyFailure`·`cleanEnv` 함수 추가 ③ 테스트 파일은 계획한 세 개 그대로.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
