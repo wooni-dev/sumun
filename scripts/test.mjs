@@ -9,6 +9,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseJunit, updateStreak, stopped, STOP_AFTER, bigUnitExempt, bigUnitsFromTree, bigTodoSummary } from './streak.mjs';
+import { runRust, combineRun, redCheck, classifyFailure } from './rust-tests.mjs';
 
 const projectDir = path.resolve(import.meta.dirname, '..');
 const stateDir = path.join(projectDir, '.claude', 'state');
@@ -18,24 +19,36 @@ const streakPath = path.join(stateDir, 'test-streak.json');
 const args = process.argv.slice(2);
 const red = args.includes('--red');
 const files = args.filter((a) => a !== '--red');
+// [INFRA-17] .rs 인자는 Rust 테스트(cargo nextest), 나머지는 Node 테스트
+const rsArgs = files.filter((f) => f.endsWith('.rs')).map((f) => path.relative(projectDir, path.resolve(projectDir, f)).replaceAll('\\', '/'));
+const nodeFiles = files.filter((f) => !f.endsWith('.rs'));
+const runNode = files.length === 0 || nodeFiles.length > 0;
+const runRustTests = files.length === 0 || rsArgs.length > 0;
 // Node 24의 node --test는 폴더 인자를 파일로 취급한다 [확인됨] → glob으로 지정
-const targets = files.length ? files : ['test/**/*.test.ts', 'test/**/*.test.mjs'];
+const targets = files.length ? nodeFiles : ['test/**/*.test.ts', 'test/**/*.test.mjs'];
 
 fs.mkdirSync(stateDir, { recursive: true });
 fs.rmSync(junitPath, { force: true });
 
-const run = spawnSync(
-  process.execPath,
-  ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=junit', `--test-reporter-destination=${junitPath}`, ...targets],
-  { cwd: projectDir, stdio: 'inherit' },
-);
-
-if (!fs.existsSync(junitPath)) {
-  console.error('\n⛔ junit 결과가 없습니다. 테스트 실행기 자체가 실패했습니다.');
-  process.exit(run.status ?? 1);
+let run = { status: 0 };
+let nodeResults = [];
+if (runNode) {
+  run = spawnSync(
+    process.execPath,
+    ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=junit', `--test-reporter-destination=${junitPath}`, ...targets],
+    { cwd: projectDir, stdio: 'inherit' },
+  );
+  if (!fs.existsSync(junitPath)) {
+    console.error('\n⛔ junit 결과가 없습니다. 테스트 실행기 자체가 실패했습니다.');
+    process.exit(run.status ?? 1);
+  }
+  nodeResults = parseJunit(fs.readFileSync(junitPath, 'utf8'), projectDir);
 }
 
-const results = parseJunit(fs.readFileSync(junitPath, 'utf8'), projectDir);
+// [INFRA-17] Rust 테스트: Cargo.toml이나 test/ 아래 .rs가 있을 때만 해당. 해당되는데 못 돌면 고정 키 실패(R1·R3·R4)
+const rust = runRustTests ? runRust({ projectDir, only: rsArgs.length ? rsArgs : null }) : { applicable: false, ran: false, results: [] };
+const combined = combineRun({ nodeExit: run.status, nodeResults, rust });
+const results = combined.results;
 
 // [INFRA-9] 큰 단위 테스트의 대기(todo) 실패는 연속 실패에서 뺀다. 판정 근거(목적 나무, 파일 존재, -T 파일 내용)는 이 실행기가 직접 읽는다
 let tree = '';
@@ -56,7 +69,8 @@ fs.writeFileSync(
   path.join(stateDir, 'last-run.json'),
   JSON.stringify(
     // full = 대상 인자 없이 전체를 실행했는가. 큰 단위가 끝날 때 check-method가 이 기록으로 "대기 0"을 확인한다(사례 23)
-    { at: new Date().toISOString(), mode: red ? 'red' : 'normal', targets, full: files.length === 0, exitCode: run.status, total: results.length, failed: failedCount, exemptFailed, bigTodo },
+    // [INFRA-17] full은 Rust가 해당될 때 실제로 돌았을 때만 참(R3). exitCode는 Node·Rust를 합친 값(R14)
+    { at: new Date().toISOString(), mode: red ? 'red' : 'normal', targets: [...targets, ...rsArgs], full: files.length === 0 && (!combined.rust.applicable || combined.rust.ran), exitCode: combined.exitCode, total: results.length, failed: failedCount, exemptFailed, bigTodo, rust: combined.rust },
     null,
     2,
   ),
@@ -72,16 +86,33 @@ for (const r of results.filter((r) => typeof r.todo === 'string' && !r.failed &&
 }
 
 if (red) {
-  const passed = results.filter((r) => !r.failed);
-  if (results.length === 0) {
-    console.error('\n⛔ [red] 실행된 테스트가 없습니다.');
-    process.exit(1);
+  let bad = false;
+  // Node 쪽: 지정한 Node 파일의 테스트가 모두 실패해야 한다(기존 규칙)
+  if (runNode) {
+    const passed = nodeResults.filter((r) => !r.failed);
+    if (nodeResults.length === 0) {
+      console.error('\n⛔ [red] 실행된 Node 테스트가 없습니다.');
+      bad = true;
+    } else if (passed.length) {
+      console.error(`\n⛔ [red] 구현 전인데 통과한 테스트가 ${passed.length}개 있습니다. 아무것도 검증하지 않는 테스트일 수 있습니다:`);
+      for (const p of passed) console.error(`   - ${p.key}`);
+      bad = true;
+    }
   }
-  if (passed.length) {
-    console.error(`\n⛔ [red] 구현 전인데 통과한 테스트가 ${passed.length}개 있습니다. 아무것도 검증하지 않는 테스트일 수 있습니다:`);
-    for (const p of passed) console.error(`   - ${p.key}`);
-    process.exit(1);
+  // [INFRA-17] Rust 쪽: 지정한 .rs 파일마다 선언된 테스트가 모두 실행되고 모두 실패해야 한다(R2·R10·R12), 실패 유형을 나눠 보인다(R26)
+  if (rsArgs.length) {
+    const check = redCheck({ rsFiles: rsArgs, declared: rust.declared ?? {}, rust });
+    const rf = rust.results.filter((r) => r.failed && !r.key.startsWith('rust::'));
+    for (const r of rf) console.log(`   [${classifyFailure(r.message) === 'assert' ? '단언' : '그 밖'}] ${r.key}: ${String(r.message ?? '').split('\n').find((l) => l && !l.startsWith('thread ')) ?? ''}`);
+    const asserts = rf.filter((r) => classifyFailure(r.message) === 'assert').length;
+    console.log(`ℹ [red] Rust 실패 유형: 단언 실패 ${asserts}개, 그 밖 패닉 ${rf.length - asserts}개`);
+    if (!check.ok) {
+      console.error('\n⛔ [red] Rust:');
+      for (const p of check.problems) console.error(`   - ${p}`);
+      bad = true;
+    }
   }
+  if (bad) process.exit(1);
   console.log(`\n✅ [red] ${results.length}개 모두 실패. 위 출력에서 실패 이유가 "올바른 이유"인지 확인하세요.`);
   process.exit(0);
 }
@@ -95,4 +126,5 @@ if (hit.length) {
   console.error(`\n⛔ 같은 테스트가 ${STOP_AFTER}회 연속 실패했습니다. 멈추고 사용자에게 보고하세요 (코드 수정과 테스트 재실행은 hook이 막습니다):`);
   for (const [key, n] of hit) console.error(`   - ${key} (${n}회)`);
 }
-process.exit(run.status ?? 1);
+if (combined.rust.applicable) console.log(`ℹ Rust 테스트: ${combined.rust.ran ? `${combined.rust.total}개, 실패 ${combined.rust.failed}개` : `실행 못 함 — ${combined.rust.reason}`}`);
+process.exit(combined.exitCode);

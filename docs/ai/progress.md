@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-13: **[INFRA-17] 구현·문서 끝**(브랜치 `feat/INFRA-17`) — Rust 테스트를 멈춤 장치에 연결(cargo-nextest 0.9.151, `scripts/rust-tests.mjs`, `cargo test` 직접 실행 차단). E455·E457~E460 일치, `npm test` 294개 실패 0. 사례 `docs/ai/infra17-cases.md` R1~R32. 계획은 아래 "[INFRA-17] 계획". 다음: **[CORE] 큰 단위 시작**(CORE-T, 첫 작은 단위 = 평문 HTTP 하나 중계 + Tauri 창에 한 줄).
 - 2026-11-13: **[INFRA-16] Rust 설치 끝**(병합 4fcb02d) — VS Build Tools 2022 C++ 도구, rustc·cargo 1.100.0, 확인용 크레이트 테스트 통과. **스마트 앱 컨트롤을 사용자가 끔**(서명 없는 Rust 도구·직접 빌드한 프로그램을 막아서). `cargo test` 연결은 [INFRA-17] — 결정 1~3(테스트 위치 `test/`, cargo-nextest junit, 큰 단위 테스트는 Node로) 사용자 답 대기. 계획은 아래 "[INFRA-16] 계획".
 - 2026-11-13: **목표 변경 → [INFRA-15] 정리 끝**(병합 111d39a, 브랜치 `feat/SEC-6` 지움). 사용자 결정: "목표 변경 승인"(HTTPS 내용 복호화 보류), 설치형 프로그램 + 위젯(Windows·Mac), Tauri(Rust), 위젯 = 트레이 + 떠 있는 작은 창(추천대로), "처음 만든다고 가정"(다시 만듦), 목적 나무 초안 승인, "정리 진행". SEC는 보고서(결정 1~19) 답 없이 ⏸ — 목표 변경으로 대상 코드가 없어짐. 계획·실측은 아래 "[INFRA-15] 계획".
   - 지금 상태: 루트 CA **등록 안 됨**, CA 키 폴더 **지움**(`%LOCALAPPDATA%\sumun`은 빈 폴더로 남음), 시스템 프록시 꺼짐. Rust **설치 안 됨**, Visual Studio Build Tools 없음, winget v1.29 있음 [확인됨: 2026-11-13].
@@ -90,6 +91,44 @@
 - 계획과 달라진 점: 스마트 앱 컨트롤 결정(사용자가 끔)이 끼어듦. 그 밖에는 계획대로.
 - [INFRA-16] 완료: d1b56a9..6d49516, 병합 4fcb02d. `node scripts/check-method.mjs --id INFRA-16`(4fcb02d) → ✅ 9개(plan-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), **❌ test-first**(테스트가 없는 설치 PR이라 실측 다음 첫 커밋이 문서). 병합 전 `npm.cmd test`(6d49516) → 235 / 235 / fail 0 / todo 0.
   - 관찰(방식 보정 후보, 승인 전 — O23): INFRA-15(정리)·INFRA-16(설치)처럼 **새 동작 테스트가 없는 PR**은 test-first가 늘 ❌다. 방식 감사 때 `docs/method-feedback.md`에 후보로 올린다(예: 계획 커밋에 "테스트 없음 — 이유"를 적으면 ➖).
+
+### [INFRA-17] 계획
+- 근거: 사용자 결정(2026-11-13) — 설계 1~3 "추천대로"(Rust 테스트는 `test/`, cargo-nextest JUnit, 큰 단위는 Node), 사례 결정 1~6 "모두 추천대로"(루트 Cargo·`src/`, 실행기가 묶음 생성, `cargo test` 직접 실행은 hook이 항상 막음, 고정 설정·환경 변수 거부, 실행 전 정적 검사, R30·R22 일부는 CORE·R24·R27·R21·R32 일부는 한계). 지침은 앞의 `[RULE]` 70c9f11.
+- O10: 멈춤 장치·hook을 바꾸므로 검토 에이전트 사례를 받았다 → `docs/ai/infra17-cases.md` R1~R32(이 계획 커밋에 함께). O59 해당 없음(새로 받음).
+- 미확인 항목(O13): 없음.
+- 설계 [추측] (nextest 동작은 E456 실측 뒤 고칠 수 있음 — 고치면 테스트 커밋에 적는다):
+  - 새 `scripts/rust-tests.mjs`(실행기가 부르는 순수 함수 + 실행 함수):
+    - `findRustTests(files)`: `test/<폴더>/<이름>.rs` 목록 → 이름 규칙(`[a-z][a-z0-9_]*`) 검사. `_`로 시작하는 파일은 도우미(테스트 아님, 같은 폴더 모듈로 포함)
+    - `makeHarness(tests, projectDir)`: 폴더마다 `mod d_<폴더> { #[path="<절대 경로>"] mod <이름>; … }` 묶음 글자. 결과 파일은 `target/sumun-tests/harness.rs`(실행마다 새로 씀)
+    - `keyOf(nextest 이름)`: `d_<폴더>::<이름>::<경로>` → `test/<폴더>/<이름>.rs::<경로>` (R13)
+    - `scanSources(files, read)`: `test/` 밖 `.rs`(`scripts/probe/`·`target/` 제외)의 `#[test]`·`#[cfg(test)]`·`cfg!(test)`·`#[tokio::test]`, `test/` 안의 `#[path`·`#[cfg`·`#[cfg_attr`·`#[ignore`·`..`나 절대 경로 `include_*!`·`expected` 없는 `#[should_panic]` → 위반 목록(R10·R11·R17·R20·R21·R25)
+    - `declaredTests(text)`: 파일의 `#[test]` 함수 이름 목록(red의 "선언 = 실행", R10·R12)
+    - `envProblems(env)`·`configProblems(exists)`: `NEXTEST_*`·`CARGO_TARGET_DIR`·`CARGO_BUILD_*`·`RUSTFLAGS`·`CARGO_ENCODED_RUSTFLAGS`·`RUSTC_WRAPPER`·`RUSTDOCFLAGS`·`CARGO_PROFILE_*` / 프로젝트·조상 폴더·CARGO_HOME의 `.cargo/config(.toml)`, `.config/nextest.toml` → 거부(R6·R7)
+    - `cargoProblems(metadata)`: 루트 패키지의 test 대상이 정확히 `sumun_tests`(path `target/sumun-tests/harness.rs`, required-features 없음)인지, 다른 test 대상·`tests/` 자동 발견이 없는지(R9·R18·R19·R29)
+    - `parseNextestJunit(xml)`: testcase → `{ key, failed, message }`, `<failure>`·`<error>`·`<flakyFailure>`·`<rerunFailure>` 하나라도 있으면 실패(R8), 같은 키 두 번이면 실패(R13)
+    - `runRust({ projectDir, files, red })`: 위 검사 → 묶음 쓰기 → 이번 실행 전 junit 지우기 → `cargo nextest run -p <루트> --test sumun_tests --tool-config-file sumun:<고정 설정> --profile sumun --no-fail-fast`(환경 변수 정리) → junit이 이번 실행에 생겼는지 확인 → 결과. 실행 못 함·빌드 실패·목록 실패·결과 없음은 고정 키 `rust::runner`·`rust::build`·`rust::results` 실패(R1·R3·R4·R15). 고정 설정: retries 0, slow-timeout 30초 × 4번에 종료(R16), junit 저장
+  - `scripts/test.mjs`: Node 결과와 Rust 결과를 합쳐 셈·last-run(`rust: { applicable, ran, total, failed, reason }`, `full`은 Rust가 해당될 때 실제로 돌았을 때만) — 어느 쪽이 실패해도 종료 코드 ≠ 0(R14). 인자에 `.rs`가 있으면 Rust red: 파일마다 선언된 테스트가 모두 실행되고 모두 실패해야 성공, 빌드 실패는 red 실패(R2·R10·R12), 실패마다 첫 줄과 "단언 실패 n / 그 밖 패닉 m"을 출력(R26). `Cargo.toml`도 `test/**/*.rs`도 없으면 Rust는 "해당 없음"(지금 상태)
+  - `.claude/hooks/guard.mjs`: `cargo [+도구] (test|t|nextest|bench)`와 `target\…\deps\*.exe` 실행을 항상 막음(R5). 멈춤 상태의 "테스트 실행" 판정에도 넣음. `cargo build`·`cargo check`·`cargo metadata`는 허용
+  - 하지 않을 것 = 제품 `Cargo.toml`·`src/` 만들기(CORE), Tauri, check-method 변경(big-unit-todo는 last-run의 `full`로 그대로 동작), R30(CORE), 한계 사례 처리
+- 한 줄 보고: 목표 = Rust 테스트를 멈춤 장치·red·last-run에 연결하고 우회를 막음 / 범위 = 새 `scripts/rust-tests.mjs`(위 함수), `scripts/test.mjs`(합치기·Rust red), `.claude/hooks/guard.mjs`(cargo 테스트 직접 실행 차단), 새 `test/infra/rust-tests.test.mjs`·`test/infra/rust-tests-regression.test.mjs`·`test/infra/hooks-cargo.test.mjs`, 실측 `scripts/probe/infra17-nextest/`(nextest JUnit 형식), `docs/for-me/INFRA-17.md`, progress.md / 하지 않을 것 = 위
+- 예상 [추측] (판정 기준 포함):
+  - E455: `cargo install cargo-nextest --locked` → 설치 성공(종료 0), `cargo nextest --version` → 버전 출력. 판정: 둘 다면 일치.
+  - E456 [탐색]: 실측 크레이트로 nextest JUnit 형식을 기록한다 — 통과·실패·`#[ignore]`·재시도 통과·시간 초과·`process::exit(0)`·빌드 실패·테스트 0개 각각의 testcase 이름·태그·종료 코드. R23(exit(0))의 처리는 이 결과로 정한다.
+  - E457: 새 동작 테스트 `npm run test:red -- test/infra/rust-tests.test.mjs test/infra/hooks-cargo.test.mjs`(stub `scripts/rust-tests.mjs` — 빈 함수) → 모두 실패, 오류 0(assertion 실패만). 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E458: 구현 뒤 `npm test`(전체) → 실패 0, 대기 0, 기존 235개 그대로 통과. `.claude/state/last-run.json`의 `rust.applicable` false(Cargo.toml·.rs 테스트 없음)이고 `full` true. 판정: 넷 다면 일치.
+  - E459: 구현 뒤 실측 `node scripts/probe/infra17-e2e.mjs`(임시 폴더에 루트 Cargo 크레이트 + 실패하는 `test/a/b.rs`를 만들고 실행기를 3번) → 키 `test/a/b.rs::fails` 실패가 1→2→3으로 늘고 3번째에 "⛔ 같은 테스트가 3회 연속 실패" 출력, 컴파일 오류 크레이트는 `rust::build` 실패. 판정: 둘 다면 일치.
+  - E460: 구현 뒤 hook에 `cargo test`·`cargo nextest run`·`cargo +stable t`·`.\target\debug\deps\x-1a2b.exe` → 막힘, `cargo build`·`cargo check` → 허용(테스트로 확인 — hooks-cargo.test.mjs). 판정: 모두 기대대로면 일치.
+- 실측 (명령 원문):
+  - E455 일치: `$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"; cargo install cargo-nextest --locked` → "Installed package `cargo-nextest v0.9.151`"(8.9분, 종료 0), `cargo nextest --version` → `cargo-nextest 0.9.151 (6b3f99457 2026-11-02)`.
+  - E456 [탐색] 기록(2dc2878, `node scripts/probe/infra17-nextest.mjs` 전부): testcase `name` = 모듈 경로(`d_a::basic::fails`), `classname` = `<패키지>::<대상>`, file 속성 없음. 실패 = `<failure message="thread … panicked at <파일>:<줄>:<칸>" type="test failure with exit code 101">`, 본문에 패닉 문구(단언은 "assertion `left == right` failed"). `todo!()` = "not yet implemented". `#[ignore]` = testcase 없음(요약에만 skipped). **`process::exit(0)` = PASS**(R23 → test/ 안 `process::exit`를 정적 검사 위반으로 정함). 재시도 통과 = 종료 0 + `<flakyFailure>`(R8). 시간 초과 = 종료 100 + `<failure type="test timeout"/>`. 테스트 0개 = 종료 4. 빌드 실패 = 종료 101, junit 없음. 도구 설정 없이 profile = 종료 96. `--tool-config-file sumun:<경로>`의 profile 이름에 접두어는 필요 없다.
+  - E457 일치(62d9c17 커밋 전): stub으로 `npm.cmd run test:red -- test/infra/rust-tests.test.mjs test/infra/hooks-cargo.test.mjs` → 50 / fail 50, AssertionError 50·그 밖 0. 회귀 9 / 9.
+  - E458 일치(2c1062e): `npm.cmd test`(전체) → 294 / 294 / fail 0 / todo 0, last-run full true·exitCode 0·rust.applicable false·ran false.
+  - E459 일치(e02881d): `node scripts/probe/infra17-e2e.mjs` → 셈 1→2→3, 3번째 "⛔ 같은 테스트가 3회 연속 실패 — test/a/b.rs::fails (3회)", 컴파일 오류 → `rust::build` 1·full false·종료 1. (그 밖 C1·C2 red, D 인라인 테스트 차단도 기대대로 — 커밋 e02881d 메시지)
+  - E460 일치(7b34ed2): `npm.cmd test -- test/infra/hooks-cargo.test.mjs test/infra/rust-tests-regression.test.mjs` → 35 / 35(차단 26·허용 9).
+- hook이 막은 것: 셸 heredoc(`cat >> test/infra/rust-tests.test.mjs <<'EOF'`)으로 새 테스트 파일에 덧붙이려다 규칙 1에 막힘 — **의도한 보수적 동작**(O45, 셸 명령 모양만으로는 커밋 여부를 모름) → Edit 도구로.
+- 알아 둘 것: 이제 `cargo test`라는 글자가 명령에 있으면 `grep "cargo test"`처럼 실행이 아닌 경우도 막힌다(의도한 보수적 동작). 확인용 크레이트 `scripts/probe/infra16-hello`도 이제 `cargo test`로 돌릴 수 없다(실측 크레이트라 셈 밖 — 필요하면 `cargo build`만).
+- 한계(사례 문서 배정 "한계"): R24(스레드 안 단언), R27(cargo fmt 등 — 커밋된 test/는 verify-tests가 되돌림), R21의 src 도우미·환경 변수, R32의 build.rs(결과 파일은 이번 실행에 생긴 것만 읽지만 build.rs가 그 사이에 쓰는 것은 막지 못함), 셸이 아닌 인터프리터 안에서 cargo를 띄우는 것(`node -e "spawn('cargo',['test'])"` — guard-bypass와 같은 갈래). CORE로 넘김: R30, R22의 -T 실제 실행 파일.
+- 계획과 달라진 점: ① R23 처리(test/ 안 `process::exit` 위반)는 실측 뒤 정함 ② `outcomeOf`(종료 코드 해석)·`classifyFailure`·`cleanEnv` 함수 추가 ③ 테스트 파일은 계획한 세 개 그대로.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.

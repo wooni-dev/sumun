@@ -27,6 +27,13 @@ const WRITE_RE =
 const TEST_PATH_RE = /(^|[\s"'=:(\\/>,{])test[\\/]/i;
 const STATE_PATH_RE = /\.claude[\\/]state/i;
 const TEST_RUN_RE = /\bnpm\s+(run\s+)?test\b|\bnode\s+--test\b|scripts[\\/]test\.mjs/i;
+// [INFRA-17] R5: Rust 테스트를 셈(npm test) 밖에서 실행하는 명령은 늘 막는다 — cargo [+도구] [옵션…] test|t|bench|nextest(--version·help 제외),
+// 경로·.exe·따옴표·호출 연산자로 부른 cargo·cargo-nextest 포함. 빌드된 테스트 실행 파일(target/…/deps/*.exe) 직접 실행도 막는다. 사례: docs/ai/infra17-cases.md
+const RUST_TEST_RE =
+  /(?:^|[\s;&|("'`])(?:[^\s;&|"'`]*[\\/])?cargo(?:-nextest)?(?:\.exe)?["']?(?:\s+(?:\+\S+|-[\w-]+(?:[= ](?!(?:test|t|bench|nextest)\b)\S+)?))*\s+(?:test|t|bench|nextest(?!\s+(?:--version|-V|--help|-h|help)\b))\b/i;
+const TEST_EXE_RE = /\btarget[\\/](?:[^\s"'`;&|]+[\\/])?deps[\\/][^\s"'`;&|\\/]+\.exe\b/i;
+const MSG_RUST =
+  'Rust 테스트는 npm test 또는 npm run test:red -- test/<폴더>/<이름>.rs로만 실행합니다(INFRA-17 R5 — 셈 밖에서 다시 돌려 보는 것을 막음). cargo build·check·metadata는 됩니다.';
 const PROGRESS = 'docs/ai/progress.md';
 // [INFRA-5] heredoc을 소비하는 실행기 / 셸 확장 (stripData에서 사용)
 const CONSUMER_RE =
@@ -103,6 +110,7 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
     .replace(/\d*>\s*(\/dev\/null|\$null|NUL)\b/gi, '');
   const writes = WRITE_RE.test(cleaned);
   if (writes && STATE_PATH_RE.test(cleaned)) deny(MSG_STATE);
+  if (RUST_TEST_RE.test(cmd) || TEST_EXE_RE.test(cmd)) deny(MSG_RUST);
   if (streakHit.length && TEST_RUN_RE.test(cmd)) deny(msgStreak());
   if (writes && TEST_PATH_RE.test(cleaned) && !unlocked()) deny(MSG_TEST);
   // [INFRA-11] 규칙 C: 기록은 막는 판정보다 먼저(막히면 명령이 실행되지 않으니 기록이 남아도 해가 없다)
