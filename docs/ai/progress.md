@@ -1,9 +1,83 @@
 # 진행 기록
 
 단서로만 쓴다. 세션을 시작할 때 git 이력과 테스트 결과로 대조한다.
+2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-13: **목표 변경 → [INFRA-15] 정리 진행 중**(브랜치 `feat/INFRA-15`). 사용자 결정: "목표 변경 승인"(HTTPS 내용 복호화 보류), 설치형 프로그램 + 위젯(Windows·Mac), Tauri(Rust), 위젯 = 트레이 + 떠 있는 작은 창(추천대로), "처음 만든다고 가정"(다시 만듦), 목적 나무 초안 승인, "정리 진행". SEC는 보고서 답 없이 ⏸(목표 변경으로 대상 코드가 없어짐). Node 버전 = 태그 `node-final`(a5202c7). 계획은 아래 "[INFRA-15] 계획".
+- 2026-11-13: **목표 변경 → [INFRA-15] 정리**(브랜치 `feat/INFRA-15`). 사용자 결정: "목표 변경 승인"(HTTPS 내용 복호화 보류), 설치형 프로그램 + 위젯(Windows·Mac), Tauri(Rust), 위젯 = 트레이 + 떠 있는 작은 창(추천대로), "처음 만든다고 가정"(다시 만듦), 목적 나무 초안 승인, "정리 진행". SEC는 보고서(결정 1~19) 답 없이 ⏸ — 목표 변경으로 대상 코드가 없어짐. 계획·실측은 아래 "[INFRA-15] 계획".
+  - 지금 상태: 루트 CA **등록 안 됨**, CA 키 폴더 **지움**(`%LOCALAPPDATA%\sumun`은 빈 폴더로 남음), 시스템 프록시 꺼짐. Rust **설치 안 됨**, Visual Studio Build Tools 없음, winget v1.29 있음 [확인됨: 2026-11-13].
+  - GitHub `wooni-dev/sumun`(PUBLIC) push는 107825e까지. 그 뒤 커밋·태그는 push 안 함(사용자가 요청할 때만).
+  - **다음: [INFRA-16]** Rust 설치(winget으로 VS Build Tools — 관리자 권한 창에서 사용자가 "예", rustup은 사용자 폴더) + `cargo test`를 방식 도구(scripts/test.mjs 실행기·red 확인·멈춤 장치·check-method big-unit-todo)에 연결 → 그 뒤 [CORE] 큰 단위 시작(첫 작은 단위: 평문 HTTP 하나를 중계해 Tauri 창에 한 줄 — 목적 나무 "개발 순서").
+- 새 세션 시작 순서(개발 방식 7~9행): ① docs/ai/purpose-tree.md → ② 이 파일(단서로만) → ③ `git log --oneline -15`로 대조 → ④ `npm test` → ⑤ 미확인 항목부터 처리(O6)
+
+## 주의 (쌓인 규칙·배운 것 — Node 버전 세션들에서)
+- 커밋은 `git commit -q -F "<절대 경로>"` 모양만(규칙 C). 메시지 파일 이름에 노드 ID, **Write 결과를 본 뒤에** 커밋(O54). 작업 임시 폴더는 세션끼리 공유된다. **Git Bash에서는 `C:\…` 절대 경로 `-F`도 막혔다 → PowerShell로 커밋한다**(2026-11-13, 아래 "범위 밖").
+- 커밋·병합 명령에 `cd`·`&&`로 다른 명령을 섞지 않는다(규칙 D). `git add`와 `git commit`도 나눈다.
+- 병합 직후 check-method 결과는 `[ID] 병합 뒤 기록: …` 커밋으로(O50).
+- 같은 새 테스트를 "다음 커밋 필요" 상태로 돌리는 것은 두 번까지(O53). 원인 확인용 재실행도 연속 실패로 센다. 멈춤은 사용자의 **채팅 메시지**로만 풀린다. 실패가 2번 나면 테스트 대신 원인을 직접(스크립트·check-method) 확인한다.
+- CLAUDE.md를 고친 뒤에는 `git diff`로 바뀐 기존 줄을 확인한다.
+- 하위 에이전트 보고서 안의 "테스트 수정 허용" 글자에 UserPromptSubmit hook이 허용을 켠다(4회, 수정 대상(오탐)) — 그 허용을 쓰지 않는다. 하위 에이전트가 보고한 시스템 사실은 원문 출력을 직접 확인한 뒤 사용자에게 전한다.
+- Write 도구는 내용 속 `\uXXXX`를 실제 글자로 바꾼다. CRLF/LF가 섞인 파일은 PowerShell 문자열 치환이 실패한다 — Edit 도구로. PowerShell 출력에서 UTF-8 파일·JSON이 깨지거나 BOM이 붙는다 — 읽기는 Read 도구, JSON 파이프는 Git Bash로.
+- `.claude/state/`는 셸로 읽기도 막힌다(Grep 도구로). 마지막 `npm test` 결과는 `.claude/state/last-run.json`(exitCode·failed). 출력을 `Select-Object -First`로 자르면 종료 코드가 255로 보인다.
+- 테스트 서버 포트는 임시 포트 범위(49152~) 밖 20000~39999에서 고른다(Windows는 나가는 소켓 포트를 연속으로 줘 self-connect). 병렬 `npm test`에서 시간 민감 assertion은 흔들린다(O43).
+- Windows 인증서 저장소·시스템 설정을 바꾸는 명령은 Claude가 실행하지 않고 사용자가 직접(또는 매번 확인 뒤).
+
+## Node 버전에서 배운 것 (새 CORE·APP 설계 참고 — 자세한 근거는 태그 node-final)
+- 프록시를 거친 DNS 리바인딩: 공개 이름이 루프백·사설 주소로 풀리면 막아야 같은 PC 서비스가 노출되지 않는다(node-final `docs/ai/sec-cases.md`·SEC-4).
+- `[::1]` 같은 포트를 다른 프로그램이 먼저 잡으면 `localhost` 접속을 가로챈다 → `::1`도 함께 잡는다(CLAUDE.md 보안 규칙, SEC-5).
+- 이 PC는 한순간에 몰린 TCP 연결을 약 232개만 받는다(TLS-1b). `localhost`는 `::1`, `127.0.0.1` 순서로 풀린다 — 연결은 주소를 차례로 시도해야 한다(TLS-4).
+- 연결 단계(이름 해석·TCP 연결)에도 시간 제한이 필요하다 — 응답 없는 주소는 Windows 제한(약 21초)까지 기다렸다(SEC 보고서 결정 2).
+- 복호화 없는 CONNECT를 끝날 때만 기록하면 HTTPS가 몇 분 늦게 보인다(STO 결정 4) → 새 목표 완료 조건: 시작 때 바로.
+- 실패 코드를 나눠야 화면에서 원인이 보인다(연결 불가·잘못된 응답·시간 초과).
+- 시스템 프록시 읽기(레지스트리)는 PC가 바쁠 때 수백 ms 걸린다 — 끌 때 경고의 시간 제한을 넉넉히(SEC 보고서 결정 5).
+
+### [INFRA-15] 계획
+- 근거: 사용자 결정(2026-11-13) "정리 진행" — Node 버전 제품 파일을 지우고 개발 방식 도구는 남긴다. 목적 나무를 새 목표로 바꿨다(이 계획 커밋, 사용자 승인 "초안대로"에 해당하는 "정리 진행"). CLAUDE.md는 앞의 `[RULE]` 커밋에서 바꿨다(O41).
+- 미확인 항목(O13): 남아 있던 것(Edge·Firefox·Windows 시스템 프록시 loopback 예외, 다른 계정 배타 바인딩)은 모두 Node 버전 대상이라 목표 변경으로 처리 대상 없음 — 새 목표에서 필요하면 CORE·PKG 계획 때 다시 적는다.
+- O10: hook·권한·인증서 규칙을 바꾸지 않는다(파일 삭제, 의존성 제거, 저장소 밖 CA 키 폴더 삭제) → 검토 에이전트 사례는 받지 않는다 [추측]. O59: 해당 없음.
+- 한 줄 보고: 목표 = Node 제품 파일 정리 / 범위 =
+  - 지움: `src/`, `test/prx`·`test/tls`·`test/sto`·`test/ui`·`test/sec`·`test/ca`, `scripts/probe/`, `scripts/review/`, `docs/for-me/`의 기존 파일 전부, `docs/ai/`의 사례 문서(`sec-cases.md`·`guard-bypass-cases.md`·`infra9·11·13-cases.md` 빼고), 브랜치 `feat/SEC-6`, 저장소 밖 `%LOCALAPPDATA%\sumun\ca\`(사용자 승인 — 정리 1번)
+  - 고침: `package.json`(`node-forge`, `start`·`ca` 명령, 설명), `package-lock.json`, `docs/ai/map.md`·`research.md`(새 목표용으로 비움), `docs/ai/progress.md`(옛 로그를 줄이고 배운 것만 남김), 새 `docs/for-me/INFRA-15.md`
+  - 남김: `CLAUDE.md`, `.claude/`, `scripts/check-method.mjs`·`test.mjs`·`streak.mjs`·`commit-msg.mjs`, `test/infra/`, `docs/method-feedback.md`, `.gitignore`(키 파일 제외 줄은 이중 장치로 둠)
+  - 하지 않을 것 = hook·check-method·방식 도구 변경, Rust 설치(INFRA-16), GitHub push(따로 여쭘), 병합된 다른 브랜치 삭제
+- 테스트 삭제는 hook 규칙 1이 막는다 → 사용자의 "테스트 수정 허용" 입력을 받아 `[INFRA-15] 테스트 수정(사용자 허용): …` 커밋 하나로 지운다(O40·O44 — 삭제라 "구현 전 코드에서 여전히 실패"는 해당 없음을 커밋에 적는다).
+- 예상 [추측] (판정 기준 포함):
+  - E446: 정리 뒤 `git ls-files src test/prx test/tls test/sto test/ui test/sec test/ca scripts/probe scripts/review docs/for-me` → `docs/for-me/INFRA-15.md` 한 줄. `git ls-files docs/ai` → 9개(guard-bypass-cases, infra11·13·9-cases, map, progress, purpose-tree, research, sec-cases). 판정: 둘 다면 일치.
+  - E447: 정리 뒤 `npm test`(전체) → 실패 0, 대기 0이고 실행한 테스트 파일이 모두 `test/infra/`. 판정: 셋 다면 일치.
+  - E448: 정리 뒤 `Select-String -Path package-lock.json -Pattern node-forge` → 0줄, `npm ls --all` → 의존성 없음. 판정: 둘 다면 일치.
+  - E449: CA 폴더 삭제 뒤 `Test-Path "$env:LOCALAPPDATA\sumun\ca"` → False, `Get-ChildItem Cert:\CurrentUser\Root | Where-Object Subject -match sumun` → 0개. 판정: 둘 다면 일치.
+  - E450 [탐색]: 병합 뒤 `node scripts/check-method.mjs --id INFRA-15` 결과를 기록한다(테스트 삭제가 test-unchanged 등에서 어떻게 보이는지).
+- 테스트 수정(사용자 허용): 46e8001 — 2026-11-13 사용자 채팅 입력 "테스트 수정 허용"으로 허용. Node 제품 테스트 78개 삭제(test/prx·tls·sto·ui·sec·ca).
+- 테스트 수정(사용자 허용): 302dca2 — 같은 허용(2026-11-13, 30분 안). `test/infra/check-method-infra12-regression.test.mjs` STO-5 CLI 테스트가 test-unchanged의 ⚠ 허용됨도 받게(아래 결함 ②).
+- 결함 기록(범위 안, O26 — d49fb3e 검증 중 발견): 46e8001 뒤 `npm.cmd test`가 2회 연속 3개 실패. `test/infra/check-method-infra10.test.mjs`의 O39·O40 CLI 테스트(TLS-T·TLS-2b)와 `test/infra/check-method-infra12-regression.test.mjs`의 "STO-5 기존 규칙 11개 ✅" 테스트는 check-method를 **실제 저장소 이력**에 돌린다. check-method test-unchanged는 노드의 테스트 커밋 뒤 그 파일을 바꾼 커밋을 찾으므로, 46e8001의 삭제를 옛 노드의 테스트 변경으로 본다 [확인됨: `node scripts/check-method.mjs --id STO-5` → `test-unchanged | ❌ | … 46e8001: test/sto/STO-5-regression.test.ts …`].
+  - 고칠 것: ① 위 허용 줄(9756e86)로 O40에 따라 ❌ → "⚠ 허용됨"이 되어 TLS-T·TLS-2b 테스트는 통과할 것 [추측] ② STO-5 테스트는 "모두 ✅"를 요구하므로 ⚠도 실패 → 이 테스트를 "test-unchanged는 ✅ 또는 ⚠ 허용됨"으로 고친다(302dca2). 옛 노드가 모두 ⚠가 되는 것은 보관(node-final) 때문이라 정상으로 본다.
+  - 멈춤 장치: 같은 테스트가 이미 2회 연속 실패했다. 다음 실행 전에 check-method를 직접 돌려 확인한다(테스트 파일 실행이 아님).
+  - 결과 [확인됨]: 9756e86 뒤 `node scripts/check-method.mjs --id TLS-T`(TLS-2b, STO-5도) → 셋 다 `test-unchanged | ⚠ 허용됨 | … 46e8001(허용) …`. 302dca2 뒤 `npm.cmd test -- test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra10.test.mjs` → 11 / 11.
+- 실측 (명령 원문):
+  - E448 일치(d49fb3e): `npm.cmd uninstall node-forge` 뒤 `Select-String -Path package-lock.json -Pattern node-forge | Measure-Object -Line` → 0, `npm.cmd ls --all` → `sumun@0.0.0 … (empty)`.
+  - E449 일치(302dca2 뒤, 커밋과 무관한 저장소 밖 작업): 지우기 전 `Get-ChildItem -Force -Recurse "$env:LOCALAPPDATA\sumun"` → `ca\ca-cert.pem`(1178)·`ca\ca-key.pem`(1704)·`ca-command.log`(1454). `Remove-Item -Recurse -Force -Confirm:$false "$env:LOCALAPPDATA\sumun\ca", "$env:LOCALAPPDATA\sumun\ca-command.log"` → `Test-Path` 둘 다 False, `@(Get-ChildItem Cert:\CurrentUser\Root | Where-Object Subject -match sumun).Count` → 0. CA 명령 로그(`ca-command.log`)도 같은 CA 기능의 기록이라 함께 지웠다(계획 범위보다 파일 하나 많음).
+  - E447 일치(302dca2): `npm.cmd test`(전체) → tests 235 / pass 235 / fail 0 / todo 0, `.claude/state/last-run.json` full true·exitCode 0·failed 0. 남은 테스트 파일은 `test/infra/`뿐(`git ls-files test`).
+  - E446 불일치(문서 커밋 전 작업 트리): `git ls-files src test/prx test/tls test/sto test/ui test/sec test/ca scripts/probe scripts/review` → 0줄, `git ls-files docs/ai` → 9개(예상대로). 그러나 `docs/for-me`는 옛 문서 59개 + `INFRA-15.md`로 남겼다 — check-method가 `docs/for-me/<ID>.md`를 HEAD에서 읽어(`scripts/check-method.mjs:244` `docText`) 지우면 옛 노드의 user-doc 규칙과 그것을 보는 test/infra 실제 이력 CLI 테스트가 깨진다 [추측: 실행 안 함]. 삭제를 `git restore --staged --worktree docs/for-me`로 되돌림. 옛 기록까지 지우려면 check-method가 보관 노드를 태그 node-final 기준으로 읽게 바꾸는 INFRA 작업이 필요하다(범위 밖).
+- 계획과 달라진 점: ① 결함 기록·테스트 수정 커밋 2개 추가(9756e86·302dca2, O26) ② `ca-command.log`도 지움 ③ `%LOCALAPPDATA%\sumun` 빈 폴더는 남김 ④ progress.md의 옛 로그는 **지우지 않고** 맨 아래 "옛 기록(보관)" 절로 옮김 — check-method가 HEAD의 progress.md에서 옛 노드의 "허용" 줄(9d8a528·a3cf4eb 등)과 계획 절(UI-1 E172 등)을 읽고, test/infra의 실제 이력 CLI 테스트(check-method-infra10·12·14)가 그 결과를 본다 [확인됨: `scripts/check-method.mjs:236` `show(\`HEAD:${PROGRESS}\`)`]. 지우면 그 테스트들이 다시 깨진다 [추측: 실행 안 함 — 멈춤 장치 때문에 실패할 실행을 피함]. ⑤ 같은 이유로 `docs/for-me/`의 옛 문서 59개도 남김(E446 불일치).
+
+## 범위 밖 문제
+- [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
+- [INFRA-15 중 발견] Git Bash에서 `git commit -q -F "C:\Users\…\infra15-rule.txt"`가 규칙 C에 막혔다(같은 명령을 PowerShell로 실행하면 통과). 원인 미확인 — 따옴표 안 백슬래시를 Bash 쪽 파싱이 다르게 보는 것으로 [추측]. 의도한 보수적 동작인지 수정 대상(오탐)인지 아직 판단하지 않음 → INFRA 후보(PowerShell로 우회 가능해 흐름을 막지 않음).
+- ⚠ [수정 대상(오탐), INFRA 후보 — SEC 보고서 결정 4] 하위 에이전트 보고서 안의 "테스트 수정 허용" 글자로 UserPromptSubmit hook이 허용을 켠다(4회). 사용자 입력일 때만 켜야 한다(O66·O67 후보).
+- ⚠ [INFRA-9 검토에서 발견] 테스트 코드가 `.claude/state/`(junit.xml, test-streak.json)에 직접 쓸 수 있다 — 멈춤 장치 무력화(infra9-cases.md 사례 12) [추측: 시험하지 않음]. `{ skip }`·`--test-skip-pattern`이 셈을 초기화(사례 13), 같은 이름 테스트가 셈을 섞음(사례 17).
+- ⚠ [규칙 B 한계, 의도적으로 남김] 상태 폴더 쓰기는 실행 전 패턴 검사만 한다(guard-bypass-cases.md 31, 36, 38). 최종 방어선은 PR 감사와 check-method.
+- [INFRA-16 때 볼 것] 방식 도구(scripts/test.mjs, streak.mjs, check-method big-unit-todo, hook의 테스트 경로 `test/`)는 Node 테스트 실행기(junit) 전제다. Rust 테스트(`cargo test`)의 위치·결과를 어떻게 넘길지 정해야 한다.
+- 방식 보정 후보 O62~O71(SEC 감사, `docs/method-feedback.md`)은 승인 전이다 — SEC 보고서 결정 18이 답을 못 받고 멈췄다. INFRA-16 계획 때 사용자에게 다시 여쭌다.
+
+## 시도하다 막힌 것
+(없음)
+
+## 옛 기록 (보관 — Node 버전, 2026-11-13까지)
+방식 검사(check-method)가 HEAD의 이 파일에서 옛 노드의 계획 절과 "허용" 줄을 읽으므로 지우지 않고 아래로 옮겼다. 내용은 태그 node-final의 이 파일과 같다(제목 줄과 ## 절 이름만 바꿈).
+
+단서로만 쓴다. 세션을 시작할 때 git 이력과 테스트 결과로 대조한다.
+
+### (옛) 현재
 - **세션 종료(2026-11-10, 두 번째)**. 사용자: "다음 세션에서 이어서 하자". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 884개 실패 0, 대기 0(b601590 코드 — 그 뒤 코드 변경 없음). GitHub push는 107825e까지 — 그 뒤 커밋은 push 안 함(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [SEC-7] 켤 때·끌 때 안내(병합 b183d8f) → [SEC-8] 목적지 인증서(병합 2de22dc, SEC-T 대기 풀림) → SEC 마무리(감사·검토·실측·보고서 2063c3d·963cfb6).
   - 목적 나무: PRX·TLS·STO·UI ✅, **SEC 🔨 확인 대기**(SEC-T·SEC-1~5·7·8 ✅, SEC-6 ➖).
@@ -86,7 +160,7 @@
   - Ctrl+C 종료(PRX-4) — 세션 밖 조건 필요: 사용자가 실제 터미널에서 `npm start` 후 Ctrl+C. 2초 안에 끝나는지
   - 예약 포트 EACCES 메시지(PRX-4) — 환경 의존: `netsh int ipv4 show excludedportrange protocol=tcp`의 포트로 시작해 볼 때
 
-## 로그
+### (옛) 로그
 ### 2026-11-07
 - 한 줄 보고: git 저장소를 만들고 설계 지도와 목적 나무 초안을 작성한다. hook과 코딩은 하지 않는다.
 - 사용자 승인 사항(1~10): docs 구조, git init, 로컬 브랜치로 PR, hook 단계적 도입, node:test, 중간 커밋은 빌드만 유지, 감사 에이전트 + 기록 파일, PR 끝과 큰 단위 끝에 감사, 기계적 확인은 스크립트로, ai-research 폴더 읽기 허용.
@@ -1737,28 +1811,7 @@
 - 병합 b183d8f 뒤 `node scripts/check-method.mjs --id SEC-7` → 11개 ✅(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨].
 - SEC 보고서에 올릴 것: 실제로 켜진 상태(시스템 프록시 sumun 포트·CA 등록)와 실제 Ctrl+C 끌 때 안내의 실측(사용자 확인 필요), WinINet 해석 미확인, 키 이름 미검증(안내용), K7 흔들림 3번째, O57 횟수 초과 — `docs/for-me/SEC-7.md`.
 
-### [INFRA-15] 계획
-- 근거: 사용자 결정(2026-11-13) "정리 진행" — Node 버전 제품 파일을 지우고 개발 방식 도구는 남긴다. 목적 나무를 새 목표로 바꿨다(이 계획 커밋, 사용자 승인 "초안대로"에 해당하는 "정리 진행"). CLAUDE.md는 앞의 `[RULE]` 커밋에서 바꿨다(O41).
-- 미확인 항목(O13): 남아 있던 것(Edge·Firefox·Windows 시스템 프록시 loopback 예외, 다른 계정 배타 바인딩)은 모두 Node 버전 대상이라 목표 변경으로 처리 대상 없음 — 새 목표에서 필요하면 CORE·PKG 계획 때 다시 적는다.
-- O10: hook·권한·인증서 규칙을 바꾸지 않는다(파일 삭제, 의존성 제거, 저장소 밖 CA 키 폴더 삭제) → 검토 에이전트 사례는 받지 않는다 [추측]. O59: 해당 없음.
-- 한 줄 보고: 목표 = Node 제품 파일 정리 / 범위 =
-  - 지움: `src/`, `test/prx`·`test/tls`·`test/sto`·`test/ui`·`test/sec`·`test/ca`, `scripts/probe/`, `scripts/review/`, `docs/for-me/`의 기존 파일 전부, `docs/ai/`의 사례 문서(`sec-cases.md`·`guard-bypass-cases.md`·`infra9·11·13-cases.md` 빼고), 브랜치 `feat/SEC-6`, 저장소 밖 `%LOCALAPPDATA%\sumun\ca\`(사용자 승인 — 정리 1번)
-  - 고침: `package.json`(`node-forge`, `start`·`ca` 명령, 설명), `package-lock.json`, `docs/ai/map.md`·`research.md`(새 목표용으로 비움), `docs/ai/progress.md`(옛 로그를 줄이고 배운 것만 남김), 새 `docs/for-me/INFRA-15.md`
-  - 남김: `CLAUDE.md`, `.claude/`, `scripts/check-method.mjs`·`test.mjs`·`streak.mjs`·`commit-msg.mjs`, `test/infra/`, `docs/method-feedback.md`, `.gitignore`(키 파일 제외 줄은 이중 장치로 둠)
-  - 하지 않을 것 = hook·check-method·방식 도구 변경, Rust 설치(INFRA-16), GitHub push(따로 여쭘), 병합된 다른 브랜치 삭제
-- 테스트 삭제는 hook 규칙 1이 막는다 → 사용자의 "테스트 수정 허용" 입력을 받아 `[INFRA-15] 테스트 수정(사용자 허용): …` 커밋 하나로 지운다(O40·O44 — 삭제라 "구현 전 코드에서 여전히 실패"는 해당 없음을 커밋에 적는다).
-- 예상 [추측] (판정 기준 포함):
-  - E446: 정리 뒤 `git ls-files src test/prx test/tls test/sto test/ui test/sec test/ca scripts/probe scripts/review docs/for-me` → `docs/for-me/INFRA-15.md` 한 줄. `git ls-files docs/ai` → 9개(guard-bypass-cases, infra11·13·9-cases, map, progress, purpose-tree, research, sec-cases). 판정: 둘 다면 일치.
-  - E447: 정리 뒤 `npm test`(전체) → 실패 0, 대기 0이고 실행한 테스트 파일이 모두 `test/infra/`. 판정: 셋 다면 일치.
-  - E448: 정리 뒤 `Select-String -Path package-lock.json -Pattern node-forge` → 0줄, `npm ls --all` → 의존성 없음. 판정: 둘 다면 일치.
-  - E449: CA 폴더 삭제 뒤 `Test-Path "$env:LOCALAPPDATA\sumun\ca"` → False, `Get-ChildItem Cert:\CurrentUser\Root | Where-Object Subject -match sumun` → 0개. 판정: 둘 다면 일치.
-  - E450 [탐색]: 병합 뒤 `node scripts/check-method.mjs --id INFRA-15` 결과를 기록한다(테스트 삭제가 test-unchanged 등에서 어떻게 보이는지).
-- 테스트 수정(사용자 허용): 46e8001 — 2026-11-13 사용자 채팅 입력 "테스트 수정 허용"으로 허용. Node 제품 테스트 78개 삭제(test/prx·tls·sto·ui·sec·ca).
-- 결함 기록(범위 안, O26 — d49fb3e 검증 중 발견): 46e8001 뒤 `npm.cmd test`가 2회 연속 3개 실패. `test/infra/check-method-infra10.test.mjs`의 O39·O40 CLI 테스트(TLS-T·TLS-2b)와 `test/infra/check-method-infra12-regression.test.mjs`의 "STO-5 기존 규칙 11개 ✅" 테스트는 check-method를 **실제 저장소 이력**에 돌린다. check-method test-unchanged는 노드의 테스트 커밋 뒤 그 파일을 바꾼 커밋을 찾으므로, 46e8001의 삭제를 옛 노드의 테스트 변경으로 본다 [확인됨: `node scripts/check-method.mjs --id STO-5` → `test-unchanged | ❌ | … 46e8001: test/sto/STO-5-regression.test.ts …`].
-  - 고칠 것: ① 위 허용 줄(이 커밋)로 O40에 따라 ❌ → "⚠ 허용됨"이 되어 TLS-T·TLS-2b 테스트는 통과할 것 [추측] ② STO-5 테스트는 "모두 ✅"를 요구하므로 ⚠도 실패 → 이 테스트를 "test-unchanged는 ✅ 또는 ⚠ 허용됨"으로 고친다(허용 중, 다음 커밋). 옛 노드가 모두 ⚠가 되는 것은 보관(node-final) 때문이라 정상으로 본다.
-  - 멈춤 장치: 같은 테스트가 이미 2회 연속 실패했다. 다음 실행 전에 check-method를 직접 돌려 확인한다(테스트 파일 실행이 아님).
-
-## 범위 밖 문제
+### (옛) 범위 밖 문제
 - [SEC 감사에서 발견, 범위 밖] 감사자 `npm test`(2026-11-10, 884개)에서 `test/tls/TLS-4c.test.ts:162` "R1: 헤더 반쪽으로 멈춘 터널 50개가 모두 h 안에 닫힌다"가 `전제: 핸드셰이크 성공 (ECONNRESET)`로 1회 실패, 그 파일만 다시 13/13 [확인됨: 감사자]. K7과 다른 테스트에서 처음 난 흔들림 — 병렬 부하·연결 몰림(TLS-1b 232개 상한) [추측]. SEC 보고서 결정 항목(시간 흔들림 묶음).
 - [SEC 마무리 중 발견] hook 오탐 4번째: method-auditor 보고서 안의 "테스트 수정 허용" 글자로 UserPromptSubmit hook이 허용을 켬(2026-11-10) — **수정 대상(오탐)**, 쓰지 않음. SEC 보고서 결정 항목(O66 후보).
 - [SEC 마무리 중 발견] PC가 바쁠 때(에이전트 두 개가 테스트를 함께 돌리는 중) `node scripts/probe/sec7-real.mjs` → readSystemProxy 785ms·stop 묶음 601ms(제한 800ms)·caRegistration(machine:true) 1604ms [확인됨]. 조용할 때는 57ms·61ms·363ms. 바쁘면 끌 때 안내가 시간 제한에 걸려 조용히 빠질 수 있다 → SEC 보고서 결정 항목.
@@ -1786,5 +1839,5 @@
 
 - ⚠ [STO 검토에서 발견, 범위 밖 — sto-cases.md X1~X5] 복호화 CONNECT는 시작 알림만 있고 같은 id의 끝 기록이 없다(X1, 터널 안 기록에 CONNECT를 가리키는 칸도 없음). onFlowStart는 onFlow 없이도 나간다(X2). CONNECT 기록의 target.host는 끝 점·IPv6 표기가 평문과 다르다(X3). 시작 구독자 throw 때 시작 알림이 사라진다(X4, 설계대로). index.ts에 unhandledRejection 처리가 없어 reject 하나로 종료된다(X5) [확인됨: scripts/probe/sto-review/]. 저장소는 X1~X4를 전제로 만든다(S-2, S-6). X5는 STO-4에서 index.ts를 바꿀 때 다시 본다.
 
-## 시도하다 막힌 것
+### (옛) 시도하다 막힌 것
 (없음)
