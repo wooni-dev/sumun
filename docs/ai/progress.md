@@ -4,6 +4,11 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-14)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 303개 실패 0, CORE 대기 3(188993c). GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: [CORE-T] 큰 단위 테스트·사례 core-cases.md(Q1~Q12) → [CORE-1] 첫 Tauri 앱(사례 core1-cases.md R1~R4, W4 (가), 테스트 수정 허용 1회).
+  - **다음 세션 첫 일: [CORE-2] 요청 방어** — 계획 때 O59 판단(배정 사례 C3~C8·C14·C15·C30·C31·C36), 미확인 항목(O62~O71 승인은 CORE 보고서 때로 미룸 — 사용자 결정).
+  - 지금 상태: tauri-driver 2.1.0(`%USERPROFILE%\.cargo\bin`), msedgedriver 157.0.4341.46(`%LOCALAPPDATA%\sumun-dev\`). 이 세션 셸 PATH에는 cargo가 없었다 — 직접 부를 때는 전체 경로.
+  - 배운 것: ① WebDriver `args`는 `--port=P` 한 덩어리로 ② 테스트 커밋 메시지가 커밋 안 된 실측 스크립트를 인용하면 실측 커밋을 먼저(O55) — 테스트를 스테이징한 뒤라면 `git reset -q`(`git restore --staged test/…`는 hook이 막음) ③ 실제 앱 Node 테스트 한 파일 약 1.5분, 두 WebDriver 테스트 파일을 함께 돌릴 때 앱 켜기 실패가 있었다 [추측: 병렬] ④ 첫 cargo build 약 5분.
 - 2026-11-14: **[CORE-1] 끝** — 첫 Tauri 앱(평문 HTTP 하나 중계·창에 한 줄·127.0.0.1과 ::1 둘 다·창 안전 기본값). 사례 `docs/ai/core1-cases.md`(R1~R4 "모두 추천대로", W4 (가)). 설치: tauri-driver 2.1.0, msedgedriver 157.0.4341.46(`%LOCALAPPDATA%\sumun-dev\`). 계획은 아래 "[CORE-1] 계획". 다음: CORE-2.
 - 2026-11-13(새 세션): **[CORE] 큰 단위 시작** — 브랜치 `feat/CORE-T`. 보안 사례 `docs/ai/core-cases.md`(C1~C36, Q1~Q12 사용자 "모두 추천대로"), 창 확인 = WebDriver(사용자 "모두 추천대로"), 작은 단위 CORE-1~5. 계획은 아래 "[CORE-T] 계획". 이 세션의 셸 PATH에 cargo가 없다 — 실행기(`scripts/rust-tests.mjs:296-301`)가 `%USERPROFILE%\.cargo\bin`을 붙이므로 `npm test`는 상관없고, 직접 부를 때는 전체 경로.
 - **세션 종료(2026-11-13)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 294개 실패 0, 대기 0(19aae04 — 그 뒤 코드 변경 없음). GitHub push는 107825e까지(그 뒤 커밋·태그 `node-final`은 push 안 함 — 사용자가 요청할 때만).
