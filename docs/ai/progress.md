@@ -162,6 +162,10 @@
   - E462: 테스트 커밋 뒤 `npm test`(전체) → 종료 코드 0, 출력에 "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개", 그 밖 실패 0(기존 294개 통과). 판정: 셋 다면 일치.
 - 실측 (명령 원문):
   - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/core-review/run-rust.mjs all` → 에이전트 실험 표와 같음.
+  - E461 일치(9b56906 커밋 전): `npm.cmd run test:red -- test/core/CORE-T.test.ts` → tests 3 / todo 3, AssertionError 3("빌드 성공(이번 실행에서 sumun 실행 파일) — 종료 101: error: could not find `Cargo.toml`"), 오류 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개".
+  - E462 일치(9b56906): `npm.cmd test` → tests 297 / pass 294 / fail 0 / todo 3, 종료 코드 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개".
+- [CORE-T] 완료: fab7262..(문서 커밋). 다음: **CORE-1**(평문 HTTP 하나 + Tauri 창 한 줄 + 127.0.0.1·::1 둘 다) — 계획 때 O59 판단(창이라는 새 공격면), tauri-driver·msedgedriver·Tauri 설치(사용자 확인), Tauri 2 공식 문서 확인.
+- 계획과 달라진 점: 없음.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
