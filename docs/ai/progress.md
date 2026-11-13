@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-14(새 세션): **[CORE-2] 요청 방어 시작** — 브랜치 `feat/CORE-2`. 사용자 "진행". 출발 상태 `npm test` → tests 303 / pass 300 / fail 0 / todo 3, 종료 코드 0, CORE 대기 3(그중 실패 2) [확인됨]. 계획은 아래 "[CORE-2] 계획".
+- 2026-11-14(새 세션): **[CORE-2] 요청 방어 끝** — 브랜치 `feat/CORE-2`. 사용자 "진행". 엄격한 해석(http1.rs)·431·508·Host 교체·chunked 업로드·응답 머리 다시 쓰기·패닉 격리(guard.rs)·거절도 기록. E470~E473 일치, 전체 `npm test` Node 303 실패 0·Rust 44 실패 0, CORE 대기 3. 계획·실측은 아래 "[CORE-2] 계획". 다음: CORE-3.
 - **세션 종료(2026-11-14)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 303개 실패 0, CORE 대기 3(188993c). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [CORE-T] 큰 단위 테스트·사례 core-cases.md(Q1~Q12) → [CORE-1] 첫 Tauri 앱(사례 core1-cases.md R1~R4, W4 (가), 테스트 수정 허용 1회).
   - **다음 세션 첫 일: [CORE-2] 요청 방어** — 계획 때 O59 판단(배정 사례 C3~C8·C14·C15·C30·C31·C36), 미확인 항목(O62~O71 승인은 CORE 보고서 때로 미룸 — 사용자 결정).
@@ -255,6 +255,16 @@
   - E472: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개"(대기 파일 `src/core/retention.rs` 없음). 판정: 셋 다면 일치.
   - E473(O31 실제 클라이언트): `node scripts/probe/core2-real.mjs` → 이번 빌드 앱을 직접 켜고(stdout·stderr를 받음) 실제 `curl.exe -x http://127.0.0.1:P`로 ① chunked 업로드 200·목적지가 받은 몸 같음 ② `Expect: 100-continue` 업로드 200이 1초 안에 ③ `http://127.0.0.1:P/` 루프 508 ④ 70KB 헤더 431 ⑤ `-0`(HTTP/1.0) 200 ⑥ 앱 stdout·stderr에 요청에 넣은 표식 0 / WebDriver 창에 ③·④의 거절 줄(`loop`·`headers-too-large`). 판정: 모두면 일치.
 - 실측 (명령 원문):
+  - 출발 상태(계획 전): `npm test` → tests 303 / pass 300 / fail 0 / todo 3, 종료 코드 0.
+  - E470 일치(412dd5b 커밋 전, guard stub과 함께): `npm.cmd run test:red -- test/core/defense.rs test/core/guard.rs` → "24개 모두 실패", "Rust 실패 유형: 단언 실패 24개, 그 밖 패닉 0개". 실패 이유는 모두 새 동작 쪽(예: 501이라 200 아님, 400 대신 relay, 기록 없음).
+  - E471 일치(같은 때): `npm.cmd test -- test/core/defense_regression.rs` → 8개 통과·실패 0.
+  - 구현 1회차(2fc51c3 — http1.rs·relay.rs): `npm.cmd test -- test/core/defense.rs test/core/defense_regression.rs test/core/relay.rs test/core/guard.rs` → 37개 통과·실패 0. 같은 새 테스트 파일을 실패가 남은 채 돌린 횟수 0(O53·O57).
+  - E472 일치(d3f7e8c): `npm.cmd test` → Node tests 303 / pass 300 / fail 0 / todo 3, Rust 44개 실패 0, 종료 코드 0(`.claude/state/last-run.json` exitCode 0, total 347), "큰 단위 대기(todo) CORE: 3개, 그중 실패 2개" — 대기 실패 "CONNECT 응답: HTTP/1.1 400"(CORE-3), "리바인딩 이름은 200이 아님: 200"(CORE-4).
+  - E473 일치(70ffb3e): `node scripts/probe/core2-real.mjs` → A 직접 실행: chunked 200(목적지 몸 `hello-chunked-sumun`, te chunked), Expect 200(61ms, `--expect100-timeout 5`, 목적지 expect 헤더 없음), 루프 508, 70KB 헤더 431, `-0` 200, 앱 stdout 0바이트·stderr 0바이트(표식 없음) / B 창: curl 508·431, 줄 `["GET http://127.0.0.1:31730/self loop","  headers-too-large"]`.
+- [CORE-2] 완료: 231be30..(문서 커밋). 다음: **CORE-3**(CONNECT 터널, 시작 때 바로 기록, 끝날 때 크기·시간, C16 시간 제한·연결 수).
+- 계획과 달라진 점: ① http1.rs와 relay.rs를 한 구현 커밋으로(서로 기대어 따로 실행할 수 없음) ② `reject`가 오류 응답 뒤 남은 입력을 잠깐 버림(RST로 431이 사라지는 것 방지 — 계획에 없던 세부) ③ `Expect`가 100-continue가 아니면 417 ④ 응답 hop-by-hop 목록에 `proxy-authenticate`·`trailer` 추가 ⑤ 테스트 커밋 전 구조 수정 1회(이상한 입력 목록에서 chunked 크기 넘침 항목 뺌 — 412dd5b 메시지).
+- CORE 보고서에 올릴 것: 연결 하나에 요청 하나(keep-alive 없음)를 고른 것, 해석 못 한 요청의 기록은 메서드·주소가 빈 글자(창에 이유만 — APP), chunked 몸이 중간에 틀리면 목적지에 끝나지 않은 요청 하나가 감, 다단계 Transfer-Encoding 업로드 거절, 30초 읽기 제한이 조용한 SSE를 끊을 수 있음(C16·F7 — CORE-3).
+- hook이 막은 것: 없음.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.

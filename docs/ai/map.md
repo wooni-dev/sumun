@@ -30,7 +30,9 @@ Node 버전의 지도는 태그 `node-final`의 이 파일에 있다.
 | `src/core/port.rs` | `parse_port`·`port_from_args`: 십진 1~65535, 기본 8080, `--port=P`·`--port P` | |
 | `src/core/listen.rs` | `bind_both`: [::1] 먼저, 다음 127.0.0.1, 하나라도 실패하면 둘 다 닫음 | SO_REUSEADDR를 켜지 않는다(W9) |
 | `src/core/flow.rs` | `Flow`(id·메서드·URL·상태 코드·실패 이유), `FlowLog`(push·since) | 상한 없음 — CORE-5 `retention.rs` |
-| `src/core/relay.rs` | `serve`: 연결마다 스레드, absolute-form `http://`만, Via·Connection: close, 고정 text/plain 오류 | Content-Length 본문만(Transfer-Encoding은 501) — CORE-2에서 엄격한 해석 |
+| `src/core/relay.rs` | `serve`: 연결마다 스레드(`guard::isolate`로 감쌈), absolute-form `http://`만, Host는 URL 호스트로, hop-by-hop·Connection에 적힌 헤더 제거, Via·Connection: close(양쪽), 루프 508(Via의 sumun·자기 포트), Expect 100, 응답 머리를 다시 써서 보냄(1xx 넘김·CL만큼), 고정 text/plain 오류(400·417·431·502·508) | 연결 하나에 요청 하나(keep-alive 없음 — C5·C6). 오류 뒤 `reject`가 나머지를 잠깐 버린다(RST 방지). CONNECT는 CORE-3(지금 400) |
+| `src/core/http1.rs` | 크레이트 안에서만: `parse_request`(64KiB·헤더 100, 맨 LF 표시), `request_body`(CL 하나 십진 1~19자리 / TE 정확히 chunked), `copy_chunked`(바이트 그대로, 끝 뒤는 버림), `parse_response`(256KiB·헤더 1,000), `response_body`(서로 다른 CL·CL+TE 거절) | 한도는 결정 Q10. 테스트는 `relay::serve`로 본다 |
+| `src/core/guard.rs` | `isolate`(catch_unwind), `install_panic_hook`(고정 문구 `PANIC_REPORT`만), `set_report_sink` | 패닉 hook은 프로세스 전체 — 앱은 `run()` 맨 앞에서 건다 |
 | `src/app.rs` | `run`: 인자 → bind → 상태 문구 → 창(`on_navigation`은 `http://tauri.localhost`만) | 상태는 창을 만들기 전에 정한다(W10) |
 | `ui/index.html`·`main.js`·`style.css` | 300ms마다 `__TAURI_INTERNALS__.invoke`로 상태·새 기록, `textContent`로만 | `[data-proxy-state]`, `[data-flow]`는 CORE-T·테스트가 읽는 계약 |
 
