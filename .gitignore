@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# [INFRA-17] Rust 빌드 결과물
+target/
 *.log
 
 # hook 상태(실행 기록, 연속 실패 카운터, 잠금 해제)와 개인 설정
