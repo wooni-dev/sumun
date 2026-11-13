@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-13: **[CORE-1] 진행 중** — 브랜치 `feat/CORE-1`. 사례 `docs/ai/core1-cases.md`(R1~R4 "모두 추천대로"). 계획은 아래 "[CORE-1] 계획". CORE-T 테스트 수정(R2 — 네이티브 포트 무작위)은 설치 뒤 범위를 보여 드리고 "테스트 수정 허용"을 받는다.
 - 2026-11-13(새 세션): **[CORE] 큰 단위 시작** — 브랜치 `feat/CORE-T`. 보안 사례 `docs/ai/core-cases.md`(C1~C36, Q1~Q12 사용자 "모두 추천대로"), 창 확인 = WebDriver(사용자 "모두 추천대로"), 작은 단위 CORE-1~5. 계획은 아래 "[CORE-T] 계획". 이 세션의 셸 PATH에 cargo가 없다 — 실행기(`scripts/rust-tests.mjs:296-301`)가 `%USERPROFILE%\.cargo\bin`을 붙이므로 `npm test`는 상관없고, 직접 부를 때는 전체 경로.
 - **세션 종료(2026-11-13)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 294개 실패 0, 대기 0(19aae04 — 그 뒤 코드 변경 없음). GitHub push는 107825e까지(그 뒤 커밋·태그 `node-final`은 push 안 함 — 사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: 목표 변경(Rust + Tauri 설치형 + 위젯, HTTPS 복호화 보류) → [INFRA-15] Node 제품 정리(태그 node-final) → [INFRA-16] Rust 설치(스마트 앱 컨트롤 사용자가 끔) → [INFRA-17] Rust 테스트를 멈춤 장치에 연결.
@@ -166,6 +167,41 @@
   - E462 일치(9b56906): `npm.cmd test` → tests 297 / pass 294 / fail 0 / todo 3, 종료 코드 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개".
 - [CORE-T] 완료: fab7262..fed1c3f, 병합 508f7a0. `node scripts/check-method.mjs --id CORE-T`(508f7a0) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-1**(평문 HTTP 하나 + Tauri 창 한 줄 + 127.0.0.1·::1 둘 다) — 계획 때 O59 판단(창이라는 새 공격면), tauri-driver·msedgedriver·Tauri 설치(사용자 확인), Tauri 2 공식 문서 확인.
 - 계획과 달라진 점: 없음.
+
+### [CORE-1] 계획
+- 근거: 사용자 지시(2026-11-13) "설치 진행, O 후보는 미룸". 사례 결정 R1~R4 "모두 추천대로"(`docs/ai/core1-cases.md`). CORE 결정 Q3(두 주소), Q9(Via), 창 확인 방법 WebDriver.
+- 미확인 항목(O13): ① 방식 보정 후보 O62~O71 — 사용자가 미룸(CORE 보고서 때) ② Mac(세션 밖) ③ Tauri WebDriver의 네이티브 드라이버 경로 지정·`tauri:options.args` — 이 단위에서 설치하며 확인(E464) ④ (해결) msedgedriver 공식 주소 `https://msedgedriver.microsoft.com/157.0.4341.46/edgedriver_win64.zip` → HTTP 200 [확인됨: curl -I].
+- 보안 사례(O10·O59): CORE-1은 Tauri 창·IPC·첫 리스너라는 **새 공격면**을 만들므로 큰 단위 사례를 그대로 쓰지 않고 새로 받았다 → `docs/ai/core1-cases.md` W1~W13·G1~G9·R1~R4(이 계획 커밋). 작업자가 실험 두 개를 다시 돌려 같음을 확인(사례 문서 0절). 실험 스크립트는 다음 `[CORE-1] 실측` 커밋.
+- 조사 [확인됨: crates.io API, 2026-11-13]: 안정판 tauri 2.12.5(2026-10-21, rust≥1.90), tauri-build 2.7.4, tauri-driver 2.1.0(2026-09-26). tauri 3은 alpha라 쓰지 않는다. WebView2 157.0.4341.46(레지스트리 EdgeUpdate pv). Tauri 공식 문서: tauri-driver는 Windows 지원(Edge Driver), `--port`(기본 4444)·`--native-port`(기본 4445), 예제는 `tauri:options.application` + 디버그 빌드, capability 파일은 `capabilities/` 폴더(모두 자동 사용), `withGlobalTauri` 기본 false [확인됨: v2.tauri.app/develop/tests/webdriver/, github tauri-driver README, v2.tauri.app/security/capabilities/]. 네이티브 드라이버 경로 인자와 `args`는 문서에 없음.
+- 설치(사용자 승인 "설치 진행"): `cargo install tauri-driver --locked --version 2.1.0`(사용자 폴더 `%USERPROFILE%\.cargo\bin`), msedgedriver 157.0.4341.46 zip을 공식 주소에서 받아 `%LOCALAPPDATA%\sumun-dev\msedgedriver.exe`, tauri 크레이트는 cargo가 받음. 관리자 권한·시스템 설정 변경 없음.
+- 설계 [추측]:
+  - 루트 `Cargo.toml`: 패키지 `sumun`(lib `src/lib.rs` + bin `src/main.rs`), `autotests = false`, `[[test]] name = "sumun_tests"`·`path = "target/sumun-tests/harness.rs"`. 의존성 `tauri = "=2.12.5"`, `httparse = "=1.10.1"`, `serde`(derive), `serde_json`. 빌드 의존성 `tauri-build = "=2.7.4"`. 개발 의존성 `socket2`(W9 테스트의 SO_REUSEADDR 도우미). `build.rs`는 app manifest로 앱 명령 목록을 정한다(R3).
+  - 루트 `tauri.conf.json`: `identifier` `dev.sumun.app`, `build.frontendDist` `ui`, **`devUrl` 없음**(W1), 창은 설정에 두지 않고 코드에서 만든다(R4의 이동 차단 때문), `app.security.csp` = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src ipc: http://ipc.localhost`(W2·W5·G5), `withGlobalTauri` false. 루트 `capabilities/default.json`: 창 `main`, 권한은 앱 명령 두 개(`flows_since`·`proxy_state`)만, `core:default` 없음(R3). `icons/icon.ico`(빌드에 필요).
+  - `src/core/port.rs` `parse_port(s)`: 십진 숫자만, 1~65535, `+`·앞의 0·`0`·공백 거부(R1·W7). 인자가 없으면 8080(G1).
+  - `src/core/listen.rs` `bind_both(port)`: **[::1]을 먼저**, 다음 127.0.0.1(B2 — ::1이 실패하면 127.0.0.1은 열지 않는다). 하나라도 실패하면 둘 다 닫고 오류. SO_REUSEADDR를 켜지 않는다(W9). 받는 루프는 두 bind가 모두 성공한 뒤에 시작(W8).
+  - `src/core/flow.rs` `Flow { id, method, url, status, error }`, `FlowLog`(push·since). 보관 상한은 CORE-5(`retention.rs`).
+  - `src/core/relay.rs` `serve(listeners, log)`: 연결마다 스레드, 머리 64KiB 안에서 httparse(헤더 100), absolute-form `http://`만(아니면 400·목적지 연결 0), 목적지에 origin-form으로 보내고 `Connection: close`·`Via: 1.1 sumun`, hop-by-hop 헤더(`Proxy-Connection`·`Connection`·`Keep-Alive`) 제거, 본문은 Content-Length만큼, 응답은 끝날 때까지 그대로 돌려줌. 기록에는 상태 **코드만**(문구 아님, W2-b). 연결 실패는 고정 문구 `text/plain` 502(C31 기본). 엄격한 해석·헤더 한도 1,000·패닉 격리는 CORE-2.
+  - `src/app.rs` `run()`: 인자 해석 → bind → 상태(`켜짐 127.0.0.1:P` / `꺼짐(포트 값이 잘못됨)` / `꺼짐(포트 P를 다른 프로그램이 쓰고 있음)` — 입력 글자를 이유에 넣지 않음, W10) → `WebviewWindowBuilder`로 창 `main`, `on_navigation`은 `tauri.localhost` 출처만 허용(R4). 명령 `proxy_state()`, `flows_since(after)`.
+  - `ui/index.html`·`ui/main.js`·`ui/style.css`: 300ms마다 `window.__TAURI_INTERNALS__.invoke`로 상태·새 기록을 받아 **textContent로만** 그린다(W2). `[data-proxy-state]`, `[data-flow]`(메서드·URL·상태 코드).
+  - 테스트 도구 위생(R2): WebDriver 테스트 도우미는 tauri-driver `--port`·`--native-port`를 매번 20000~39999 무작위로, 끝난 뒤 그 포트들·앱 포트 ECONNREFUSED와 sumun.exe 잔류 0을 확인한다. `test/core/CORE-T.test.ts`도 같은 방식으로 고쳐야 한다 → 설치 뒤 범위를 보여 드리고 "테스트 수정 허용"을 받는다.
+- 한 줄 보고: 목표 = 첫 Tauri 앱 — 평문 HTTP 하나를 중계해 창에 한 줄, 127.0.0.1·::1 둘 다, 창 안전 기본값 / 범위 =
+  - 새 루트 `Cargo.toml`·`Cargo.lock`·`build.rs`·`tauri.conf.json`·`capabilities/default.json`·`icons/icon.ico`, `.gitignore`(`/target`·`/gen` 확인)
+  - 새 `src/lib.rs`, `src/main.rs`, `src/app.rs`(`run`, `proxy_state`, `flows_since`), `src/core/mod.rs`, `src/core/port.rs`(`parse_port`), `src/core/listen.rs`(`bind_both`), `src/core/flow.rs`(`Flow`, `FlowLog`), `src/core/relay.rs`(`serve`)
+  - 새 `ui/index.html`, `ui/main.js`, `ui/style.css`
+  - 새 테스트: `test/core/port.rs`, `test/core/listen.rs`, `test/core/relay.rs`(Rust), `test/core/core1-app.test.ts`(Node — 실제 앱을 WebDriver로: W1·W2·W3·W4·W5·W7 일부·W8·W10·W11, 도구 위생 W6)
+  - 실측: `scripts/probe/core1-review/`(에이전트 실험), 새 `scripts/probe/core1-real.mjs`(O31 실제 curl + 실제 앱)
+  - `docs/ai/core1-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/research.md`(R-7 Tauri 버전·WebDriver), `docs/ai/map.md`(모듈 표), `docs/for-me/CORE-1.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = CONNECT(CORE-3), 리바인딩(CORE-4), 기록 멈춤 버튼·보관 상한(CORE-5), 엄격한 요청 방어(CORE-2), 트레이·설치 파일, 시스템 프록시 변경, `test/core/CORE-T.test.ts` 수정(허용을 받은 뒤 별도 커밋)
+- 예상 [추측] (판정 기준 포함):
+  - E463: `cargo install tauri-driver --locked --version 2.1.0` → 종료 0, `tauri-driver --help` → 종료 0이고 `--port`·`--native-port` 글자가 있다. 판정: 셋 다면 일치.
+  - E464 [탐색]: `tauri-driver --help` 전체 옵션(네이티브 드라이버 경로 인자 이름)과, 실제 앱에서 `tauri:options.args`가 앱 인자로 전달되는지.
+  - E465: msedgedriver zip을 받아 풀고 `msedgedriver.exe --version` → 출력에 `157.0.4341.46`. 판정: 그 글자가 있으면 일치.
+  - E466: 테스트 커밋 전 stub(빈 함수 — `parse_port`는 늘 Ok(1), `bind_both`는 늘 Err, `serve`는 아무것도 안 함, 앱은 빈 창)에서 `npm run test:red -- test/core/port.rs test/core/listen.rs test/core/relay.rs test/core/core1-app.test.ts` → 선언된 테스트가 모두 실패하고, Rust는 "단언 실패 n / 그 밖 패닉 0", Node는 AssertionError만(오류 0). 판정: 모두 실패·그 밖 0이면 일치.
+  - E467: 구현 뒤 `npm test`(전체) → 실패 0, "큰 단위 대기(todo) CORE: 3개"(대기 파일 없음). 판정: 둘 다면 일치.
+  - E468(O31 실제 클라이언트): `node scripts/probe/core1-real.mjs` → 이번 빌드 앱을 `--port P`로 켜고 실제 `curl.exe -x http://127.0.0.1:P`·`-x http://localhost:P`로 평문 POST → 둘 다 200, 창 `[data-flow]` 줄 2개, 앱 프로세스 트리의 LISTEN이 `127.0.0.1:P`·`::1:P` 둘뿐(Get-NetTCPConnection). 판정: 셋 다면 일치.
+  - E469 [탐색]: 첫 `cargo build` 시간(초)과 `target\debug\sumun.exe` 크기.
+- 실측 (명령 원문):
+  - 계획 전(계획 밖): `curl -s -o /dev/null -I -w '%{http_code}' https://msedgedriver.microsoft.com/157.0.4341.46/edgedriver_win64.zip` → 200. 사례 재확인 `node scripts/probe/core1-review/run-bind.mjs all`, `node scripts/probe/core1-review/run-tauri.mjs V1 V2 V3 V4 V5` → 사례 문서 0절.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
