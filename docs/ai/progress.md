@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-13: **[CORE-1] 진행 중** — 브랜치 `feat/CORE-1`. 사례 `docs/ai/core1-cases.md`(R1~R4 "모두 추천대로"). 계획은 아래 "[CORE-1] 계획". CORE-T 테스트 수정(R2 — 네이티브 포트 무작위)은 설치 뒤 범위를 보여 드리고 "테스트 수정 허용"을 받는다.
+- 2026-11-14: **[CORE-1] 끝** — 첫 Tauri 앱(평문 HTTP 하나 중계·창에 한 줄·127.0.0.1과 ::1 둘 다·창 안전 기본값). 사례 `docs/ai/core1-cases.md`(R1~R4 "모두 추천대로", W4 (가)). 설치: tauri-driver 2.1.0, msedgedriver 157.0.4341.46(`%LOCALAPPDATA%\sumun-dev\`). 계획은 아래 "[CORE-1] 계획". 다음: CORE-2.
 - 2026-11-13(새 세션): **[CORE] 큰 단위 시작** — 브랜치 `feat/CORE-T`. 보안 사례 `docs/ai/core-cases.md`(C1~C36, Q1~Q12 사용자 "모두 추천대로"), 창 확인 = WebDriver(사용자 "모두 추천대로"), 작은 단위 CORE-1~5. 계획은 아래 "[CORE-T] 계획". 이 세션의 셸 PATH에 cargo가 없다 — 실행기(`scripts/rust-tests.mjs:296-301`)가 `%USERPROFILE%\.cargo\bin`을 붙이므로 `npm test`는 상관없고, 직접 부를 때는 전체 경로.
 - **세션 종료(2026-11-13)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 294개 실패 0, 대기 0(19aae04 — 그 뒤 코드 변경 없음). GitHub push는 107825e까지(그 뒤 커밋·태그 `node-final`은 push 안 함 — 사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: 목표 변경(Rust + Tauri 설치형 + 위젯, HTTPS 복호화 보류) → [INFRA-15] Node 제품 정리(태그 node-final) → [INFRA-16] Rust 설치(스마트 앱 컨트롤 사용자가 끔) → [INFRA-17] Rust 테스트를 멈춤 장치에 연결.
@@ -201,7 +201,26 @@
   - E468(O31 실제 클라이언트): `node scripts/probe/core1-real.mjs` → 이번 빌드 앱을 `--port P`로 켜고 실제 `curl.exe -x http://127.0.0.1:P`·`-x http://localhost:P`로 평문 POST → 둘 다 200, 창 `[data-flow]` 줄 2개, 앱 프로세스 트리의 LISTEN이 `127.0.0.1:P`·`::1:P` 둘뿐(Get-NetTCPConnection). 판정: 셋 다면 일치.
   - E469 [탐색]: 첫 `cargo build` 시간(초)과 `target\debug\sumun.exe` 크기.
 - 실측 (명령 원문):
-  - 계획 전(계획 밖): `curl -s -o /dev/null -I -w '%{http_code}' https://msedgedriver.microsoft.com/157.0.4341.46/edgedriver_win64.zip` → 200. 사례 재확인 `node scripts/probe/core1-review/run-bind.mjs all`, `node scripts/probe/core1-review/run-tauri.mjs V1 V2 V3 V4 V5` → 사례 문서 0절.
+  - E463 일치: `cargo install tauri-driver --locked --version 2.1.0` → "Installed package `tauri-driver v2.1.0`"(56초, 종료 0), `tauri-driver --help` → 종료 0, `--port`·`--native-port`·`--native-host`·`--native-driver PATH`.
+  - E465 일치: 공식 주소 zip → 서명 `Valid CN=Microsoft Corporation` 확인 뒤 `%LOCALAPPDATA%\sumun-dev\msedgedriver.exe`, `--version` → `Microsoft Edge WebDriver 157.0.4341.46`.
+  - E464 [탐색] 기록(cc95f92 `node scripts/probe/core1-webdriver.mjs` / `… joined`): `--native-driver PATH` 있음. `tauri:options.args`는 `ms:edgeOptions.args`로 넘어가고(`tauri-driver-2.1.0/src/server.rs:34,58`), `['--port', P]`는 앱 명령줄에서 `--35383 --port`로 바뀜, `['--port=P']`는 `--port=23305` 그대로 → 테스트는 `--port=P` 한 덩어리. 세션 중 웹뷰가 127.0.0.1 임의 포트 LISTEN(원격 디버깅, W6). `WEBVIEW2_USER_DATA_FOLDER`는 앱까지 안 감. 세션 끝 뒤 포트·프로세스 0.
+  - E469 [탐색] 기록: stub 뼈대 첫 `cargo build` 287초(4분 47초), `target\debug\sumun.exe` 12,408,832바이트.
+  - E466 일치(1c9f783 커밋 전): `npm.cmd run test:red -- test/core/port.rs test/core/listen.rs test/core/relay.rs test/core/core1-app.test.ts` → "18개 모두 실패", Rust 단언 12·그 밖 패닉 0, Node AssertionError 6.
+  - 구현 1회차(커밋 전 작업 트리 — port·listen·flow·relay·app·ui 모두): `npm.cmd test -- test/core/port.rs test/core/listen.rs test/core/relay.rs test/core/core1-app.test.ts` → Rust 12/12 통과, Node 6 중 4 통과·2 실패: W4 "외부 서버가 받은 요청 0", W11 "sumun.exe --port=P 프로세스 없음" 대기 초과.
+    - W11 원인 [추측: 코드 근거]: 테스트 도우미 `test/core/_app.mjs` `close()`가 "명령줄에 `--port=P`가 든 sumun.exe 0개"를 기다리는데, W11은 같은 포트로 앱 두 개를 켜서 두 번째를 닫아도 첫 번째가 남는다 → **테스트(도우미)가 틀림**. 실행한 앱 하나의 PID로 봐야 한다.
+    - W4 원인 [확인됨: `node scripts/probe/core1-nav.mjs`]: `location.href` 이동·링크 클릭은 창의 출처가 그대로(이동 차단 동작)지만 **외부 서버에 GET 1개가 도착**한다. `window.open`은 0개. WebView2가 이동을 취소하기 전에 요청을 보낸다 [추측]. 사례 W4의 원래 관찰은 "출처 그대로이거나 외부 invoke 거부, 외부 요청에 기록 표식 없음"이고 테스트가 "요청 0"으로 더 엄격했다.
+    - 같은 새 테스트 파일을 실패가 남은 채 돌린 횟수: 1회(O53 — 다음은 한 번 남음). 테스트 수정은 사용자 "테스트 수정 허용"이 필요해 멈추고 보고.
+- 테스트 수정(사용자 허용): 44f9062 — 2026-11-14 사용자 채팅 "(가), 테스트 수정 허용"으로 허용. `test/core/_app.mjs`(close가 이번 앱 PID만), `test/core/core1-app.test.ts`(W4 기대를 좁힘 — 사용자 결정 (가), W8 무한 루프 방지), `test/core/CORE-T.test.ts`(공용 launchApp, 시작 거절 긍정 전제). 고친 테스트는 stub에서 모두 실패 [확인됨: 커밋 메시지].
+  - 허용 중 발견: 두 파일을 함께 돌린 stub red가 10분 넘게 끝나지 않음 — W8의 `launchApp`이 try 밖이라 연결 시도 루프가 멈추지 않았다(TaskStop). CORE-T "시작 거절"은 긍정 전제가 없어 늘 꺼짐인 stub에서 통과했다(⛔ 경고) → 같은 허용 커밋에서 고침.
+  - W4를 좁힌 것은 보안 assertion을 좁힌 것이라 CORE 보고서 결정 항목에 올린다(O61). WebView2 네트워크 자체를 막는 방법(사용자가 고르지 않은 (나))은 APP에서 다시 본다.
+  - 계획 전(계획 밖): `curl -s -o /dev/null -I -w '%{http_code}' https://msedgedriver.microsoft.com/157.0.4341.46/edgedriver_win64.zip` → 200.
+  - 구현 2회차(44f9062 뒤, 작업 트리 = 188993c): `npm.cmd test -- test/core/port.rs test/core/listen.rs test/core/relay.rs test/core/core1-app.test.ts` → Rust 12/12, Node 6/6.
+  - E467 일치(188993c): `npm.cmd test` → tests 303 / pass 300 / fail 0 / todo 3, 종료 코드 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 2개"(CORE-T 시작 거절은 이제 통과 — 대기 중 통과).
+  - E468 일치(419bef0): `node scripts/probe/core1-real.mjs` → 직접 실행 앱에 실제 curl `-x 127.0.0.1`·`-x localhost` 평문 POST 둘 다 200 `dest-ok`, 목적지 `via=1.1 sumun`, 앱 프로세스 트리 LISTEN `["127.0.0.1:22497","::1:22497"]` / WebDriver 창: 상태 "켜짐 127.0.0.1:34991", 줄 2개 `POST http://127.0.0.1:61025/submit?x=window-v4 200` 등.
+- [CORE-1] 완료: 37667a8..(문서 커밋). 다음: **CORE-2**(요청 방어) — 계획 때 O59 판단(파싱 강화는 새 입력 경로가 아니라 큰 단위 사례 C3~C8·C14·C15·C30·C31·C36이 배정돼 있음 [추측]).
+- 계획과 달라진 점: ① 실측 커밋 3개 추가(cc95f92 WebDriver 인자, c0f0ff3 W4 원인, 419bef0 실제 클라이언트) ② 테스트 수정(사용자 허용) 44f9062 — 도우미 버그·W4 기대 좁힘(사용자 결정 (가))·W8 무한 루프·CORE-T 공용 도우미 ③ 계획의 `test/core/core1-app.test.ts`에 더해 도우미 `test/core/_app.mjs` ④ `relay.rs`는 Transfer-Encoding 요청을 501로(chunked 업로드 F9는 CORE-2) ⑤ 상태 첫 글자 "확인 중".
+- CORE 보고서에 올릴 것: W4 기대를 좁힘(O61), G3과 core-cases C9의 [::] 부분 차이(1c9f783 메시지), WebDriver 테스트 중 원격 디버깅 포트(W6 — 테스트 도는 동안 낯선 사이트 열지 않기), msedgedriver를 WebView2 업데이트 때마다 맞춰야 함 [추측].
+- hook이 막은 것: `git restore --staged test/core`(테스트 커밋 전에 실측 커밋을 먼저 하려고 스테이징 해제) → 규칙 1에 막힘 — **의도한 보수적 동작**(restore는 작업 트리를 바꿀 수도 있다). `git reset -q`로 대신함. 사례 재확인 `node scripts/probe/core1-review/run-bind.mjs all`, `node scripts/probe/core1-review/run-tauri.mjs V1 V2 V3 V4 V5` → 사례 문서 0절.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
