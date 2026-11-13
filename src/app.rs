@@ -1,0 +1,59 @@
+//! [CORE-1] Tauri 창: 프록시 상태와 기록을 보여 준다.
+//! 창이 부를 수 있는 명령은 proxy_state·flows_since 둘뿐이다(build.rs 목록 + capabilities/default.json, R3).
+use std::sync::Arc;
+
+use sumun::core::flow::{Flow, FlowLog};
+use sumun::core::{listen, port, relay};
+use tauri::{WebviewUrl, WebviewWindowBuilder};
+
+struct AppState {
+    log: Arc<FlowLog>,
+    // 창을 만들기 전에 정해진다 — 실제 bind 결과보다 먼저 "켜짐"이 보이지 않게(W10)
+    state: String,
+}
+
+#[tauri::command]
+fn proxy_state(st: tauri::State<'_, AppState>) -> String {
+    st.state.clone()
+}
+
+#[tauri::command]
+fn flows_since(after: u64, st: tauri::State<'_, AppState>) -> Vec<Flow> {
+    st.log.since(after)
+}
+
+// 앱 자신의 화면(http://tauri.localhost/…)만 허용한다(R4 — 외부 페이지 이동 차단)
+fn own_page(url: &tauri::Url) -> bool {
+    url.scheme() == "http" && url.host_str() == Some("tauri.localhost") && url.port().is_none()
+}
+
+pub fn run() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let log = Arc::new(FlowLog::new());
+    // 이유 문구에 입력 글자를 넣지 않는다(W10)
+    let state = match port::port_from_args(&args) {
+        Err(_) => "꺼짐(포트 값이 잘못됨)".to_string(),
+        Ok(p) => match listen::bind_both(p) {
+            Ok(bound) => {
+                relay::serve(bound, log.clone());
+                format!("켜짐 127.0.0.1:{p}")
+            }
+            Err(listen::BindError::InvalidPort) => "꺼짐(포트 값이 잘못됨)".to_string(),
+            Err(listen::BindError::InUse(_)) => format!("꺼짐(포트 {p}를 다른 프로그램이 쓰고 있음)"),
+        },
+    };
+
+    tauri::Builder::default()
+        .manage(AppState { log, state })
+        .invoke_handler(tauri::generate_handler![proxy_state, flows_since])
+        .setup(|app| {
+            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .title("sumun")
+                .inner_size(900.0, 600.0)
+                .on_navigation(own_page)
+                .build()?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("sumun 창을 열지 못했습니다");
+}
