@@ -1753,6 +1753,10 @@
   - E448: 정리 뒤 `Select-String -Path package-lock.json -Pattern node-forge` → 0줄, `npm ls --all` → 의존성 없음. 판정: 둘 다면 일치.
   - E449: CA 폴더 삭제 뒤 `Test-Path "$env:LOCALAPPDATA\sumun\ca"` → False, `Get-ChildItem Cert:\CurrentUser\Root | Where-Object Subject -match sumun` → 0개. 판정: 둘 다면 일치.
   - E450 [탐색]: 병합 뒤 `node scripts/check-method.mjs --id INFRA-15` 결과를 기록한다(테스트 삭제가 test-unchanged 등에서 어떻게 보이는지).
+- 테스트 수정(사용자 허용): 46e8001 — 2026-11-13 사용자 채팅 입력 "테스트 수정 허용"으로 허용. Node 제품 테스트 78개 삭제(test/prx·tls·sto·ui·sec·ca).
+- 결함 기록(범위 안, O26 — d49fb3e 검증 중 발견): 46e8001 뒤 `npm.cmd test`가 2회 연속 3개 실패. `test/infra/check-method-infra10.test.mjs`의 O39·O40 CLI 테스트(TLS-T·TLS-2b)와 `test/infra/check-method-infra12-regression.test.mjs`의 "STO-5 기존 규칙 11개 ✅" 테스트는 check-method를 **실제 저장소 이력**에 돌린다. check-method test-unchanged는 노드의 테스트 커밋 뒤 그 파일을 바꾼 커밋을 찾으므로, 46e8001의 삭제를 옛 노드의 테스트 변경으로 본다 [확인됨: `node scripts/check-method.mjs --id STO-5` → `test-unchanged | ❌ | … 46e8001: test/sto/STO-5-regression.test.ts …`].
+  - 고칠 것: ① 위 허용 줄(이 커밋)로 O40에 따라 ❌ → "⚠ 허용됨"이 되어 TLS-T·TLS-2b 테스트는 통과할 것 [추측] ② STO-5 테스트는 "모두 ✅"를 요구하므로 ⚠도 실패 → 이 테스트를 "test-unchanged는 ✅ 또는 ⚠ 허용됨"으로 고친다(허용 중, 다음 커밋). 옛 노드가 모두 ⚠가 되는 것은 보관(node-final) 때문이라 정상으로 본다.
+  - 멈춤 장치: 같은 테스트가 이미 2회 연속 실패했다. 다음 실행 전에 check-method를 직접 돌려 확인한다(테스트 파일 실행이 아님).
 
 ## 범위 밖 문제
 - [SEC 감사에서 발견, 범위 밖] 감사자 `npm test`(2026-11-10, 884개)에서 `test/tls/TLS-4c.test.ts:162` "R1: 헤더 반쪽으로 멈춘 터널 50개가 모두 h 안에 닫힌다"가 `전제: 핸드셰이크 성공 (ECONNRESET)`로 1회 실패, 그 파일만 다시 13/13 [확인됨: 감사자]. K7과 다른 테스트에서 처음 난 흔들림 — 병렬 부하·연결 몰림(TLS-1b 232개 상한) [추측]. SEC 보고서 결정 항목(시간 흔들림 묶음).
