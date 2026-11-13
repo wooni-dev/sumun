@@ -11,15 +11,13 @@ import dns from 'node:dns/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { launchApp as sharedLaunchApp } from './_app.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const P = 'src/core/retention.rs';
 const WAIT = { todo: !existsSync(path.join(ROOT, P)) && `대기: ${P}` };
 
 const CARGO_BIN = path.join(os.homedir(), '.cargo', 'bin');
-const TAURI_DRIVER = path.join(CARGO_BIN, 'tauri-driver.exe');
-const EDGE_DRIVER = path.join(process.env.LOCALAPPDATA ?? '', 'sumun-dev', 'msedgedriver.exe');
-const ELEMENT = 'element-6066-11e4-a52f-4ce4c4b1b0ae';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -140,43 +138,10 @@ function listenOn(host, port) {
   });
 }
 
-// WebDriver(tauri-driver)로 앱을 켠다. fetch로 WebDriver HTTP를 직접 부른다
-async function launchApp(exe, port) {
-  assert.ok(existsSync(TAURI_DRIVER), `전제: tauri-driver 설치됨 (${TAURI_DRIVER})`);
-  assert.ok(existsSync(EDGE_DRIVER), `전제: msedgedriver 있음 (${EDGE_DRIVER})`);
-  const w = await freePort();
-  const driver = spawn(TAURI_DRIVER, ['--port', String(w), '--native-driver', EDGE_DRIVER], { stdio: 'ignore' });
-  const base = `http://127.0.0.1:${w}`;
-  await waitFor(async () => (await connectResult('127.0.0.1', w)) === 'connected', 10000, 'tauri-driver 대기 포트');
-  const wd = async (method, p, body) => {
-    const r = await fetch(`${base}${p}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
-    const j = await r.json();
-    if (!r.ok) throw new Error(`WebDriver ${method} ${p}: ${JSON.stringify(j.value)}`);
-    return j.value;
-  };
-  let sid;
-  try {
-    const s = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'wry', 'tauri:options': { application: exe, args: ['--port', String(port)] } } } });
-    sid = s.sessionId;
-  } catch (e) {
-    driver.kill();
-    throw e;
-  }
-  const app = {
-    script: (src) => wd('POST', `/session/${sid}/execute/sync`, { script: src, args: [] }),
-    rows: () => app.script('return [...document.querySelectorAll("[data-flow]")].map((e) => e.textContent);'),
-    state: () => app.script('const e = document.querySelector("[data-proxy-state]"); return e ? e.textContent : null;'),
-    click: async (css) => {
-      const el = await wd('POST', `/session/${sid}/element`, { using: 'css selector', value: css });
-      await wd('POST', `/session/${sid}/element/${el[ELEMENT]}/click`, {});
-    },
-    close: async () => {
-      try { await wd('DELETE', `/session/${sid}`); } catch {}
-      driver.kill();
-    },
-  };
-  return app;
-}
+// WebDriver(tauri-driver)로 앱을 켠다 — test/core/_app.mjs의 launchApp을 쓴다(CORE-1, 2026-11-14 테스트 수정 허용):
+// 앱 인자는 `--port=P` 한 덩어리(msedgedriver가 나눈 인자를 바꿔 넘김 [확인됨: scripts/probe/core1-webdriver.mjs]),
+// 드라이버·네이티브 포트 무작위, close()가 포트·이번 앱 프로세스 정리를 확인한다(core1-cases R2)
+const launchApp = (exe, port) => sharedLaunchApp(exe, String(port));
 
 const rowWith = (app, ...parts) => async () => (await app.rows()).find((t) => parts.every((p) => t.includes(p)));
 
@@ -282,6 +247,13 @@ test('CORE 시작 거절: 다른 프로그램이 [::1]:Q를 먼저 잡았으면 
     assert.equal(await connectResult('::1', q), 'connected', '긍정 전제: [::1]:Q는 다른 프로그램이 그대로');
   } finally {
     await app.close();
-    other.server.close();
+    await new Promise((r) => other.server.close(r));
+  }
+  // 긍정 전제(CORE-1, 2026-11-14 테스트 수정 허용): 다른 프로그램이 놓으면 같은 포트로 켜진다 — 없으면 늘 꺼짐인 앱도 통과한다
+  const again = await launchApp(exe, q);
+  try {
+    await waitFor(async () => (await again.state())?.includes('켜짐'), 10000, 'Q를 비운 뒤 [data-proxy-state] 켜짐');
+  } finally {
+    await again.close();
   }
 });

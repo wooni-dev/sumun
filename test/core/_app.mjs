@@ -70,10 +70,11 @@ export function build() {
   return built.exe;
 }
 
-function appProcesses(portArg) {
+// 지금 떠 있는 sumun.exe의 PID 목록
+function sumunPids() {
   const r = spawnSync('powershell.exe', ['-NoProfile', '-Command',
-    `@(Get-CimInstance Win32_Process -Filter "Name='sumun.exe'" | Where-Object { $_.CommandLine -like '*--port=${portArg.replace(/'/g, "''")}*' }).Count`], { encoding: 'utf8' });
-  return Number(r.stdout.trim());
+    `Get-CimInstance Win32_Process -Filter "Name='sumun.exe'" | ForEach-Object { $_.ProcessId }`], { encoding: 'utf8' });
+  return new Set(r.stdout.split(/\s+/).filter(Boolean).map(Number));
 }
 
 // 앱을 `--port=<portArg>`로 켠다. 창이 뜨고 WebDriver 세션이 생기면 돌려준다
@@ -92,10 +93,14 @@ export async function launchApp(exe, portArg) {
     if (!r.ok) throw new Error(`WebDriver ${method} ${p}: ${JSON.stringify(j.value).slice(0, 300)}`);
     return j.value;
   };
+  // 이번에 켠 앱 하나만 정리 확인에 쓴다 — 같은 포트로 앱을 두 개 켜는 테스트(W11)가 있다
+  const before = sumunPids();
   let sid;
+  let mine = [];
   try {
-    const s = await wd('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'wry', 'tauri:options': { application: exe, args: [`--port=${portArg}`] } } } });
+    const s = await wd('POST', '/session',{ capabilities: { alwaysMatch: { browserName: 'wry', 'tauri:options': { application: exe, args: [`--port=${portArg}`] } } } });
     sid = s.sessionId;
+    mine = [...sumunPids()].filter((p) => !before.has(p));
   } catch (e) {
     driver.kill();
     throw e;
@@ -114,7 +119,7 @@ export async function launchApp(exe, portArg) {
       try { await wd('DELETE', `/session/${sid}`); } catch {}
       driver.kill();
       await waitFor(async () => (await connectResult('127.0.0.1', w)) !== 'connected' && (await connectResult('127.0.0.1', n)) !== 'connected', 5000, `드라이버 포트 ${w}·네이티브 포트 ${n} 닫힘`);
-      await waitFor(async () => appProcesses(portArg) === 0, 5000, `sumun.exe --port=${portArg} 프로세스 없음`);
+      await waitFor(async () => { const now = sumunPids(); return mine.every((p) => !now.has(p)); }, 5000, `이번에 켠 sumun.exe(${mine.join(',')}, --port=${portArg}) 프로세스 없음`);
     },
   };
   return app;

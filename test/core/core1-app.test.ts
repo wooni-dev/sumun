@@ -83,9 +83,12 @@ test('W3·G7: 창은 정한 두 명령만 부를 수 있다 — core 기본 명�
   }
 });
 
-test('W4: 창은 외부 페이지로 이동하지 않고 window.open도 열리지 않는다', async () => {
+// 이동을 시도하면 WebView2가 취소 전에 요청 하나를 보낸다 [확인됨: scripts/probe/core1-nav.mjs] — 사용자 결정 (가)(2026-11-14):
+// 창이 이동하지 않고, 밖으로 나간 요청은 스크립트가 지정한 주소뿐이며 기록 내용이 실리지 않는지 본다(사례 W4 원래 관찰)
+test('W4: 창은 외부 페이지로 이동하지 않고 window.open도 열리지 않으며, 밖으로 나간 요청에 기록 내용이 없다', async () => {
   const exe = build();
   const x = await rawServer('127.0.0.1', await freePort(), () => `HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 13\r\nConnection: close\r\n\r\n<p>outside</p>`);
+  const d = await rawServer('127.0.0.1', await freePort(), () => ok('dest-ok'));
   // 긍정 전제: 외부 역할 서버는 닿는다
   assert.equal((await curl([`http://127.0.0.1:${x.port}/premise`])).code, '200');
   const before = x.requests.length;
@@ -93,16 +96,23 @@ test('W4: 창은 외부 페이지로 이동하지 않고 window.open도 열리�
   const app = await launchApp(exe, String(port));
   try {
     await waitFor(async () => (await app.state())?.includes(ON), 10000, `[data-proxy-state] ${ON}`);
+    // 창에 기록 하나(표식 secret-zq9)가 있는 상태에서 이동을 시도한다
+    assert.equal((await curl(['-x', `http://127.0.0.1:${port}`, `http://127.0.0.1:${d.port}/secret-zq9`])).code, '200');
+    await waitFor(async () => (await app.rows()).some((t) => t.includes('secret-zq9')), 5000, '표식 줄');
     await app.script(`location.href = 'http://127.0.0.1:${x.port}/page'; return true;`);
     await sleep(1500);
     assert.equal(await app.script('return location.origin;'), 'http://tauri.localhost');
     assert.equal(await app.script(`return window.open('http://127.0.0.1:${x.port}/w') === null;`), true);
     await sleep(500);
-    assert.equal(x.requests.length, before, '외부 서버가 받은 요청 0');
+    const extra = x.requests.slice(before);
+    assert.ok(extra.every((l) => l === 'GET /page HTTP/1.1'), `밖으로 나간 요청은 스크립트가 지정한 이동 주소뿐: ${JSON.stringify(extra)}`);
+    assert.ok(!extra.some((l) => l.includes('secret-zq9')), '밖으로 나간 요청에 기록 내용 없음');
     assert.ok((await app.state())?.includes(ON), '창은 앱 화면 그대로');
+    assert.ok((await app.rows()).some((t) => t.includes('secret-zq9')), '창의 기록 그대로');
   } finally {
     await app.close();
     await x.close();
+    await d.close();
   }
 });
 
@@ -155,9 +165,11 @@ test('W8: 한 주소를 남이 잡았으면 어느 순간에도 켜짐이 아니
         await sleep(25);
       }
     })();
-    const app = await launchApp(exe, String(q));
     const seen = [];
+    let app;
     try {
+      // 앱 켜기가 실패해도 finally에서 연결 시도 루프를 멈춘다
+      app = await launchApp(exe, String(q));
       await waitFor(async () => { const s = await app.state(); seen.push(s); return s?.includes(OFF); }, 10000, `${taken}:${q} 선점 → ${OFF}`);
       sampling = false;
       await sampler;
@@ -168,7 +180,7 @@ test('W8: 한 주소를 남이 잡았으면 어느 순간에도 켜짐이 아니
     } finally {
       sampling = false;
       await sampler;
-      await app.close();
+      if (app) await app.close();
       await new Promise((r) => other.close(r));
     }
   }
