@@ -3,6 +3,7 @@
 단서로만 쓴다. 세션을 시작할 때 git 이력과 테스트 결과로 대조한다.
 
 ## 현재
+- 2026-11-13: **목표 변경 → [INFRA-15] 정리 진행 중**(브랜치 `feat/INFRA-15`). 사용자 결정: "목표 변경 승인"(HTTPS 내용 복호화 보류), 설치형 프로그램 + 위젯(Windows·Mac), Tauri(Rust), 위젯 = 트레이 + 떠 있는 작은 창(추천대로), "처음 만든다고 가정"(다시 만듦), 목적 나무 초안 승인, "정리 진행". SEC는 보고서 답 없이 ⏸(목표 변경으로 대상 코드가 없어짐). Node 버전 = 태그 `node-final`(a5202c7). 계획은 아래 "[INFRA-15] 계획".
 - **세션 종료(2026-11-10, 두 번째)**. 사용자: "다음 세션에서 이어서 하자". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 884개 실패 0, 대기 0(b601590 코드 — 그 뒤 코드 변경 없음). GitHub push는 107825e까지 — 그 뒤 커밋은 push 안 함(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [SEC-7] 켤 때·끌 때 안내(병합 b183d8f) → [SEC-8] 목적지 인증서(병합 2de22dc, SEC-T 대기 풀림) → SEC 마무리(감사·검토·실측·보고서 2063c3d·963cfb6).
   - 목적 나무: PRX·TLS·STO·UI ✅, **SEC 🔨 확인 대기**(SEC-T·SEC-1~5·7·8 ✅, SEC-6 ➖).
@@ -1735,6 +1736,23 @@
 - 계획과 달라진 점: 범위 안 결함 1건(caRegistration 처리되지 않은 거부 — 기존 테스트가 잡아 재현 테스트 따로 만들지 않음), 멈춤 장치 1회, `ca-state.ts`에 절대 경로가 아닌 caDir 거부를 더함(index.ts가 LOCALAPPDATA 없을 때 빈 글자를 줌).
 - 병합 b183d8f 뒤 `node scripts/check-method.mjs --id SEC-7` → 11개 ✅(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨].
 - SEC 보고서에 올릴 것: 실제로 켜진 상태(시스템 프록시 sumun 포트·CA 등록)와 실제 Ctrl+C 끌 때 안내의 실측(사용자 확인 필요), WinINet 해석 미확인, 키 이름 미검증(안내용), K7 흔들림 3번째, O57 횟수 초과 — `docs/for-me/SEC-7.md`.
+
+### [INFRA-15] 계획
+- 근거: 사용자 결정(2026-11-13) "정리 진행" — Node 버전 제품 파일을 지우고 개발 방식 도구는 남긴다. 목적 나무를 새 목표로 바꿨다(이 계획 커밋, 사용자 승인 "초안대로"에 해당하는 "정리 진행"). CLAUDE.md는 앞의 `[RULE]` 커밋에서 바꿨다(O41).
+- 미확인 항목(O13): 남아 있던 것(Edge·Firefox·Windows 시스템 프록시 loopback 예외, 다른 계정 배타 바인딩)은 모두 Node 버전 대상이라 목표 변경으로 처리 대상 없음 — 새 목표에서 필요하면 CORE·PKG 계획 때 다시 적는다.
+- O10: hook·권한·인증서 규칙을 바꾸지 않는다(파일 삭제, 의존성 제거, 저장소 밖 CA 키 폴더 삭제) → 검토 에이전트 사례는 받지 않는다 [추측]. O59: 해당 없음.
+- 한 줄 보고: 목표 = Node 제품 파일 정리 / 범위 =
+  - 지움: `src/`, `test/prx`·`test/tls`·`test/sto`·`test/ui`·`test/sec`·`test/ca`, `scripts/probe/`, `scripts/review/`, `docs/for-me/`의 기존 파일 전부, `docs/ai/`의 사례 문서(`sec-cases.md`·`guard-bypass-cases.md`·`infra9·11·13-cases.md` 빼고), 브랜치 `feat/SEC-6`, 저장소 밖 `%LOCALAPPDATA%\sumun\ca\`(사용자 승인 — 정리 1번)
+  - 고침: `package.json`(`node-forge`, `start`·`ca` 명령, 설명), `package-lock.json`, `docs/ai/map.md`·`research.md`(새 목표용으로 비움), `docs/ai/progress.md`(옛 로그를 줄이고 배운 것만 남김), 새 `docs/for-me/INFRA-15.md`
+  - 남김: `CLAUDE.md`, `.claude/`, `scripts/check-method.mjs`·`test.mjs`·`streak.mjs`·`commit-msg.mjs`, `test/infra/`, `docs/method-feedback.md`, `.gitignore`(키 파일 제외 줄은 이중 장치로 둠)
+  - 하지 않을 것 = hook·check-method·방식 도구 변경, Rust 설치(INFRA-16), GitHub push(따로 여쭘), 병합된 다른 브랜치 삭제
+- 테스트 삭제는 hook 규칙 1이 막는다 → 사용자의 "테스트 수정 허용" 입력을 받아 `[INFRA-15] 테스트 수정(사용자 허용): …` 커밋 하나로 지운다(O40·O44 — 삭제라 "구현 전 코드에서 여전히 실패"는 해당 없음을 커밋에 적는다).
+- 예상 [추측] (판정 기준 포함):
+  - E446: 정리 뒤 `git ls-files src test/prx test/tls test/sto test/ui test/sec test/ca scripts/probe scripts/review docs/for-me` → `docs/for-me/INFRA-15.md` 한 줄. `git ls-files docs/ai` → 9개(guard-bypass-cases, infra11·13·9-cases, map, progress, purpose-tree, research, sec-cases). 판정: 둘 다면 일치.
+  - E447: 정리 뒤 `npm test`(전체) → 실패 0, 대기 0이고 실행한 테스트 파일이 모두 `test/infra/`. 판정: 셋 다면 일치.
+  - E448: 정리 뒤 `Select-String -Path package-lock.json -Pattern node-forge` → 0줄, `npm ls --all` → 의존성 없음. 판정: 둘 다면 일치.
+  - E449: CA 폴더 삭제 뒤 `Test-Path "$env:LOCALAPPDATA\sumun\ca"` → False, `Get-ChildItem Cert:\CurrentUser\Root | Where-Object Subject -match sumun` → 0개. 판정: 둘 다면 일치.
+  - E450 [탐색]: 병합 뒤 `node scripts/check-method.mjs --id INFRA-15` 결과를 기록한다(테스트 삭제가 test-unchanged 등에서 어떻게 보이는지).
 
 ## 범위 밖 문제
 - [SEC 감사에서 발견, 범위 밖] 감사자 `npm test`(2026-11-10, 884개)에서 `test/tls/TLS-4c.test.ts:162` "R1: 헤더 반쪽으로 멈춘 터널 50개가 모두 h 안에 닫힌다"가 `전제: 핸드셰이크 성공 (ECONNRESET)`로 1회 실패, 그 파일만 다시 13/13 [확인됨: 감사자]. K7과 다른 테스트에서 처음 난 흔들림 — 병렬 부하·연결 몰림(TLS-1b 232개 상한) [추측]. SEC 보고서 결정 항목(시간 흔들림 묶음).
