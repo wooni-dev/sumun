@@ -164,7 +164,7 @@
   - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/core-review/run-rust.mjs all` → 에이전트 실험 표와 같음.
   - E461 일치(9b56906 커밋 전): `npm.cmd run test:red -- test/core/CORE-T.test.ts` → tests 3 / todo 3, AssertionError 3("빌드 성공(이번 실행에서 sumun 실행 파일) — 종료 101: error: could not find `Cargo.toml`"), 오류 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개".
   - E462 일치(9b56906): `npm.cmd test` → tests 297 / pass 294 / fail 0 / todo 3, 종료 코드 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 3개".
-- [CORE-T] 완료: fab7262..(문서 커밋). 다음: **CORE-1**(평문 HTTP 하나 + Tauri 창 한 줄 + 127.0.0.1·::1 둘 다) — 계획 때 O59 판단(창이라는 새 공격면), tauri-driver·msedgedriver·Tauri 설치(사용자 확인), Tauri 2 공식 문서 확인.
+- [CORE-T] 완료: fab7262..fed1c3f, 병합 508f7a0. `node scripts/check-method.mjs --id CORE-T`(508f7a0) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-1**(평문 HTTP 하나 + Tauri 창 한 줄 + 127.0.0.1·::1 둘 다) — 계획 때 O59 판단(창이라는 새 공격면), tauri-driver·msedgedriver·Tauri 설치(사용자 확인), Tauri 2 공식 문서 확인.
 - 계획과 달라진 점: 없음.
 
 ## 범위 밖 문제
