@@ -12,3 +12,8 @@
   출처: Claude의 사전 지식 → [추측] (공식 문서로 확인 안 함 — INFRA-16·APP·WID 계획 때 Tauri 2 공식 문서로 확인)
   조사일: 2026-11-13
   관련 노드: APP, WID, PKG
+
+[R-5] 설치한 Rust 개발 환경: VS Build Tools 2022(winget `Microsoft.VisualStudio.2022.BuildTools` 17.14.45, 워크로드 VCTools + 권장), rustup 1.29.3(winget `Rustlang.Rustup`), 기본 도구 `stable-x86_64-pc-windows-msvc`, rustc 1.100.0 (0ef1bc386 2026-11-09), cargo 1.100.0 (3acc79c0c 2026-11-05).
+  출처: 실측 2026-11-13(INFRA-16 E451~E453) → [확인됨]
+  함정 [확인됨]: Windows 11 **스마트 앱 컨트롤**(`HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy` `VerifiedAndReputablePolicyState` 1 = 켜짐)이 서명 없는 `rustc.exe`·`cargo.exe`를 os error 4551로 막는다. 직접 빌드한 프로그램도 같은 이유로 막힌다 [추측]. 사용자가 끔(0). WebView2 런타임 157.0.4341.46 있음.
+  관련 노드: INFRA-16, INFRA-17, APP, PKG(배포할 때는 코드 서명 검토)

@@ -1,0 +1,8 @@
+[package]
+name = "infra16-hello"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# [INFRA-16] 실측용: Rust 빌드·테스트 환경이 동작하는지만 본다. 제품 코드가 아니다.
+[dependencies]

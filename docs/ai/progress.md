@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-13: **[INFRA-16] Rust 설치 끝**(브랜치 `feat/INFRA-16`) — VS Build Tools 2022 C++ 도구, rustc·cargo 1.100.0, 확인용 크레이트 테스트 통과. **스마트 앱 컨트롤을 사용자가 끔**(서명 없는 Rust 도구·직접 빌드한 프로그램을 막아서). `cargo test` 연결은 [INFRA-17] — 결정 1~3(테스트 위치 `test/`, cargo-nextest junit, 큰 단위 테스트는 Node로) 사용자 답 대기. 계획은 아래 "[INFRA-16] 계획".
 - 2026-11-13: **목표 변경 → [INFRA-15] 정리 끝**(병합 111d39a, 브랜치 `feat/SEC-6` 지움). 사용자 결정: "목표 변경 승인"(HTTPS 내용 복호화 보류), 설치형 프로그램 + 위젯(Windows·Mac), Tauri(Rust), 위젯 = 트레이 + 떠 있는 작은 창(추천대로), "처음 만든다고 가정"(다시 만듦), 목적 나무 초안 승인, "정리 진행". SEC는 보고서(결정 1~19) 답 없이 ⏸ — 목표 변경으로 대상 코드가 없어짐. 계획·실측은 아래 "[INFRA-15] 계획".
   - 지금 상태: 루트 CA **등록 안 됨**, CA 키 폴더 **지움**(`%LOCALAPPDATA%\sumun`은 빈 폴더로 남음), 시스템 프록시 꺼짐. Rust **설치 안 됨**, Visual Studio Build Tools 없음, winget v1.29 있음 [확인됨: 2026-11-13].
   - GitHub `wooni-dev/sumun`(PUBLIC) push는 107825e까지. 그 뒤 커밋·태그는 push 안 함(사용자가 요청할 때만).
@@ -61,6 +62,32 @@
 - [INFRA-15] 완료: 2a495bb([RULE])·7107f49..788ab9a, 병합 111d39a. `node scripts/check-method.mjs --id INFRA-15`(111d39a) → ✅ 8개(plan-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, progress-updated), ➖ tree-updated(INFRA)·merge-record(기록 대기 — 이 커밋에서 ✅), **❌ test-first**(첫 작업 커밋 46e8001이 테스트를 **지우는** 커밋이라 "새 테스트를 먼저"로 읽히지 않음 — 정리 PR이라 새 동작 테스트가 없다. 위반이 아니라 규칙이 삭제 PR을 다루지 못하는 것으로 본다 [추측] → 방식 감사 때 확인), **❌ predictions-measured**(E450 실측 없음 — 아래 줄로 이 커밋에서 채움).
   - E450 [탐색] 기록(111d39a): 위 결과. 테스트 삭제는 이 노드의 test-unchanged에서 "테스트 파일 78개 변경 없음 ✅"(삭제가 곧 이 노드의 테스트 커밋으로 읽힘)이고, 옛 노드에서는 "⚠ 허용됨"(TLS-T·TLS-2b·STO-5 확인)이다.
 - 계획과 달라진 점: ① 결함 기록·테스트 수정 커밋 2개 추가(9756e86·302dca2, O26) ② `ca-command.log`도 지움 ③ `%LOCALAPPDATA%\sumun` 빈 폴더는 남김 ④ progress.md의 옛 로그는 **지우지 않고** 맨 아래 "옛 기록(보관)" 절로 옮김 — check-method가 HEAD의 progress.md에서 옛 노드의 "허용" 줄(9d8a528·a3cf4eb 등)과 계획 절(UI-1 E172 등)을 읽고, test/infra의 실제 이력 CLI 테스트(check-method-infra10·12·14)가 그 결과를 본다 [확인됨: `scripts/check-method.mjs:236` `show(\`HEAD:${PROGRESS}\`)`]. 지우면 그 테스트들이 다시 깨진다 [추측: 실행 안 함 — 멈춤 장치 때문에 실패할 실행을 피함]. ⑤ 같은 이유로 `docs/for-me/`의 옛 문서 59개도 남김(E446 불일치).
+
+### [INFRA-16] 계획
+- 근거: 사용자 지시(2026-11-13) "INFRA-16 진행". 목적 나무 "개발 순서": INFRA-16(Rust 설치) → CORE. 원래 INFRA-16에 함께 넣으려던 "`cargo test`를 방식 도구에 연결"은 멈춤 장치(차단 규칙)를 바꾸는 일이라 O10 검토 사례와 사용자 결정이 필요하다 → **[INFRA-17]로 나눈다**(Claude가 나눔). 이 노드는 설치와 빈 크레이트 확인까지만.
+- 미확인 항목(O13): 없음(INFRA-15에서 정리).
+- O10: hook·권한·검사 규칙을 바꾸지 않는다(PC에 도구 설치, 실측 크레이트 추가) → 검토 사례 받지 않음. O59 해당 없음.
+- 한 줄 보고: 목표 = Rust로 Windows 프로그램을 빌드·테스트할 수 있는 환경 / 범위 =
+  - PC 설치(사용자 승인 — "INFRA-16 진행", Build Tools는 사용자가 관리자 권한 창에서 "예"): `winget install --id Microsoft.VisualStudio.2022.BuildTools`(워크로드 VCTools + 권장 구성 요소 = MSVC 링커·Windows SDK), `winget install --id Rustlang.Rustup`(사용자 폴더)
+  - 새 `scripts/probe/infra16-hello/`(`Cargo.toml`, `src/lib.rs` — 더하기 함수 하나와 그 `#[test]` 하나, `Cargo.lock`): 빌드·테스트가 되는지 보는 실측 크레이트. 빌드 결과물은 저장소 밖(`--target-dir`)에 둔다
+  - `docs/ai/research.md`(R-5 설치 버전), `docs/for-me/INFRA-16.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = `scripts/test.mjs`·`streak.mjs`·hook·check-method 변경(INFRA-17), `.gitignore` 변경, Tauri CLI 설치(APP 단계), 제품 코드
+- Build Tools 버전: 2022(17.14)를 고른다. 2026(18.x)도 있으나 Rust MSVC 대상의 링커 탐지가 2022에서 오래 검증됐다 [추측].
+- 계획 전 확인(예상 아님, 계획 커밋 전에 이미 봄): WebView2 런타임 `reg query "HKLM\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" /v pv` → `157.0.4341.46` [확인됨] — Tauri 화면에 필요, 이미 있음.
+- 예상 [추측] (판정 기준 포함):
+  - E451: Build Tools 설치 뒤 `& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath` → 경로 1개 이상. 판정: 1개 이상이면 일치.
+  - E452: rustup 설치 뒤 `rustc --version`, `cargo --version`(`%USERPROFILE%\.cargo\bin` 기준) → 둘 다 버전 출력·종료 0이고, `rustup show active-toolchain` → `stable-x86_64-pc-windows-msvc`. 판정: 셋 다면 일치.
+  - E453: `cargo test --manifest-path scripts/probe/infra16-hello/Cargo.toml --target-dir <저장소 밖>` → `test result: ok. 1 passed`. 판정: 그 줄이 나오면 일치.
+  - E454 [탐색]: 설치에 걸린 시간과 디스크 사용량(Build Tools 설치 폴더, `%USERPROFILE%\.rustup`)을 기록한다.
+- 실측 (명령 원문):
+  - E451 일치: `winget install --id Microsoft.VisualStudio.2022.BuildTools -e --source winget --accept-package-agreements --accept-source-agreements --override "--wait --passive --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"` → "설치 성공", exit 0(21:40:45~21:56:34, 15.8분, 사용자가 관리자 권한 창 승인). `vswhere.exe -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath` → `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools`.
+  - E452 **불일치**(첫 확인): `winget install --id Rustlang.Rustup -e --source winget …` → "설치 성공"(1.5분). 그러나 `& "$env:USERPROFILE\.cargo\bin\rustc.exe" --version` → `error: command failed: 'rustc': 애플리케이션 제어 정책에서 이 파일을 차단했습니다. (os error 4551)`(cargo도 같음). `rustup show active-toolchain` → `stable-x86_64-pc-windows-msvc (default)`. 원인 [확인됨]: **스마트 앱 컨트롤 켜짐** — `reg query "HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy" /v VerifiedAndReputablePolicyState` → `0x1`, `Get-WinEvent -LogName "Microsoft-Windows-CodeIntegrity/Operational"` → 21:58 "Smart App Control Block", `.rustup\toolchains\stable-x86_64-pc-windows-msvc\bin\cargo.exe`가 서명 수준 미달.
+    - 사용자 결정(2026-11-13): 선택지 ① 끄기 / ② 코드 서명 인증서 / ③ 다른 PC 중 **① 스마트 앱 컨트롤 끄기**("껐어", 사용자가 Windows 보안에서 직접). 이유: 서명 없는 직접 빌드 프로그램은 언어와 관계없이 모두 막힌다. Defender 백신은 그대로. 다시 켜려면 Windows 재설치가 필요할 수 있다 [추측].
+    - 끈 뒤 다시 확인 → **일치**: 같은 reg query → `0x0`, `rustc 1.100.0 (0ef1bc386 2026-11-09)`, `cargo 1.100.0 (3acc79c0c 2026-11-05)`, `stable-x86_64-pc-windows-msvc (default)`.
+  - E453 일치(03811f5): `$env:Path = "$env:USERPROFILE\.cargo\bin;$env:Path"; cargo test --manifest-path scripts/probe/infra16-hello/Cargo.toml --target-dir "C:\Users\wooni\.claude\jobs\56352ded\tmp\infra16-target"` → `test result: ok. 1 passed; 0 failed; 0 ignored`.
+  - E454 [탐색] 기록: 시간 Build Tools 15.8분·rustup 1.5분. 디스크(`Get-ChildItem <폴더> -Recurse -File -Force | Measure-Object Length -Sum`) → `…\2022\BuildTools` 3,435MB, `%USERPROFILE%\.rustup` 1,339MB, `%USERPROFILE%\.cargo` 171MB. Windows SDK(`C:\Program Files (x86)\Windows Kits`)는 따로 설치되어 재지 않았다.
+- 주의: 이 세션의 셸은 설치 전에 시작되어 PATH에 `%USERPROFILE%\.cargo\bin`이 없다. 새 셸(또는 `$env:Path` 앞에 붙이기)에서 쓴다.
+- 계획과 달라진 점: 스마트 앱 컨트롤 결정(사용자가 끔)이 끼어듦. 그 밖에는 계획대로.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
