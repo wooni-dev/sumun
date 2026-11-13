@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-13: **[INFRA-16] Rust 설치 끝**(브랜치 `feat/INFRA-16`) — VS Build Tools 2022 C++ 도구, rustc·cargo 1.100.0, 확인용 크레이트 테스트 통과. **스마트 앱 컨트롤을 사용자가 끔**(서명 없는 Rust 도구·직접 빌드한 프로그램을 막아서). `cargo test` 연결은 [INFRA-17] — 결정 1~3(테스트 위치 `test/`, cargo-nextest junit, 큰 단위 테스트는 Node로) 사용자 답 대기. 계획은 아래 "[INFRA-16] 계획".
+- 2026-11-13: **[INFRA-16] Rust 설치 끝**(병합 4fcb02d) — VS Build Tools 2022 C++ 도구, rustc·cargo 1.100.0, 확인용 크레이트 테스트 통과. **스마트 앱 컨트롤을 사용자가 끔**(서명 없는 Rust 도구·직접 빌드한 프로그램을 막아서). `cargo test` 연결은 [INFRA-17] — 결정 1~3(테스트 위치 `test/`, cargo-nextest junit, 큰 단위 테스트는 Node로) 사용자 답 대기. 계획은 아래 "[INFRA-16] 계획".
 - 2026-11-13: **목표 변경 → [INFRA-15] 정리 끝**(병합 111d39a, 브랜치 `feat/SEC-6` 지움). 사용자 결정: "목표 변경 승인"(HTTPS 내용 복호화 보류), 설치형 프로그램 + 위젯(Windows·Mac), Tauri(Rust), 위젯 = 트레이 + 떠 있는 작은 창(추천대로), "처음 만든다고 가정"(다시 만듦), 목적 나무 초안 승인, "정리 진행". SEC는 보고서(결정 1~19) 답 없이 ⏸ — 목표 변경으로 대상 코드가 없어짐. 계획·실측은 아래 "[INFRA-15] 계획".
   - 지금 상태: 루트 CA **등록 안 됨**, CA 키 폴더 **지움**(`%LOCALAPPDATA%\sumun`은 빈 폴더로 남음), 시스템 프록시 꺼짐. Rust **설치 안 됨**, Visual Studio Build Tools 없음, winget v1.29 있음 [확인됨: 2026-11-13].
   - GitHub `wooni-dev/sumun`(PUBLIC) push는 107825e까지. 그 뒤 커밋·태그는 push 안 함(사용자가 요청할 때만).
@@ -88,6 +88,8 @@
   - E454 [탐색] 기록: 시간 Build Tools 15.8분·rustup 1.5분. 디스크(`Get-ChildItem <폴더> -Recurse -File -Force | Measure-Object Length -Sum`) → `…\2022\BuildTools` 3,435MB, `%USERPROFILE%\.rustup` 1,339MB, `%USERPROFILE%\.cargo` 171MB. Windows SDK(`C:\Program Files (x86)\Windows Kits`)는 따로 설치되어 재지 않았다.
 - 주의: 이 세션의 셸은 설치 전에 시작되어 PATH에 `%USERPROFILE%\.cargo\bin`이 없다. 새 셸(또는 `$env:Path` 앞에 붙이기)에서 쓴다.
 - 계획과 달라진 점: 스마트 앱 컨트롤 결정(사용자가 끔)이 끼어듦. 그 밖에는 계획대로.
+- [INFRA-16] 완료: d1b56a9..6d49516, 병합 4fcb02d. `node scripts/check-method.mjs --id INFRA-16`(4fcb02d) → ✅ 9개(plan-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), **❌ test-first**(테스트가 없는 설치 PR이라 실측 다음 첫 커밋이 문서). 병합 전 `npm.cmd test`(6d49516) → 235 / 235 / fail 0 / todo 0.
+  - 관찰(방식 보정 후보, 승인 전 — O23): INFRA-15(정리)·INFRA-16(설치)처럼 **새 동작 테스트가 없는 PR**은 test-first가 늘 ❌다. 방식 감사 때 `docs/method-feedback.md`에 후보로 올린다(예: 계획 커밋에 "테스트 없음 — 이유"를 적으면 ➖).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
