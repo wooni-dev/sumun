@@ -3,17 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "로컬 HTTP(S) 트래픽 모니터 (MITM 프록시 + 웹 대시보드)",
+  "description": "개발 방식 도구(hook·check-method·테스트 실행기). 제품은 Rust + Tauri — Node 버전은 태그 node-final",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "start": "node src/index.ts",
-    "ca": "node src/ca-cmd.ts",
     "test": "node scripts/test.mjs",
     "test:red": "node scripts/test.mjs --red"
-  },
-  "dependencies": {
-    "node-forge": "1.4.3"
   }
 }
