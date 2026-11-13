@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-14(새 세션): **[CORE-2] 요청 방어 시작** — 브랜치 `feat/CORE-2`. 사용자 "진행". 출발 상태 `npm test` → tests 303 / pass 300 / fail 0 / todo 3, 종료 코드 0, CORE 대기 3(그중 실패 2) [확인됨]. 계획은 아래 "[CORE-2] 계획".
 - **세션 종료(2026-11-14)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 303개 실패 0, CORE 대기 3(188993c). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [CORE-T] 큰 단위 테스트·사례 core-cases.md(Q1~Q12) → [CORE-1] 첫 Tauri 앱(사례 core1-cases.md R1~R4, W4 (가), 테스트 수정 허용 1회).
   - **다음 세션 첫 일: [CORE-2] 요청 방어** — 계획 때 O59 판단(배정 사례 C3~C8·C14·C15·C30·C31·C36), 미확인 항목(O62~O71 승인은 CORE 보고서 때로 미룸 — 사용자 결정).
@@ -226,6 +227,34 @@
 - 계획과 달라진 점: ① 실측 커밋 3개 추가(cc95f92 WebDriver 인자, c0f0ff3 W4 원인, 419bef0 실제 클라이언트) ② 테스트 수정(사용자 허용) 44f9062 — 도우미 버그·W4 기대 좁힘(사용자 결정 (가))·W8 무한 루프·CORE-T 공용 도우미 ③ 계획의 `test/core/core1-app.test.ts`에 더해 도우미 `test/core/_app.mjs` ④ `relay.rs`는 Transfer-Encoding 요청을 501로(chunked 업로드 F9는 CORE-2) ⑤ 상태 첫 글자 "확인 중".
 - CORE 보고서에 올릴 것: W4 기대를 좁힘(O61), G3과 core-cases C9의 [::] 부분 차이(1c9f783 메시지), WebDriver 테스트 중 원격 디버깅 포트(W6 — 테스트 도는 동안 낯선 사이트 열지 않기), msedgedriver를 WebView2 업데이트 때마다 맞춰야 함 [추측].
 - hook이 막은 것: `git restore --staged test/core`(테스트 커밋 전에 실측 커밋을 먼저 하려고 스테이징 해제) → 규칙 1에 막힘 — **의도한 보수적 동작**(restore는 작업 트리를 바꿀 수도 있다). `git reset -q`로 대신함. 사례 재확인 `node scripts/probe/core1-review/run-bind.mjs all`, `node scripts/probe/core1-review/run-tauri.mjs V1 V2 V3 V4 V5` → 사례 문서 0절.
+
+### [CORE-2] 계획
+- 근거: 사용자 지시(2026-11-14) "진행" — 지난 세션이 정한 다음 일. CORE 결정 Q9(Via 붙임)·Q10(받는 요청 헤더 100개, 목적지 응답 1,000개)·Q11(거절·실패도 이유와 함께 기록)·Q12(패닉은 그 연결만 끊고 계속), 사례 `docs/ai/core-cases.md` C3~C8·C14·C15·C30·C31·C36, 오탐 F5·F6·F9·F13. CORE-1이 남긴 일: Transfer-Encoding 요청 501(chunked 업로드 F9)을 이 단위에서.
+- 미확인 항목(O13): ① 방식 보정 후보 O62~O71 — 사용자가 CORE 보고서 때로 미룸(변화 없음) ② Mac(세션 밖 — MAC 단계) ③ Edge·Firefox·Windows 시스템 프록시의 loopback 예외(세션 밖 — APP·PKG 실측 때). 세션 안에서 확인할 것 없음.
+- 보안 사례(O10·O59): **큰 단위 사례를 다시 받지 않고 쓴다** [추측]. 근거: ① C3~C8·C14·C15·C30·C31·C36이 목적 나무에서 이미 CORE-2에 배정돼 있다 ② 이 단위는 CORE-1이 연 같은 입력 경로(프록시 포트의 평문 요청)를 더 엄격하게 볼 뿐이고, 새 입력 경로·새 권한·새 외부 출력을 만들지 않는다. chunked 해석과 `100 Continue` 중간 응답은 같은 연결의 같은 요청을 읽고 답하는 일이고, 그 위험(CL+TE, TE 난독화, 경계 섞임)은 C5·C6이 이미 다룬다.
+- 설계 [추측] — 바꿀 땐 CORE 보고서 결정 항목으로 올린다:
+  - **연결 하나에 요청 하나**(CORE-1 그대로): 클라이언트 쪽 응답 머리에도 `Connection: close`를 넣고 응답 뒤 연결을 닫는다. 그래서 응답이 다음 요청으로 새어 섞이는 길(C5)과 파이프라인 스머글링(C6)이 구조적으로 없다. 대신 브라우저가 요청마다 프록시 연결을 새로 연다(로컬이라 비용 작음).
+  - 새 `src/core/http1.rs`(크레이트 안에서만 쓰는 함수 — 테스트는 `relay::serve`로 본다):
+    - `parse_request(buf)` → 머리 / `TooLarge`(64KiB 넘음·헤더 100개 넘음 → 431) / `Bad`(그 밖 → 400). 맨 LF(`\n` 앞에 `\r` 없음)는 httparse가 통과시키므로 직접 거절한다(C6).
+    - `request_body(headers)` → 없음 / 길이 n / chunked / 거절: Content-Length가 두 개 이상, 숫자(십진 1~19자리)가 아님, CL과 TE가 함께, TE가 정확히 `chunked` 한 낱말(대소문자 무시, 앞뒤 공백만 허용)이 아님 → 400(C6).
+    - `copy_chunked(from, to)`: 청크 크기 줄(16진 1~16자리, `;` 뒤 확장은 그대로 넘김)·데이터·CRLF·끝 청크·트레일러를 **받은 바이트 그대로** 넘기며 끝을 찾는다. 틀린 모양이면 오류(이미 목적지에 보낸 뒤라 목적지 연결을 닫고 클라이언트에 400, 기록 bad-request).
+    - `parse_response(buf)` → 머리(상태 코드·원래 상태 줄·헤더) / 1xx 중간 응답 / 거절: 헤더 1,000개 넘음(Q10)·머리 256KiB 넘음·CL 두 개 이상이거나 다름·CL과 TE 함께·요청하지 않은 101 → 502 bad-response(C5).
+  - `src/core/relay.rs` `handle` 순서: 머리 해석(실패도 기록 — 메서드·URL을 모르면 빈 글자, 이유 bad-request·headers-too-large) → absolute-form `http://`만(그 밖 스킴·origin-form 400 — C3·C8, CORE-1 그대로) → 몸 길이 판정 → **루프**: 요청에 `Via`의 sumun 표시가 있거나, 목적지 주소가 이 프록시의 루프백·미지정 주소와 같은 포트로 풀리면 연결하지 않고 508(C4, 기록 loop) → 목적지 연결(실패 502, CORE-1 그대로) → 보낼 머리: origin-form, **Host는 URL의 호스트[:포트]로 바꿈**(C7), hop-by-hop과 **`Connection`에 적힌 헤더도 뺌**(C7), `Expect` 뺌, `Via: 1.1 sumun`·`Connection: close` → `Expect: 100-continue`면 프록시가 클라이언트에 `HTTP/1.1 100 Continue`를 보낸 뒤 몸을 읽음(F9) → 몸(길이만큼 / chunked 그대로) → 응답: 1xx는 그대로 넘기고 다음 머리를 읽음(기록은 최종 상태), 최종 머리는 원래 상태 줄 + hop-by-hop·`Connection`에 적힌 헤더를 뺀 헤더 + `Connection: close`로 다시 써서 보냄, 몸은 CL이 있으면 정확히 그만큼, HEAD·1xx·204·304는 없음, 그 밖은 닫힐 때까지.
+  - 프록시가 만드는 오류 응답은 모두 `plain()` 하나로: `text/plain; charset=utf-8`·`nosniff`·고정 문구, 입력을 넣지 않음(C31). 새 상태: 431(헤더가 너무 큼)·508(루프). 기록 이유 코드: `bad-request`·`headers-too-large`·`loop`·`unreachable`·`bad-response`·`internal`.
+  - 새 `src/core/guard.rs`: `isolate(f) -> Result<(), ()>`(catch_unwind — 패닉이면 Err), `install_panic_hook()`(패닉 내용 대신 고정 문구 한 줄만 쓴다 — 헤더 값이 든 패닉 메시지가 stderr로 나가지 않게, C30), `set_report_sink(w)`(그 한 줄을 쓸 곳, 기본 stderr — 테스트가 내용을 볼 수 있게). `relay`는 연결마다 `isolate`로 감싸고 Err면 기록 internal·연결 닫음(Q12). `src/app.rs` `run()` 맨 앞에서 `install_panic_hook()`.
+  - 바깥 연결은 std `TcpStream`만 쓴다 — `HTTP_PROXY`류 환경 변수를 읽지 않는다(C36, 회귀로 고정).
+- 한 줄 보고: 목표 = 프록시가 받는 평문 요청을 엄격하게 해석하고, 루프·큰 헤더·이상한 응답을 고정 오류로 막고, 거절도 기록하고, 패닉은 그 연결만 끊는다 / 범위 =
+  - 새 `src/core/http1.rs`(`parse_request`, `request_body`, `copy_chunked`, `parse_response`), 새 `src/core/guard.rs`(`isolate`, `install_panic_hook`, `set_report_sink`), `src/core/mod.rs`(모듈 둘 추가), `src/core/relay.rs`(`handle`·`read_head`·`plain` 재구성, 루프 판정, 응답 머리 다시 쓰기), `src/app.rs`(`run` 맨 앞 `install_panic_hook`)
+  - 새 테스트: `test/core/defense.rs`(새 동작 — C4~C7·C14·C15·Q10·Q11·F9, red 대상), `test/core/guard.rs`(`isolate`·고정 문구, red 대상), `test/core/defense_regression.rs`(회귀 — C3·C8·C36·F5·F6·HTTP/1.0·src에 출력 매크로 없음(C30), red 대상 아님)
+  - 실측: 새 `scripts/probe/core2-real.mjs`(O31 실제 curl + 실제 앱)
+  - `docs/for-me/CORE-2.md`, `docs/ai/map.md`(모듈 표), `docs/ai/purpose-tree.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = CONNECT(CORE-3 — CONNECT 요청은 지금처럼 400), 리바인딩·`*.localhost`(CORE-4), 연결 수·느린 연결 시간 제한(C16 — CORE-3), 보관 상한(CORE-5), 화면 변경(`ui/` — 거절 줄은 지금 그리는 방식 그대로 이유 코드가 보인다), keep-alive
+- 예상 [추측] (판정 기준 포함):
+  - E470: 테스트 커밋 전, `src/core/guard.rs` stub(`isolate`는 f를 부르지 않고 늘 Ok, 나머지 빈 함수 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/core/defense.rs test/core/guard.rs` → 선언된 테스트가 모두 실패하고, Rust 실패는 모두 단언 실패(그 밖 패닉 0 — 응답 대기는 읽기 시간 제한으로 빈 응답이 되어 단언에서 실패). 판정: 모두 실패·그 밖 0이면 일치.
+  - E471: 같은 때 `npm test -- test/core/defense_regression.rs` → 모두 통과(구현 전에도 통과해야 하는 회귀). 판정: 실패 0이면 일치.
+  - E472: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개"(대기 파일 `src/core/retention.rs` 없음). 판정: 셋 다면 일치.
+  - E473(O31 실제 클라이언트): `node scripts/probe/core2-real.mjs` → 이번 빌드 앱을 직접 켜고(stdout·stderr를 받음) 실제 `curl.exe -x http://127.0.0.1:P`로 ① chunked 업로드 200·목적지가 받은 몸 같음 ② `Expect: 100-continue` 업로드 200이 1초 안에 ③ `http://127.0.0.1:P/` 루프 508 ④ 70KB 헤더 431 ⑤ `-0`(HTTP/1.0) 200 ⑥ 앱 stdout·stderr에 요청에 넣은 표식 0 / WebDriver 창에 ③·④의 거절 줄(`loop`·`headers-too-large`). 판정: 모두면 일치.
+- 실측 (명령 원문):
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
