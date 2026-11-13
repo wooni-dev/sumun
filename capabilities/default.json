@@ -1,0 +1,6 @@
+{
+  "identifier": "main-window",
+  "description": "[CORE-1] 창 main이 부를 수 있는 것: 앱 명령 두 개뿐(R3 — core:default를 쓰지 않는다)",
+  "windows": ["main"],
+  "permissions": ["allow-proxy-state", "allow-flows-since"]
+}
