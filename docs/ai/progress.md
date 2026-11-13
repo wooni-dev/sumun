@@ -4,6 +4,11 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-13)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 294개 실패 0, 대기 0(19aae04 — 그 뒤 코드 변경 없음). GitHub push는 107825e까지(그 뒤 커밋·태그 `node-final`은 push 안 함 — 사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: 목표 변경(Rust + Tauri 설치형 + 위젯, HTTPS 복호화 보류) → [INFRA-15] Node 제품 정리(태그 node-final) → [INFRA-16] Rust 설치(스마트 앱 컨트롤 사용자가 끔) → [INFRA-17] Rust 테스트를 멈춤 장치에 연결.
+  - **다음 세션 첫 일: [CORE] 큰 단위 시작** — ① 보안 사례(O10)를 검토 에이전트에게 받기(출발점 `docs/ai/sec-cases.md`, 프록시의 열린 프록시·루프·리바인딩·루프백 바인딩) ② CORE-T 큰 단위 테스트(Node, 실제 프로그램을 밖에서 실행 — R30: 이번 실행에서 빌드한 실행 파일인지 보장) ③ 첫 작은 단위 = 평문 HTTP 하나를 중계해 Tauri 창에 한 줄(루트 `Cargo.toml`: `autotests = false`, `[[test]] name = "sumun_tests"`, `path = "target/sumun-tests/harness.rs"`). Tauri CLI 설치와 Tauri 2 공식 문서 확인(R-4 [추측])이 필요하다.
+  - 지금 상태: 스마트 앱 컨트롤 **꺼짐**, 루트 CA 없음(키 폴더 지움), 시스템 프록시 꺼짐. 이 세션의 셸은 설치 전에 시작돼 PATH에 `%USERPROFILE%\.cargo\bin`이 없었다 — 새 세션에서는 있을 것 [추측].
+  - 이번 세션에서 배운 것: ① check-method는 옛 노드도 HEAD의 progress.md·docs/for-me로 판정한다 → 보관 기록을 지우면 test/infra 실제 이력 테스트가 깨진다 ② Git Bash에서 `git commit -F "C:\…"`는 규칙 C에 막히고 PowerShell은 통과(원인 미확인 — 범위 밖 기록) ③ 테스트가 없는 PR(정리·설치)은 test-first ❌ — 방식 보정 후보 ④ 새 hook은 명령 글자에 Rust 테스트 실행 문구만 있어도 막는다 → 문서·메모리 수정은 Edit 도구로.
 - 2026-11-13: **[INFRA-17] 끝**(병합 e149ba2) — Rust 테스트를 멈춤 장치에 연결(cargo-nextest 0.9.151, `scripts/rust-tests.mjs`, `cargo test` 직접 실행 차단). E455·E457~E460 일치, `npm test` 294개 실패 0. 사례 `docs/ai/infra17-cases.md` R1~R32. 계획은 아래 "[INFRA-17] 계획". 다음: **[CORE] 큰 단위 시작**(CORE-T, 첫 작은 단위 = 평문 HTTP 하나 중계 + Tauri 창에 한 줄).
 - 2026-11-13: **[INFRA-16] Rust 설치 끝**(병합 4fcb02d) — VS Build Tools 2022 C++ 도구, rustc·cargo 1.100.0, 확인용 크레이트 테스트 통과. **스마트 앱 컨트롤을 사용자가 끔**(서명 없는 Rust 도구·직접 빌드한 프로그램을 막아서). `cargo test` 연결은 [INFRA-17] — 결정 1~3(테스트 위치 `test/`, cargo-nextest junit, 큰 단위 테스트는 Node로) 사용자 답 대기. 계획은 아래 "[INFRA-16] 계획".
 - 2026-11-13: **목표 변경 → [INFRA-15] 정리 끝**(병합 111d39a, 브랜치 `feat/SEC-6` 지움). 사용자 결정: "목표 변경 승인"(HTTPS 내용 복호화 보류), 설치형 프로그램 + 위젯(Windows·Mac), Tauri(Rust), 위젯 = 트레이 + 떠 있는 작은 창(추천대로), "처음 만든다고 가정"(다시 만듦), 목적 나무 초안 승인, "정리 진행". SEC는 보고서(결정 1~19) 답 없이 ⏸ — 목표 변경으로 대상 코드가 없어짐. 계획·실측은 아래 "[INFRA-15] 계획".
