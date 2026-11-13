@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use sumun::core::flow::{Flow, FlowLog};
-use sumun::core::{listen, port, relay};
+use sumun::core::{guard, listen, port, relay};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 struct AppState {
@@ -28,6 +28,8 @@ fn own_page(url: &tauri::Url) -> bool {
 }
 
 pub fn run() {
+    // [CORE-2] 패닉 내용(헤더 값이 들 수 있음) 대신 고정 문구만 stderr로(C30)
+    guard::install_panic_hook();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let log = Arc::new(FlowLog::new());
     // 이유 문구에 입력 글자를 넣지 않는다(W10)
