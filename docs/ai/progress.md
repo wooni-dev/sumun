@@ -347,6 +347,7 @@
 - 계획과 달라진 점: ① `FlowLog::set_blocked`를 더함(계획은 `push_with`·`set_addr`만 — CONNECT 줄에 막힌 주소를 채우려고) ② 평문 호스트 모양 오류 응답에 새 고정 문구 `BAD_HOST` ③ `Target.host`가 IPv6 괄호를 포함한 글자로(parse_host가 괄호로 IP 글자를 구별).
 - CORE 보고서에 올릴 것: L14 순서 차이(모양 400을 Via 508보다 먼저), B12·B13·B15를 CORE-4b로 재배정(O28), CORE-4b 전까지 hosts 이름·lvh.me류 정상 사용이 막힘(G4), L4 인터페이스 주소는 Windows만(Mac은 MAC), 해석 스레드가 마감 뒤에도 남을 수 있음(상한 64).
 - hook이 막은 것: `test/` 경로가 든 셸 명령(sed로 새 테스트 파일 한 줄 고치기, 임시 폴더로 복사) — **의도한 보수적 동작**(커밋 전 새 파일도 셸로는 못 고침). Edit·Write 도구로 고침.
+- [CORE-4] 완료: 157f0a4..d8a625d, 병합 470d040. `node scripts/check-method.mjs --id CORE-4`(470d040) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-4b**(리바인딩 허용 이름 목록 — L5·L6, 사례 B12·B13·B15. 설정 파일은 새 입력 경로라 계획 때 O59 판단).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
