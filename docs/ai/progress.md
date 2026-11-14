@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-14: **[CORE-4] 리바인딩 차단 시작** — 브랜치 `feat/CORE-4`. 사용자 "이어서 해". "허용 설정"이 새 입력 경로라 사례를 새로 받음 → `docs/ai/core4-cases.md`(B1~B22, L1~L14 사용자 "모두 추천대로", 허용 이름 목록은 CORE-4b로 나눔). 계획은 아래 "[CORE-4] 계획".
 - 2026-11-14: **[CORE-3] CONNECT 터널 끝** — 브랜치 `feat/CORE-3`. 사용자 "이어서 해". 새 공격면이라 사례를 새로 받음 → `docs/ai/core3-cases.md`(T1~T20, K1~K8 사용자 "모두 추천대로"). E474~E477 일치, 전체 `npm test` Node 304 실패 0·Rust 69 실패 0, CORE 대기 3(그중 실패 1 — CORE-4). 계획·실측은 아래 "[CORE-3] 계획". 다음: CORE-4.
 - 2026-11-14(새 세션): **[CORE-2] 요청 방어 끝** — 브랜치 `feat/CORE-2`. 사용자 "진행". 엄격한 해석(http1.rs)·431·508·Host 교체·chunked 업로드·응답 머리 다시 쓰기·패닉 격리(guard.rs)·거절도 기록. E470~E473 일치, 전체 `npm test` Node 303 실패 0·Rust 44 실패 0, CORE 대기 3. 계획·실측은 아래 "[CORE-2] 계획". 다음: CORE-3.
 - **세션 종료(2026-11-14)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 303개 실패 0, CORE 대기 3(188993c). GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -305,6 +306,35 @@
 - 계획과 달라진 점: ① 한도에 걸린 503을 별도 스레드(최대 64)에서 보냄 — accept 스레드에서 바로 닫으면 읽지 않은 요청 때문에 RST로 503이 사라질 수 있어서 ② `reject`의 버리기를 "읽기마다 0.5초"에서 "합계 0.5초"로 — 1바이트씩 계속 보내는 연결에 붙잡히지 않게 ③ G1(머리 뒤 조용한 몸) 테스트는 구현 전에도 통과해 회귀 파일로.
 - CORE 보고서에 올릴 것: 아무것도 안 보낸 연결은 기록 없이 닫음(사례 T13과 다름), K8 배정 변경(C18 터널 부분 CORE-5 → CORE-3, O28), `localhost` 2초 지연(E478 — CORE-4), 응답 몸·터널은 시간 제한 없음(keepalive만).
 - hook이 막은 것: ① `Select-String` 패턴의 `-->`와 테스트 경로가 한 명령에 있어 "테스트 수정"으로 막힘 — **의도한 보수적 동작**(O45) ② `Out-File`과 `.claude/state/` 읽기가 한 명령에 있어 막힘 — **의도한 보수적 동작**(규칙 B). 둘 다 명령을 나눠 해결.
+
+### [CORE-4] 계획
+- 근거: 사용자 지시(2026-11-14) "이어서 해", 사례 결정 L1~L14와 나누기 "모두 추천대로"(`docs/ai/core4-cases.md` 사용자 결정 절). 배정 사례 C1·C2·C10·C21. B12·B13·B15(허용 설정)는 새 노드 CORE-4b로 재배정(O28 — CORE 보고서 결정 항목).
+- 미확인 항목(O13): ① O62~O71 — 사용자가 CORE 보고서 때로 미룸(변화 없음) ② Mac(세션 밖 — L4 인터페이스 주소 읽기는 이번에 Windows만, MAC 단계) ③ Edge·Firefox·Windows 시스템 프록시의 loopback 예외(세션 밖 — APP·PKG). 세션 안에서 확인할 것 없음.
+- 보안 사례(O10·O59): CORE-4는 차단 규칙을 바꾸고, 결정 Q1의 "설정으로 허용"이 **새 입력 경로**라 큰 단위 사례를 그대로 쓰지 않고 별도 컨텍스트 검토 에이전트에게 새로 받았다(해결안은 알려 주지 않음). 에이전트의 [확인됨] 실험 중 resolve·order를 작업자가 다시 실행해 같음을 확인(사례 문서 0절). 실험 스크립트는 다음 `[CORE-4] 실측` 커밋.
+- 설계 [추측] — 바꿀 땐 CORE 보고서 결정 항목으로:
+  - 새 `src/core/dest.rs`:
+    - `parse_host(s) -> Option<Host>`: `Host::Ip(IpAddr)` / `Host::Local`(대소문자·끝 점 하나를 정규화한 뒤 `localhost` 또는 `*.localhost`, 빈 라벨 없음 — L7) / `Host::Name(소문자, 끝 점 뗌)`. 글자 규칙은 K7과 같게(L13): ASCII `[A-Za-z0-9._-]`, 빈 라벨 없음, `[IPv6]`(범위 ID 없음, 평문은 괄호 필수). 마지막 라벨이 숫자뿐이거나 `0x`+16진이면 엄격한 점 4개 IPv4만 받고 나머지 None(L9). IP 글자 중 미지정·`0/8`·멀티캐스트·브로드캐스트(품은 v4 포함)는 None(L12). None이면 400.
+    - `is_internal(ip)`: v4 0/8·10/8·100.64/10·127/8·169.254/16·172.16/12·192.168/16·224/4·240/4. v6 `::`·`::1`·fc00::/7·fe80::/10·fec0::/10·ff00::/8, 품은 v4(`::ffff:0:0/96`·`::ffff:0:0:0/96`·`::/96` compatible·`64:ff9b::/96`·`64:ff9b:1::/48`)는 품은 v4로(L3). 6to4·Teredo는 공개.
+    - `Net { resolve, own_ips }`: 해석기(이름, 포트 → 주소 목록)와 이 PC 인터페이스 주소. 기본값 = getaddrinfo(별도 스레드, 남은 시간만 기다림 — L10, 기다리는 해석 스레드 최대 64개, 넘으면 unreachable)와 Windows `GetAdaptersAddresses`(windows-sys 0.61 — 이미 Cargo.lock에 있음, 30초 캐시). 주입은 Rust API(`relay::serve_net`)로만 — 환경 변수·인자·파일 없음(B14).
+    - `decide(host, port, net, deadline) -> Decision`: Ip → 그 주소만(해석기 안 부름), Local → `[::1]:p`, `127.0.0.1:p`(해석기 안 부름, B9), Name → 해석기 **한 번**(B5) → 비면 Unreachable, 하나라도 `is_internal`이거나 `own_ips`면 `Rebind(그 주소)`(L2·L4) → 아니면 Connect(목록).
+    - `connect_staggered(addrs, deadline) -> Option<(TcpStream, SocketAddr)>`: 첫 주소 시작, 0.25초마다 다음 주소도 함께, 먼저 붙은 쪽(L8). 주소 하나면 그대로.
+  - `src/core/relay.rs`: 평문·CONNECT 공용 `route()` — 순서 = 모양 400(지금처럼 머리 해석 단계) → Via 508 → `decide` → 자기 포트 508(L14: 리바인딩보다 먼저) → 리바인딩 403 `rebind`(고정 문구, L1) → `connect_staggered`(502 unreachable). `relay::serve_net(bound, log, limits, net)` 추가, `serve_with`는 기본 Net. L14 표는 "Via 508 → 모양 400" 순서지만 모양을 해석하지 못하면 Via를 볼 대상도 없어 지금 순서(모양 먼저)를 둔다 — 둘 다 막는 것은 같다 → CORE 보고서 결정 항목.
+  - `src/core/flow.rs`: `Flow`에 `addr`(실제로 연결한 `IP:포트`, IPv6는 괄호)·`blocked`(리바인딩으로 막을 때 문제의 주소, L11) 칸, `FlowLog::push_with(…, addr, blocked)`·`set_addr(id, addr)`. 응답 본문에는 넣지 않는다(B18·B22).
+  - `src/core/tunnel.rs`: `parse_authority`는 그대로(모양 규칙을 `dest::parse_host`와 함께 씀).
+  - `ui/main.js` `text()`: 주소가 있으면 ` → <addr>`, 막혔으면 ` (<blocked>)`(textContent만).
+  - `Cargo.toml`: `windows-sys`(Win32_NetworkManagement_IpHelper·Win32_Networking_WinSock 기능, cfg(windows)).
+- 한 줄 보고: 목표 = 이름이 내부 주소로 풀리면 403으로 막고(평문·CONNECT), `localhost`·`*.localhost`는 프록시가 직접 루프백으로 바꿔 빠르게 연결하며, 기록에 실제 연결 주소를 남긴다 / 범위 =
+  - 새 `src/core/dest.rs`(`parse_host`·`is_internal`·`Net`·`decide`·`connect_staggered`), `src/core/relay.rs`(`route`·`serve_net`, 평문·CONNECT 분기에서 `resolve`·`connect_within` 대신), `src/core/flow.rs`(`addr`·`blocked`, `push_with`·`set_addr`), `src/core/mod.rs`, `ui/main.js`(`text`), `Cargo.toml`(windows-sys)
+  - 새 테스트: `test/core/dest.rs`(B3 범위·경계, B6·B7 이름, B8·L9·L12·L13 모양, red), `test/core/rebind.rs`(주입 해석기로 B1·B2·B4·B5·B9·B10·B11·B16~B20·B22·L1·L4, red), `test/core/core4-app.test.ts`(Node — 실제 앱: lvh.me 403·줄에 막힌 주소, app.localhost 200·줄에 연결 주소, red), `test/core/rebind_regression.rs`(IP 글자 루프백·사설 허용 G3, 느린 이름 동안 다른 요청 G8 — 지금도 통과, red 대상 아님)
+  - 실측: `scripts/probe/core4-review/`(에이전트 실험), 새 `scripts/probe/core4-real.mjs`(O31 실제 curl)
+  - `docs/ai/core4-cases.md`, `docs/ai/purpose-tree.md`(CORE-4b 추가), `docs/ai/map.md`, `docs/for-me/CORE-4.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 허용 이름 목록·설정 파일(CORE-4b), Mac 인터페이스 주소(MAC), 응답 몸 시간 한도, `test/core/CORE-T.test.ts` 수정, hosts 파일·시스템 설정 변경
+- 예상 [추측] (판정 기준 포함):
+  - E479: 테스트 커밋 전, stub(`dest` 함수들은 빈 동작 — `parse_host` 늘 None, `is_internal` 늘 false, `decide` 늘 Unreachable, `connect_staggered` 늘 None, `Flow` 새 칸 늘 None, `serve_net`은 net을 버리고 `serve_with`와 같음, relay는 그대로 — 첫 구현 커밋에 포함. "거절" 단언만 있는 테스트는 stub에서 통과하므로 테스트마다 긍정 전제 단언을 함께 둔다(O30))과 함께 `npm run test:red -- test/core/dest.rs test/core/rebind.rs test/core/core4-app.test.ts` → 선언된 테스트가 모두 실패, Rust는 단언 실패만(그 밖 패닉 0), Node는 AssertionError만(오류 0). 판정: 모두 실패·그 밖 0이면 일치.
+  - E480: 같은 때 `npm test -- test/core/rebind_regression.rs` → 모두 통과. 판정: 실패 0이면 일치.
+  - E481: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 1개"이고 그 실패가 리바인딩·app.localhost 단언이 **아님**(보호 테스트가 기록 멈춤(CORE-5)까지 감). 판정: 넷 다면 일치.
+  - E482(O31 실제 클라이언트): `node scripts/probe/core4-real.mjs` → 이번 빌드 앱(WebDriver)에 실제 curl: ① `curl -x … http://lvh.me:D/` → 403, 목적지 연결 0, 창 줄에 `rebind`와 `127.0.0.1` ② `curl -p -x … http://lvh.me:D/` → curl 실패(CONNECT 403), 목적지 연결 0 ③ `curl -x … http://app.localhost:D/` → 200, 창 줄에 `→ 127.0.0.1:D` ④ 127.0.0.1에만 열린 목적지를 `http://localhost:D/` → 200, 1000ms 이하 ⑤ 원시 소켓 `GET http://0x7f000001:D/` → 400, 500ms 이하. 판정: 다섯 다면 일치.
+  - E483 [탐색]: 같은 스크립트에서 127.0.0.1에만·::1에만 열린 목적지를 `localhost`로 10번씩 부른 시간(최소·최대).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
