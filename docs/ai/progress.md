@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-14: **[CORE-3] CONNECT 터널 시작** — 브랜치 `feat/CORE-3`. 사용자 "이어서 해". 새 공격면이라 사례를 새로 받음 → `docs/ai/core3-cases.md`(T1~T20, K1~K8 사용자 "모두 추천대로"). 계획은 아래 "[CORE-3] 계획".
 - 2026-11-14(새 세션): **[CORE-2] 요청 방어 끝** — 브랜치 `feat/CORE-2`. 사용자 "진행". 엄격한 해석(http1.rs)·431·508·Host 교체·chunked 업로드·응답 머리 다시 쓰기·패닉 격리(guard.rs)·거절도 기록. E470~E473 일치, 전체 `npm test` Node 303 실패 0·Rust 44 실패 0, CORE 대기 3. 계획·실측은 아래 "[CORE-2] 계획". 다음: CORE-3.
 - **세션 종료(2026-11-14)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 303개 실패 0, CORE 대기 3(188993c). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [CORE-T] 큰 단위 테스트·사례 core-cases.md(Q1~Q12) → [CORE-1] 첫 Tauri 앱(사례 core1-cases.md R1~R4, W4 (가), 테스트 수정 허용 1회).
@@ -265,6 +266,34 @@
 - 계획과 달라진 점: ① http1.rs와 relay.rs를 한 구현 커밋으로(서로 기대어 따로 실행할 수 없음) ② `reject`가 오류 응답 뒤 남은 입력을 잠깐 버림(RST로 431이 사라지는 것 방지 — 계획에 없던 세부) ③ `Expect`가 100-continue가 아니면 417 ④ 응답 hop-by-hop 목록에 `proxy-authenticate`·`trailer` 추가 ⑤ 테스트 커밋 전 구조 수정 1회(이상한 입력 목록에서 chunked 크기 넘침 항목 뺌 — 412dd5b 메시지).
 - CORE 보고서에 올릴 것: 연결 하나에 요청 하나(keep-alive 없음)를 고른 것, 해석 못 한 요청의 기록은 메서드·주소가 빈 글자(창에 이유만 — APP), chunked 몸이 중간에 틀리면 목적지에 끝나지 않은 요청 하나가 감, 다단계 Transfer-Encoding 업로드 거절, 30초 읽기 제한이 조용한 SSE를 끊을 수 있음(C16·F7 — CORE-3).
 - hook이 막은 것: 없음.
+
+### [CORE-3] 계획
+- 근거: 사용자 지시(2026-11-14) "이어서 해", 사례 결정 K1~K8 "모두 추천대로"(`docs/ai/core3-cases.md`). 배정 사례 C16·C20, K8로 C18의 터널 부분을 CORE-5에서 가져옴(O28 — CORE 보고서 결정 항목).
+- 미확인 항목(O13): ① O62~O71 — 사용자가 CORE 보고서 때로 미룸(변화 없음) ② Mac(세션 밖) ③ Edge·Firefox·Windows 시스템 프록시의 loopback 예외(세션 밖 — APP·PKG). 세션 안에서 확인할 것 없음.
+- 보안 사례(O10·O59): CORE-3은 **새 입력 경로**(터널 안 임의 바이트)와 **새 외부 출력**(임의 host:port로 TCP)을 만든다 → 큰 단위 사례를 그대로 쓰지 않고 별도 컨텍스트 검토 에이전트에게 새로 받았다(`docs/ai/core3-cases.md`, 해결안은 알려 주지 않음). 에이전트의 [확인됨] 실험은 작업자가 `node scripts/probe/core3-review/run.mjs all`·`… threads 1000`·`netsh int ipv4|ipv6 show dynamicport tcp`로 다시 실행해 같음을 확인(사례 문서 0절). 실험 스크립트는 다음 `[CORE-3] 실측` 커밋(CORE-T·CORE-1과 같은 순서).
+- 설계 [추측] — 바꿀 땐 CORE 보고서 결정 항목으로:
+  - **한도를 값으로**: `relay::Limits { max_conns, head_total, connect_total, response_head }`, 기본값 = K1·K2(1,000 / 30초 / 10초 / 5분). `relay::serve_with(bound, log, limits)`, `serve(bound, log)`는 기본값. 테스트는 작은 값(예 2초)으로 빠르게 보고, 기본값 자체는 따로 확인한다.
+  - **연결 수(K1)**: 두 리스너가 공유하는 카운터. 한도에 차면 accept 스레드가 그 자리에서 고정 503을 쓰고 닫는다(기록 busy, 메서드·주소 빈 글자). 스레드는 `thread::Builder::spawn`으로 만들어 실패해도 패닉하지 않고 503. accept 오류가 나면 잠깐 쉰다(T18).
+  - **머리 총 시간(K2①)**: accept 순간부터 마감 시각. read마다 남은 시간으로 제한, 넘으면 408(고정 문구)·기록 timeout. **단, 한 바이트도 보내지 않은 연결은 기록 없이 닫는다** — 사례 T13은 기록을 요구하지만, 브라우저가 미리 열어 두고 안 쓰는 프록시 연결이 창에 "timeout" 줄로 쌓일 것 같다 [추측]. 사례와 다르게 정한 것이라 CORE 보고서 결정 항목에 올린다.
+  - **목적지 연결(K2②)**: 평문·CONNECT 공용 `connect_within(host, port, 마감)` — 주소를 차례로, 남은 시간만큼만. 합계 10초.
+  - **평문 응답 머리(K2③)**: 5분 안에 머리가 없으면 504·기록 timeout. 머리 뒤 응답 몸은 읽기 시간 제한 없음(조용한 SSE·롱폴, G1·G2) + keepalive.
+  - **CONNECT**(메서드가 정확히 `CONNECT`일 때만, T9): 머리 해석 → 새 `src/core/tunnel.rs` `parse_authority(target)`(K7: ASCII 호스트 이름 `[A-Za-z0-9._-]` 또는 `[IPv6]`(범위 ID 없음), 숫자와 점만이면 엄격한 IPv4, 포트 십진 1~65535(`+`·앞의 0 없음), 나머지 400) → **기록 시작**(FlowLog.start, 연결 전 — T6) → Via·자기 포트 루프 508(T12) → `connect_within` 실패 502(같은 기록에 unreachable) → `HTTP/1.1 200 Connection Established\r\n\r\n`(T11, 기록 상태 200) → `tunnel::pipe`.
+  - **`tunnel::pipe(client, upstream, pre)`**: 머리와 함께 읽은 나머지(pre)를 먼저 목적지로(T1). 방향마다 스레드 하나(한쪽은 현재 스레드, 다른 쪽은 `guard::isolate`로 감싼 새 스레드), 16KiB 버퍼로 막히면 기다림(역압 T17 — 메모리 상한). EOF면 상대 쪽 **쓰기만** 닫음(half-close T3), 읽기·쓰기 오류(RST)면 양쪽 소켓을 모두 닫아 반대 방향도 끝냄(T4). 터널에는 읽기·쓰기 시간 제한 없음 + TCP keepalive(K5 — 60초 뒤부터 10초 간격 확인). 끝나면 (위로, 아래로) 바이트 수 — 200 뒤 바이트만(K4) — 와 시작부터의 시간을 같은 기록에 채움.
+  - **`relay::tune(stream)`**: keepalive 설정(socket2 — 개발 의존성에서 제품 의존성으로 옮김).
+  - **기록 갱신(K6)**: `Flow`에 `rev`(바뀔 때마다 늘어나는 번호)·`up`·`down`·`ms`. `FlowLog::start`, `set_result(id, status, error)`, `set_size(id, up, down, ms)`, `changed_since(rev)`(rev가 큰 기록, rev 순). `since(after_id)`는 그대로. 앱 명령 `flows_since(after)`의 `after`는 rev로 바뀐다(이름·인자는 그대로 — capability 목록 그대로). `ui/main.js`는 id로 줄을 찾아 **바꾸고**(없으면 붙임), 크기가 있으면 `↑<위>B ↓<아래>B <ms>ms`를 붙인다(textContent만).
+- 한 줄 보고: 목표 = CONNECT 터널(복호화 없음)을 열고, 시작 때 바로 기록하고, 끝날 때 같은 줄에 크기·시간을 채우며, 연결 수·시간 한도로 붙잡기 공격을 막는다 / 범위 =
+  - 새 `src/core/tunnel.rs`(`parse_authority`, `pipe`), `src/core/relay.rs`(`Limits`·`serve_with`·`tune`, accept 한도·503, 머리 총 시간 408, `connect_within`, 응답 머리 504, CONNECT 분기), `src/core/flow.rs`(`Flow` 새 칸, `start`·`set_result`·`set_size`·`changed_since`), `src/core/mod.rs`, `src/app.rs`(`flows_since`가 `changed_since`), `ui/main.js`(`row`·`tick` — id로 바꾸기), `Cargo.toml`(socket2를 `[dependencies]`로)
+  - 새 테스트: `test/core/tunnel.rs`(T1~T8·T11·T12·G1·G7·K4, red), `test/core/limits.rs`(T13~T17·K1·K2 기본값·tune, red), `test/core/flowlog.rs`(K6 기록 갱신, red), `test/core/core3-app.test.ts`(Node — 실제 앱 창에서 터널 줄이 끝날 때 같은 줄로 채워짐, red), `test/core/tunnel_regression.rs`(T9 소문자 connect·T10 실패 뒤 붙은 바이트 — 지금도 400, red 대상 아님)
+  - 실측: `scripts/probe/core3-review/`(에이전트 실험), 새 `scripts/probe/core3-real.mjs`(O31 실제 curl `-p`)
+  - `docs/ai/core3-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/CORE-3.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = HTTPS 복호화(보류), 리바인딩·`*.localhost`·`localhost` 연결 순서(CORE-4 — C2·C10·C21, T8의 괄호 `[::1]` 주의도 넘김), 보관 상한(CORE-5), 평문 경로의 keep-alive, `test/core/CORE-T.test.ts` 수정
+- 예상 [추측] (판정 기준 포함):
+  - E474: 테스트 커밋 전, stub(`Limits`·`serve_with`·`tune`·`tunnel::{parse_authority, pipe}`·FlowLog 새 함수는 빈 동작, `Flow` 새 칸은 늘 None — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/core/tunnel.rs test/core/limits.rs test/core/flowlog.rs test/core/core3-app.test.ts` → 선언된 테스트가 모두 실패, Rust는 단언 실패만(그 밖 패닉 0), Node는 AssertionError만(오류 0). 판정: 모두 실패·그 밖 0이면 일치.
+  - E475: 같은 때 `npm test -- test/core/tunnel_regression.rs` → 모두 통과. 판정: 실패 0이면 일치.
+  - E476: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 1개"(CORE-T 흐름 테스트의 CONNECT 부분이 이제 통과, 보호 테스트는 리바인딩(CORE-4)에서 실패). 판정: 셋 다면 일치.
+  - E477(O31 실제 클라이언트): `node scripts/probe/core3-real.mjs` → 이번 빌드 앱(WebDriver)에 실제 `curl.exe -p -x http://127.0.0.1:P http://127.0.0.1:D/…` → 200·`dest-ok`, 목적지가 받은 요청에 Via 없음(터널 안이라 프록시가 손대지 않음), 창의 `CONNECT 127.0.0.1:D` 줄 1개가 curl이 끝나고 2초 안에 `↑…B ↓…B` 크기로 채워짐 / `curl -p -x … http://127.0.0.1:P/` → curl 실패·창에 loop 줄. 판정: 모두면 일치.
+  - E478 [탐색]: 127.0.0.1에만 열린 목적지를 `curl -p -x … http://localhost:D/`로 부를 때 걸리는 시간(C10 — CORE-4 참고).
+- 실측 (명령 원문):
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
