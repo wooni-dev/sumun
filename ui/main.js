@@ -1,16 +1,27 @@
-// [CORE-1] 상태와 새 기록을 300ms마다 받아 그린다.
+// [CORE-1·CORE-3] 상태와 새·바뀐 기록을 300ms마다 받아 그린다.
 // 기록은 textContent로만 넣는다 — innerHTML을 쓰지 않는다(W2). CSP가 인라인·eval·바깥 요청을 막는다(tauri.conf.json).
+// [CORE-3] 기록은 나중에 바뀔 수 있다(터널: 시작 → 결과 → 끝날 때 크기·시간). 같은 id의 줄은 새로 붙이지 않고 글자를 바꾼다(K6).
 const invoke = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
 const stateEl = document.querySelector('[data-proxy-state]');
 const list = document.getElementById('flows');
+const rows = new Map();
 let after = 0;
 
-function row(f) {
-  const li = document.createElement('li');
-  li.dataset.flow = String(f.id);
+function text(f) {
   const result = f.status != null ? String(f.status) : (f.error ?? '');
-  li.textContent = `${f.method} ${f.url} ${result}`;
-  return li;
+  const size = f.up != null ? ` ↑${f.up}B ↓${f.down}B ${f.ms}ms` : '';
+  return `${f.method} ${f.url} ${result}${size}`;
+}
+
+function draw(f) {
+  let li = rows.get(f.id);
+  if (!li) {
+    li = document.createElement('li');
+    li.dataset.flow = String(f.id);
+    rows.set(f.id, li);
+    list.append(li);
+  }
+  li.textContent = text(f);
 }
 
 async function tick() {
@@ -18,8 +29,8 @@ async function tick() {
     stateEl.textContent = await invoke('proxy_state');
     const flows = await invoke('flows_since', { after });
     for (const f of flows) {
-      list.append(row(f));
-      if (f.id > after) after = f.id;
+      draw(f);
+      if (f.rev > after) after = f.rev;
     }
   } catch (e) {
     stateEl.textContent = '꺼짐(앱과 연결 안 됨)';
