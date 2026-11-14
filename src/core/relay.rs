@@ -21,6 +21,19 @@ const IO_TIMEOUT: Duration = Duration::from_secs(30);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const HOP_BY_HOP: [&str; 8] = ["connection", "proxy-connection", "keep-alive", "proxy-authorization", "proxy-authenticate", "te", "upgrade", "trailer"];
 
+// [CORE-3] stub
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Limits {
+    pub max_conns: usize,
+    pub head_total: Duration,
+    pub connect_total: Duration,
+    pub response_head: Duration,
+}
+pub fn serve_with(bound: Bound, log: Arc<FlowLog>, _limits: Limits) {
+    serve(bound, log)
+}
+pub fn tune(_s: &TcpStream) {}
+
 /// 두 리스너에서 받기 시작한다(연결마다 스레드). 바로 돌아온다.
 pub fn serve(bound: Bound, log: Arc<FlowLog>) {
     let own_port = bound.v4.local_addr().map(|a| a.port()).unwrap_or(0);
