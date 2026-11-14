@@ -7,10 +7,13 @@ const list = document.getElementById('flows');
 const rows = new Map();
 let after = 0;
 
+// [CORE-4] 실제로 연결한 주소는 " → 주소", 리바인딩으로 막힌 주소는 " (주소)"로 붙인다(C10·L11)
 function text(f) {
   const result = f.status != null ? String(f.status) : (f.error ?? '');
   const size = f.up != null ? ` ↑${f.up}B ↓${f.down}B ${f.ms}ms` : '';
-  return `${f.method} ${f.url} ${result}${size}`;
+  const addr = f.addr != null ? ` → ${f.addr}` : '';
+  const blocked = f.blocked != null ? ` (${f.blocked})` : '';
+  return `${f.method} ${f.url} ${result}${blocked}${addr}${size}`;
 }
 
 function draw(f) {
