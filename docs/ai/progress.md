@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-14: **[CORE-4] 리바인딩 차단 시작** — 브랜치 `feat/CORE-4`. 사용자 "이어서 해". "허용 설정"이 새 입력 경로라 사례를 새로 받음 → `docs/ai/core4-cases.md`(B1~B22, L1~L14 사용자 "모두 추천대로", 허용 이름 목록은 CORE-4b로 나눔). 계획은 아래 "[CORE-4] 계획".
+- 2026-11-14: **[CORE-4] 리바인딩 차단 끝** — 브랜치 `feat/CORE-4`. 사용자 "이어서 해". "허용 설정"이 새 입력 경로라 사례를 새로 받음 → `docs/ai/core4-cases.md`(B1~B22, L1~L14 사용자 "모두 추천대로", 허용 이름 목록은 CORE-4b로 나눔). E479~E482 일치, 전체 `npm test` 398개 실패 0(Rust 93), CORE 대기 3(그중 실패 1 — CORE-5 기록 멈춤). 계획·실측은 아래 "[CORE-4] 계획". 다음: CORE-4b(허용 이름 목록).
 - 2026-11-14: **[CORE-3] CONNECT 터널 끝** — 브랜치 `feat/CORE-3`. 사용자 "이어서 해". 새 공격면이라 사례를 새로 받음 → `docs/ai/core3-cases.md`(T1~T20, K1~K8 사용자 "모두 추천대로"). E474~E477 일치, 전체 `npm test` Node 304 실패 0·Rust 69 실패 0, CORE 대기 3(그중 실패 1 — CORE-4). 계획·실측은 아래 "[CORE-3] 계획". 다음: CORE-4.
 - 2026-11-14(새 세션): **[CORE-2] 요청 방어 끝** — 브랜치 `feat/CORE-2`. 사용자 "진행". 엄격한 해석(http1.rs)·431·508·Host 교체·chunked 업로드·응답 머리 다시 쓰기·패닉 격리(guard.rs)·거절도 기록. E470~E473 일치, 전체 `npm test` Node 303 실패 0·Rust 44 실패 0, CORE 대기 3. 계획·실측은 아래 "[CORE-2] 계획". 다음: CORE-3.
 - **세션 종료(2026-11-14)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 303개 실패 0, CORE 대기 3(188993c). GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -335,6 +335,18 @@
   - E481: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 1개"이고 그 실패가 리바인딩·app.localhost 단언이 **아님**(보호 테스트가 기록 멈춤(CORE-5)까지 감). 판정: 넷 다면 일치.
   - E482(O31 실제 클라이언트): `node scripts/probe/core4-real.mjs` → 이번 빌드 앱(WebDriver)에 실제 curl: ① `curl -x … http://lvh.me:D/` → 403, 목적지 연결 0, 창 줄에 `rebind`와 `127.0.0.1` ② `curl -p -x … http://lvh.me:D/` → curl 실패(CONNECT 403), 목적지 연결 0 ③ `curl -x … http://app.localhost:D/` → 200, 창 줄에 `→ 127.0.0.1:D` ④ 127.0.0.1에만 열린 목적지를 `http://localhost:D/` → 200, 1000ms 이하 ⑤ 원시 소켓 `GET http://0x7f000001:D/` → 400, 500ms 이하. 판정: 다섯 다면 일치.
   - E483 [탐색]: 같은 스크립트에서 127.0.0.1에만·::1에만 열린 목적지를 `localhost`로 10번씩 부른 시간(최소·최대).
+- 실측 (명령 원문):
+  - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/core4-review/run.mjs resolve`, `… order` → 에이전트 실험 표와 같음.
+  - 테스트 커밋 전 구조 수정 2건(O48, 기대값 그대로 — 테스트 커밋 f6f5de9 메시지): ① 실행기가 한글 함수 이름을 끝까지 읽지 못해 ASCII 이름으로 ② `assert!(조건, 글)`·`expect`가 "그 밖 패닉"으로 분류돼 `assert_eq!(조건, true, 글)`로.
+  - E479 일치(f6f5de9 커밋 전, stub과 함께): `npm.cmd run test:red -- test/core/dest.rs test/core/rebind.rs test/core/core4-app.test.ts` → "23개 모두 실패", "Rust 실패 유형: 단언 실패 22개, 그 밖 패닉 0개", Node AssertionError 1개("lvh.me 응답: 200 dest-ok").
+  - E480 일치(같은 때): `npm.cmd test -- test/core/rebind_regression.rs` → 2개 통과.
+  - 구현 중: c81fca2 `npm.cmd test -- test/core/flowlog.rs` → 3개 통과. 3dcf884 `npm.cmd test -- test/core/dest.rs` → 10개 통과. 36d9a43 `npm.cmd test -- test/core/rebind.rs test/core/dest.rs test/core/rebind_regression.rs test/core/tunnel.rs test/core/tunnel_regression.rs test/core/limits.rs test/core/defense.rs test/core/defense_regression.rs test/core/relay.rs test/core/guard.rs test/core/flowlog.rs` → 86개 통과. 7511919 `npm.cmd test -- test/core/core4-app.test.ts test/core/core3-app.test.ts test/core/core1-app.test.ts` → 8개 통과. 같은 새 테스트 파일을 실패가 남은 채 돌린 횟수 0.
+  - E481 일치(7511919): `npm.cmd test` → 종료 코드 0(`.claude/state/last-run.json` exitCode 0, total 398, failed 0, exemptFailed 1), Rust 93개 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 1개" — 실패는 보호 테스트의 `button[data-action="pause"]` "no such element"(기록 멈춤, CORE-5). 리바인딩·app.localhost 단언은 통과.
+  - E482 일치(74afc10): `node scripts/probe/core4-real.mjs` → "결과: 모두 OK". ① 평문 lvh.me 403·목적지 연결 +0·창 줄 `GET http://lvh.me:53747/rebind rebind (127.0.0.1)` 73ms ② curl -p lvh.me CONNECT 403(exit 7)·연결 +0 ③ app.localhost 200·`… 200 → 127.0.0.1:53747` ④ localhost → 127.0.0.1에만 열린 목적지 200 327ms ⑤ 원시 `0x7f000001` 400 5ms.
+  - E483 [탐색] 기록(74afc10): `localhost` 10번 — 127.0.0.1에만 열린 서버 333~387ms, ::1에만 37~79ms.
+- 계획과 달라진 점: ① `FlowLog::set_blocked`를 더함(계획은 `push_with`·`set_addr`만 — CONNECT 줄에 막힌 주소를 채우려고) ② 평문 호스트 모양 오류 응답에 새 고정 문구 `BAD_HOST` ③ `Target.host`가 IPv6 괄호를 포함한 글자로(parse_host가 괄호로 IP 글자를 구별).
+- CORE 보고서에 올릴 것: L14 순서 차이(모양 400을 Via 508보다 먼저), B12·B13·B15를 CORE-4b로 재배정(O28), CORE-4b 전까지 hosts 이름·lvh.me류 정상 사용이 막힘(G4), L4 인터페이스 주소는 Windows만(Mac은 MAC), 해석 스레드가 마감 뒤에도 남을 수 있음(상한 64).
+- hook이 막은 것: `test/` 경로가 든 셸 명령(sed로 새 테스트 파일 한 줄 고치기, 임시 폴더로 복사) — **의도한 보수적 동작**(커밋 전 새 파일도 셸로는 못 고침). Edit·Write 도구로 고침.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
