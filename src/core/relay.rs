@@ -60,6 +60,11 @@ pub fn serve(bound: Bound, log: Arc<FlowLog>) {
     serve_with(bound, log, Limits::default())
 }
 
+/// [CORE-4] 해석기·인터페이스 주소를 넘겨 받기 시작한다(테스트 주입은 이 Rust API로만, B14). stub: net을 버린다
+pub fn serve_net(bound: Bound, log: Arc<FlowLog>, limits: Limits, _net: super::dest::Net) {
+    serve_with(bound, log, limits)
+}
+
 /// 두 리스너에서 받기 시작한다(연결마다 스레드). 바로 돌아온다.
 pub fn serve_with(bound: Bound, log: Arc<FlowLog>, limits: Limits) {
     let own_port = bound.v4.local_addr().map(|a| a.port()).unwrap_or(0);
