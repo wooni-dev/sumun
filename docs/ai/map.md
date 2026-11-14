@@ -29,12 +29,13 @@ Node 버전의 지도는 태그 `node-final`의 이 파일에 있다.
 | `capabilities/default.json` | 창 `main`의 권한: 앱 명령 두 개만 | `core:default`를 넣지 않는다(사용자 경로·임의 이벤트, R3) |
 | `src/core/port.rs` | `parse_port`·`port_from_args`: 십진 1~65535, 기본 8080, `--port=P`·`--port P` | |
 | `src/core/listen.rs` | `bind_both`: [::1] 먼저, 다음 127.0.0.1, 하나라도 실패하면 둘 다 닫음 | SO_REUSEADDR를 켜지 않는다(W9) |
-| `src/core/flow.rs` | `Flow`(id·메서드·URL·상태 코드·실패 이유), `FlowLog`(push·since) | 상한 없음 — CORE-5 `retention.rs` |
-| `src/core/relay.rs` | `serve`: 연결마다 스레드(`guard::isolate`로 감쌈), absolute-form `http://`만, Host는 URL 호스트로, hop-by-hop·Connection에 적힌 헤더 제거, Via·Connection: close(양쪽), 루프 508(Via의 sumun·자기 포트), Expect 100, 응답 머리를 다시 써서 보냄(1xx 넘김·CL만큼), 고정 text/plain 오류(400·417·431·502·508) | 연결 하나에 요청 하나(keep-alive 없음 — C5·C6). 오류 뒤 `reject`가 나머지를 잠깐 버린다(RST 방지). CONNECT는 CORE-3(지금 400) |
+| `src/core/flow.rs` | `Flow`(id·rev·메서드·URL·상태 코드·실패 이유·up·down·ms), `FlowLog`(push·start·set_result·set_size·since·changed_since) | rev는 바뀔 때마다 새 번호 — 창은 `changed_since`로 바뀐 줄도 받는다(K6). 상한 없음 — CORE-5 `retention.rs` |
+| `src/core/relay.rs` | `serve`: 연결마다 스레드(`guard::isolate`로 감쌈), absolute-form `http://`만, Host는 URL 호스트로, hop-by-hop·Connection에 적힌 헤더 제거, Via·Connection: close(양쪽), 루프 508(Via의 sumun·자기 포트), Expect 100, 응답 머리를 다시 써서 보냄(1xx 넘김·CL만큼), 고정 text/plain 오류(400·417·431·502·508) | 연결 하나에 요청 하나(keep-alive 없음 — C5·C6). 오류 뒤 `reject`가 나머지를 최대 0.5초 버린다(RST 방지). [CORE-3] `Limits`(기본 1,000 / 머리 30초 / 연결 10초 / 응답 머리 5분 — K1·K2, 503·408·502·504), `serve_with`, `tune`(keepalive), `connect_within`(평문·CONNECT 공용), `connect_tunnel`(연결 전에 기록 → 508 → 200 → `tunnel::pipe` → 크기). 한 바이트도 안 보낸 연결은 기록 없이 닫는다 |
+| `src/core/tunnel.rs` | `parse_authority`(CONNECT 대상 `호스트:포트`만, K7), `pipe`(첫 패킷 나머지 먼저, 방향마다 스레드, half-close, RST면 양쪽 닫음, 200 뒤 바이트 수) | 터널은 시간 제한 없음 + keepalive(K5). 16KiB 버퍼라 역압 때 메모리가 늘지 않는다 |
 | `src/core/http1.rs` | 크레이트 안에서만: `parse_request`(64KiB·헤더 100, 맨 LF 표시), `request_body`(CL 하나 십진 1~19자리 / TE 정확히 chunked), `copy_chunked`(바이트 그대로, 끝 뒤는 버림), `parse_response`(256KiB·헤더 1,000), `response_body`(서로 다른 CL·CL+TE 거절) | 한도는 결정 Q10. 테스트는 `relay::serve`로 본다 |
 | `src/core/guard.rs` | `isolate`(catch_unwind), `install_panic_hook`(고정 문구 `PANIC_REPORT`만), `set_report_sink` | 패닉 hook은 프로세스 전체 — 앱은 `run()` 맨 앞에서 건다 |
 | `src/app.rs` | `run`: 인자 → bind → 상태 문구 → 창(`on_navigation`은 `http://tauri.localhost`만) | 상태는 창을 만들기 전에 정한다(W10) |
-| `ui/index.html`·`main.js`·`style.css` | 300ms마다 `__TAURI_INTERNALS__.invoke`로 상태·새 기록, `textContent`로만 | `[data-proxy-state]`, `[data-flow]`는 CORE-T·테스트가 읽는 계약 |
+| `ui/index.html`·`main.js`·`style.css` | 300ms마다 `__TAURI_INTERNALS__.invoke`로 상태·새·바뀐 기록(`flows_since(after=rev)`), 같은 id는 글자만 바꿈, 터널은 `↑B ↓B ms`, `textContent`로만 | `[data-proxy-state]`, `[data-flow]`는 CORE-T·테스트가 읽는 계약 |
 
 ### 테스트 도구 (CORE-1)
 - `test/core/_app.mjs`: 이번 빌드 실행 파일(R30), tauri-driver + msedgedriver(`%LOCALAPPDATA%\sumun-dev\msedgedriver.exe`, WebView2 버전과 같아야 함 — 지금 157.0.4341.46), 드라이버·네이티브 포트 무작위, 끝난 뒤 정리 확인. 앱 인자는 `--port=P` 한 덩어리(나눠 주면 msedgedriver가 바꿔 넘김).

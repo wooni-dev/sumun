@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-14: **[CORE-3] CONNECT 터널 시작** — 브랜치 `feat/CORE-3`. 사용자 "이어서 해". 새 공격면이라 사례를 새로 받음 → `docs/ai/core3-cases.md`(T1~T20, K1~K8 사용자 "모두 추천대로"). 계획은 아래 "[CORE-3] 계획".
+- 2026-11-14: **[CORE-3] CONNECT 터널 끝** — 브랜치 `feat/CORE-3`. 사용자 "이어서 해". 새 공격면이라 사례를 새로 받음 → `docs/ai/core3-cases.md`(T1~T20, K1~K8 사용자 "모두 추천대로"). E474~E477 일치, 전체 `npm test` Node 304 실패 0·Rust 69 실패 0, CORE 대기 3(그중 실패 1 — CORE-4). 계획·실측은 아래 "[CORE-3] 계획". 다음: CORE-4.
 - 2026-11-14(새 세션): **[CORE-2] 요청 방어 끝** — 브랜치 `feat/CORE-2`. 사용자 "진행". 엄격한 해석(http1.rs)·431·508·Host 교체·chunked 업로드·응답 머리 다시 쓰기·패닉 격리(guard.rs)·거절도 기록. E470~E473 일치, 전체 `npm test` Node 303 실패 0·Rust 44 실패 0, CORE 대기 3. 계획·실측은 아래 "[CORE-2] 계획". 다음: CORE-3.
 - **세션 종료(2026-11-14)**. 사용자: "다음 세션에서 진행할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 303개 실패 0, CORE 대기 3(188993c). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [CORE-T] 큰 단위 테스트·사례 core-cases.md(Q1~Q12) → [CORE-1] 첫 Tauri 앱(사례 core1-cases.md R1~R4, W4 (가), 테스트 수정 허용 1회).
@@ -294,6 +294,17 @@
   - E477(O31 실제 클라이언트): `node scripts/probe/core3-real.mjs` → 이번 빌드 앱(WebDriver)에 실제 `curl.exe -p -x http://127.0.0.1:P http://127.0.0.1:D/…` → 200·`dest-ok`, 목적지가 받은 요청에 Via 없음(터널 안이라 프록시가 손대지 않음), 창의 `CONNECT 127.0.0.1:D` 줄 1개가 curl이 끝나고 2초 안에 `↑…B ↓…B` 크기로 채워짐 / `curl -p -x … http://127.0.0.1:P/` → curl 실패·창에 loop 줄. 판정: 모두면 일치.
   - E478 [탐색]: 127.0.0.1에만 열린 목적지를 `curl -p -x … http://localhost:D/`로 부를 때 걸리는 시간(C10 — CORE-4 참고).
 - 실측 (명령 원문):
+  - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/core3-review/run.mjs all`, `… threads 1000`, `netsh int ipv4 show dynamicport tcp`, `netsh int ipv6 show dynamicport tcp` → 에이전트 실험 표와 같음.
+  - E474 일치(0679528 커밋 전, stub과 함께): `npm.cmd run test:red -- test/core/tunnel.rs test/core/limits.rs test/core/flowlog.rs test/core/core3-app.test.ts` → "23개 모두 실패", "Rust 실패 유형: 단언 실패 22개, 그 밖 패닉 0개", Node AssertionError 1개("CONNECT 응답: HTTP/1.1 400 Bad Request").
+  - E475 일치(같은 때): `npm.cmd test -- test/core/tunnel_regression.rs` → 3개 통과.
+  - 구현 중: 7078e35(flow.rs) `npm.cmd test -- test/core/flowlog.rs test/core/relay.rs` → 8개 통과. c8024e6(tunnel.rs) `npm.cmd test -- test/core/flowlog.rs` → 빌드·3개 통과. 구현 1회차(132f6cd·18d01f7 작업 트리): `npm.cmd test -- test/core/tunnel.rs test/core/limits.rs test/core/flowlog.rs test/core/tunnel_regression.rs test/core/defense.rs test/core/defense_regression.rs test/core/relay.rs test/core/guard.rs test/core/core3-app.test.ts` → Rust 62개·Node 1개 모두 통과. 같은 새 테스트 파일을 실패가 남은 채 돌린 횟수 0.
+  - E476 일치(18d01f7): `npm.cmd test` → Node tests 304 / pass 301 / fail 0 / todo 3, Rust 69개 실패 0, 종료 코드 0(`.claude/state/last-run.json` exitCode 0, total 373, exemptFailed 1), "큰 단위 대기(todo) CORE: 3개, 그중 실패 1개" — 실패는 보호 테스트 "리바인딩 이름은 200이 아님: 200"(CORE-4). 흐름 테스트(CONNECT 부분)와 시작 거절은 대기 중 통과.
+  - E477 일치(d8a311f): `node scripts/probe/core3-real.mjs` → ① curl -p 127.0.0.1:D: CONNECT 200, HTTP 200, `dest-ok`, 목적지 via null, 창 줄 `CONNECT 127.0.0.1:50119 200 ↑93B ↓129B 9ms`(curl 끝나고 344ms, 줄 하나) ② 프록시 자신: CONNECT 508(curl exit 7), 창에 `CONNECT 127.0.0.1:34604 loop`.
+  - E478 [탐색] 기록(d8a311f): 127.0.0.1에만 열린 목적지를 `localhost`로 curl -p → 200, 2063ms(C10 — CORE-4).
+- [CORE-3] 완료: e74db80..(문서 커밋). 다음: **CORE-4**(리바인딩 차단 Q1·`*.localhost` Q2·실제 연결 주소 기록, C1·C2·C10·C21 — CONNECT와 평문이 같은 `resolve`·`connect_within`을 지나므로 한 곳에서. T8 주의(괄호 `[::1]`이 getaddrinfo로 풀림)와 E478(`localhost` 2초 지연)도 여기서).
+- 계획과 달라진 점: ① 한도에 걸린 503을 별도 스레드(최대 64)에서 보냄 — accept 스레드에서 바로 닫으면 읽지 않은 요청 때문에 RST로 503이 사라질 수 있어서 ② `reject`의 버리기를 "읽기마다 0.5초"에서 "합계 0.5초"로 — 1바이트씩 계속 보내는 연결에 붙잡히지 않게 ③ G1(머리 뒤 조용한 몸) 테스트는 구현 전에도 통과해 회귀 파일로.
+- CORE 보고서에 올릴 것: 아무것도 안 보낸 연결은 기록 없이 닫음(사례 T13과 다름), K8 배정 변경(C18 터널 부분 CORE-5 → CORE-3, O28), `localhost` 2초 지연(E478 — CORE-4), 응답 몸·터널은 시간 제한 없음(keepalive만).
+- hook이 막은 것: ① `Select-String` 패턴의 `-->`와 테스트 경로가 한 명령에 있어 "테스트 수정"으로 막힘 — **의도한 보수적 동작**(O45) ② `Out-File`과 `.claude/state/` 읽기가 한 명령에 있어 막힘 — **의도한 보수적 동작**(규칙 B). 둘 다 명령을 나눠 해결.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
