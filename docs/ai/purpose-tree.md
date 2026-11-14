@@ -33,7 +33,7 @@
  │   │          127.0.0.1·::1 둘 다 차지, 선점되면 시작 거절 / 리바인딩 거절·`*.localhost` 허용 / 이상한 입력 뒤에도 계속 / 기록 멈춤   🔨 대기 3개(src/core/retention.rs를 기다림)  → test/core/CORE-T.test.ts
  │   ├ [CORE-1] 평문 HTTP 하나 중계 + Tauri 창에 한 줄, 127.0.0.1·::1 둘 다 바인딩(Q3), 창 안전 기본값(CSP·권한 최소·글자로만)   ✅  → Cargo.toml, build.rs, tauri.conf.json, capabilities/, src/core/{port,listen,flow,relay}.rs, src/app.rs, ui/  (C9·C33·C34·C22·C24·C28, 사례 core1-cases.md W1~W11·R1~R4)
  │   ├ [CORE-2] 요청 방어: 엄격한 해석·헤더 한도(Q10)·루프·Via(Q9)·고정 오류 응답·패닉 격리(Q12)·거절도 기록(Q11)   ✅  → src/core/{http1,guard,relay}.rs, src/app.rs  (C3~C8·C14·C15·C30·C31·C36)
- │   ├ [CORE-3] CONNECT 터널(복호화 없음), 시작 때 바로 기록, 끝날 때 크기·시간   ⬜  (C16·C20)
+ │   ├ [CORE-3] CONNECT 터널(복호화 없음), 시작 때 바로 기록, 끝날 때 크기·시간, 연결 수·시간 한도   ✅  → src/core/{tunnel,relay,flow}.rs, src/app.rs, ui/main.js  (C16·C20·C18 터널 부분, 사례 core3-cases.md T1~T20·K1~K8)
  │   ├ [CORE-4] 리바인딩 차단(Q1)·`*.localhost`(Q2)·실제 연결 주소 기록   ⬜  (C1·C2·C10·C21)
  │   └ [CORE-5] 기록 보관 상한(Q6)·필터·자원 한도·"끄기" = 기록 멈춤(Q4)   ⬜  (C12·C17~C19·C27·C35)  대기 파일 src/core/retention.rs
  │         (CORE-T·CORE-1~5: 2026-11-13 Claude가 나눔, 사용자 "모두 추천대로" — 화면 사례 C13·C23·C25·C26·C29는 APP, C11·C32는 문서)

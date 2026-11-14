@@ -1,44 +1,131 @@
-//! [CORE-1·CORE-2] 평문 HTTP 프록시 중계: absolute-form 요청 하나를 목적지에 보내고 응답을 돌려주며 기록한다.
+//! [CORE-1·CORE-2·CORE-3] 프록시 중계: 평문 absolute-form 요청 하나를 목적지에 보내고 응답을 돌려주며 기록하고,
+//! CONNECT는 터널(복호화 없음)을 연다.
 //! - 연결 하나에 요청 하나: 목적지에도 클라이언트에도 `Connection: close`. 응답이 다음 요청으로 섞일 길이 없다(C5·C6).
 //! - 목적지에는 origin-form, Host는 URL의 호스트[:포트](C7), `Via: 1.1 sumun`(Q9). hop-by-hop과 Connection에 적힌 헤더는 뺀다(C7).
-//! - 엄격한 해석은 http1.rs(C6·C15·Q10). 루프는 Via의 sumun 표시나 자기 포트로 풀리는 목적지로 판정해 508(C4).
+//! - 엄격한 해석은 http1.rs(C6·C15·Q10). 루프는 Via의 sumun 표시나 자기 포트로 풀리는 목적지로 판정해 508(C4·T12).
 //! - 프록시가 만드는 오류 응답은 고정 문구 text/plain·nosniff — 입력을 되돌려 보내지 않는다(C31).
 //! - 기록에는 상태 코드만 둔다(W2-b). 거절·실패도 이유 코드와 함께 기록한다(Q11).
 //! - 연결마다 guard::isolate로 감싼다: 패닉이 나도 그 연결만 닫고 기록 internal(Q12).
-//! CONNECT는 CORE-3(지금은 400).
-use std::io::{Read, Write};
+//! - [CORE-3] 한도(Limits, 결정 K1·K2): 동시 연결 수(넘으면 503 busy), 요청 머리 총 시간(408 timeout — 한 바이트도 안 보낸
+//!   연결은 기록 없이 닫음), 목적지 연결 합계 시간(502 unreachable), 평문 응답 머리 대기(504 timeout). 머리 뒤 응답 몸과 터널은
+//!   시간 제한 없이 TCP keepalive로 상대가 살아 있는지만 본다(K5).
+//! - [CORE-3] CONNECT: 대상 확인(K7) → 연결 전에 기록 한 줄(T6) → 루프 508 → 연결 → 200 → tunnel::pipe → 같은 줄에 크기·시간(K4·K6).
+use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, Shutdown, SocketAddr, TcpListener, TcpStream, ToSocketAddrs};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::flow::FlowLog;
 use super::guard;
 use super::http1::{self, CopyErr, Headers, Parsed, ReqBody, ReqHead, RespBody};
 use super::listen::Bound;
+use super::tunnel;
 
+/// 요청 몸을 읽을 때·응답을 쓸 때 한 번의 읽기·쓰기 제한
 const IO_TIMEOUT: Duration = Duration::from_secs(30);
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+/// 한도에 걸려 503을 보내는 중인 연결의 최대 수 — 넘으면 응답 없이 닫는다
+const MAX_REJECTING: usize = 64;
 const HOP_BY_HOP: [&str; 8] = ["connection", "proxy-connection", "keep-alive", "proxy-authorization", "proxy-authenticate", "te", "upgrade", "trailer"];
 
-/// 두 리스너에서 받기 시작한다(연결마다 스레드). 바로 돌아온다.
-pub fn serve(bound: Bound, log: Arc<FlowLog>) {
-    let own_port = bound.v4.local_addr().map(|a| a.port()).unwrap_or(0);
-    for l in [bound.v4, bound.v6] {
-        let log = log.clone();
-        thread::spawn(move || accept_loop(l, log, own_port));
+/// 자원 한도(결정 K1·K2). 기본값이 제품 값이다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    /// 동시에 처리하는 연결(평문 + 터널) 수
+    pub max_conns: usize,
+    /// 연결을 받은 때부터 요청 머리를 다 받기까지
+    pub head_total: Duration,
+    /// 목적지 연결(주소 여러 개 합계)
+    pub connect_total: Duration,
+    /// 평문: 요청을 보낸 뒤 응답 머리를 다 받기까지
+    pub response_head: Duration,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self { max_conns: 1000, head_total: Duration::from_secs(30), connect_total: Duration::from_secs(10), response_head: Duration::from_secs(300) }
     }
 }
 
-fn accept_loop(l: TcpListener, log: Arc<FlowLog>, own_port: u16) {
+/// TCP keepalive: 60초 조용하면 10초 간격으로 상대가 살아 있는지 확인한다(K5).
+pub fn tune(s: &TcpStream) {
+    let r = socket2::SockRef::from(s);
+    let _ = r.set_keepalive(true);
+    let _ = r.set_tcp_keepalive(&socket2::TcpKeepalive::new().with_time(Duration::from_secs(60)).with_interval(Duration::from_secs(10)));
+}
+
+/// 기본 한도로 받기 시작한다.
+pub fn serve(bound: Bound, log: Arc<FlowLog>) {
+    serve_with(bound, log, Limits::default())
+}
+
+/// 두 리스너에서 받기 시작한다(연결마다 스레드). 바로 돌아온다.
+pub fn serve_with(bound: Bound, log: Arc<FlowLog>, limits: Limits) {
+    let own_port = bound.v4.local_addr().map(|a| a.port()).unwrap_or(0);
+    let active = Arc::new(AtomicUsize::new(0));
+    let rejecting = Arc::new(AtomicUsize::new(0));
+    for l in [bound.v4, bound.v6] {
+        let (log, active, rejecting) = (log.clone(), active.clone(), rejecting.clone());
+        thread::spawn(move || accept_loop(l, log, own_port, limits, active, rejecting));
+    }
+}
+
+// 처리 중인 연결 하나 — 끝나면(패닉 포함) 자리를 돌려준다
+struct Slot(Arc<AtomicUsize>);
+
+impl Drop for Slot {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn accept_loop(l: TcpListener, log: Arc<FlowLog>, own_port: u16, limits: Limits, active: Arc<AtomicUsize>, rejecting: Arc<AtomicUsize>) {
     for conn in l.incoming() {
-        let Ok(client) = conn else { continue };
-        let log = log.clone();
-        thread::spawn(move || {
-            if guard::isolate(|| handle(client, &log, own_port)).is_err() {
-                log.push("", "", None, Some("internal"));
+        let client = match conn {
+            Ok(c) => c,
+            Err(_) => {
+                // 같은 오류가 이어져도 쉬지 않고 돌지 않게(T18)
+                thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+        };
+        let accepted_at = Instant::now();
+        if active.fetch_add(1, Ordering::SeqCst) >= limits.max_conns {
+            active.fetch_sub(1, Ordering::SeqCst);
+            busy(client, &log, &rejecting);
+            continue;
+        }
+        let slot = Slot(active.clone());
+        let log2 = log.clone();
+        let spawned = thread::Builder::new().spawn(move || {
+            let _slot = slot;
+            if guard::isolate(|| handle(client, &log2, own_port, limits, accepted_at)).is_err() {
+                log2.push("", "", None, Some("internal"));
             }
         });
+        // 스레드를 만들지 못하면 패닉하지 않고 그 연결만 버린다(T14)
+        if spawned.is_err() {
+            log.push("", "", None, Some("busy"));
+        }
+    }
+}
+
+// 한도를 넘은 연결: 기록하고, 별도 스레드(최대 MAX_REJECTING개)에서 503을 보낸다
+fn busy(mut client: TcpStream, log: &FlowLog, rejecting: &Arc<AtomicUsize>) {
+    log.push("", "", None, Some("busy"));
+    if rejecting.fetch_add(1, Ordering::SeqCst) >= MAX_REJECTING {
+        rejecting.fetch_sub(1, Ordering::SeqCst);
+        return;
+    }
+    let r2 = rejecting.clone();
+    let spawned = thread::Builder::new().spawn(move || {
+        let (c, r, b) = BUSY;
+        reject(&mut client, c, r, b);
+        r2.fetch_sub(1, Ordering::SeqCst);
+    });
+    if spawned.is_err() {
+        rejecting.fetch_sub(1, Ordering::SeqCst);
     }
 }
 
@@ -50,14 +137,19 @@ fn plain(code: u16, reason: &str, body: &str) -> Vec<u8> {
     .into_bytes()
 }
 
-// 고정 오류 응답을 보내고, 클라이언트가 보내던 나머지를 잠깐 버린다 — 읽지 않은 채 닫으면 RST로 응답이 사라질 수 있다
+// 고정 오류 응답을 보내고, 클라이언트가 보내던 나머지를 최대 0.5초·1MiB 버린다 — 읽지 않은 채 닫으면 RST로 응답이 사라질 수 있다
 fn reject(client: &mut TcpStream, code: u16, reason: &str, body: &str) {
+    let _ = client.set_write_timeout(Some(Duration::from_secs(5)));
     let _ = client.write_all(&plain(code, reason, body));
     let _ = client.shutdown(Shutdown::Write);
-    let _ = client.set_read_timeout(Some(Duration::from_millis(500)));
+    let until = Instant::now() + Duration::from_millis(500);
     let mut sink = [0u8; 16 * 1024];
     let mut left = 1024 * 1024;
     while left > 0 {
+        let now = Instant::now();
+        if now >= until || client.set_read_timeout(Some(until - now)).is_err() {
+            break;
+        }
         match client.read(&mut sink) {
             Ok(0) | Err(_) => break,
             Ok(n) => left -= n.min(left),
@@ -65,29 +157,45 @@ fn reject(client: &mut TcpStream, code: u16, reason: &str, body: &str) {
     }
 }
 
-const BAD_REQUEST: (u16, &str, &str) = (400, "Bad Request", "sumun: 요청을 해석할 수 없습니다\n");
-const NOT_ABSOLUTE: (u16, &str, &str) = (400, "Bad Request", "sumun: 프록시 요청은 http://로 시작하는 전체 주소여야 합니다\n");
-const TOO_LARGE: (u16, &str, &str) = (431, "Request Header Fields Too Large", "sumun: 요청 헤더가 너무 큽니다\n");
-const EXPECTATION: (u16, &str, &str) = (417, "Expectation Failed", "sumun: 이 Expect 값은 지원하지 않습니다\n");
-const LOOP: (u16, &str, &str) = (508, "Loop Detected", "sumun: 프록시가 자기 자신에게 보내는 요청입니다\n");
-const UNREACHABLE: (u16, &str, &str) = (502, "Bad Gateway", "sumun: 목적지에 연결하지 못했습니다\n");
-const BAD_RESPONSE: (u16, &str, &str) = (502, "Bad Gateway", "sumun: 목적지 응답을 해석할 수 없습니다\n");
+type Reply = (u16, &'static str, &'static str);
+const BAD_REQUEST: Reply = (400, "Bad Request", "sumun: 요청을 해석할 수 없습니다\n");
+const NOT_ABSOLUTE: Reply = (400, "Bad Request", "sumun: 프록시 요청은 http://로 시작하는 전체 주소여야 합니다\n");
+const BAD_TARGET: Reply = (400, "Bad Request", "sumun: CONNECT 대상은 호스트:포트 모양이어야 합니다\n");
+const HEAD_TIMEOUT: Reply = (408, "Request Timeout", "sumun: 요청 머리가 제때 도착하지 않았습니다\n");
+const EXPECTATION: Reply = (417, "Expectation Failed", "sumun: 이 Expect 값은 지원하지 않습니다\n");
+const TOO_LARGE: Reply = (431, "Request Header Fields Too Large", "sumun: 요청 헤더가 너무 큽니다\n");
+const UNREACHABLE: Reply = (502, "Bad Gateway", "sumun: 목적지에 연결하지 못했습니다\n");
+const BAD_RESPONSE: Reply = (502, "Bad Gateway", "sumun: 목적지 응답을 해석할 수 없습니다\n");
+const BUSY: Reply = (503, "Service Unavailable", "sumun: 연결이 너무 많습니다\n");
+const RESPONSE_TIMEOUT: Reply = (504, "Gateway Timeout", "sumun: 목적지가 제때 응답하지 않았습니다\n");
+const LOOP: Reply = (508, "Loop Detected", "sumun: 프록시가 자기 자신에게 보내는 요청입니다\n");
+
+fn is_timeout(e: &std::io::Error) -> bool {
+    matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut)
+}
 
 enum ReadHead {
     Ok(ReqHead, Vec<u8>),
     TooLarge,
     Bad,
     Closed,
+    /// 마감까지 머리가 끝나지 않음. any = 한 바이트라도 받았는지
+    Timeout { any: bool },
 }
 
-fn read_head(client: &mut TcpStream) -> ReadHead {
+fn read_head(client: &mut TcpStream, deadline: Instant) -> ReadHead {
     let mut buf = Vec::with_capacity(4096);
     let mut chunk = [0u8; 16 * 1024];
     loop {
+        let now = Instant::now();
+        if now >= deadline || client.set_read_timeout(Some(deadline - now)).is_err() {
+            return ReadHead::Timeout { any: !buf.is_empty() };
+        }
         match client.read(&mut chunk) {
-            Ok(0) | Err(_) if buf.is_empty() => return ReadHead::Closed,
-            Ok(0) | Err(_) => return ReadHead::Bad,
-            Ok(n) => buf.extend_from_slice(&chunk[..n]),
+            Ok(n) if n > 0 => buf.extend_from_slice(&chunk[..n]),
+            Err(e) if is_timeout(&e) => return ReadHead::Timeout { any: !buf.is_empty() },
+            _ if buf.is_empty() => return ReadHead::Closed,
+            _ => return ReadHead::Bad,
         }
         match http1::parse_request(&buf) {
             Parsed::Complete(h) => return ReadHead::Ok(h, buf),
@@ -180,10 +288,28 @@ fn is_self(a: &SocketAddr, own_port: u16) -> bool {
     a.port() == own_port && (ip.is_loopback() || ip.is_unspecified())
 }
 
-fn handle(mut client: TcpStream, log: &FlowLog, own_port: u16) {
-    let _ = client.set_read_timeout(Some(IO_TIMEOUT));
+fn resolve(host: &str, port: u16) -> Vec<SocketAddr> {
+    (host, port).to_socket_addrs().map(|a| a.collect()).unwrap_or_default()
+}
+
+/// 주소를 차례로, 합계 total 안에서만 시도한다(K2②, T15). 평문과 CONNECT가 같이 쓴다.
+fn connect_within(addrs: &[SocketAddr], total: Duration) -> Option<TcpStream> {
+    let deadline = Instant::now() + total;
+    for a in addrs {
+        let now = Instant::now();
+        if now >= deadline {
+            break;
+        }
+        if let Ok(s) = TcpStream::connect_timeout(a, deadline - now) {
+            return Some(s);
+        }
+    }
+    None
+}
+
+fn handle(mut client: TcpStream, log: &FlowLog, own_port: u16, limits: Limits, accepted_at: Instant) {
     let _ = client.set_write_timeout(Some(IO_TIMEOUT));
-    let (head, buf) = match read_head(&mut client) {
+    let (head, buf) = match read_head(&mut client, accepted_at + limits.head_total) {
         ReadHead::Ok(h, b) => (h, b),
         ReadHead::TooLarge => {
             log.push("", "", None, Some("headers-too-large"));
@@ -195,9 +321,66 @@ fn handle(mut client: TcpStream, log: &FlowLog, own_port: u16) {
             let (c, r, b) = BAD_REQUEST;
             return reject(&mut client, c, r, b);
         }
-        ReadHead::Closed => return,
+        ReadHead::Timeout { any: true } => {
+            log.push("", "", None, Some("timeout"));
+            let (c, r, b) = HEAD_TIMEOUT;
+            return reject(&mut client, c, r, b);
+        }
+        // 한 바이트도 보내지 않은 연결(브라우저가 미리 열어 둔 연결일 수 있음)은 기록 없이 닫는다
+        ReadHead::Timeout { any: false } | ReadHead::Closed => return,
     };
-    let fail = |client: &mut TcpStream, why: &str, (c, r, b): (u16, &str, &str)| {
+    let _ = client.set_read_timeout(Some(IO_TIMEOUT));
+    if head.method == "CONNECT" {
+        return connect_tunnel(client, &head, &buf, log, own_port, limits);
+    }
+    plain_request(client, &head, &buf, log, own_port, limits);
+}
+
+fn connect_tunnel(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLog, own_port: u16, limits: Limits) {
+    let fail_new = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
+        log.push(&head.method, &head.target, None, Some(why));
+        reject(client, c, r, b);
+    };
+    if head.bare_lf {
+        return fail_new(&mut client, "bad-request", BAD_REQUEST);
+    }
+    let Some((host, port)) = tunnel::parse_authority(&head.target) else {
+        return fail_new(&mut client, "bad-request", BAD_TARGET);
+    };
+    // 연결을 기다리기 전에 줄을 만든다(T6)
+    let started = Instant::now();
+    let id = log.start(&head.method, &head.target);
+    let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
+        log.set_result(id, None, Some(why));
+        reject(client, c, r, b);
+    };
+    if passed_sumun(&head.headers) {
+        return fail(&mut client, "loop", LOOP);
+    }
+    let addrs = resolve(&host, port);
+    if addrs.iter().any(|a| is_self(a, own_port)) {
+        return fail(&mut client, "loop", LOOP);
+    }
+    let Some(upstream) = connect_within(&addrs, limits.connect_total) else {
+        return fail(&mut client, "unreachable", UNREACHABLE);
+    };
+    if client.write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n").is_err() {
+        log.set_result(id, None, Some("unreachable"));
+        return;
+    }
+    log.set_result(id, Some(200), None);
+    // 터널에는 시간 제한을 두지 않고 keepalive로 상대가 살아 있는지만 본다(K5)
+    for s in [&client, &upstream] {
+        let _ = s.set_read_timeout(None);
+        let _ = s.set_write_timeout(None);
+        tune(s);
+    }
+    let (up, down) = tunnel::pipe(client, upstream, &buf[head.len..]);
+    log.set_size(id, up, down, started.elapsed().as_millis() as u64);
+}
+
+fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLog, own_port: u16, limits: Limits) {
+    let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
         log.push(&head.method, &head.target, None, Some(why));
         reject(client, c, r, b);
     };
@@ -220,14 +403,13 @@ fn handle(mut client: TcpStream, log: &FlowLog, own_port: u16) {
     if passed_sumun(&head.headers) {
         return fail(&mut client, "loop", LOOP);
     }
-    let addrs: Vec<SocketAddr> = (t.host.as_str(), t.port).to_socket_addrs().map(|a| a.collect()).unwrap_or_default();
+    let addrs = resolve(&t.host, t.port);
     if addrs.iter().any(|a| is_self(a, own_port)) {
         return fail(&mut client, "loop", LOOP);
     }
-    let Some(mut upstream) = addrs.iter().find_map(|a| TcpStream::connect_timeout(a, CONNECT_TIMEOUT).ok()) else {
+    let Some(mut upstream) = connect_within(&addrs, limits.connect_total) else {
         return fail(&mut client, "unreachable", UNREACHABLE);
     };
-    let _ = upstream.set_read_timeout(Some(IO_TIMEOUT));
     let _ = upstream.set_write_timeout(Some(IO_TIMEOUT));
 
     // 목적지로 보낼 머리
@@ -260,13 +442,12 @@ fn handle(mut client: TcpStream, log: &FlowLog, own_port: u16) {
         Err(CopyErr::Io) => return fail(&mut client, "unreachable", UNREACHABLE),
     }
 
-    relay_response(&mut client, &mut upstream, &head, log);
+    relay_response(&mut client, &mut upstream, head, log, Instant::now() + limits.response_head);
 }
 
-fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHead, log: &FlowLog) {
-    let bad = |client: &mut TcpStream| {
-        log.push(&head.method, &head.target, None, Some("bad-response"));
-        let (c, r, b) = BAD_RESPONSE;
+fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHead, log: &FlowLog, deadline: Instant) {
+    let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
+        log.push(&head.method, &head.target, None, Some(why));
         reject(client, c, r, b);
     };
     let mut rbuf: Vec<u8> = Vec::new();
@@ -274,18 +455,25 @@ fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHe
     loop {
         let res = match http1::parse_response(&rbuf) {
             Parsed::Complete(r) => r,
-            Parsed::Partial => match upstream.read(&mut chunk) {
-                Ok(0) | Err(_) => return bad(client),
-                Ok(n) => {
-                    rbuf.extend_from_slice(&chunk[..n]);
-                    continue;
+            Parsed::Partial => {
+                let now = Instant::now();
+                if now >= deadline || upstream.set_read_timeout(Some(deadline - now)).is_err() {
+                    return fail(client, "timeout", RESPONSE_TIMEOUT);
                 }
-            },
-            Parsed::TooLarge | Parsed::Bad => return bad(client),
+                match upstream.read(&mut chunk) {
+                    Ok(n) if n > 0 => {
+                        rbuf.extend_from_slice(&chunk[..n]);
+                        continue;
+                    }
+                    Err(e) if is_timeout(&e) => return fail(client, "timeout", RESPONSE_TIMEOUT),
+                    _ => return fail(client, "bad-response", BAD_RESPONSE),
+                }
+            }
+            Parsed::TooLarge | Parsed::Bad => return fail(client, "bad-response", BAD_RESPONSE),
         };
         // 요청하지 않은 101(Upgrade는 넘기지 않았다)
         if res.code == 101 {
-            return bad(client);
+            return fail(client, "bad-response", BAD_RESPONSE);
         }
         let mut out = res.status_line.clone();
         out.extend_from_slice(b"\r\n");
@@ -300,8 +488,12 @@ fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHe
             continue;
         }
         let Ok(framing) = http1::response_body(res.code, head.method.eq_ignore_ascii_case("HEAD"), &res.headers) else {
-            return bad(client);
+            return fail(client, "bad-response", BAD_RESPONSE);
         };
+        // 머리 뒤의 몸은 시간 제한 없이(조용한 SSE·롱폴, G1) keepalive로만 본다
+        let _ = upstream.set_read_timeout(None);
+        tune(upstream);
+        tune(client);
         out.extend_from_slice(b"Connection: close\r\n\r\n");
         let pre = &rbuf[res.len..];
         let _ = match framing {

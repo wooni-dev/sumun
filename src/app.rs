@@ -17,9 +17,10 @@ fn proxy_state(st: tauri::State<'_, AppState>) -> String {
     st.state.clone()
 }
 
+// [CORE-3] after = 창이 마지막으로 본 rev. 새 줄과 바뀐 줄(터널 결과·크기)을 함께 돌려준다(K6)
 #[tauri::command]
 fn flows_since(after: u64, st: tauri::State<'_, AppState>) -> Vec<Flow> {
-    st.log.since(after)
+    st.log.changed_since(after)
 }
 
 // 앱 자신의 화면(http://tauri.localhost/…)만 허용한다(R4 — 외부 페이지 이동 차단)
