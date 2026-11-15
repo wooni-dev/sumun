@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-15: **[CORE-4b] 허용 이름 목록 시작** — 브랜치 `feat/CORE-4b`. 사용자 "이어서 해". 설정 파일이 새 입력 경로라 사례를 새로 받음 → `docs/ai/core4b-cases.md`(A1~A31, M1~M17 사용자 "모두 추천대로", M17은 작업자 추천). 계획은 아래 "[CORE-4b] 계획".
+- 2026-11-15: **[CORE-4b] 허용 이름 목록 끝** — 브랜치 `feat/CORE-4b`. 사용자 "이어서 해". 설정 파일이 새 입력 경로라 사례를 새로 받음 → `docs/ai/core4b-cases.md`(A1~A31, M1~M17 사용자 "모두 추천대로", M17은 작업자 추천). E484·E486 일치, E485 첫 실행 불일치 → 테스트 수정(사용자 허용) 2회 뒤 일치, 전체 `npm test` 416개 실패 0(Rust 109), CORE 대기 3(그중 실패 1 — CORE-5). 계획·실측은 아래 "[CORE-4b] 계획". 다음: CORE-5(기록 보관 상한·필터·자원 한도·기록 멈춤).
 - 2026-11-14: **[CORE-4] 리바인딩 차단 끝** — 브랜치 `feat/CORE-4`. 사용자 "이어서 해". "허용 설정"이 새 입력 경로라 사례를 새로 받음 → `docs/ai/core4-cases.md`(B1~B22, L1~L14 사용자 "모두 추천대로", 허용 이름 목록은 CORE-4b로 나눔). E479~E482 일치, 전체 `npm test` 398개 실패 0(Rust 93), CORE 대기 3(그중 실패 1 — CORE-5 기록 멈춤). 계획·실측은 아래 "[CORE-4] 계획". 다음: CORE-4b(허용 이름 목록).
 - 2026-11-14: **[CORE-3] CONNECT 터널 끝** — 브랜치 `feat/CORE-3`. 사용자 "이어서 해". 새 공격면이라 사례를 새로 받음 → `docs/ai/core3-cases.md`(T1~T20, K1~K8 사용자 "모두 추천대로"). E474~E477 일치, 전체 `npm test` Node 304 실패 0·Rust 69 실패 0, CORE 대기 3(그중 실패 1 — CORE-4). 계획·실측은 아래 "[CORE-3] 계획". 다음: CORE-4.
 - 2026-11-14(새 세션): **[CORE-2] 요청 방어 끝** — 브랜치 `feat/CORE-2`. 사용자 "진행". 엄격한 해석(http1.rs)·431·508·Host 교체·chunked 업로드·응답 머리 다시 쓰기·패닉 격리(guard.rs)·거절도 기록. E470~E473 일치, 전체 `npm test` Node 303 실패 0·Rust 44 실패 0, CORE 대기 3. 계획·실측은 아래 "[CORE-2] 계획". 다음: CORE-3.
@@ -376,6 +376,19 @@
   - E485: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 1개"(CORE-5 기록 멈춤). 판정: 셋 다면 일치.
   - E486(O31 실제 클라이언트): `node scripts/probe/core4b-real.mjs` → 임시 `LOCALAPPDATA`로 이번 빌드 앱을 켜고 실제 curl: ① `{"allow":["lvh.me"]}` → 상태에 "허용 이름 1개", `http://lvh.me:D/` 200·창 줄에 `허용`과 `→ 127.0.0.1:D` ② 같은 앱에서 `http://localhost.lvh.me:D/` 403(목록 밖) ③ 같은 앱에서 `http://lvh.me:P/`(자기 포트) 508 ④ BOM 붙은 같은 파일로 다시 켜면 "허용 이름 1개" ⑤ 깨진 파일(`{"allow":"lvh.me"}`)로 다시 켜면 "설정을 읽지 못함"·lvh.me 403·상태에 `lvh.me`와 임시 경로 글자 없음. 판정: 다섯 다면 일치.
   - E487 [탐색]: 같은 스크립트에서 설정 파일이 64KiB 가까울 때(허용 이름 약 3,000개) 앱이 "켜짐"이 될 때까지 걸린 시간.
+- 테스트 수정(사용자 허용): 987098b — 2026-11-15 사용자 채팅 입력 "테스트 수정 허용"으로 허용. `test/core/allow_relay.rs` a1_a2_a12_a31의 마지막 단언 `base + 1` → `base`(작업자의 셈 실수 — 전제 요청 두 번을 이미 센 base에 1을 더 더함). 구현 전 코드(6b46fc6)에서 여전히 실패 확인.
+- 테스트 수정(사용자 허용): fac4ebc — 2026-11-15 사용자 채팅 입력 "테스트 수정 허용"(두 번째, 이 실수를 설명한 뒤)으로 허용. `test/core/allow.rs` m9_a18의 재는 구간에서 50MB 파일 만들기를 뺌(기대값 500ms 그대로 — 전체 `npm test`에서 546.9723ms로 실패, O43 위반). 구현 전 코드(allow.rs stub을 잠시 되돌림)에서 여전히 실패 확인.
+- 실측 (명령 원문):
+  - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/core4b-review/run.mjs paths`·`… json`·`… pipe`·`… lock` → 에이전트 표와 같음.
+  - 테스트 커밋 전 구조 수정 1건(O48, 기대값 그대로 — 62a92d7 메시지): core4b-app.test.ts의 임시 폴더 지우기 실패를 무시.
+  - E484 일치(62a92d7 커밋 전, stub과 함께): `npm.cmd run test:red -- test/core/allow.rs test/core/allow_relay.rs test/core/core4b-app.test.ts` → "18개 모두 실패", "Rust 실패 유형: 단언 실패 16개, 그 밖 패닉 0개", Node AssertionError 2개("상태: 켜짐 127.0.0.1:…").
+  - 구현 중: e8910bd `npm.cmd test -- test/core/allow.rs test/core/dest.rs test/core/flowlog.rs` → 21개 통과. 6b46fc6 `npm.cmd test -- test/core/dest.rs test/core/allow.rs test/core/rebind.rs` → 30개 통과. a82929c 작업 트리 첫 실행 `npm.cmd test -- test/core/allow_relay.rs …`(9파일) → **예상 밖 1개 실패**(allow_relay a1_a2_a12_a31 left 2 right 3 — 테스트의 셈 실수, 멈추고 보고 → 987098b) → 고친 뒤 같은 명령 86개 통과. 9dc4a12 `npm.cmd test -- test/core/core4b-app.test.ts test/core/core4-app.test.ts test/core/core1-app.test.ts` → 9개 통과.
+  - E485 첫 실행 **불일치**(9dc4a12): `npm.cmd test` → Node 307(통과 304·대기 3) 실패 0, Rust 109개 중 1개 실패 — `test/core/allow.rs` m9_a18 "큰 파일도 상한까지만 읽음: 546.9723ms"(재는 구간에 50MB 파일 만들기가 들어간 테스트 실수, 멈추고 보고 → fac4ebc).
+  - E485 일치(fac4ebc): `npm.cmd test` → 종료 코드 0(`.claude/state/last-run.json` exitCode 0, total 416, failed 0, exemptFailed 1), Rust 109개 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 1개" — 실패는 보호 테스트의 `button[data-action="pause"]` no such element(CORE-5).
+  - E486 일치(0caf952): `node scripts/probe/core4b-real.mjs` → "결과: 모두 OK". ① 상태 `켜짐 127.0.0.1:34603 · 허용 이름 1개`, lvh.me 200·연결 +1·창 줄 `GET http://lvh.me:61254/allowed 200 허용 → 127.0.0.1:61254` ② localhost.lvh.me 403·연결 +0 ③ lvh.me:P 508 ④ BOM 파일 `허용 이름 1개`·200 ⑤ 깨진 파일 `켜짐 127.0.0.1:26040 · 설정을 읽지 못함`·403·연결 +0·내용·경로 없음.
+  - E487 [탐색] 기록(0caf952): 65526바이트·이름 2665개 → 창 연결 뒤 켜짐까지 9ms.
+- 계획과 달라진 점: ① 테스트 수정(사용자 허용) 2회(987098b·fac4ebc — 둘 다 작업자의 테스트 실수) ② 같은 새 테스트 파일을 실패가 남은 채 돌린 것은 allow_relay.rs 1회·allow.rs 1회(전체 실행) — 두 번 넘지 않음 ③ 평문 기록용 도우미 `record`를 relay.rs에 더함.
+- CORE 보고서에 올릴 것: M17 (나)의 남는 위험(실제 설정에 lvh.me를 넣으면 기존 실제 앱 테스트가 실패, A30), M16 넓은 패턴의 위험(A31), 테스트 수정 허용 2회, Mac 설정 경로, 막힌 줄 안내(M15 — APP).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.

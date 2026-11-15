@@ -35,7 +35,7 @@
  │   ├ [CORE-2] 요청 방어: 엄격한 해석·헤더 한도(Q10)·루프·Via(Q9)·고정 오류 응답·패닉 격리(Q12)·거절도 기록(Q11)   ✅  → src/core/{http1,guard,relay}.rs, src/app.rs  (C3~C8·C14·C15·C30·C31·C36)
  │   ├ [CORE-3] CONNECT 터널(복호화 없음), 시작 때 바로 기록, 끝날 때 크기·시간, 연결 수·시간 한도   ✅  → src/core/{tunnel,relay,flow}.rs, src/app.rs, ui/main.js  (C16·C20·C18 터널 부분, 사례 core3-cases.md T1~T20·K1~K8)
  │   ├ [CORE-4] 리바인딩 차단(Q1)·`*.localhost`(Q2)·실제 연결 주소 기록   ✅  → src/core/{dest,relay,flow}.rs, ui/main.js, Cargo.toml  (C1·C2·C10·C21, 사례 core4-cases.md B1~B22·L1~L14)
-│   ├ [CORE-4b] 리바인딩 허용 이름 목록(settings.json, L5·L6)   🔨  (사례 core4b-cases.md A1~A31·M1~M17)  (B12·B13·B15 — 2026-11-14 CORE-4에서 나눔, 사용자 "모두 추천대로")
+│   ├ [CORE-4b] 리바인딩 허용 이름 목록(settings.json, L5·L6)   ✅  → src/core/{allow,dest,relay,flow}.rs, src/app.rs, ui/main.js  (사례 core4b-cases.md A1~A31·M1~M17)  (B12·B13·B15 — 2026-11-14 CORE-4에서 나눔, 사용자 "모두 추천대로")
  │   └ [CORE-5] 기록 보관 상한(Q6)·필터·자원 한도·"끄기" = 기록 멈춤(Q4)   ⬜  (C12·C17~C19·C27·C35)  대기 파일 src/core/retention.rs
  │         (CORE-T·CORE-1~5: 2026-11-13 Claude가 나눔, 사용자 "모두 추천대로" — 화면 사례 C13·C23·C25·C26·C29는 APP, C11·C32는 문서)
  ├ [APP] 앱 창 (Tauri) — 왜: 기록을 목록·상세·필터로 실시간 보기                                  ⬜  의존: CORE
