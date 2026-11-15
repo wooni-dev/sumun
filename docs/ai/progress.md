@@ -388,6 +388,7 @@
   - E486 일치(0caf952): `node scripts/probe/core4b-real.mjs` → "결과: 모두 OK". ① 상태 `켜짐 127.0.0.1:34603 · 허용 이름 1개`, lvh.me 200·연결 +1·창 줄 `GET http://lvh.me:61254/allowed 200 허용 → 127.0.0.1:61254` ② localhost.lvh.me 403·연결 +0 ③ lvh.me:P 508 ④ BOM 파일 `허용 이름 1개`·200 ⑤ 깨진 파일 `켜짐 127.0.0.1:26040 · 설정을 읽지 못함`·403·연결 +0·내용·경로 없음.
   - E487 [탐색] 기록(0caf952): 65526바이트·이름 2665개 → 창 연결 뒤 켜짐까지 9ms.
 - 계획과 달라진 점: ① 테스트 수정(사용자 허용) 2회(987098b·fac4ebc — 둘 다 작업자의 테스트 실수) ② 같은 새 테스트 파일을 실패가 남은 채 돌린 것은 allow_relay.rs 1회·allow.rs 1회(전체 실행) — 두 번 넘지 않음 ③ 평문 기록용 도우미 `record`를 relay.rs에 더함.
+- [CORE-4b] 완료: 264e3d3..25e16d5, 병합 73765f6. `node scripts/check-method.mjs --id CORE-4b`(73765f6) → ✅ 10개(plan-first, test-first, test-commits-test-only, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ⚠ 허용됨 test-unchanged(987098b·fac4ebc, O40 — 위반 아님), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-5**(기록 보관 상한 Q6·필터·자원 한도·"끄기" = 기록 멈춤 Q4, C12·C17~C19·C27·C35 — 대기 파일 src/core/retention.rs, CORE 큰 단위의 마지막 작은 단위).
 - CORE 보고서에 올릴 것: M17 (나)의 남는 위험(실제 설정에 lvh.me를 넣으면 기존 실제 앱 테스트가 실패, A30), M16 넓은 패턴의 위험(A31), 테스트 수정 허용 2회, Mac 설정 경로, 막힌 줄 안내(M15 — APP).
 
 ## 범위 밖 문제
