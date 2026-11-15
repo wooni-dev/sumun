@@ -4,7 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-15: **[CORE-5c] 헤더·본문 담기 시작** — 브랜치 `feat/CORE-5c`. 남은 일을 5c(담기)·5d(보관 상한, 대기 파일 retention.rs)로 나눔(추천대로). 계획은 아래 "[CORE-5c] 계획".
+- 2026-11-15: **[CORE-5c] 헤더·본문 담기 끝** — E497~E499 일치, 전체 `npm test` 450개 실패 0(Rust 139), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5d(보관 상한 — 대기 파일 retention.rs, CORE 마지막).
+  - 시작 때: 브랜치 `feat/CORE-5c`. 남은 일을 5c(담기)·5d(보관 상한, 대기 파일 retention.rs)로 나눔(추천대로). 계획은 아래 "[CORE-5c] 계획".
 - 2026-11-15: **[CORE-5b] 코어 필터·창 응답 상한 끝** — E493~E495 일치, 전체 `npm test` 439개 실패 0(Rust 129), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5c(헤더·본문·보관 상한 — 대기 파일 retention.rs).
   - 시작 때: 브랜치 `feat/CORE-5b`. 사용자 "계속 진행해". 사례는 CORE-5 때 받은 V12·V16·V17(O59 판단은 계획 절). 계획은 아래 "[CORE-5b] 계획".
 - 2026-11-15(새 세션): **[CORE-5] 기록 멈춤 끝** — 브랜치 `feat/CORE-5`. E488~E491 일치(E490은 도우미 수정 뒤), 전체 `npm test` 425개 실패 0(Rust 116), CORE 대기 3·그중 실패 0. 테스트 수정(사용자 허용) 2회(cf1236e·b9afd3c — `_app.mjs`). 다음: CORE-5b(필터·창 응답 상한).
@@ -507,6 +508,14 @@
   - E498: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개". 판정: 셋 다면 일치.
   - E499(O31 실제 클라이언트): `node scripts/probe/core5c-real.mjs` → 이번 빌드 앱과 실제 curl: ① 2MiB 업로드(`--data-binary`) → 목적지가 받은 sha256 같음, 창 줄에 `요청 2097152B`와 `(잘림)` ② chunked 응답 3청크(합 10바이트) 내려받기 → 창 줄에 `응답 10B` ③ gzip 응답(`--compressed` 없이) → curl이 받은 바이트 = 목적지가 보낸 압축 바이트. 판정: 셋 다면 일치.
   - E500 [탐색]: 같은 스크립트에서 64MiB 내려받기 시간을 앱을 거칠 때와 직접 받을 때 비교.
+- 실측 (명령 원문):
+  - E497 일치(a25502e 커밋 전, stub과 함께): `npm.cmd run test:red -- test/core/capture.rs test/core/capture_relay.rs test/core/core5c-app.test.ts` → "11개 모두 실패", "Rust 실패 유형: 단언 실패 10개, 그 밖 패닉 0개", Node AssertionError 1개("업로드 줄에 요청 2097152B (잘림)"). 커밋 전 구조 수정 1건(O48, 기대값 그대로 — a25502e 메시지).
+  - 구현 중: cf87291 `npm.cmd test -- test/core/capture.rs test/core/flowlog.rs` → 6개 통과. 05cec09 `npm.cmd test -- test/core/<모든 .rs 25개> test/core/core5c-app.test.ts test/core/core1-app.test.ts test/core/core5-app.test.ts` → Rust 139개·Node 9개 실패 0(새 테스트 첫 실행부터 통과).
+  - E498 일치(05cec09): `npm.cmd test` → 종료 코드 0(`.claude/state/last-run.json` exitCode 0, total 450, failed 0, exemptFailed 0), Node 311(통과 308·대기 3), Rust 139개 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개".
+  - E499 일치(a33eb93): `node scripts/probe/core5c-real.mjs` → "결과: 모두 OK" — ① 2MiB 업로드 200·sha256 같음·줄 "POST http://127.0.0.1:57039/upload 200 → 127.0.0.1:57039 요청 2097152B 응답 2B (잘림)" ② chunked 본문 "abcdefghij"·줄 "… 요청 0B 응답 10B" ③ gzip 72B 그대로·줄 "… 응답 72B".
+  - E500 [탐색] 기록(a33eb93): 64MiB 내려받기 앱을 거침 264ms, 직접 160ms(둘 다 67108864B).
+- 계획과 달라진 점: 구현 커밋 둘(capture.rs / flow·http1·relay·ui — 시그니처가 맞물려 한 커밋).
+- CORE 보고서에 올릴 것: 5c·5d 나누기(5c와 5d 사이 전체 크기 상한 없음), 상세 창 명령·base64는 APP, R1·R2.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
