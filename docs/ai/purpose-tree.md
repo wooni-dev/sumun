@@ -28,7 +28,7 @@
 
 ```
 최종 목적: 설치형 HTTP(S) 실시간 모니터 + 위젯 (Rust + Tauri, Windows·Mac)
- ├ [CORE] 네트워크 코어 (Rust) — 왜: 요청을 받아 중계하고 기록하는 엔진. 모든 화면이 여기에 기댄다   🔨 보고서 승인됨(2026-11-16) — CORE-6 뒤 ✅  (사례·결정 docs/ai/core-cases.md, 2026-11-13)
+ ├ [CORE] 네트워크 코어 (Rust) — 왜: 요청을 받아 중계하고 기록하는 엔진. 모든 화면이 여기에 기댄다   ✅ (보고서 승인 2026-11-16 "모두 추천대로", CORE-6까지 끝)  (사례·결정 docs/ai/core-cases.md, 2026-11-13)
  │   ├ [CORE-T] 큰 단위 테스트: 이번 실행에서 빌드한 실제 앱을 WebDriver로 켬 → curl 평문 HTTP·CONNECT → 창에 줄 /
  │   │          127.0.0.1·::1 둘 다 차지, 선점되면 시작 거절 / 리바인딩 거절·`*.localhost` 허용 / 이상한 입력 뒤에도 계속 / 기록 멈춤   ✅ 대기 0·3개 통과(CORE-5d에서 retention.rs가 생김)  → test/core/CORE-T.test.ts
  │   ├ [CORE-1] 평문 HTTP 하나 중계 + Tauri 창에 한 줄, 127.0.0.1·::1 둘 다 바인딩(Q3), 창 안전 기본값(CSP·권한 최소·글자로만)   ✅  → Cargo.toml, build.rs, tauri.conf.json, capabilities/, src/core/{port,listen,flow,relay}.rs, src/app.rs, ui/  (C9·C33·C34·C22·C24·C28, 사례 core1-cases.md W1~W11·R1~R4)
