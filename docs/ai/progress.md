@@ -586,6 +586,7 @@
 - 테스트 수정(사용자 허용): 0f2ec01 — 2026-11-16 사용자 채팅 입력 "모두 추천대로 해줘. 테스트 수정 허용"으로 허용(같은 허용). `test/core/_app.mjs` 제 앱 PID 고르기(기대값 그대로, O68).
   - 추가 실측(계획 밖, 0f2ec01): E507과 같은 조건(`node scripts/probe/core5-launch.mjs 7 6` 백그라운드 + `npm.cmd test`) → tests 315 / pass 315 / fail 0 / todo 0, Rust 147개 실패 0, 3분 36초. 부하 실측 "동시 7개, 부하 6개: 실패 0개, 전체 122436ms".
 - 계획과 달라진 점: 도우미 `_app.mjs` 수정(결함 기록 — 계획에 없던 원인 3), 실행기 인자를 새 모듈 `scripts/node-test-args.mjs`로 뺌(실행기를 직접 돌리지 않고 시험하려고).
+- [INFRA-18] 완료: dfcbf95..62704b8, 병합 0487ef5. `node scripts/check-method.mjs --id INFRA-18`(0487ef5) → ✅ 9개(plan-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated), ➖ tree-updated(INFRA), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), **❌ test-first** — 계획 다음 첫 작업 커밋이 새 테스트 커밋(22083c2)이 아니라 기존 테스트 수정(사용자 허용) d1ff3bc였다. 허용이 30분이라 기존 테스트 수정을 먼저 했다(작업자 판단 — 순서 위반, 이력은 고치지 않음). 방식 보정 후보: 허용 커밋이 새 테스트 커밋보다 먼저 와도 되는지 규칙에 없다 → method-feedback.md O78.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
