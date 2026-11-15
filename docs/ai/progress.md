@@ -442,6 +442,7 @@
   - E491 일치(aaa90b3): `node scripts/probe/core5-real.mjs` → "결과: 모두 OK" — ① "켜짐 127.0.0.1:28040 · 허용 이름 없음 · 기록 멈춤", 버튼 "기록 멈춤" → "기록 다시 시작" ② curl 200·목적지 /during·줄 1 → 1 ③ 127.0.0.1·::1 connected, 남의 [::1]:P EADDRINUSE ④ 꼬리 글자 없음·/resumed 줄 130ms·/during 줄 없음 ⑤ SSE 열린 동안 200 줄 121ms.
   - E492 [탐색] 기록(aaa90b3): 클릭 → "기록 멈춤" 표시 67ms.
 - 계획과 달라진 점: ① 테스트 수정(사용자 허용) 2회 — 둘 다 `test/core/_app.mjs`(계획의 "하지 않을 것 = `_app.mjs` 수정"과 다름) ② 실측 스크립트 2개 추가(`core5-click.mjs`·`core5-launch.mjs` — 결함 원인) ③ 같은 새 테스트 파일을 실패가 남은 채 돌린 것은 core5-app.test.ts 1회(결함 1)·전체 실행의 멈춤 3회는 실패 보고 없이 끊음.
+- [CORE-5] 완료: f49d5bc..679b6bf, 병합 dc5caa6. `node scripts/check-method.mjs --id CORE-5`(dc5caa6) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. test-unchanged ✅는 이 노드의 새 테스트 파일 3개 기준이고, 고친 `_app.mjs`는 위 허용 줄 둘(cf1236e·b9afd3c)에 있다. 다음: **CORE-5b**(코어 필터·창 응답 크기 상한·창이 밀린 줄 지우기 — V11·V12 건수·V16·V17, N9~N11·N15).
 - CORE 보고서에 올릴 것: 실제 앱 테스트 정리 실패가 멈춤이 되는 구조(INFRA 후보 — `--test-force-exit`·finally 순서), CORE-5 나누기와 사례 재배정(O28), 대기 파일을 CORE-5c로, 테스트 수정 허용 2회.
 
 ## 범위 밖 문제
