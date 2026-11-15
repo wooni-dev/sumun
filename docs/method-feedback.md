@@ -253,6 +253,7 @@
 ### 고칠 것
 - [x] (CORE-report.md 결정 항목) 노드마다 넘긴 "CORE 보고서에 올릴 것" 전부 — W4·G3/C9(O61), T13과 다르게 정한 것, 재배정(O28), P1~P3·R1·R2·S1~S4(특히 S3), E504 작업 집합 +264.8MiB, 테스트 수정 허용 5회, 5c·5d 사이 상한 없던 구간, O62~O71 승인 요청 — 결정 1~19
 - [x] (CORE-report.md 실행 증거) -T 경로마다 실제 클라이언트(O52) — 실행 증거 2(02eaf0e)
+- [x] (INFRA-18, 결정 2 승인 뒤) 정리 순서·--test-force-exit·도우미 PID — 병합 0487ef5
 - [x] (사용자 보고, O8) 전체 npm test가 끝나지 않는 문제 — CORE-T.test.ts 1곳·core4b-app.test.ts 2곳의 finally가 app.close()를 서버 닫기보다 먼저(테스트 수정 허용 필요), --test-force-exit(INFRA) — 보고서 결정 2★(사용자 답 대기)
 - [x] (CORE-report.md 테스트 수) 감사자 실행이 끝나지 않았다는 사실과 big-unit-todo 근거가 메인 세션 실행이라는 점(O64) — 결과 요약·실행 증거 1
 
@@ -270,6 +271,8 @@
 | O47~O52 | ✅ 승인(2026-11-08, STO 중간 확인 보고서 `docs/for-me/STO-report.md` 결정 13 "모두 추천대로") | INFRA-11: O47(guard.mjs 규칙 C + commit-check.mjs + 표시 파일 `.claude/commit-rule.json`, CLAUDE.md 커밋 메시지 절). INFRA-12: CLAUDE.md(O48 테스트 구조 수정 기록, O49 "실행함, 예상대로 n개 실패" 형식, O50 `[ID] 병합 뒤 기록` 자리, O51 판정 기준에 측정 시점, O52 보고서 실행 증거에 -T 경로마다 실제 클라이언트), check-method(O50 merge-record·merge-records, MERGE_RECORD_SINCE), method-auditor(O48~O50, O52) |
 | O53·O54 | ✅ 사용자 결정(2026-11-08, INFRA-12 계획 때 선택 창): O53 = 지침으로(멈춤 장치는 그대로), O54 = 지침 + 기계 검사 | INFRA-12: CLAUDE.md(O53 같은 새 테스트를 다음 커밋 필요 상태로 두 번까지·멈춤은 채팅 답, O54 메시지 파일 이름에 노드 ID·Write 확인 뒤 커밋). INFRA-13: O54 기계 검사 = 규칙 D(guard.mjs 실행 전 + commit-check.mjs 실행 뒤, `scripts/commit-msg.mjs` branchProblems·mergeProblems, 표시 키 `"branch": true`, CLAUDE.md 커밋 메시지 절 한 줄, 사례·결정 `docs/ai/infra13-cases.md` — 결정은 사용자 "추천대로", Q11만 다름) |
 | O55~O61 | ✅ 승인(2026-11-08, UI 중간 확인 보고서 `docs/for-me/UI-report.md` 결정 21 "모두 추천대로") | INFRA-14: CLAUDE.md `[RULE]` 커밋(O55 사후 실측 스크립트도 인용 전 실측 커밋, O56 "예상 밖 n개 실패", O57 묶은 커밋에 남은 파일 모두, O59 큰 단위 사례 재사용 조건, O60 "추가 실측(계획 밖)", O61 보안 회귀를 좁힐 때 재검토·결정 항목, O58 설명), check-method(O58 계획 제목 E번호 대조 → predictions-measured ⚠ 확인 필요, 큰 단위는 위반 아님) |
+| O62~O77 | ✅ 승인(2026-11-16, CORE 중간 확인 보고서 `docs/for-me/CORE-report.md` 결정 18 — 사용자 "모두 추천대로 해줘"). O68은 INFRA-18 테스트 수정 2건에 바로 적용(기대값 그대로인 수정은 O44 해당 없음) | 반영 대기 — 다음 INFRA 단위에서 CLAUDE.md `[RULE]`·check-method로(O23: 승인 뒤에 넣음) |
+| O78 | ⏳ 사용자 검토 대기(INFRA-18 병합 뒤 기록에서 새로 나옴) | — |
 | 감사 주기 | ✅ 승인(2026-11-07, AUDIT-3 보고서 3): PRX-1은 PR마다 감사, 그 뒤로는 큰 단위마다 감사 | INFRA-7: CLAUDE.md |
 - ai-research/decisions.md 반영은 사용자가 직접 한다.
 
