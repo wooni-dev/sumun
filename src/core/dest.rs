@@ -73,6 +73,8 @@ pub enum Decision {
     Connect(Vec<SocketAddr>),
     /// 이름이 내부 주소로 풀림 — 문제가 된 (첫) 주소
     Rebind(IpAddr),
+    /// [CORE-4b] 허용 목록의 이름 — 내부 주소여도 연결한다(루프 검사는 relay가 그대로)
+    Allowed(Vec<SocketAddr>),
     Unreachable,
 }
 
@@ -229,6 +231,11 @@ pub fn decide(host: &Host, port: u16, net: &Net, deadline: Instant) -> Decision 
             Decision::Connect(addrs)
         }
     }
+}
+
+/// [CORE-4b] 허용 목록과 함께 판정한다. stub: allow를 버린다
+pub fn decide_with(host: &Host, port: u16, net: &Net, _allow: &super::allow::Allow, deadline: Instant) -> Decision {
+    decide(host, port, net, deadline)
 }
 
 /// 주소를 0.25초 간격으로 겹쳐 시도하고 먼저 붙은 연결과 그 주소를 돌려준다(L8). 늦게 붙은 연결은 버린다.

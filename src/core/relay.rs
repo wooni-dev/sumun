@@ -80,6 +80,11 @@ pub fn serve_net(bound: Bound, log: Arc<FlowLog>, limits: Limits, net: Net) {
     }
 }
 
+/// [CORE-4b] 허용 이름 목록까지 넘겨 받기 시작한다. stub: allow를 버린다
+pub fn serve_full(bound: Bound, log: Arc<FlowLog>, limits: Limits, net: Net, _allow: super::allow::Allow) {
+    serve_net(bound, log, limits, net)
+}
+
 // 연결마다 함께 넘기는 설정
 struct Ctx {
     own_port: u16,
@@ -334,6 +339,7 @@ fn route(host: &Host, port: u16, headers: &Headers, ctx: &Ctx) -> Result<(TcpStr
             return Err(Refused { why: "rebind", reply: REBIND, blocked: Some(ip.to_string()) });
         }
         Decision::Connect(addrs) => addrs,
+        Decision::Allowed(_) => return Err(refused("unreachable", UNREACHABLE)),
     };
     if addrs.iter().any(|a| is_self(a, ctx.own_port)) {
         return Err(refused("loop", LOOP));
