@@ -10,6 +10,8 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 
+use super::filter::Filter;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Flow {
     pub id: u64,
@@ -32,6 +34,18 @@ pub struct Flow {
     pub blocked: Option<String>,
     /// [CORE-4b] 허용 목록 덕분에 통과했는가(M14)
     pub allowed: bool,
+    /// [CORE-5b] 프록시가 직접 보낸 응답 코드(거절·실패 — N10). 목적지 응답 코드(status)와 구별
+    pub local: Option<u16>,
+}
+
+/// [CORE-5b] 창이 한 번에 받는 최대 줄 수·대략의 바이트(N15)
+pub const WINDOW_ROWS: usize = 500;
+pub const WINDOW_BYTES: usize = 4 * 1024 * 1024;
+
+// 창으로 보낼 때의 대략 크기(JSON 키·숫자 몫 256바이트 + 글자 칸)
+fn approx_size(f: &Flow) -> usize {
+    let opt = |s: &Option<String>| s.as_ref().map_or(0, String::len);
+    256 + f.method.len() + f.url.len() + opt(&f.error) + opt(&f.addr) + opt(&f.blocked)
 }
 
 #[derive(Default)]
@@ -84,6 +98,7 @@ impl FlowLog {
             addr: addr.map(str::to_string),
             blocked: blocked.map(str::to_string),
             allowed: false,
+            local: None,
         });
         id
     }
@@ -141,6 +156,34 @@ impl FlowLog {
     /// [CORE-5] 기록 멈춤 상태
     pub fn paused(&self) -> bool {
         self.lock().paused
+    }
+
+    /// [CORE-5b] 프록시가 직접 보낸 응답 코드(N10·P3 — 400·403·408·417·431·502·503·504·508)
+    pub fn set_local(&self, id: u64, code: u16) {
+        self.update(id, |f| f.local = Some(code));
+    }
+
+    /// [CORE-5b] 필터에 걸리고 rev가 `after_rev`보다 큰 줄을 rev 순으로 최대 `max_rows`개, 대략 `max_bytes`까지(적어도 1줄).
+    /// 잠금 안에서는 참조만 모아 자른 뒤 그만큼만 복사한다(V12 — 기록이 많아도 잠금 시간이 한 쪽만큼).
+    /// 이어 받기: 다음 호출의 `after_rev` = 받은 줄의 가장 큰 rev(V17 — 중복·누락 없음).
+    pub fn query(&self, filter: &Filter, after_rev: u64, max_rows: usize, max_bytes: usize) -> Vec<Flow> {
+        let g = self.lock();
+        let mut refs: Vec<&Flow> = g.flows.iter().filter(|f| f.rev > after_rev && filter.matches(f)).collect();
+        refs.sort_by_key(|f| f.rev);
+        let mut out = Vec::new();
+        let mut bytes = 0usize;
+        for f in refs {
+            if out.len() >= max_rows {
+                break;
+            }
+            let size = approx_size(f);
+            if !out.is_empty() && bytes.saturating_add(size) > max_bytes {
+                break;
+            }
+            bytes = bytes.saturating_add(size);
+            out.push(f.clone());
+        }
+        out
     }
 
     /// rev가 `rev`보다 큰 기록(새로 생긴 것과 바뀐 것), rev 순.
