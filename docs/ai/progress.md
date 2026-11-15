@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-15: **[CORE-5d] 보관 상한 시작** — 브랜치 `feat/CORE-5d`. CORE의 마지막 작은 단위(대기 파일 retention.rs). 계획은 아래 "[CORE-5d] 계획".
 - 2026-11-15: **[CORE-5c] 헤더·본문 담기 끝** — E497~E499 일치, 전체 `npm test` 450개 실패 0(Rust 139), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5d(보관 상한 — 대기 파일 retention.rs, CORE 마지막).
   - 시작 때: 브랜치 `feat/CORE-5c`. 남은 일을 5c(담기)·5d(보관 상한, 대기 파일 retention.rs)로 나눔(추천대로). 계획은 아래 "[CORE-5c] 계획".
 - 2026-11-15: **[CORE-5b] 코어 필터·창 응답 상한 끝** — E493~E495 일치, 전체 `npm test` 439개 실패 0(Rust 129), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5c(헤더·본문·보관 상한 — 대기 파일 retention.rs).
@@ -517,6 +518,32 @@
 - 계획과 달라진 점: 구현 커밋 둘(capture.rs / flow·http1·relay·ui — 시그니처가 맞물려 한 커밋).
 - [CORE-5c] 완료: 2a4bbb2..e12dde1, 병합 a78c2d7. `node scripts/check-method.mjs --id CORE-5c`(a78c2d7) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-5d**(보관 상한 256MiB·10,000건, 진행 중·헤더도 셈, 밀어내기, 지운 건수, 창이 밀린 줄 지우기, 역압 — 대기 파일 src/core/retention.rs, CORE의 마지막 작은 단위).
 - CORE 보고서에 올릴 것: 5c·5d 나누기(5c와 5d 사이 전체 크기 상한 없음), 상세 창 명령·base64는 APP, R1·R2.
+
+### [CORE-5d] 계획
+- 근거: 사용자 지시(2026-11-15) "계속 진행해", 결정 Q6·N3·N4·N14·N16(core5-cases.md — 추천대로, 지속 승인). CORE 큰 단위의 마지막 작은 단위 — 대기 파일 `src/core/retention.rs`를 만든다(CORE-T 계획의 P).
+- 미확인 항목(O13): 변화 없음.
+- 보안 사례(O10·O59): CORE-5 때 받은 V6·V7·V9·V10·V11·V12 크기 부분·V15를 쓴다(5c 계획에서 5d로 배정). 새 창 명령·새 입력 경로가 없다 — 지운 건수는 기존 `proxy_state` 글자에, 창 줄 지우기는 `ui/main.js` 안에서.
+- 결정(추천대로 — CORE 보고서에 모음):
+  - S1 비용 셈(N4): 줄 하나 = 고정 512B + 글자 칸(메서드·URL·오류·주소) + 헤더마다 이름·값 + 64B + 보관한 본문 바이트. 원문이 아니라 고정 비용을 더해 실제 메모리에 가깝게(V7 [확인됨]: 헤더 1,000개 기록 50KB/건).
+  - S2 지운 건수(N14): 하나라도 지웠으면 `proxy_state` 글자 뒤에 ` · 지운 기록 N건`.
+  - S3 창 줄 지우기(V11): 창은 줄이 10,000개를 넘으면 id가 작은 것부터 지운다. **크기(256MiB) 때문에 코어가 먼저 지운 줄은 창에 남을 수 있다**(새 창 명령 없이는 알 수 없음) — 상세 화면을 만들 때(APP) 맞춘다. CORE 보고서 결정 항목.
+  - S4 메모리 검사는 작업 집합 대신 기록이 세는 바이트(`FlowLog::bytes`)를 주 검사로(O43 — 결정적 대리 지표). 역압(V15)은 "클라이언트가 안 읽는 동안 목적지가 보낼 수 있었던 양"으로.
+- 설계 [추측]:
+  - 새 `src/core/retention.rs`: `Budget { max_rows, max_bytes }`(기본 10,000·256MiB — Q6), `row_cost(&Flow)`·`headers_cost(&[(String, Vec<u8>)])`·`ROW_COST`·`HEADER_COST`.
+  - `src/core/flow.rs`: `flows`를 `VecDeque`로, `FlowLog::with_budget(Budget)`(테스트는 작은 상한으로), `bytes()`·`evicted()`·`len()`. 줄을 더하거나 헤더·본문이 늘 때마다 비용을 더하고, 넘으면 **id가 가장 작은 줄부터** 지운다(N16 — 진행 중이어도). 지운 줄의 상세도 지우고, 그 뒤 갱신·담기는 아무 줄에도 닿지 않는다(V10). 멈춘 동안은 늘지 않는다.
+  - `src/app.rs` `proxy_state`: S2.
+  - `ui/main.js`: S3.
+- 한 줄 보고: 목표 = 기록 전체를 256MiB·10,000건 안에 두고(진행 중인 본문·헤더도 셈) 넘으면 오래된 것부터 지우며, 지운 건수를 상태 글자에, 창도 10,000줄까지만 / 범위 =
+  - 새 `src/core/retention.rs`(`Budget`·비용 함수), `src/core/flow.rs`(`VecDeque`·`with_budget`·`bytes`·`evicted`·`len`·밀어내기), `src/core/mod.rs`, `src/app.rs`(`proxy_state`), `ui/main.js`(`draw` 뒤 줄 지우기)
+  - 새 테스트: `test/core/retention.rs`(FlowLog 단위 — Q6 기본값, V9 10,001건·바이트 상한, V7 헤더 무거운 기록, V6 진행 중 본문, V10 밀린 줄 갱신, N16, 멈춘 동안, red), `test/core/retention_relay.rs`(프록시 단위 — 1MiB POST로 작은 상한 넘기기, V15 역압, red), `test/core/core5d-app.test.ts`(Node — 실제 앱 10,050줄: 창 줄 ≤ 10,000·오래된 50개 없음·상태에 지운 기록 50건, red)
+  - 실측: 새 `scripts/probe/core5d-real.mjs`(O31)
+  - `docs/ai/core5-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/CORE-5d.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 상세·필터 창 명령(APP), 코어가 크기로 지운 줄을 창에 알리는 명령(APP — S3), 작업 집합 측정 테스트, 기존 테스트 수정
+- 예상 [추측] (판정 기준 포함):
+  - E501: 테스트 커밋 전, stub(retention.rs `Budget` 기본값 0·비용 0, flow.rs `with_budget`은 상한을 버림·`bytes`·`evicted` 늘 0·`len`은 실제 수, 밀어내기 없음 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/core/retention.rs test/core/retention_relay.rs test/core/core5d-app.test.ts` → 선언된 테스트가 모두 실패, Rust는 단언 실패만(그 밖 패닉 0), Node는 AssertionError만. 판정: 모두 실패·그 밖 0이면 일치.
+  - E502: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, **"큰 단위 대기(todo) CORE: 0개"**(retention.rs가 생겨 CORE-T 3개가 실제 검사로 통과). 판정: 셋 다면 일치.
+  - E503(O31 실제 클라이언트): `node scripts/probe/core5d-real.mjs` → 이번 빌드 앱에 실제 curl 1MiB POST 300개 → 상태에 `지운 기록` N건(N ≥ 40 — 256MiB에 1MiB 본문 약 250건), 마지막 요청 줄은 창에 있음, 원시 소켓 요청 10,050개 더 → 창 줄 ≤ 10,000. 판정: 셋 다면 일치.
+  - E504 [탐색]: 같은 스크립트에서 1MiB POST 300개를 보낸 뒤 sumun.exe 작업 집합(시작 직후 대비 증가).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
