@@ -4,7 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-15: **[CORE-5d] 보관 상한 시작** — 브랜치 `feat/CORE-5d`. CORE의 마지막 작은 단위(대기 파일 retention.rs). 계획은 아래 "[CORE-5d] 계획".
+- 2026-11-15: **[CORE-5d] 보관 상한 끝** — E501·E502 일치, E503 두 번째 실행 일치(첫 실행은 스크립트가 갱신 전 글자를 읽어 불일치), 전체 `npm test` 459개 실패 0(Rust 147), **CORE 대기 0**. 다음: CORE 큰 단위 마무리(method-auditor → 검토 에이전트 → CORE-report.md → check-method --id CORE).
+  - 시작 때: 브랜치 `feat/CORE-5d`. CORE의 마지막 작은 단위(대기 파일 retention.rs). 계획은 아래 "[CORE-5d] 계획".
 - 2026-11-15: **[CORE-5c] 헤더·본문 담기 끝** — E497~E499 일치, 전체 `npm test` 450개 실패 0(Rust 139), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5d(보관 상한 — 대기 파일 retention.rs, CORE 마지막).
   - 시작 때: 브랜치 `feat/CORE-5c`. 남은 일을 5c(담기)·5d(보관 상한, 대기 파일 retention.rs)로 나눔(추천대로). 계획은 아래 "[CORE-5c] 계획".
 - 2026-11-15: **[CORE-5b] 코어 필터·창 응답 상한 끝** — E493~E495 일치, 전체 `npm test` 439개 실패 0(Rust 129), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5c(헤더·본문·보관 상한 — 대기 파일 retention.rs).
@@ -544,6 +545,15 @@
   - E502: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, **"큰 단위 대기(todo) CORE: 0개"**(retention.rs가 생겨 CORE-T 3개가 실제 검사로 통과). 판정: 셋 다면 일치.
   - E503(O31 실제 클라이언트): `node scripts/probe/core5d-real.mjs` → 이번 빌드 앱에 실제 curl 1MiB POST 300개 → 상태에 `지운 기록` N건(N ≥ 40 — 256MiB에 1MiB 본문 약 250건), 마지막 요청 줄은 창에 있음, 원시 소켓 요청 10,050개 더 → 창 줄 ≤ 10,000. 판정: 셋 다면 일치.
   - E504 [탐색]: 같은 스크립트에서 1MiB POST 300개를 보낸 뒤 sumun.exe 작업 집합(시작 직후 대비 증가).
+- 실측 (명령 원문):
+  - E501 일치(35e00ca 커밋 전, stub과 함께): `npm.cmd run test:red -- test/core/retention.rs test/core/retention_relay.rs test/core/core5d-app.test.ts` → "8개 모두 실패", "Rust 실패 유형: 단언 실패 7개, 그 밖 패닉 0개", Node AssertionError 1개("상태에 지운 기록 50건"). `npm.cmd test -- test/core/retention_regression.rs` → 1개 통과. 커밋 전 구조 수정 2건(O48, 기대값 그대로 — 35e00ca 메시지).
+  - 구현: 232e9fd `npm.cmd test -- test/core/<모든 .rs 28개> test/core/core5d-app.test.ts test/core/CORE-T.test.ts test/core/core5-app.test.ts` → Rust 147개·Node 6개 실패 0, todo 0.
+  - E502 일치(232e9fd): `npm.cmd test` → 종료 코드 0(`.claude/state/last-run.json` exitCode 0, total 459, failed 0, exemptFailed 0), Node 312 통과·todo 0(CORE-T 3개 실제 검사로 통과), Rust 147개 실패 0, 약 2분.
+  - E503 첫 실행 **불일치**: `node scripts/probe/core5d-real.mjs` → ① "지운 기록 35건"(기준 ≥ 40 미달 — 스크립트가 300ms마다 갱신되는 창의 마지막 묶음 전 글자를 읽음 [추측: ②의 350 = 300 + 10,050 − 10,000이 정확]) ② 창 10000줄. → 상태 글자가 1초 동안 같을 때 읽게 고침.
+  - E503 일치(c0e2202, 두 번째 실행): ① curl 200 300개·"지운 기록 45건"·/up299 줄 있음 ② 창 10000줄·"지운 기록 350건".
+  - E504 [탐색] 기록(c0e2202): 작업 집합 29.5MiB → 294.3MiB(+264.8MiB).
+- 계획과 달라진 점: 실측 스크립트 1회 수정(재는 시점). 구현은 한 커밋(맞물린 파일을 함께 실행 — O1).
+- CORE 보고서에 올릴 것: S1~S4(특히 S3 — 코어가 크기로 지운 줄이 창에 남을 수 있음), 5c·5d 사이 전체 상한 없던 구간(지금은 닫힘).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
