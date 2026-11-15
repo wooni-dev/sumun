@@ -13,7 +13,8 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const CARGO_BIN = path.join(os.homedir(), '.cargo', 'bin');
 const TAURI_DRIVER = path.join(CARGO_BIN, 'tauri-driver.exe');
 const EDGE_DRIVER = path.join(process.env.LOCALAPPDATA ?? '', 'sumun-dev', 'msedgedriver.exe');
-const ELEMENT = 'element-6066-11e4-a52f-4ce4c4b1b0ae';
+// W3C WebDriver 요소 참조 키 [확인됨: scripts/probe/core5-click.mjs]
+const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
