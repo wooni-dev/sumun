@@ -159,8 +159,10 @@ fn m9_a18_size_cap_64kib() {
     assert_eq!(MAX_BYTES, 64 * 1024);
     assert_eq!(load(&with_file(&pad(MAX_BYTES))).allow().matches("lvh.me"), true, "상한과 같은 크기는 읽힘");
     assert_eq!(load(&with_file(&pad(MAX_BYTES + 1))), Settings::Unreadable, "상한 + 1바이트는 읽지 못함");
+    // 파일 만들기(50MB 쓰기)는 재는 구간 밖에서 — load만 잰다(O43)
+    let big = with_file(&pad(50 * 1024 * 1024));
     let t = Instant::now();
-    assert_eq!(load(&with_file(&pad(50 * 1024 * 1024))), Settings::Unreadable, "50MB");
+    assert_eq!(load(&big), Settings::Unreadable, "50MB");
     assert_eq!(t.elapsed() < Duration::from_millis(500), true, "큰 파일도 상한까지만 읽음: {:?}", t.elapsed());
 }
 
