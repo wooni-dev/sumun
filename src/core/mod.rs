@@ -1,5 +1,6 @@
 //! [CORE] 요청을 받아 중계하고 기록하는 엔진.
 pub mod allow;
+pub mod capture;
 pub mod dest;
 pub mod filter;
 pub mod flow;

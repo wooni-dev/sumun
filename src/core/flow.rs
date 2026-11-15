@@ -10,6 +10,7 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 
+use super::capture::Body;
 use super::filter::Filter;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -36,6 +37,20 @@ pub struct Flow {
     pub allowed: bool,
     /// [CORE-5b] 프록시가 직접 보낸 응답 코드(거절·실패 — N10). 목적지 응답 코드(status)와 구별
     pub local: Option<u16>,
+    /// [CORE-5c] 평문 요청·응답 본문의 전체 바이트 수(chunked는 푼 데이터)와 잘림 — 목록에는 크기만(N12)
+    pub req_size: Option<u64>,
+    pub resp_size: Option<u64>,
+    pub req_cut: bool,
+    pub resp_cut: bool,
+}
+
+/// [CORE-5c] 기록 한 줄의 헤더·본문(stub)
+#[derive(Clone, Default)]
+pub struct Detail {
+    pub req_headers: Vec<(String, Vec<u8>)>,
+    pub resp_headers: Vec<(String, Vec<u8>)>,
+    pub req: Body,
+    pub resp: Body,
 }
 
 /// [CORE-5b] 창이 한 번에 받는 최대 줄 수·대략의 바이트(N15)
@@ -99,6 +114,10 @@ impl FlowLog {
             blocked: blocked.map(str::to_string),
             allowed: false,
             local: None,
+            req_size: None,
+            resp_size: None,
+            req_cut: false,
+            resp_cut: false,
         });
         id
     }
@@ -184,6 +203,17 @@ impl FlowLog {
             out.push(f.clone());
         }
         out
+    }
+
+    /// [CORE-5c] 담기(stub)
+    pub fn set_req_headers(&self, _id: u64, _h: Vec<(String, Vec<u8>)>) {}
+    pub fn set_resp_headers(&self, _id: u64, _h: Vec<(String, Vec<u8>)>) {}
+    pub fn add_req_body(&self, _id: u64, _b: &[u8]) {}
+    pub fn add_resp_body(&self, _id: u64, _b: &[u8]) {}
+    pub fn end_req_body(&self, _id: u64, _complete: bool) {}
+    pub fn end_resp_body(&self, _id: u64, _complete: bool, _unparsed: bool) {}
+    pub fn detail(&self, _id: u64) -> Option<Detail> {
+        None
     }
 
     /// rev가 `rev`보다 큰 기록(새로 생긴 것과 바뀐 것), rev 순.
