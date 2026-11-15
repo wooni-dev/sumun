@@ -4,7 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-15: **[CORE-5b] 코어 필터·창 응답 상한 시작** — 브랜치 `feat/CORE-5b`. 사용자 "계속 진행해". 사례는 CORE-5 때 받은 V12·V16·V17(O59 판단은 계획 절). 계획은 아래 "[CORE-5b] 계획".
+- 2026-11-15: **[CORE-5b] 코어 필터·창 응답 상한 끝** — E493~E495 일치, 전체 `npm test` 439개 실패 0(Rust 129), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5c(헤더·본문·보관 상한 — 대기 파일 retention.rs).
+  - 시작 때: 브랜치 `feat/CORE-5b`. 사용자 "계속 진행해". 사례는 CORE-5 때 받은 V12·V16·V17(O59 판단은 계획 절). 계획은 아래 "[CORE-5b] 계획".
 - 2026-11-15(새 세션): **[CORE-5] 기록 멈춤 끝** — 브랜치 `feat/CORE-5`. E488~E491 일치(E490은 도우미 수정 뒤), 전체 `npm test` 425개 실패 0(Rust 116), CORE 대기 3·그중 실패 0. 테스트 수정(사용자 허용) 2회(cf1236e·b9afd3c — `_app.mjs`). 다음: CORE-5b(필터·창 응답 상한).
   - 시작 때: 사용자 "이어서 해". 창 명령·본문 저장이 새 입력·데이터 경로라 사례를 새로 받음 → `docs/ai/core5-cases.md`(V1~V17, N1~N17). 사용자 "일단 모두 추천대로 해줘. 앞으로 결정도 추천대로 하고 다 개발 끝나면 내가 확인해보고 어떤걸 수정하면 될지 말해줄게" → CORE-5를 5·5b·5c로 나눔(대기 파일 retention.rs는 5c). 계획은 아래 "[CORE-5] 계획".
 - **세션 종료(2026-11-15)**. 사용자: "다음 세션에서 이어서 할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 416개 실패 0, CORE 대기 3·그중 실패 1(fac4ebc — CORE-5 기록 멈춤). GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -471,6 +472,14 @@
   - E494: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개". 판정: 셋 다면 일치.
   - E495(O31 실제 클라이언트): `node scripts/probe/core5b-real.mjs` → 이번 빌드 앱에 실제 curl·원시 소켓으로 요청 700개(평문 200 + 거절 400) → 창이 700줄을 모두 그림, 창 안에서 `flows_since(0)` 한 번 = 500건, `flows_since(500번째 rev)` = 200건. 판정: 셋 다면 일치.
   - E496 [탐색]: 같은 스크립트에서 10,000줄을 만든 뒤 `flows_since(0)` 한 번의 응답 바이트·걸린 시간.
+- 실측 (명령 원문):
+  - E493 일치(3c44005 커밋 전, stub과 함께): `npm.cmd run test:red -- test/core/filter.rs test/core/query.rs test/core/core5b-app.test.ts` → "14개 모두 실패", "Rust 실패 유형: 단언 실패 13개, 그 밖 패닉 0개", Node AssertionError 1개("flows_since(0) 한 번은 500건").
+  - 구현 중: 5a60873 `npm.cmd test -- test/core/filter.rs` → 9개 중 1개 실패(예상대로 — n10, 다음 커밋 set_local 필요). 실패 이름을 보려고 같은 명령 1회 더(같은 결과) — 이 파일 "다음 커밋 필요" 실행 2회 → 남은 구현을 47f479d 한 커밋에(O57). 47f479d `npm.cmd test -- test/core/<모든 .rs 23개> test/core/core5b-app.test.ts test/core/core5-app.test.ts test/core/core1-app.test.ts` → Rust 129개·Node 9개 실패 0.
+  - E494 일치(47f479d): `npm.cmd test` → 종료 코드 0(`.claude/state/last-run.json` exitCode 0, total 439, failed 0, exemptFailed 0), Node 310(통과 307·대기 3), Rust 129개 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개", 약 2분.
+  - E495 일치(8112562): `node scripts/probe/core5b-real.mjs` → "결과: 모두 OK" — ① curl 200 100개·원시 소켓 400 600개 → 창 700줄 ② flows_since(0) 500건, flows_since(1100) 200건.
+  - E496 [탐색] 기록(8112562): 기록 10,000줄에서 flows_since(0) 500건, 응답 JSON 85713바이트, 14ms.
+- 계획과 달라진 점: 없음(구현 커밋이 O57에 따라 둘로 — 필터 / 나머지 한 번에).
+- CORE 보고서에 올릴 것: O59 판단(사례를 새로 받지 않음 — 새 창 명령 없음), V11을 5c로 재배정, 결정 P1~P3.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
