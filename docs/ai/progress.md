@@ -5,7 +5,8 @@
 
 ## 현재
 - 2026-11-16: **CORE 보고서 답** — 사용자 "모두 추천대로 해줘. 테스트 수정 허용" → 결정 1~19 추천대로. 순서: [INFRA-18] 전체 테스트 멈춤(결정 2) → [CORE-6] 메모리 2배(결정 1) → CORE ✅. 승인 기록은 INFRA-18 뒤 [AUDIT] 커밋.
-- 2026-11-16: **[INFRA-18] 전체 테스트 멈춤 막기 시작** — 브랜치 `feat/INFRA-18`. 계획은 아래 "[INFRA-18] 계획".
+- 2026-11-16: **[INFRA-18] 전체 테스트 멈춤 막기 끝** — 정리 순서(12곳)·`--test-force-exit`·도우미 PID 고르기. E505~E507 일치, 부하 중에도 462개 실패 0. 테스트 수정(사용자 허용) 2회(d1ff3bc·0f2ec01). 다음: CORE 보고서 승인 기록 → CORE-6(메모리 2배).
+  - 시작 때: 브랜치 `feat/INFRA-18`. 계획은 아래 "[INFRA-18] 계획".
 - 2026-11-16: **[CORE] 큰 단위 보고서** — `docs/for-me/CORE-report.md`. 전체 `npm test` 459개 실패 0·대기 0(혼자 돌릴 때), 검토 에이전트 일치 29 / 불일치 0 / 확인 못함 3(scripts/review/core/ — e5ce282), 감사 기록 method-feedback.md(O72~O77), 경로별 실제 curl 7개 OK(scripts/probe/core-report.mjs — 02eaf0e). 새로 답이 필요한 결정 1★(메모리 2배)·2★(전체 테스트 멈춤 — 테스트 정리 순서·--test-force-exit)·3★(내부 IP 글자·CONNECT 포트). 감사자 실행이 core4b-app에서 멈춰 작업자가 껐다(기록 파일에 반영 안 됨). 감사 보고서 글자로 hook 허용이 켜짐(오탐 5번째, 쓰지 않음). 사용자 답 대기.
   - 보고서 뒤 `node scripts/check-method.mjs --id CORE`(30f8fca) → sub-nodes ✅(⚠ 허용됨 CORE-T·CORE-1·CORE-4b test-unchanged), merge-records ✅, big-unit-test ✅, big-unit-report ✅, big-unit-review ✅, big-unit-todo ✅ — 큰 단위 규칙 6개 모두 ✅.
 - 2026-11-15: **[CORE-5d] 보관 상한 끝** — E501·E502 일치, E503 두 번째 실행 일치(첫 실행은 스크립트가 갱신 전 글자를 읽어 불일치), 전체 `npm test` 459개 실패 0(Rust 147), **CORE 대기 0**. 다음: CORE 큰 단위 마무리(method-auditor → 검토 에이전트 → CORE-report.md → check-method --id CORE).
@@ -581,6 +582,10 @@
   - E507 일치(d86175c): `node scripts/probe/core5-launch.mjs 7 6`을 백그라운드로 띄운 채 `npm.cmd test` → **3분 49초에 끝남**(멈추지 않음), tests 315 / pass 311 / fail 4(실패로 보고됨 — 바라던 동작). 같은 시간의 부하 실측: 앱 7개 중 실패 2개.
 - 결함 기록(범위 안, O26 — E507 실패 메시지에서 발견): `test/core/_app.mjs` `close()`가 기다리는 "이번에 켠 sumun.exe" 목록에 **같은 시간에 다른 테스트가 켠 앱의 PID가 섞인다** [확인됨: junit 실패 메시지 `이번에 켠 sumun.exe(11240,16264,18812,8084,19660,18908, --port=23378) 프로세스 없음`, `…(5396,23820,10516, --port=21007)…` — 5396 등이 여러 실패에 함께 나옴]. launchApp이 "세션을 만든 뒤 새로 생긴 sumun.exe 전부"를 제 것으로 보기 때문이다. 그래서 병렬 실행에서 다른 파일의 앱이 살아 있는 동안 close가 30초를 넘겨 실패했다 — CORE-5 결함 기록 2에서 "부하 때 닫기가 늦다"고 본 것의 원인으로 보인다 [추측].
   - 고칠 것: `_app.mjs`에서 제 것 = 새로 생겼고 명령줄에 `--port=<portArg>`가 있는 sumun.exe(테스트 파일 → 사용자 허용 필요). 같은 포트로 두 번 켜는 W11도 "새로 생긴" 조건이 남아 있어 그대로 맞다.
+  - 처리: 0f2ec01(허용). 고친 뒤 `npm.cmd test -- test/core/core1-app.test.ts test/core/CORE-T.test.ts test/core/core5-app.test.ts` → 11개 통과.
+- 테스트 수정(사용자 허용): 0f2ec01 — 2026-11-16 사용자 채팅 입력 "모두 추천대로 해줘. 테스트 수정 허용"으로 허용(같은 허용). `test/core/_app.mjs` 제 앱 PID 고르기(기대값 그대로, O68).
+  - 추가 실측(계획 밖, 0f2ec01): E507과 같은 조건(`node scripts/probe/core5-launch.mjs 7 6` 백그라운드 + `npm.cmd test`) → tests 315 / pass 315 / fail 0 / todo 0, Rust 147개 실패 0, 3분 36초. 부하 실측 "동시 7개, 부하 6개: 실패 0개, 전체 122436ms".
+- 계획과 달라진 점: 도우미 `_app.mjs` 수정(결함 기록 — 계획에 없던 원인 3), 실행기 인자를 새 모듈 `scripts/node-test-args.mjs`로 뺌(실행기를 직접 돌리지 않고 시험하려고).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
