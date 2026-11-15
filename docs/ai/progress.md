@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-15: **[CORE-5c] 헤더·본문 담기 시작** — 브랜치 `feat/CORE-5c`. 남은 일을 5c(담기)·5d(보관 상한, 대기 파일 retention.rs)로 나눔(추천대로). 계획은 아래 "[CORE-5c] 계획".
 - 2026-11-15: **[CORE-5b] 코어 필터·창 응답 상한 끝** — E493~E495 일치, 전체 `npm test` 439개 실패 0(Rust 129), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5c(헤더·본문·보관 상한 — 대기 파일 retention.rs).
   - 시작 때: 브랜치 `feat/CORE-5b`. 사용자 "계속 진행해". 사례는 CORE-5 때 받은 V12·V16·V17(O59 판단은 계획 절). 계획은 아래 "[CORE-5b] 계획".
 - 2026-11-15(새 세션): **[CORE-5] 기록 멈춤 끝** — 브랜치 `feat/CORE-5`. E488~E491 일치(E490은 도우미 수정 뒤), 전체 `npm test` 425개 실패 0(Rust 116), CORE 대기 3·그중 실패 0. 테스트 수정(사용자 허용) 2회(cf1236e·b9afd3c — `_app.mjs`). 다음: CORE-5b(필터·창 응답 상한).
@@ -481,6 +482,31 @@
 - 계획과 달라진 점: 없음(구현 커밋이 O57에 따라 둘로 — 필터 / 나머지 한 번에).
 - [CORE-5b] 완료: e4a0a9f..3fe3650, 병합 67264c3. `node scripts/check-method.mjs --id CORE-5b`(67264c3) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-5c**(헤더·본문 담기·보관 상한·자원 한도·지워진 건수·창이 밀린 줄 지우기 — 대기 파일 src/core/retention.rs, CORE의 마지막 작은 단위).
 - CORE 보고서에 올릴 것: O59 판단(사례를 새로 받지 않음 — 새 창 명령 없음), V11을 5c로 재배정, 결정 P1~P3.
+
+### [CORE-5c] 계획
+- 근거: 사용자 지시(2026-11-15) "계속 진행해", 목표 문서 "HTTP는 … 헤더, 본문이 …", 결정 Q6·N5·N6·N12·N17(core5-cases.md — 추천대로, 지속 승인).
+- 나누기(Claude, 지속 승인으로 추천대로 — CORE 보고서 결정 항목): 남은 일을 **CORE-5c 담기**(이번)와 **CORE-5d 보관 상한**(다음, 대기 파일 `src/core/retention.rs`를 만드는 마지막 단위)로 나눈다. 5c와 5d 사이에는 기록 전체 크기 상한이 없다(본문은 각 1MiB까지만) — 5d에서 닫는다.
+- 미확인 항목(O13): 변화 없음.
+- 보안 사례(O10·O59): CORE-5 때 받은 사례를 쓴다. ① V5·V8·V13·V14는 이 기능(본문·헤더 담기)을 두고 받은 것이고 CORE-5c에 배정돼 있다 ② **새 창 명령을 만들지 않는다** — 헤더·본문 전체는 Rust API(`FlowLog::detail`)로만 두고, 창 목록에는 크기만 싣는다(N12 요약). 한 건씩 받는 창 명령과 base64(N13)는 상세 화면과 함께 APP에서(그때 사례를 다시 받음).
+- 재배정(O28): V6·V7·V9·V10·V11·V12 크기 부분·V15 → CORE-5d. V13은 저장 모양(압축 바이트 그대로)만 5c, 메모리 증가 상한은 5d.
+- 결정(추천대로): N5 (가) 압축 바이트 그대로, N6 (가) chunked는 청크 표시를 뗀 데이터·1MiB는 그 기준, N12 (가) 목록은 요약, N17 (가) 요청 헤더는 클라이언트가 보낸 그대로(Proxy-Authorization 포함 — 메모리에만), 새 결정 R1: 창 줄 글자에 평문 본문 크기를 ` 요청 nB 응답 mB`로(잘리면 ` (잘림)`), R2: 머리 전 거절·리바인딩 등 목적지로 보내지 않은 요청은 요청 본문을 담지 않는다(V5 마지막 줄).
+- 설계 [추측]:
+  - 새 `src/core/capture.rs`: `BODY_KEEP = 1 MiB`, `Body { kept: Vec<u8>, total: u64, cut: bool, incomplete: bool, unparsed: bool }`(`push(&[u8])` — 앞 1MiB만 보관, 전체 수를 셈), `Chunks`(chunked 스트림을 옆에서 따라 읽어 데이터만 내놓는 점진 해석기 — 크기 줄·확장·트레일러, 틀리면 `unparsed`).
+  - `src/core/flow.rs`: `Detail { req_headers, resp_headers: Vec<(String, Vec<u8>)>, req: Body, resp: Body }`, `Flow`에 요약 `req_size`·`resp_size: Option<u64>`·`req_cut`·`resp_cut: bool`. `FlowLog::set_req_headers`·`set_resp_headers`·`add_req_body`·`add_resp_body`·`end_req_body`·`end_resp_body(id, complete)`·`detail(id) -> Option<Detail>`. 멈춘 동안(id 0)은 아무 일도 하지 않는다. Detail은 Debug를 구현하지 않는다(C30 — 헤더 값이 로그로 나갈 길을 만들지 않음).
+  - `src/core/http1.rs` `copy_chunked`: 넘기는 데이터 조각을 함께 받는 콜백(요청 chunked 업로드의 푼 데이터).
+  - `src/core/relay.rs` `plain_request`·`relay_response`: 연결한 뒤 요청 헤더(받은 그대로)·요청 몸(Length는 넘기는 바이트, chunked는 푼 데이터)·응답 헤더(목적지가 보낸 그대로, 1xx 제외)·응답 몸(Length·닫힘까지는 받은 바이트, `Transfer-Encoding: chunked`는 `Chunks`로 푼 데이터 — 중계는 지금처럼 받은 그대로). 끝나면 `end_*`(CL보다 일찍 끊기면 incomplete).
+  - `ui/main.js` `text`: 평문 줄에 크기(R1).
+- 한 줄 보고: 목표 = 평문 요청·응답의 헤더와 본문(각 앞 1MiB, chunked는 푼 데이터, 압축은 그대로)을 기록에 담고 창 줄에는 크기만 / 범위 =
+  - 새 `src/core/capture.rs`(`Body`·`Chunks`), `src/core/flow.rs`(`Detail`, 요약 칸, 담기 함수·`detail`), `src/core/http1.rs`(`copy_chunked` 콜백), `src/core/relay.rs`(`plain_request`·`relay_response`·`copy_exact`·`copy_to_end`에 담기), `src/core/mod.rs`, `ui/main.js`(`text`)
+  - 새 테스트: `test/core/capture.rs`(Body·Chunks 단위 — 1MiB 경계·청크 확장·트레일러·1바이트 청크·틀린 모양, red), `test/core/capture_relay.rs`(프록시 단위 — V5 크기 × CL·chunked·닫힘까지, HEAD·204·304, 미완, 거절 요청, V8 헤더, N17, V13 gzip·br 그대로, V14 SSE·틀린 chunked 응답, red), `test/core/core5c-app.test.ts`(Node — 실제 앱·실제 curl로 업로드·내려받기 뒤 창 줄에 크기, red)
+  - 실측: 새 `scripts/probe/core5c-real.mjs`(O31)
+  - `docs/ai/core5-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/CORE-5c.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 보관 상한·밀어내기·지워진 건수·창 줄 지우기·역압(CORE-5d), 상세 창 명령·base64(APP), 압축 풀기, 터널 내용, 기존 테스트 수정
+- 예상 [추측] (판정 기준 포함):
+  - E497: 테스트 커밋 전, stub(capture.rs의 `Body::push` 빈 동작·`Chunks` 데이터 없음, flow.rs 담기 함수 빈 동작·`detail` 늘 None·요약 칸 늘 None/false, ui 그대로 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/core/capture.rs test/core/capture_relay.rs test/core/core5c-app.test.ts` → 선언된 테스트가 모두 실패, Rust는 단언 실패만(그 밖 패닉 0), Node는 AssertionError만. 판정: 모두 실패·그 밖 0이면 일치.
+  - E498: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개". 판정: 셋 다면 일치.
+  - E499(O31 실제 클라이언트): `node scripts/probe/core5c-real.mjs` → 이번 빌드 앱과 실제 curl: ① 2MiB 업로드(`--data-binary`) → 목적지가 받은 sha256 같음, 창 줄에 `요청 2097152B`와 `(잘림)` ② chunked 응답 3청크(합 10바이트) 내려받기 → 창 줄에 `응답 10B` ③ gzip 응답(`--compressed` 없이) → curl이 받은 바이트 = 목적지가 보낸 압축 바이트. 판정: 셋 다면 일치.
+  - E500 [탐색]: 같은 스크립트에서 64MiB 내려받기 시간을 앱을 거칠 때와 직접 받을 때 비교.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.

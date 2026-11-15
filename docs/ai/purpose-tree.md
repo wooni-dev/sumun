@@ -38,8 +38,9 @@
 │   ├ [CORE-4b] 리바인딩 허용 이름 목록(settings.json, L5·L6)   ✅  → src/core/{allow,dest,relay,flow}.rs, src/app.rs, ui/main.js  (사례 core4b-cases.md A1~A31·M1~M17)  (B12·B13·B15 — 2026-11-14 CORE-4에서 나눔, 사용자 "모두 추천대로")
  │   ├ [CORE-5] "끄기" = 기록 멈춤(Q4 — 창 버튼·명령, 중계·포트는 그대로), 평문 줄을 요청 받자마자(N2)   ✅  → src/core/{flow,relay}.rs, src/app.rs, build.rs, capabilities/, ui/  (C12·C35, 사례 core5-cases.md V1~V4)
  │   ├ [CORE-5b] 코어 필터(호스트·메서드·상태)·창 응답 크기 상한·창이 밀린 줄 지우기(→ 5c)   ✅  → src/core/{filter,flow,relay}.rs, src/app.rs, ui/main.js  (C27 건수 부분, V12·V16·V17 — V11은 5c로)
- │   └ [CORE-5c] 헤더·본문 담기·보관 상한(Q6)·자원 한도·지워진 건수·창이 밀린 줄 지우기   ⬜  (C17~C19·C27 크기 부분, V5~V11·V12~V15)  대기 파일 src/core/retention.rs
- │         (CORE-5를 셋으로: 2026-11-15 Claude가 나눔, 사용자 "모두 추천대로")
+ │   ├ [CORE-5c] 헤더·본문 담기(본문 각 1MiB·잘림·chunked는 푼 데이터·압축은 그대로, 목록에는 크기만)   🔨  (C19, V5·V8·V13·V14)
+ │   └ [CORE-5d] 보관 상한(Q6 — 256MiB·10,000건, 진행 중·헤더도 셈)·밀어내기·지워진 건수·창이 밀린 줄 지우기·역압   ⬜  (C17·C18·C27 크기 부분, V6·V7·V9~V12·V15)  대기 파일 src/core/retention.rs
+ │         (CORE-5를 셋으로: 2026-11-15 Claude가 나눔, 사용자 "모두 추천대로". 5c를 담기·상한 둘로: 2026-11-15 Claude — 사용자 지속 승인 "추천대로")
  │         (CORE-T·CORE-1~5: 2026-11-13 Claude가 나눔, 사용자 "모두 추천대로" — 화면 사례 C13·C23·C25·C26·C29는 APP, C11·C32는 문서)
  ├ [APP] 앱 창 (Tauri) — 왜: 기록을 목록·상세·필터로 실시간 보기                                  ⬜  의존: CORE
  ├ [WID] 위젯 — 왜: 늘 켜 두고 흘끗 보기. 트레이 아이콘(켜기·끄기·건수) + 늘 위에 떠 있는 작은 창     ⬜  의존: APP
