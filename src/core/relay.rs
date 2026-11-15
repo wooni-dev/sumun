@@ -13,6 +13,7 @@
 //! - [CORE-4] 평문·CONNECT 모두 `route`: 호스트 모양(dest::parse_host, L9·L12·L13 — 400) → Via 루프 508 → dest::decide(해석은 한 번,
 //!   연결 합계 시간 안) → 자기 포트 508 → 리바인딩 403(고정 문구, 막힌 주소는 기록에만) → connect_staggered. 기록에 실제 연결 주소(C10).
 //! - [CORE-4b] 허용 목록(`serve_full`)의 이름은 내부 주소여도 연결하고 기록에 허용 표시(M14). 루프 508은 그대로 먼저(L14·A9·A10).
+//! - [CORE-5b] 프록시가 고정 응답을 실제로 보내면 그 코드를 기록의 local에 남긴다(N10 — 목적지 응답 status와 구별).
 //! - [CORE-5] 평문도 머리를 받자마자 줄을 만들고(N2 (다)) 거절·연결 주소·응답 머리의 상태를 같은 줄에 채운다. 기록 멈춤은 FlowLog가 맡는다.
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, Shutdown, SocketAddr, TcpListener, TcpStream};
@@ -138,11 +139,13 @@ fn accept_loop(l: TcpListener, log: Arc<FlowLog>, ctx: Arc<Ctx>, active: Arc<Ato
 
 // 한도를 넘은 연결: 기록하고, 별도 스레드(최대 MAX_REJECTING개)에서 503을 보낸다
 fn busy(mut client: TcpStream, log: &FlowLog, rejecting: &Arc<AtomicUsize>) {
-    log.push("", "", None, Some("busy"));
+    let id = log.push("", "", None, Some("busy"));
     if rejecting.fetch_add(1, Ordering::SeqCst) >= MAX_REJECTING {
         rejecting.fetch_sub(1, Ordering::SeqCst);
         return;
     }
+    // [CORE-5b] 503을 실제로 보내는 경우만 프록시가 보낸 코드로 남긴다(N10)
+    log.set_local(id, BUSY.0);
     let r2 = rejecting.clone();
     let spawned = thread::Builder::new().spawn(move || {
         let (c, r, b) = BUSY;
@@ -358,17 +361,20 @@ fn handle(mut client: TcpStream, log: &FlowLog, ctx: &Ctx, accepted_at: Instant)
     let (head, buf) = match read_head(&mut client, accepted_at + ctx.limits.head_total) {
         ReadHead::Ok(h, b) => (h, b),
         ReadHead::TooLarge => {
-            log.push("", "", None, Some("headers-too-large"));
+            let id = log.push("", "", None, Some("headers-too-large"));
+            log.set_local(id, TOO_LARGE.0);
             let (c, r, b) = TOO_LARGE;
             return reject(&mut client, c, r, b);
         }
         ReadHead::Bad => {
-            log.push("", "", None, Some("bad-request"));
+            let id = log.push("", "", None, Some("bad-request"));
+            log.set_local(id, BAD_REQUEST.0);
             let (c, r, b) = BAD_REQUEST;
             return reject(&mut client, c, r, b);
         }
         ReadHead::Timeout { any: true } => {
-            log.push("", "", None, Some("timeout"));
+            let id = log.push("", "", None, Some("timeout"));
+            log.set_local(id, HEAD_TIMEOUT.0);
             let (c, r, b) = HEAD_TIMEOUT;
             return reject(&mut client, c, r, b);
         }
@@ -384,7 +390,8 @@ fn handle(mut client: TcpStream, log: &FlowLog, ctx: &Ctx, accepted_at: Instant)
 
 fn connect_tunnel(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLog, ctx: &Ctx) {
     let fail_new = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
-        log.push(&head.method, &head.target, None, Some(why));
+        let id = log.push(&head.method, &head.target, None, Some(why));
+        log.set_local(id, c);
         reject(client, c, r, b);
     };
     if head.bare_lf {
@@ -415,6 +422,7 @@ fn connect_tunnel(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowL
             }
             log.set_result(id, None, Some(e.why));
             let (c, r, b) = e.reply;
+            log.set_local(id, c);
             return reject(&mut client, c, r, b);
         }
     };
@@ -438,6 +446,7 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
     let id = log.start(&head.method, &head.target);
     let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
         log.set_result(id, None, Some(why));
+        log.set_local(id, c);
         reject(client, c, r, b);
     };
 
@@ -512,6 +521,7 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
 fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHead, log: &FlowLog, id: u64, deadline: Instant) {
     let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
         log.set_result(id, None, Some(why));
+        log.set_local(id, c);
         reject(client, c, r, b);
     };
     let mut rbuf: Vec<u8> = Vec::new();

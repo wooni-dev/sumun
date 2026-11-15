@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use sumun::core::allow::Settings;
 use sumun::core::dest::Net;
-use sumun::core::flow::{Flow, FlowLog};
+use sumun::core::filter::Filter;
+use sumun::core::flow::{Flow, FlowLog, WINDOW_BYTES, WINDOW_ROWS};
 use sumun::core::{guard, listen, port, relay};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
@@ -40,8 +41,9 @@ fn paused(st: tauri::State<'_, AppState>) -> bool {
 
 // [CORE-3] after = 창이 마지막으로 본 rev. 새 줄과 바뀐 줄(터널 결과·크기)을 함께 돌려준다(K6)
 #[tauri::command]
+// [CORE-5b] 한 번에 최대 500줄·대략 4MiB(N15). 창은 받은 줄의 가장 큰 rev로 이어 받는다(V17)
 fn flows_since(after: u64, st: tauri::State<'_, AppState>) -> Vec<Flow> {
-    st.log.changed_since(after)
+    st.log.query(&Filter::default(), after, WINDOW_ROWS, WINDOW_BYTES)
 }
 
 // 앱 자신의 화면(http://tauri.localhost/…)만 허용한다(R4 — 외부 페이지 이동 차단)

@@ -56,6 +56,8 @@ async function tick() {
       draw(f);
       if (f.rev > after) after = f.rev;
     }
+    // [CORE-5b] 한 번에 500줄까지만 온다(N15) — 꽉 차서 왔으면 남은 것을 바로 이어 받는다
+    if (flows.length >= 500) return setTimeout(tick, 0);
   } catch (e) {
     stateEl.textContent = '꺼짐(앱과 연결 안 됨)';
   }
