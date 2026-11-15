@@ -4,6 +4,10 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-15)**. 사용자: "다음 세션에서 이어서 할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 416개 실패 0, CORE 대기 3·그중 실패 1(fac4ebc — CORE-5 기록 멈춤). GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: [CORE-4] 리바인딩 차단(사례 core4-cases.md, 병합 470d040) → [CORE-4b] 허용 이름 목록(사례 core4b-cases.md, 병합 73765f6, 테스트 수정 허용 2회).
+  - **다음 세션 첫 일: [CORE-5]** 기록 보관 상한(Q6 본문 각 1MiB·전체 256MiB·10,000건)·필터·자원 한도·"끄기" = 기록 멈춤(Q4, `button[data-action="pause"]`) — 대기 파일 `src/core/retention.rs`. 계획 때 O59 판단(배정 C12·C17~C19·C27·C35, 창 버튼은 새 입력 경로). 끝나면 CORE 큰 단위 마무리(전체 npm test → method-auditor → 검토 에이전트 → `docs/for-me/CORE-report.md` → `check-method --id CORE`).
+  - 배운 것: ① Rust 테스트 함수 이름은 ASCII로(실행기가 한글 이름을 못 읽음) ② `assert!(조건, 글)`·`expect`는 실행기가 "그 밖 패닉"으로 셈 → `assert_eq!(조건, true, 글)` ③ `test/` 경로가 든 셸 명령은 커밋 전 새 파일이라도 hook이 막음 → Edit·Write 도구로 ④ 시간 단언은 준비 작업(큰 파일 만들기)을 재는 구간 밖에(O43) ⑤ `_app.mjs`는 불러올 때 LOCALAPPDATA로 드라이버 위치를 정함 → 새 앱 테스트는 launchApp 직전에만 바꾸고 되돌림.
 - 2026-11-15: **[CORE-4b] 허용 이름 목록 끝** — 브랜치 `feat/CORE-4b`. 사용자 "이어서 해". 설정 파일이 새 입력 경로라 사례를 새로 받음 → `docs/ai/core4b-cases.md`(A1~A31, M1~M17 사용자 "모두 추천대로", M17은 작업자 추천). E484·E486 일치, E485 첫 실행 불일치 → 테스트 수정(사용자 허용) 2회 뒤 일치, 전체 `npm test` 416개 실패 0(Rust 109), CORE 대기 3(그중 실패 1 — CORE-5). 계획·실측은 아래 "[CORE-4b] 계획". 다음: CORE-5(기록 보관 상한·필터·자원 한도·기록 멈춤).
 - 2026-11-14: **[CORE-4] 리바인딩 차단 끝** — 브랜치 `feat/CORE-4`. 사용자 "이어서 해". "허용 설정"이 새 입력 경로라 사례를 새로 받음 → `docs/ai/core4-cases.md`(B1~B22, L1~L14 사용자 "모두 추천대로", 허용 이름 목록은 CORE-4b로 나눔). E479~E482 일치, 전체 `npm test` 398개 실패 0(Rust 93), CORE 대기 3(그중 실패 1 — CORE-5 기록 멈춤). 계획·실측은 아래 "[CORE-4] 계획". 다음: CORE-4b(허용 이름 목록).
 - 2026-11-14: **[CORE-3] CONNECT 터널 끝** — 브랜치 `feat/CORE-3`. 사용자 "이어서 해". 새 공격면이라 사례를 새로 받음 → `docs/ai/core3-cases.md`(T1~T20, K1~K8 사용자 "모두 추천대로"). E474~E477 일치, 전체 `npm test` Node 304 실패 0·Rust 69 실패 0, CORE 대기 3(그중 실패 1 — CORE-4). 계획·실측은 아래 "[CORE-3] 계획". 다음: CORE-4.
