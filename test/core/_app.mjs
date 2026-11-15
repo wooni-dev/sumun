@@ -72,11 +72,25 @@ export function build() {
   return built.exe;
 }
 
+// 지금 떠 있는 sumun.exe의 PID와 명령줄
+function sumunProcs() {
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command',
+    `Get-CimInstance Win32_Process -Filter "Name='sumun.exe'" | ForEach-Object { "$($_.ProcessId)\`t$($_.CommandLine)" }`], { encoding: 'utf8' });
+  return r.stdout.split(/\r?\n/).filter(Boolean).map((l) => { const i = l.indexOf('\t'); return { pid: Number(l.slice(0, i)), cmd: l.slice(i + 1) }; });
+}
+
 // 지금 떠 있는 sumun.exe의 PID 목록
 function sumunPids() {
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command',
-    `Get-CimInstance Win32_Process -Filter "Name='sumun.exe'" | ForEach-Object { $_.ProcessId }`], { encoding: 'utf8' });
-  return new Set(r.stdout.split(/\s+/).filter(Boolean).map(Number));
+  return new Set(sumunProcs().map((p) => p.pid));
+}
+
+// [INFRA-18] 새로 생긴 sumun.exe 중 명령줄에 `--port=<portArg>`가 있는 것만 이 앱으로 본다 — 병렬 실행에서 다른 테스트가
+// 같은 때 켠 앱의 PID가 섞여 close가 그 앱까지 기다리다 실패했다(progress.md INFRA-18 결함 기록). 하나도 못 고르면 예전처럼 새로 생긴 전부.
+function newOwnPids(before, portArg) {
+  const fresh = sumunProcs().filter((p) => !before.has(p.pid));
+  const tok = `--port=${portArg}`;
+  const own = fresh.filter((p) => p.cmd.split(/\s+/).some((t) => t.replace(/^"|"$/g, '') === tok));
+  return (own.length ? own : fresh).map((p) => p.pid);
 }
 
 // 앱을 `--port=<portArg>`로 켠다. 창이 뜨고 WebDriver 세션이 생기면 돌려준다
@@ -102,7 +116,7 @@ export async function launchApp(exe, portArg) {
   try {
     const s = await wd('POST', '/session',{ capabilities: { alwaysMatch: { browserName: 'wry', 'tauri:options': { application: exe, args: [`--port=${portArg}`] } } } });
     sid = s.sessionId;
-    mine = [...sumunPids()].filter((p) => !before.has(p));
+    mine = newOwnPids(before, portArg);
   } catch (e) {
     driver.kill();
     throw e;
