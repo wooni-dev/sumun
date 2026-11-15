@@ -207,11 +207,12 @@ impl<R: Read> Feed<'_, R> {
         }
     }
 
-    fn copy<W: Write>(&mut self, mut n: u64, to: &mut W) -> Result<(), CopyErr> {
+    fn copy<W: Write>(&mut self, mut n: u64, to: &mut W, data: &mut dyn FnMut(&[u8])) -> Result<(), CopyErr> {
         while n > 0 {
             self.fill()?;
             let k = (self.buf.len() - self.pos).min(usize::try_from(n).unwrap_or(usize::MAX));
             to.write_all(&self.buf[self.pos..self.pos + k]).map_err(|_| CopyErr::Io)?;
+            data(&self.buf[self.pos..self.pos + k]);
             self.pos += k;
             n -= k as u64;
         }
@@ -231,7 +232,8 @@ const MAX_CHUNK_LINE: usize = 4096;
 const MAX_TRAILERS: usize = 100;
 
 /// chunked 몸을 그대로 넘긴다. 끝 청크와 트레일러 뒤의 바이트는 넘기지 않고 버린다(C6).
-pub(crate) fn copy_chunked<R: Read, W: Write>(pre: &[u8], from: &mut R, to: &mut W) -> Result<(), CopyErr> {
+/// [CORE-5c] 넘긴 청크의 데이터(크기 줄·트레일러 뺀 것)를 `data`로도 준다(N6 — 기록용).
+pub(crate) fn copy_chunked<R: Read, W: Write>(pre: &[u8], from: &mut R, to: &mut W, data: &mut dyn FnMut(&[u8])) -> Result<(), CopyErr> {
     let mut f = Feed { buf: pre.to_vec(), pos: 0, src: from };
     let put = |to: &mut W, b: &[u8]| to.write_all(b).map_err(|_| CopyErr::Io);
     loop {
@@ -250,7 +252,7 @@ pub(crate) fn copy_chunked<R: Read, W: Write>(pre: &[u8], from: &mut R, to: &mut
             }
             return Err(CopyErr::Bad);
         }
-        f.copy(size, to)?;
+        f.copy(size, to, data)?;
         if !f.line(0)?.is_empty() {
             return Err(CopyErr::Bad);
         }

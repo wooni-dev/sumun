@@ -33,7 +33,9 @@ function text(f) {
   const blocked = f.blocked != null ? ` (${f.blocked})` : '';
   // [CORE-4b] 허용 목록 덕분에 통과한 줄(M14)
   const allowed = f.allowed ? ' 허용' : '';
-  return `${f.method} ${f.url} ${result}${allowed}${blocked}${addr}${size}`;
+  // [CORE-5c] 평문 본문 크기(R1 — 목록에는 크기만, 헤더·본문은 상세에서). chunked는 푼 데이터 기준
+  const body = (f.req_size != null ? ` 요청 ${f.req_size}B` : '') + (f.resp_size != null ? ` 응답 ${f.resp_size}B` : '') + (f.req_cut || f.resp_cut ? ' (잘림)' : '');
+  return `${f.method} ${f.url} ${result}${allowed}${blocked}${addr}${size}${body}`;
 }
 
 function draw(f) {
