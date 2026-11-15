@@ -62,9 +62,11 @@ test('A28·M13·M14: 허용 목록의 lvh.me는 200·줄에 허용, 목록 밖�
     assert.equal(no.code, '403', `목록 밖 localhost.lvh.me: ${no.code}`);
     assert.equal(d.conns, before, '목록 밖 이름으로 목적지 연결 0');
   } finally {
-    await app.close();
-    d.server.close();
-    cleanup(lad);
+    // [INFRA-18] app.close가 실패해도 서버는 닫는다
+    try { await app.close(); } finally {
+      d.server.close();
+      cleanup(lad);
+    }
   }
 });
 
@@ -83,8 +85,9 @@ test('M3·M12·A19·A27: 깨진 설정이면 "설정을 읽지 못함"·lvh.me 4
     assert.equal(r.code, '403', `깨진 설정에서 lvh.me: ${r.code}`);
     assert.equal(d.conns, 0, '목적지 연결 0');
   } finally {
-    await app.close();
-    d.server.close();
-    cleanup(lad);
+    try { await app.close(); } finally {
+      d.server.close();
+      cleanup(lad);
+    }
   }
 });

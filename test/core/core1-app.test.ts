@@ -44,8 +44,8 @@ test('W1·W2·W5: 앱 화면 출처는 tauri.localhost, 기록 칸의 표식은 
     await sleep(1000);
     assert.equal(beacon.requests.length, 1, '창이 기록을 그리며 바깥(beacon)으로 보낸 요청 0 — curl 1번뿐');
   } finally {
-    await app.close();
-    for (const s of [...decoys, d, beacon]) await s.close();
+    // [INFRA-18] app.close가 실패해도 서버는 닫는다
+    try { await app.close(); } finally { for (const s of [...decoys, d, beacon]) await s.close(); }
   }
 });
 
@@ -110,9 +110,10 @@ test('W4: 창은 외부 페이지로 이동하지 않고 window.open도 열리�
     assert.ok((await app.state())?.includes(ON), '창은 앱 화면 그대로');
     assert.ok((await app.rows()).some((t) => t.includes('secret-zq9')), '창의 기록 그대로');
   } finally {
-    await app.close();
-    await x.close();
-    await d.close();
+    try { await app.close(); } finally {
+      await x.close();
+      await d.close();
+    }
   }
 });
 
@@ -180,8 +181,7 @@ test('W8: 한 주소를 남이 잡았으면 어느 순간에도 켜짐이 아니
     } finally {
       sampling = false;
       await sampler;
-      if (app) await app.close();
-      await new Promise((r) => other.close(r));
+      try { if (app) await app.close(); } finally { await new Promise((r) => other.close(r)); }
     }
   }
   // 긍정 전제: 다른 프로그램이 놓으면 같은 포트로 켜진다
@@ -213,8 +213,7 @@ test('W11: 같은 포트의 두 번째 실행은 꺼짐, 첫 번째는 계속 �
     await waitFor(async () => (await first.rows()).length >= 3, 5000, '첫 번째 창에 줄 3개');
     assert.ok((await first.state())?.includes(ON), `첫 번째는 ${ON} 그대로`);
   } finally {
-    await first.close();
-    await d.close();
+    try { await first.close(); } finally { await d.close(); }
   }
   assert.equal(await connectResult('127.0.0.1', port), 'ECONNREFUSED', '모두 끝난 뒤 127.0.0.1 리스너 없음');
   assert.equal(await connectResult('::1', port), 'ECONNREFUSED', '모두 끝난 뒤 [::1] 리스너 없음');
