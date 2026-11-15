@@ -2,6 +2,8 @@
 //! 창이 부를 수 있는 명령은 proxy_state·flows_since 둘뿐이다(build.rs 목록 + capabilities/default.json, R3).
 use std::sync::Arc;
 
+use sumun::core::allow::Settings;
+use sumun::core::dest::Net;
 use sumun::core::flow::{Flow, FlowLog};
 use sumun::core::{guard, listen, port, relay};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
@@ -33,13 +35,15 @@ pub fn run() {
     guard::install_panic_hook();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let log = Arc::new(FlowLog::new());
+    // [CORE-4b] 허용 이름 목록은 시작할 때 한 번만 읽는다(A23). 상태에는 고정 문구만(M13)
+    let settings = Settings::load(std::env::var_os("LOCALAPPDATA"));
     // 이유 문구에 입력 글자를 넣지 않는다(W10)
     let state = match port::port_from_args(&args) {
         Err(_) => "꺼짐(포트 값이 잘못됨)".to_string(),
         Ok(p) => match listen::bind_both(p) {
             Ok(bound) => {
-                relay::serve(bound, log.clone());
-                format!("켜짐 127.0.0.1:{p}")
+                relay::serve_full(bound, log.clone(), relay::Limits::default(), Net::system(), settings.allow());
+                format!("켜짐 127.0.0.1:{p} · {}", settings.status())
             }
             Err(listen::BindError::InvalidPort) => "꺼짐(포트 값이 잘못됨)".to_string(),
             Err(listen::BindError::InUse(_)) => format!("꺼짐(포트 {p}를 다른 프로그램이 쓰고 있음)"),
