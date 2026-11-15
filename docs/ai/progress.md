@@ -574,6 +574,13 @@
   - E505: 테스트 커밋 전 `npm run test:red -- test/infra/test-force-exit.test.mjs` → 선언된 테스트가 모두 실패(AssertionError — 실행기가 제한 시간 안에 끝나지 않음). 판정: 모두 실패·그 밖 오류 0이면 일치.
   - E506: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, todo 0. 판정: 셋 다면 일치.
   - E507: 구현 뒤 `node scripts/probe/core5-launch.mjs 7 6`과 같은 시간에 `npm test`(전체)를 돌려도 10분 안에 끝난다(실패가 있으면 실패로 보고됨). 판정: 끝나면 일치.
+- 테스트 수정(사용자 허용): d1ff3bc — 2026-11-16 사용자 채팅 입력 "모두 추천대로 해줘. 테스트 수정 허용"으로 허용. 실제 앱 테스트 6개 파일 12곳의 finally를 try/finally로(기대값·순서 그대로, O68 — O44 해당 없음).
+- 실측 (명령 원문):
+  - E505 일치(22083c2 커밋 전, stub과 함께): `npm.cmd run test:red -- test/infra/test-force-exit.test.mjs` → "3개 모두 실패", AssertionError 3개(인자에 플래그 없음, 임시 테스트 둘 다 "시간 안에 끝남(약 20020ms)" 실패). 앞의 두 번은 구조 문제(절대 경로·NODE_TEST_CONTEXT)로 임시 테스트가 돌지 않았다 — 고친 내용은 22083c2 메시지(O48).
+  - E506 일치(d86175c): `npm.cmd test` → tests 315 / pass 315 / fail 0 / todo 0, Rust 147개 실패 0, 종료 코드 0.
+  - E507 일치(d86175c): `node scripts/probe/core5-launch.mjs 7 6`을 백그라운드로 띄운 채 `npm.cmd test` → **3분 49초에 끝남**(멈추지 않음), tests 315 / pass 311 / fail 4(실패로 보고됨 — 바라던 동작). 같은 시간의 부하 실측: 앱 7개 중 실패 2개.
+- 결함 기록(범위 안, O26 — E507 실패 메시지에서 발견): `test/core/_app.mjs` `close()`가 기다리는 "이번에 켠 sumun.exe" 목록에 **같은 시간에 다른 테스트가 켠 앱의 PID가 섞인다** [확인됨: junit 실패 메시지 `이번에 켠 sumun.exe(11240,16264,18812,8084,19660,18908, --port=23378) 프로세스 없음`, `…(5396,23820,10516, --port=21007)…` — 5396 등이 여러 실패에 함께 나옴]. launchApp이 "세션을 만든 뒤 새로 생긴 sumun.exe 전부"를 제 것으로 보기 때문이다. 그래서 병렬 실행에서 다른 파일의 앱이 살아 있는 동안 close가 30초를 넘겨 실패했다 — CORE-5 결함 기록 2에서 "부하 때 닫기가 늦다"고 본 것의 원인으로 보인다 [추측].
+  - 고칠 것: `_app.mjs`에서 제 것 = 새로 생겼고 명령줄에 `--port=<portArg>`가 있는 sumun.exe(테스트 파일 → 사용자 허용 필요). 같은 포트로 두 번 켜는 W11도 "새로 생긴" 조건이 남아 있어 그대로 맞다.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
