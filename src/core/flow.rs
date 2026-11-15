@@ -3,7 +3,9 @@
 //! [CORE-4] 실제로 연결한 주소(addr)와 리바인딩으로 막힌 주소(blocked)를 함께 둔다(C10·L11).
 //! [CORE-3] 기록은 나중에 바뀔 수 있다(CONNECT: 시작 때 한 줄 → 결과 → 끝날 때 크기·시간, 결정 K6).
 //! 바뀔 때마다 rev가 새 번호를 받는다. 창은 changed_since(마지막으로 본 rev)로 새 줄과 바뀐 줄을 함께 받는다.
-//! 보관 상한은 CORE-5(retention.rs)에서 정한다.
+//! [CORE-5] 기록 멈춤(Q4 (나)): 멈춘 동안 새 줄을 만들지 않는다(id 0을 돌려줌 — id는 1부터라 0의 갱신은 어느 줄에도 닿지 않음).
+//! 이미 있는 줄의 갱신은 멈춘 동안에도 한다 — 멈추기 전에 시작한 요청은 끝까지 기록(N1 (가) 시작 시점 기준). 지우지 않는다.
+//! 보관 상한은 CORE-5c(retention.rs)에서 정한다.
 use std::sync::Mutex;
 
 use serde::Serialize;
@@ -37,6 +39,8 @@ struct Inner {
     last_id: u64,
     last_rev: u64,
     flows: Vec<Flow>,
+    /// [CORE-5] 기록 멈춤. 재시작하면 늘 기록 중(N7 (가))
+    paused: bool,
 }
 
 #[derive(Default)]
@@ -53,7 +57,7 @@ impl FlowLog {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// 기록을 더하고 id(1부터 늘어남)를 돌려준다.
+    /// 기록을 더하고 id(1부터 늘어남)를 돌려준다. 멈춘 동안은 더하지 않고 0.
     pub fn push(&self, method: &str, url: &str, status: Option<u16>, error: Option<&str>) -> u64 {
         self.push_with(method, url, status, error, None, None)
     }
@@ -61,6 +65,9 @@ impl FlowLog {
     /// [CORE-4] 연결 주소·막힌 주소까지 한 번에 기록한다(평문 요청은 끝날 때 한 줄).
     pub fn push_with(&self, method: &str, url: &str, status: Option<u16>, error: Option<&str>, addr: Option<&str>, blocked: Option<&str>) -> u64 {
         let mut g = self.lock();
+        if g.paused {
+            return 0;
+        }
         g.last_id += 1;
         g.last_rev += 1;
         let (id, rev) = (g.last_id, g.last_rev);
@@ -124,6 +131,16 @@ impl FlowLog {
             f.down = Some(down);
             f.ms = Some(ms);
         });
+    }
+
+    /// [CORE-5] 기록 멈춤·재개. 원하는 상태를 받는다(N8 (가) — 두 번 보내도 결과가 같음).
+    pub fn set_paused(&self, paused: bool) {
+        self.lock().paused = paused;
+    }
+
+    /// [CORE-5] 기록 멈춤 상태
+    pub fn paused(&self) -> bool {
+        self.lock().paused
     }
 
     /// rev가 `rev`보다 큰 기록(새로 생긴 것과 바뀐 것), rev 순.
