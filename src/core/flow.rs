@@ -5,14 +5,16 @@
 //! 바뀔 때마다 rev가 새 번호를 받는다. 창은 changed_since(마지막으로 본 rev)로 새 줄과 바뀐 줄을 함께 받는다.
 //! [CORE-5] 기록 멈춤(Q4 (나)): 멈춘 동안 새 줄을 만들지 않는다(id 0을 돌려줌 — id는 1부터라 0의 갱신은 어느 줄에도 닿지 않음).
 //! 이미 있는 줄의 갱신은 멈춘 동안에도 한다 — 멈추기 전에 시작한 요청은 끝까지 기록(N1 (가) 시작 시점 기준). 지우지 않는다.
-//! 보관 상한은 CORE-5c(retention.rs)에서 정한다.
-use std::collections::HashMap;
+//! [CORE-5d] 보관 상한(retention.rs): 줄을 더하거나 헤더·본문이 늘 때마다 비용을 세고, 넘으면 id가 작은 줄부터 상세와 함께 지운다.
+//! 지운 줄의 나중 갱신·담기는 아무 줄에도 닿지 않는다(V10). 멈춘 동안은 늘지 않으니 지우지도 않는다.
+use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
 
 use serde::Serialize;
 
 use super::capture::Body;
 use super::filter::Filter;
+use super::retention::{self, Budget};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Flow {
@@ -70,7 +72,11 @@ fn approx_size(f: &Flow) -> usize {
 struct Inner {
     last_id: u64,
     last_rev: u64,
-    flows: Vec<Flow>,
+    flows: VecDeque<Flow>,
+    /// [CORE-5d] 지금 보관한 것의 비용 합(retention.rs)과 지운 줄 수(N14)
+    bytes: usize,
+    evicted: u64,
+    budget: Budget,
     /// [CORE-5c] id → 헤더·본문. 목적지에 연결한 평문 요청만(R2)
     details: HashMap<u64, Detail>,
     /// [CORE-5] 기록 멈춤. 재시작하면 늘 기록 중(N7 (가))
@@ -105,7 +111,7 @@ impl FlowLog {
         g.last_id += 1;
         g.last_rev += 1;
         let (id, rev) = (g.last_id, g.last_rev);
-        g.flows.push(Flow {
+        g.flows.push_back(Flow {
             id,
             rev,
             method: method.to_string(),
@@ -124,7 +130,23 @@ impl FlowLog {
             req_cut: false,
             resp_cut: false,
         });
+        let cost = g.flows.back().map_or(0, retention::row_cost);
+        g.bytes += cost;
+        Self::trim(&mut g);
         id
+    }
+
+    // [CORE-5d] 상한을 넘는 동안 id가 가장 작은 줄부터 상세와 함께 지운다(N16)
+    fn trim(g: &mut Inner) {
+        while g.flows.len() > g.budget.max_rows || (g.bytes > g.budget.max_bytes && !g.flows.is_empty()) {
+            let Some(f) = g.flows.pop_front() else { break };
+            let mut cost = retention::row_cost(&f);
+            if let Some(d) = g.details.remove(&f.id) {
+                cost += retention::detail_cost(&d);
+            }
+            g.bytes = g.bytes.saturating_sub(cost);
+            g.evicted += 1;
+        }
     }
 
     /// 결과를 모르는 채로 줄을 먼저 만든다(CONNECT 시작 때, T6).
@@ -134,12 +156,7 @@ impl FlowLog {
 
     fn update(&self, id: u64, f: impl FnOnce(&mut Flow)) {
         let mut g = self.lock();
-        let rev = g.last_rev + 1;
-        if let Some(flow) = g.flows.iter_mut().rev().find(|x| x.id == id) {
-            f(flow);
-            flow.rev = rev;
-            g.last_rev = rev;
-        }
+        Self::touch(&mut g, id, f);
     }
 
     pub fn set_result(&self, id: u64, status: Option<u16>, error: Option<&str>) {
@@ -214,30 +231,48 @@ impl FlowLog {
     /// 멈춘 동안(id 0)이나 없는 줄이면 아무것도 하지 않는다.
     pub fn set_req_headers(&self, id: u64, h: Vec<(String, Vec<u8>)>) {
         let mut g = self.lock();
-        if g.flows.iter().rev().any(|f| f.id == id) {
-            g.details.entry(id).or_default().req_headers = h;
+        if !g.flows.iter().rev().any(|f| f.id == id) {
+            return;
         }
+        let add = retention::headers_cost(&h);
+        let d = g.details.entry(id).or_default();
+        let old = retention::headers_cost(&d.req_headers);
+        d.req_headers = h;
+        g.bytes = g.bytes.saturating_sub(old) + add;
+        Self::trim(&mut g);
     }
 
     /// [CORE-5c] 목적지가 보낸 최종 응답 헤더(1xx 제외)
     pub fn set_resp_headers(&self, id: u64, h: Vec<(String, Vec<u8>)>) {
-        if let Some(d) = self.lock().details.get_mut(&id) {
-            d.resp_headers = h;
-        }
+        let mut g = self.lock();
+        let add = retention::headers_cost(&h);
+        let Some(d) = g.details.get_mut(&id) else { return };
+        let old = retention::headers_cost(&d.resp_headers);
+        d.resp_headers = h;
+        g.bytes = g.bytes.saturating_sub(old) + add;
+        Self::trim(&mut g);
     }
 
     /// [CORE-5c] 넘긴 요청 몸 조각(chunked는 푼 데이터). 앞 1MiB만 보관, 전체 수는 셈. 목록 요약은 끝날 때(rev를 조각마다 올리지 않음)
     pub fn add_req_body(&self, id: u64, b: &[u8]) {
-        if let Some(d) = self.lock().details.get_mut(&id) {
-            d.req.push(b);
-        }
+        let mut g = self.lock();
+        let Some(d) = g.details.get_mut(&id) else { return };
+        let before = d.req.kept.len();
+        d.req.push(b);
+        let grew = d.req.kept.len() - before;
+        g.bytes += grew;
+        Self::trim(&mut g);
     }
 
     /// [CORE-5c] 넘긴 응답 몸 조각(chunked는 푼 데이터). 열린 동안에도 상세에 쌓인다(SSE)
     pub fn add_resp_body(&self, id: u64, b: &[u8]) {
-        if let Some(d) = self.lock().details.get_mut(&id) {
-            d.resp.push(b);
-        }
+        let mut g = self.lock();
+        let Some(d) = g.details.get_mut(&id) else { return };
+        let before = d.resp.kept.len();
+        d.resp.push(b);
+        let grew = d.resp.kept.len() - before;
+        g.bytes += grew;
+        Self::trim(&mut g);
     }
 
     /// [CORE-5c] 요청 몸 끝. complete = 경계까지 다 넘김. 목록 요약(크기·잘림)을 채운다
@@ -271,13 +306,39 @@ impl FlowLog {
     }
 
     // 잠금을 쥔 채 줄 하나를 바꾸고 rev를 올린다
+    // [CORE-5d] 글자 칸이 바뀌면 비용도 다시 센다
     fn touch(g: &mut Inner, id: u64, f: impl FnOnce(&mut Flow)) {
         let rev = g.last_rev + 1;
-        if let Some(flow) = g.flows.iter_mut().rev().find(|x| x.id == id) {
-            f(flow);
-            flow.rev = rev;
-            g.last_rev = rev;
-        }
+        let Some(flow) = g.flows.iter_mut().rev().find(|x| x.id == id) else { return };
+        let before = retention::row_cost(flow);
+        f(flow);
+        flow.rev = rev;
+        let after = retention::row_cost(flow);
+        g.last_rev = rev;
+        g.bytes = g.bytes.saturating_sub(before) + after;
+        Self::trim(g);
+    }
+
+    /// [CORE-5d] 상한을 정해 만든다(테스트는 작은 상한으로). `new`는 기본 10,000건·256MiB
+    pub fn with_budget(b: Budget) -> Self {
+        let log = Self::default();
+        log.lock().budget = b;
+        log
+    }
+
+    /// [CORE-5d] 기록이 세는 바이트(retention.rs의 비용 합). 늘 상한 이하
+    pub fn bytes(&self) -> usize {
+        self.lock().bytes
+    }
+
+    /// [CORE-5d] 지금까지 상한 때문에 지운 줄 수(N14)
+    pub fn evicted(&self) -> u64 {
+        self.lock().evicted
+    }
+
+    /// [CORE-5d] 지금 보관한 줄 수
+    pub fn len(&self) -> usize {
+        self.lock().flows.len()
     }
 
     /// rev가 `rev`보다 큰 기록(새로 생긴 것과 바뀐 것), rev 순.

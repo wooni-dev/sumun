@@ -6,6 +6,18 @@ const stateEl = document.querySelector('[data-proxy-state]');
 const list = document.getElementById('flows');
 const rows = new Map();
 let after = 0;
+// [CORE-5d] 창도 코어와 같은 10,000줄까지만 둔다 — 넘으면 id가 작은 줄부터 지운다(V11·S3).
+// 코어가 크기(256MiB) 때문에 먼저 지운 줄은 여기서 알 수 없어 남을 수 있다(상세 화면을 만들 때 APP에서 맞춘다)
+const MAX_ROWS = 10000;
+
+function trimRows() {
+  if (rows.size <= MAX_ROWS) return;
+  const ids = [...rows.keys()].sort((a, b) => a - b);
+  for (const id of ids.slice(0, rows.size - MAX_ROWS)) {
+    rows.get(id).remove();
+    rows.delete(id);
+  }
+}
 // [CORE-5] 기록 멈춤 버튼(Q4 (나) — 기록만 멈추고 중계는 계속). 원하는 상태를 보낸다(N8 (가)).
 // 버튼 글자는 코어가 돌려준 상태로만 바꾼다 — 화면과 실제가 어긋나지 않게(V4)
 const pauseBtn = document.querySelector('button[data-action="pause"]');
@@ -58,6 +70,7 @@ async function tick() {
       draw(f);
       if (f.rev > after) after = f.rev;
     }
+    trimRows();
     // [CORE-5b] 한 번에 500줄까지만 온다(N15) — 꽉 차서 왔으면 남은 것을 바로 이어 받는다
     if (flows.length >= 500) return setTimeout(tick, 0);
   } catch (e) {

@@ -16,13 +16,18 @@ struct AppState {
 }
 
 // [CORE-5] 기록을 멈춘 동안은 글자 뒤에 " · 기록 멈춤"(V4 — 중계는 계속이라 "켜짐"은 그대로)
+// [CORE-5d] 보관 상한 때문에 지운 줄이 있으면 " · 지운 기록 N건"(N14·S2 — 다른 프로그램이 기록을 밀어낼 수 있음을 알 수 있게)
 #[tauri::command]
 fn proxy_state(st: tauri::State<'_, AppState>) -> String {
-    if st.log.paused() {
-        format!("{} · 기록 멈춤", st.state)
-    } else {
-        st.state.clone()
+    let mut s = st.state.clone();
+    let evicted = st.log.evicted();
+    if evicted > 0 {
+        s.push_str(&format!(" · 지운 기록 {evicted}건"));
     }
+    if st.log.paused() {
+        s.push_str(" · 기록 멈춤");
+    }
+    s
 }
 
 // [CORE-5] 기록 멈춤·재개(Q4 (나)). 원하는 상태를 받는다(N8 (가)) — 인자가 bool이 아니거나 없으면 Tauri가 거절한다(V2).
