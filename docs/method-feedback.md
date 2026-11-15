@@ -251,10 +251,10 @@
 - 경미 2건: ① 44f9062 `[CORE-1] 테스트 수정(사용자 허용)` 한 커밋에 목적 넷(close PID 버그·W4 보안 기대 좁힘·W8 무한 루프·CORE-T 도우미) ② 132f6cd 검증 때 작업 트리에 다음 커밋의 src/app.rs·ui/main.js가 있었다(스스로 밝힘 — O62 유형).
 - 판단 불가(보고서 뒤): 보고서·검토 에이전트·O52 실측, 보안 assertion을 좁힌 W4·G3/C9(O61).
 ### 고칠 것
-- [ ] (CORE-report.md 결정 항목) 노드마다 넘긴 "CORE 보고서에 올릴 것" 전부 — W4·G3/C9(O61), T13과 다르게 정한 것, 재배정(O28), P1~P3·R1·R2·S1~S4(특히 S3), E504 작업 집합 +264.8MiB, 테스트 수정 허용 5회, 5c·5d 사이 상한 없던 구간, O62~O71 승인 요청
-- [ ] (CORE-report.md 실행 증거) -T 경로마다 실제 클라이언트(O52)
-- [ ] (사용자 보고, O8) 전체 npm test가 끝나지 않는 문제 — CORE-T.test.ts 1곳·core4b-app.test.ts 2곳의 finally가 app.close()를 서버 닫기보다 먼저(테스트 수정 허용 필요), --test-force-exit(INFRA)
-- [ ] (CORE-report.md 테스트 수) 감사자 실행이 끝나지 않았다는 사실과 big-unit-todo 근거가 메인 세션 실행이라는 점(O64)
+- [x] (CORE-report.md 결정 항목) 노드마다 넘긴 "CORE 보고서에 올릴 것" 전부 — W4·G3/C9(O61), T13과 다르게 정한 것, 재배정(O28), P1~P3·R1·R2·S1~S4(특히 S3), E504 작업 집합 +264.8MiB, 테스트 수정 허용 5회, 5c·5d 사이 상한 없던 구간, O62~O71 승인 요청 — 결정 1~19
+- [x] (CORE-report.md 실행 증거) -T 경로마다 실제 클라이언트(O52) — 실행 증거 2(02eaf0e)
+- [x] (사용자 보고, O8) 전체 npm test가 끝나지 않는 문제 — CORE-T.test.ts 1곳·core4b-app.test.ts 2곳의 finally가 app.close()를 서버 닫기보다 먼저(테스트 수정 허용 필요), --test-force-exit(INFRA) — 보고서 결정 2★(사용자 답 대기)
+- [x] (CORE-report.md 테스트 수) 감사자 실행이 끝나지 않았다는 사실과 big-unit-todo 근거가 메인 세션 실행이라는 점(O64) — 결과 요약·실행 증거 1
 
 ---
 
