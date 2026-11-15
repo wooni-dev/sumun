@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-15: **[CORE-5b] 코어 필터·창 응답 상한 시작** — 브랜치 `feat/CORE-5b`. 사용자 "계속 진행해". 사례는 CORE-5 때 받은 V12·V16·V17(O59 판단은 계획 절). 계획은 아래 "[CORE-5b] 계획".
 - 2026-11-15(새 세션): **[CORE-5] 기록 멈춤 끝** — 브랜치 `feat/CORE-5`. E488~E491 일치(E490은 도우미 수정 뒤), 전체 `npm test` 425개 실패 0(Rust 116), CORE 대기 3·그중 실패 0. 테스트 수정(사용자 허용) 2회(cf1236e·b9afd3c — `_app.mjs`). 다음: CORE-5b(필터·창 응답 상한).
   - 시작 때: 사용자 "이어서 해". 창 명령·본문 저장이 새 입력·데이터 경로라 사례를 새로 받음 → `docs/ai/core5-cases.md`(V1~V17, N1~N17). 사용자 "일단 모두 추천대로 해줘. 앞으로 결정도 추천대로 하고 다 개발 끝나면 내가 확인해보고 어떤걸 수정하면 될지 말해줄게" → CORE-5를 5·5b·5c로 나눔(대기 파일 retention.rs는 5c). 계획은 아래 "[CORE-5] 계획".
 - **세션 종료(2026-11-15)**. 사용자: "다음 세션에서 이어서 할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 416개 실패 0, CORE 대기 3·그중 실패 1(fac4ebc — CORE-5 기록 멈춤). GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -444,6 +445,32 @@
 - 계획과 달라진 점: ① 테스트 수정(사용자 허용) 2회 — 둘 다 `test/core/_app.mjs`(계획의 "하지 않을 것 = `_app.mjs` 수정"과 다름) ② 실측 스크립트 2개 추가(`core5-click.mjs`·`core5-launch.mjs` — 결함 원인) ③ 같은 새 테스트 파일을 실패가 남은 채 돌린 것은 core5-app.test.ts 1회(결함 1)·전체 실행의 멈춤 3회는 실패 보고 없이 끊음.
 - [CORE-5] 완료: f49d5bc..679b6bf, 병합 dc5caa6. `node scripts/check-method.mjs --id CORE-5`(dc5caa6) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. test-unchanged ✅는 이 노드의 새 테스트 파일 3개 기준이고, 고친 `_app.mjs`는 위 허용 줄 둘(cf1236e·b9afd3c)에 있다. 다음: **CORE-5b**(코어 필터·창 응답 크기 상한·창이 밀린 줄 지우기 — V11·V12 건수·V16·V17, N9~N11·N15).
 - CORE 보고서에 올릴 것: 실제 앱 테스트 정리 실패가 멈춤이 되는 구조(INFRA 후보 — `--test-force-exit`·finally 순서), CORE-5 나누기와 사례 재배정(O28), 대기 파일을 CORE-5c로, 테스트 수정 허용 2회.
+
+### [CORE-5b] 계획
+- 근거: 사용자 지시(2026-11-15) "계속 진행해", 결정 N9~N11·N15(core5-cases.md — "모두 추천대로", 앞으로의 결정도 추천대로). 목적 나무 CORE-5b.
+- 미확인 항목(O13): 변화 없음(O62~O71 CORE 보고서 때, Mac·Edge·Firefox·시스템 프록시는 세션 밖).
+- 보안 사례(O10·O59): **새로 받지 않고 CORE-5 때 받은 사례를 쓴다.** 이유: ① V12·V16·V17은 이미 CORE-5b에 배정돼 있다(core5-cases.md 사용자 결정 절) ② 이번 단위는 **새 창 명령을 만들지 않는다** — 필터는 Rust API(`Filter`·`FlowLog::query`)로만 두고, 창 명령 연결은 필터 입력 화면과 함께 APP에서 한다. 창 쪽 변화는 기존 `flows_since`의 응답을 한 번에 500건·4MiB로 줄이는 것뿐이다(입력·권한·외부 출력이 늘지 않음). APP에서 필터 명령을 열 때는 그 단위에서 사례를 다시 받는다.
+- 재배정(O28 — CORE 보고서 결정 항목): **V11(창이 밀린 줄 지우기)은 CORE-5c로.** 밀어내기(보관 상한)가 5c에서 생기므로 5b에서는 시험할 수 없다.
+- 결정(추천대로 — 사용자 2026-11-15 지속 승인, CORE 보고서에 모음):
+  - P1 호스트 필터의 앞뒤 공백(V16에서 에이전트가 "결정"으로 남김): 떼고 받는다 [추측: 보기만 바꾸는 필터라 너그럽게 — 허용 목록(M4)은 보안 설정이라 틀린 항목으로 봤다].
+  - P2 필터 입력 상한: 호스트 255자, 메서드·상태 각 32개, 메서드는 1~20자 토큰 글자, 상태는 100~599. 넘거나 틀리면 오류(Err) — 패닉 없음.
+  - P3 N10 "프록시가 보낸 코드": 기록에 `local`(프록시가 직접 보낸 응답 코드 — 400·403·408·417·431·501·502·503·504·508)을 따로 둔다. 목적지 응답 코드 `status`와 구별. 상태 필터는 둘 중 하나가 맞으면 걸린다. 창 글자는 바꾸지 않는다(구별 표시는 APP).
+- 설계 [추측] — 바꿀 땐 CORE 보고서 결정 항목으로:
+  - 새 `src/core/filter.rs`: `Filter::new(host: &str, methods: &[&str], statuses: &[i64]) -> Result<Filter, FilterError>`(빈 호스트·빈 목록 = 조건 없음, U12), `Filter::matches(&Flow) -> bool`. 호스트 정규화: 앞뒤 공백 뗌, 소문자, 끝 점 하나 뗌, `[v6]`·괄호 없는 v6·v4는 IP 값으로 비교(`[::1]` = `[0:0:0:0:0:0:0:1]`), 이름은 `dest::parse_host` 규칙으로 검사(비ASCII 오류), `*.x`는 x 아래 이름만(x 자신 아님 — 허용 목록 M1과 같음), 포트 무시. 기록 쪽 호스트: CONNECT는 `tunnel::parse_authority`, 평문은 `http://` 뒤 authority에서 꺼냄. 꺼내지 못한 줄(거절 줄의 빈 url·origin-form)은 호스트 조건이 있으면 걸리지 않음(패닉 없음). 메서드는 대소문자 무시(N11).
+  - `src/core/flow.rs`: `Flow.local: Option<u16>`, `FlowLog::set_local(id, code)`, `FlowLog::query(&Filter, after_rev, max_rows, max_bytes) -> Vec<Flow>`(rev > after_rev이고 걸리는 줄을 rev 순으로 최대 max_rows개·대략 max_bytes까지 — 잠금 안에서는 참조만 모으고 잘라서 그만큼만 복사, V12), `changed_since`는 그대로(Rust 테스트용), 창용 상수 `WINDOW_ROWS = 500`·`WINDOW_BYTES = 4 MiB`(N15).
+  - `src/core/relay.rs`: 프록시가 고정 응답을 보내는 곳마다 `set_local`(머리 전 거절 431·400·408·busy 503도 — push 뒤).
+  - `src/app.rs` `flows_since`: `log.query(빈 필터, after, 500, 4MiB)`. `ui/main.js`: 받은 수가 500이면 바로 한 번 더(남은 것 따라잡기).
+- 한 줄 보고: 목표 = 기록을 호스트·메서드·상태로 고르는 코어 필터(Rust API)와 프록시가 직접 보낸 응답 코드 기록, 창이 한 번에 받는 양을 500건·4MiB로 / 범위 =
+  - 새 `src/core/filter.rs`(`Filter::new`·`matches`, 호스트 정규화), `src/core/flow.rs`(`local`·`set_local`·`query`·창 상수), `src/core/relay.rs`(`set_local` — `reject`를 부르는 곳), `src/core/mod.rs`, `src/app.rs`(`flows_since`), `ui/main.js`(`tick` — 500이면 이어 받기)
+  - 새 테스트: `test/core/filter.rs`(V16·N9·N11·P1·P2 — Filter 단위, red), `test/core/query.rs`(N10 프록시 코드 기록·필터, N15·V12 500건·바이트 상한, V17 이어 받기 중복·누락 0, red), `test/core/core5b-app.test.ts`(Node — 실제 앱: 700줄을 만든 뒤 `flows_since(0)` 한 번이 500건 이하, 창에는 700줄이 모두 그려짐, red)
+  - 실측: 새 `scripts/probe/core5b-real.mjs`(O31)
+  - `docs/ai/core5-cases.md`(V11 재배정·P1~P3), `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/CORE-5b.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 필터 창 명령·입력 화면(APP), 창이 밀린 줄 지우기·밀어내기(CORE-5c), 헤더·본문(CORE-5c), 기존 테스트 수정
+- 예상 [추측] (판정 기준 포함):
+  - E493: 테스트 커밋 전, stub(`Filter::new` 늘 Err, `matches` 늘 false, `set_local` 빈 동작, `local` 늘 None, `query`는 빈 목록 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/core/filter.rs test/core/query.rs test/core/core5b-app.test.ts` → 선언된 테스트가 모두 실패, Rust는 단언 실패만(그 밖 패닉 0), Node는 AssertionError만. 판정: 모두 실패·그 밖 0이면 일치.
+  - E494: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개". 판정: 셋 다면 일치.
+  - E495(O31 실제 클라이언트): `node scripts/probe/core5b-real.mjs` → 이번 빌드 앱에 실제 curl·원시 소켓으로 요청 700개(평문 200 + 거절 400) → 창이 700줄을 모두 그림, 창 안에서 `flows_since(0)` 한 번 = 500건, `flows_since(500번째 rev)` = 200건. 판정: 셋 다면 일치.
+  - E496 [탐색]: 같은 스크립트에서 10,000줄을 만든 뒤 `flows_since(0)` 한 번의 응답 바이트·걸린 시간.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
