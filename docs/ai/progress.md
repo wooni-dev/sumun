@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-15(새 세션): **[CORE-5] 기록 멈춤 시작** — 브랜치 `feat/CORE-5`. 사용자 "이어서 해". 창 명령·본문 저장이 새 입력·데이터 경로라 사례를 새로 받음 → `docs/ai/core5-cases.md`(V1~V17, N1~N17). 사용자 "일단 모두 추천대로 해줘. 앞으로 결정도 추천대로 하고 다 개발 끝나면 내가 확인해보고 어떤걸 수정하면 될지 말해줄게" → CORE-5를 5·5b·5c로 나눔(대기 파일 retention.rs는 5c). 계획은 아래 "[CORE-5] 계획".
 - **세션 종료(2026-11-15)**. 사용자: "다음 세션에서 이어서 할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 416개 실패 0, CORE 대기 3·그중 실패 1(fac4ebc — CORE-5 기록 멈춤). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [CORE-4] 리바인딩 차단(사례 core4-cases.md, 병합 470d040) → [CORE-4b] 허용 이름 목록(사례 core4b-cases.md, 병합 73765f6, 테스트 수정 허용 2회).
   - **다음 세션 첫 일: [CORE-5]** 기록 보관 상한(Q6 본문 각 1MiB·전체 256MiB·10,000건)·필터·자원 한도·"끄기" = 기록 멈춤(Q4, `button[data-action="pause"]`) — 대기 파일 `src/core/retention.rs`. 계획 때 O59 판단(배정 C12·C17~C19·C27·C35, 창 버튼은 새 입력 경로). 끝나면 CORE 큰 단위 마무리(전체 npm test → method-auditor → 검토 에이전트 → `docs/for-me/CORE-report.md` → `check-method --id CORE`).
@@ -394,6 +395,31 @@
 - 계획과 달라진 점: ① 테스트 수정(사용자 허용) 2회(987098b·fac4ebc — 둘 다 작업자의 테스트 실수) ② 같은 새 테스트 파일을 실패가 남은 채 돌린 것은 allow_relay.rs 1회·allow.rs 1회(전체 실행) — 두 번 넘지 않음 ③ 평문 기록용 도우미 `record`를 relay.rs에 더함.
 - [CORE-4b] 완료: 264e3d3..25e16d5, 병합 73765f6. `node scripts/check-method.mjs --id CORE-4b`(73765f6) → ✅ 10개(plan-first, test-first, test-commits-test-only, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ⚠ 허용됨 test-unchanged(987098b·fac4ebc, O40 — 위반 아님), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-5**(기록 보관 상한 Q6·필터·자원 한도·"끄기" = 기록 멈춤 Q4, C12·C17~C19·C27·C35 — 대기 파일 src/core/retention.rs, CORE 큰 단위의 마지막 작은 단위).
 - CORE 보고서에 올릴 것: M17 (나)의 남는 위험(실제 설정에 lvh.me를 넣으면 기존 실제 앱 테스트가 실패, A30), M16 넓은 패턴의 위험(A31), 테스트 수정 허용 2회, Mac 설정 경로, 막힌 줄 안내(M15 — APP).
+
+### [CORE-5] 계획
+- 근거: 사용자 지시(2026-11-15) "이어서 해", 결정 Q4 (나)(core-cases.md), 사례 결정 N1~N17과 나누기 "일단 모두 추천대로 해줘. 앞으로 결정도 추천대로…"(`docs/ai/core5-cases.md` 사용자 결정 절). 배정 사례 C12·C35(O28 — CORE-5를 5·5b·5c로 나눈 배정은 CORE 보고서 결정 항목).
+- 미확인 항목(O13): ① O62~O71 — CORE 보고서 때로 미룸(변화 없음) ② Mac(세션 밖) ③ Edge·Firefox·Windows 시스템 프록시 loopback 예외(세션 밖 — APP·PKG). 세션 안에서 확인할 것 없음.
+- 보안 사례(O10·O59): 창의 새 명령(capability 변경)·멈춤 버튼은 **새 입력 경로**, 본문 저장은 새 데이터 경로라 core-cases.md의 C12·C35를 그대로 쓰지 않고 별도 컨텍스트 검토 에이전트에게 새로 받았다(해결안은 알려 주지 않음). 에이전트 실험 중 json·mem·bomb을 작업자가 다시 실행해 같음을 확인(사례 문서 0절). 실험 스크립트는 다음 `[CORE-5] 실측` 커밋.
+- 이 단위의 사례: V1~V4. (V5~V10·V12 크기·V13~V15 → CORE-5c, V11·V12 건수·V16·V17 → CORE-5b.)
+- O42: CORE-T(큰 단위 테스트)는 그대로다. 대기 파일 `src/core/retention.rs`는 CORE-5c가 만든다(CORE-T 계획의 "CORE-5가 만든다"를 나누기에 따라 5c로 — CORE 보고서에 적음). 이번 단위는 그 이름을 쓰지 않는다.
+- 설계 [추측] — 바꿀 땐 CORE 보고서 결정 항목으로:
+  - `src/core/flow.rs`: `FlowLog::set_paused(bool)`·`paused() -> bool`. 멈춘 동안 **새 줄을 만드는** `push`·`push_with`·`start`는 줄을 만들지 않고 id 0을 돌려준다(id는 1부터라 0의 갱신은 아무 줄에도 닿지 않음). 이미 있는 줄의 갱신(`set_result`·`set_addr`·`set_blocked`·`set_allowed`·`set_size`)은 멈춘 동안에도 한다(N1 (가) 시작 시점 기준). 기록을 지우지 않는다.
+  - `src/core/relay.rs` `plain_request`: 요청 머리를 받으면 바로 `start`로 줄을 만들고(N2 (다)), 거절·실패는 같은 줄에 `set_result`(+ `set_blocked`), 연결하면 `set_addr`·`set_allowed`, 응답 머리가 오면 `set_result(Some(code))` — 몸을 넘기기 전에. 머리 전 거절(431·400·408·busy·internal)은 지금처럼 `push`(멈춘 동안은 FlowLog가 버림).
+  - `src/app.rs`: 새 명령 `set_paused(paused: bool) -> bool`(N8 (가) 원하는 상태, 인자 타입이 틀리거나 빠지면 Tauri가 거절 — V2)·`paused() -> bool`. `proxy_state`는 멈춘 동안 글자 뒤에 ` · 기록 멈춤`(V4 — "켜짐"은 그대로). 재시작하면 기록 중(N7 (가), 파일 없음).
+  - `build.rs` 명령 목록·`capabilities/default.json` permissions에 `set_paused`·`paused`만 더함(V1 — `core:default` 없음).
+  - `ui/index.html`: `<button data-action="pause">`. `ui/main.js`: 눌리면 `set_paused(!지금 상태)`, 300ms마다 `paused`로 버튼 글자("기록 멈춤" / "기록 다시 시작")를 코어 상태에 맞춤. 글자는 textContent로만.
+- 한 줄 보고: 목표 = 창의 "기록 멈춤" 버튼으로 기록만 멈추고(중계·포트는 그대로), 멈추기 전에 시작한 요청은 끝까지 기록하며, 평문 줄을 요청을 받자마자 만든다 / 범위 =
+  - `src/core/flow.rs`(`set_paused`·`paused`, `push_with`·`start`), `src/core/relay.rs`(`plain_request`·`relay_response`·`record` — 줄을 먼저 만들고 채움), `src/app.rs`(`set_paused`·`paused` 명령, `proxy_state` 글자), `build.rs`(명령 목록), `capabilities/default.json`(permissions), `ui/index.html`(버튼), `ui/main.js`(`tick`·버튼)
+  - 새 테스트: `test/core/pause.rs`(FlowLog 멈춤 단위 + 주입한 프록시로 V3 (a)~(f)·N2, red), `test/core/pause_regression.rs`(V1 프록시 포트로 제어 불가 — 지금도 통과해야 함, red 대상 아님), `test/core/core5-app.test.ts`(Node — 실제 앱: 버튼·상태 글자·멈춘 동안 중계 200·줄 그대로·두 주소 연결·남의 `[::1]:P` EADDRINUSE·재개 뒤 새 줄, V2 잘못된 인자·V1 capability 집합·plugin 거부, red)
+  - 실측: `scripts/probe/core5-review/`(에이전트 실험), 새 `scripts/probe/core5-real.mjs`(O31 실제 curl)
+  - `docs/ai/core5-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/CORE-5.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 헤더·본문 담기·보관 상한(CORE-5c), 필터·창 응답 상한·DOM 줄 지우기(CORE-5b), 트레이(WID), 포트 닫는 "종료"(PKG), 기존 테스트 수정, `test/core/_app.mjs` 수정
+- 예상 [추측] (판정 기준 포함):
+  - E488: 테스트 커밋 전, stub(`set_paused` 빈 동작·`paused` 늘 false, app.rs·build.rs·capability·ui는 그대로 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/core/pause.rs test/core/core5-app.test.ts` → 선언된 테스트가 모두 실패, Rust는 단언 실패만(그 밖 패닉 0), Node는 AssertionError만. 판정: 모두 실패·그 밖 0이면 일치.
+  - E489: 같은 시점 `npm test -- test/core/pause_regression.rs` → 모두 통과. 판정: 실패 0이면 일치.
+  - E490: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개"(retention.rs만 기다림 — 멈춤 버튼이 생겨 CORE-T 보호 흐름이 끝까지 감). 판정: 셋 다면 일치.
+  - E491(O31 실제 클라이언트): `node scripts/probe/core5-real.mjs` → 이번 빌드 앱과 실제 curl: ① 버튼을 누르면 1초 안에 상태 `켜짐 … · 기록 멈춤`, 버튼 글자 바뀜 ② 멈춘 동안 curl 200·목적지가 받음·1초 뒤 줄 수 그대로 ③ 멈춘 동안 `127.0.0.1:P`·`[::1]:P` 연결됨, 남의 `[::1]:P` 열기 EADDRINUSE ④ 다시 누르면 꼬리 글자가 사라지고 새 curl 줄이 2초 안에 ⑤ SSE 목적지(머리 뒤 열린 채)에 curl → 열린 동안 1초 안에 `200` 줄. 판정: 다섯 다면 일치.
+  - E492 [탐색]: 같은 스크립트에서 버튼 클릭부터 상태 글자에 `기록 멈춤`이 보일 때까지 걸린 시간.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
