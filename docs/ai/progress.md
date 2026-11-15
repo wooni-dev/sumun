@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-16: **[CORE] 큰 단위 보고서** — `docs/for-me/CORE-report.md`. 전체 `npm test` 459개 실패 0·대기 0(혼자 돌릴 때), 검토 에이전트 일치 29 / 불일치 0 / 확인 못함 3(scripts/review/core/ — e5ce282), 감사 기록 method-feedback.md(O72~O77), 경로별 실제 curl 7개 OK(scripts/probe/core-report.mjs — 02eaf0e). 새로 답이 필요한 결정 1★(메모리 2배)·2★(전체 테스트 멈춤 — 테스트 정리 순서·--test-force-exit)·3★(내부 IP 글자·CONNECT 포트). 감사자 실행이 core4b-app에서 멈춰 작업자가 껐다(기록 파일에 반영 안 됨). 감사 보고서 글자로 hook 허용이 켜짐(오탐 5번째, 쓰지 않음). 사용자 답 대기.
 - 2026-11-15: **[CORE-5d] 보관 상한 끝** — E501·E502 일치, E503 두 번째 실행 일치(첫 실행은 스크립트가 갱신 전 글자를 읽어 불일치), 전체 `npm test` 459개 실패 0(Rust 147), **CORE 대기 0**. 다음: CORE 큰 단위 마무리(method-auditor → 검토 에이전트 → CORE-report.md → check-method --id CORE).
   - 시작 때: 브랜치 `feat/CORE-5d`. CORE의 마지막 작은 단위(대기 파일 retention.rs). 계획은 아래 "[CORE-5d] 계획".
 - 2026-11-15: **[CORE-5c] 헤더·본문 담기 끝** — E497~E499 일치, 전체 `npm test` 450개 실패 0(Rust 139), CORE 대기 3·그중 실패 0, 테스트 수정 없음. 다음: CORE-5d(보관 상한 — 대기 파일 retention.rs, CORE 마지막).
