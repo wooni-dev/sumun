@@ -420,6 +420,9 @@
   - E490: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개"(retention.rs만 기다림 — 멈춤 버튼이 생겨 CORE-T 보호 흐름이 끝까지 감). 판정: 셋 다면 일치.
   - E491(O31 실제 클라이언트): `node scripts/probe/core5-real.mjs` → 이번 빌드 앱과 실제 curl: ① 버튼을 누르면 1초 안에 상태 `켜짐 … · 기록 멈춤`, 버튼 글자 바뀜 ② 멈춘 동안 curl 200·목적지가 받음·1초 뒤 줄 수 그대로 ③ 멈춘 동안 `127.0.0.1:P`·`[::1]:P` 연결됨, 남의 `[::1]:P` 열기 EADDRINUSE ④ 다시 누르면 꼬리 글자가 사라지고 새 curl 줄이 2초 안에 ⑤ SSE 목적지(머리 뒤 열린 채)에 curl → 열린 동안 1초 안에 `200` 줄. 판정: 다섯 다면 일치.
   - E492 [탐색]: 같은 스크립트에서 버튼 클릭부터 상태 글자에 `기록 멈춤`이 보일 때까지 걸린 시간.
+- 결함 기록(범위 안, O26 — e409d77 검증 중 발견): `test/core/_app.mjs`의 `click`이 요소 찾기 응답에서 id를 읽는 상수 `ELEMENT = 'element-6066-11e4-a52f-4ce4c4b1b0ae'`가 W3C 표준값 `element-6066-11e4-a52e-4f735466cecf`와 다르다 [확인됨: 7e04c6e `node scripts/probe/core5-click.mjs`]. 그래서 `click`은 늘 `element/undefined/click`으로 실패한다. `click`을 실제로 부른 테스트가 지금까지 없어(CORE-T 보호 테스트는 대기 중이라 그 줄 전에 멈춤) 드러나지 않았다. CORE-T.test.ts:225와 core5-app.test.ts:48·94가 이 함수를 쓴다.
+  - 고칠 것: `_app.mjs`의 상수 한 줄(테스트 파일 → 사용자 "테스트 수정 허용" 필요, O44). 기대값은 바뀌지 않는다. 계획의 "하지 않을 것 = `_app.mjs` 수정"과 달라진다.
+  - 멈춤 장치: core5-app.test.ts는 실패가 남은 채 1회 실행(첫 실행). 허용을 받기 전에는 다시 돌리지 않는다.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
