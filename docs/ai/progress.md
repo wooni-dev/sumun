@@ -515,6 +515,7 @@
   - E499 일치(a33eb93): `node scripts/probe/core5c-real.mjs` → "결과: 모두 OK" — ① 2MiB 업로드 200·sha256 같음·줄 "POST http://127.0.0.1:57039/upload 200 → 127.0.0.1:57039 요청 2097152B 응답 2B (잘림)" ② chunked 본문 "abcdefghij"·줄 "… 요청 0B 응답 10B" ③ gzip 72B 그대로·줄 "… 응답 72B".
   - E500 [탐색] 기록(a33eb93): 64MiB 내려받기 앱을 거침 264ms, 직접 160ms(둘 다 67108864B).
 - 계획과 달라진 점: 구현 커밋 둘(capture.rs / flow·http1·relay·ui — 시그니처가 맞물려 한 커밋).
+- [CORE-5c] 완료: 2a4bbb2..e12dde1, 병합 a78c2d7. `node scripts/check-method.mjs --id CORE-5c`(a78c2d7) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-5d**(보관 상한 256MiB·10,000건, 진행 중·헤더도 셈, 밀어내기, 지운 건수, 창이 밀린 줄 지우기, 역압 — 대기 파일 src/core/retention.rs, CORE의 마지막 작은 단위).
 - CORE 보고서에 올릴 것: 5c·5d 나누기(5c와 5d 사이 전체 크기 상한 없음), 상세 창 명령·base64는 APP, R1·R2.
 
 ## 범위 밖 문제
