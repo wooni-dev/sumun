@@ -5,6 +5,7 @@
 //! - `decide`: IP 글자는 그 주소만, 예외 이름은 ::1·127.0.0.1(해석기를 부르지 않음, B9), 그 밖 이름은 해석기를 **한 번** 불러(B5)
 //!   하나라도 내부 주소이거나 이 PC 인터페이스 주소면 Rebind(L2·L4). 해석도 마감 안에서만 기다린다(L10).
 //! - `connect_staggered`: 첫 주소부터, 0.25초마다(또는 앞 시도가 실패하면 바로) 다음 주소도 함께 시도해 먼저 붙은 쪽(L8).
+//! - [CORE-4b] `decide_with`: 허용 목록(allow.rs)의 이름은 내부 주소여도 Allowed, 쓸모없는 주소면 그래도 Rebind(M6·M7).
 //! - 해석기·인터페이스 주소는 `Net`으로 받는다. 제품은 `Net::system()`, 테스트는 Rust API로만 바꾼다(B14 — 환경 변수·인자·파일 입구 없음).
 use std::io;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, TcpStream, ToSocketAddrs};
@@ -13,6 +14,8 @@ use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
+
+use super::allow::Allow;
 
 /// 연결 시도 사이 간격(L8)
 const STAGGER: Duration = Duration::from_millis(250);
@@ -212,8 +215,14 @@ fn same_ip(a: IpAddr, b: IpAddr) -> bool {
     a.to_canonical() == b.to_canonical()
 }
 
-/// 호스트 → 연결할 주소, 또는 거절. 해석은 deadline까지만 기다린다.
+/// 호스트 → 연결할 주소, 또는 거절. 해석은 deadline까지만 기다린다. 허용 목록 없음.
 pub fn decide(host: &Host, port: u16, net: &Net, deadline: Instant) -> Decision {
+    decide_with(host, port, net, &Allow::default(), deadline)
+}
+
+/// [CORE-4b] 허용 목록과 함께 판정한다. 목록의 이름은 내부·이 PC 주소로 풀려도 Allowed(M6),
+/// 단 쓸모없는 주소(미지정·0/8·멀티캐스트·브로드캐스트)가 하나라도 있으면 Rebind(M7). 해석은 여전히 한 번(A11).
+pub fn decide_with(host: &Host, port: u16, net: &Net, allow: &Allow, deadline: Instant) -> Decision {
     match host {
         Host::Ip(ip) => Decision::Connect(vec![SocketAddr::new(*ip, port)]),
         Host::Local => Decision::Connect(vec![SocketAddr::new(Ipv6Addr::LOCALHOST.into(), port), SocketAddr::new(Ipv4Addr::LOCALHOST.into(), port)]),
@@ -224,6 +233,12 @@ pub fn decide(host: &Host, port: u16, net: &Net, deadline: Instant) -> Decision 
             if addrs.is_empty() {
                 return Decision::Unreachable;
             }
+            if allow.matches(name) {
+                if let Some(bad) = addrs.iter().map(SocketAddr::ip).find(|ip| useless(*ip)) {
+                    return Decision::Rebind(bad);
+                }
+                return Decision::Allowed(addrs);
+            }
             let own = (net.own_ips)();
             if let Some(bad) = addrs.iter().map(SocketAddr::ip).find(|ip| is_internal(*ip) || own.iter().any(|o| same_ip(*o, *ip))) {
                 return Decision::Rebind(bad);
@@ -231,11 +246,6 @@ pub fn decide(host: &Host, port: u16, net: &Net, deadline: Instant) -> Decision 
             Decision::Connect(addrs)
         }
     }
-}
-
-/// [CORE-4b] 허용 목록과 함께 판정한다. stub: allow를 버린다
-pub fn decide_with(host: &Host, port: u16, net: &Net, _allow: &super::allow::Allow, deadline: Instant) -> Decision {
-    decide(host, port, net, deadline)
 }
 
 /// 주소를 0.25초 간격으로 겹쳐 시도하고 먼저 붙은 연결과 그 주소를 돌려준다(L8). 늦게 붙은 연결은 버린다.
