@@ -10,6 +10,8 @@ use std::sync::Mutex;
 
 use serde::Serialize;
 
+use super::filter::Filter;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Flow {
     pub id: u64,
@@ -32,7 +34,13 @@ pub struct Flow {
     pub blocked: Option<String>,
     /// [CORE-4b] 허용 목록 덕분에 통과했는가(M14)
     pub allowed: bool,
+    /// [CORE-5b] 프록시가 직접 보낸 응답 코드(거절·실패 — N10). 목적지 응답 코드(status)와 구별
+    pub local: Option<u16>,
 }
+
+/// [CORE-5b] 창이 한 번에 받는 최대 줄 수·대략의 바이트(N15)
+pub const WINDOW_ROWS: usize = 500;
+pub const WINDOW_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Default)]
 struct Inner {
@@ -84,6 +92,7 @@ impl FlowLog {
             addr: addr.map(str::to_string),
             blocked: blocked.map(str::to_string),
             allowed: false,
+            local: None,
         });
         id
     }
@@ -141,6 +150,14 @@ impl FlowLog {
     /// [CORE-5] 기록 멈춤 상태
     pub fn paused(&self) -> bool {
         self.lock().paused
+    }
+
+    /// [CORE-5b] 프록시가 직접 보낸 응답 코드(stub)
+    pub fn set_local(&self, _id: u64, _code: u16) {}
+
+    /// [CORE-5b] 필터에 걸리고 rev가 after_rev보다 큰 줄(stub)
+    pub fn query(&self, _filter: &Filter, _after_rev: u64, _max_rows: usize, _max_bytes: usize) -> Vec<Flow> {
+        Vec::new()
     }
 
     /// rev가 `rev`보다 큰 기록(새로 생긴 것과 바뀐 것), rev 순.
