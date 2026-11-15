@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-15(새 세션): **[CORE-5] 기록 멈춤 끝** — 브랜치 `feat/CORE-5`. E488~E491 일치(E490은 도우미 수정 뒤), 전체 `npm test` 425개 실패 0(Rust 116), CORE 대기 3·그중 실패 0. 테스트 수정(사용자 허용) 2회(cf1236e·b9afd3c — `_app.mjs`). 다음: CORE-5b(필터·창 응답 상한).
+  - 시작 때: 사용자 "이어서 해". 창 명령·본문 저장이 새 입력·데이터 경로라 사례를 새로 받음 → `docs/ai/core5-cases.md`(V1~V17, N1~N17). 사용자 "일단 모두 추천대로 해줘. 앞으로 결정도 추천대로 하고 다 개발 끝나면 내가 확인해보고 어떤걸 수정하면 될지 말해줄게" → CORE-5를 5·5b·5c로 나눔(대기 파일 retention.rs는 5c). 계획은 아래 "[CORE-5] 계획".
 - **세션 종료(2026-11-15)**. 사용자: "다음 세션에서 이어서 할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 416개 실패 0, CORE 대기 3·그중 실패 1(fac4ebc — CORE-5 기록 멈춤). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [CORE-4] 리바인딩 차단(사례 core4-cases.md, 병합 470d040) → [CORE-4b] 허용 이름 목록(사례 core4b-cases.md, 병합 73765f6, 테스트 수정 허용 2회).
   - **다음 세션 첫 일: [CORE-5]** 기록 보관 상한(Q6 본문 각 1MiB·전체 256MiB·10,000건)·필터·자원 한도·"끄기" = 기록 멈춤(Q4, `button[data-action="pause"]`) — 대기 파일 `src/core/retention.rs`. 계획 때 O59 판단(배정 C12·C17~C19·C27·C35, 창 버튼은 새 입력 경로). 끝나면 CORE 큰 단위 마무리(전체 npm test → method-auditor → 검토 에이전트 → `docs/for-me/CORE-report.md` → `check-method --id CORE`).
@@ -394,6 +396,53 @@
 - 계획과 달라진 점: ① 테스트 수정(사용자 허용) 2회(987098b·fac4ebc — 둘 다 작업자의 테스트 실수) ② 같은 새 테스트 파일을 실패가 남은 채 돌린 것은 allow_relay.rs 1회·allow.rs 1회(전체 실행) — 두 번 넘지 않음 ③ 평문 기록용 도우미 `record`를 relay.rs에 더함.
 - [CORE-4b] 완료: 264e3d3..25e16d5, 병합 73765f6. `node scripts/check-method.mjs --id CORE-4b`(73765f6) → ✅ 10개(plan-first, test-first, test-commits-test-only, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ⚠ 허용됨 test-unchanged(987098b·fac4ebc, O40 — 위반 아님), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-5**(기록 보관 상한 Q6·필터·자원 한도·"끄기" = 기록 멈춤 Q4, C12·C17~C19·C27·C35 — 대기 파일 src/core/retention.rs, CORE 큰 단위의 마지막 작은 단위).
 - CORE 보고서에 올릴 것: M17 (나)의 남는 위험(실제 설정에 lvh.me를 넣으면 기존 실제 앱 테스트가 실패, A30), M16 넓은 패턴의 위험(A31), 테스트 수정 허용 2회, Mac 설정 경로, 막힌 줄 안내(M15 — APP).
+
+### [CORE-5] 계획
+- 근거: 사용자 지시(2026-11-15) "이어서 해", 결정 Q4 (나)(core-cases.md), 사례 결정 N1~N17과 나누기 "일단 모두 추천대로 해줘. 앞으로 결정도 추천대로…"(`docs/ai/core5-cases.md` 사용자 결정 절). 배정 사례 C12·C35(O28 — CORE-5를 5·5b·5c로 나눈 배정은 CORE 보고서 결정 항목).
+- 미확인 항목(O13): ① O62~O71 — CORE 보고서 때로 미룸(변화 없음) ② Mac(세션 밖) ③ Edge·Firefox·Windows 시스템 프록시 loopback 예외(세션 밖 — APP·PKG). 세션 안에서 확인할 것 없음.
+- 보안 사례(O10·O59): 창의 새 명령(capability 변경)·멈춤 버튼은 **새 입력 경로**, 본문 저장은 새 데이터 경로라 core-cases.md의 C12·C35를 그대로 쓰지 않고 별도 컨텍스트 검토 에이전트에게 새로 받았다(해결안은 알려 주지 않음). 에이전트 실험 중 json·mem·bomb을 작업자가 다시 실행해 같음을 확인(사례 문서 0절). 실험 스크립트는 다음 `[CORE-5] 실측` 커밋.
+- 이 단위의 사례: V1~V4. (V5~V10·V12 크기·V13~V15 → CORE-5c, V11·V12 건수·V16·V17 → CORE-5b.)
+- O42: CORE-T(큰 단위 테스트)는 그대로다. 대기 파일 `src/core/retention.rs`는 CORE-5c가 만든다(CORE-T 계획의 "CORE-5가 만든다"를 나누기에 따라 5c로 — CORE 보고서에 적음). 이번 단위는 그 이름을 쓰지 않는다.
+- 설계 [추측] — 바꿀 땐 CORE 보고서 결정 항목으로:
+  - `src/core/flow.rs`: `FlowLog::set_paused(bool)`·`paused() -> bool`. 멈춘 동안 **새 줄을 만드는** `push`·`push_with`·`start`는 줄을 만들지 않고 id 0을 돌려준다(id는 1부터라 0의 갱신은 아무 줄에도 닿지 않음). 이미 있는 줄의 갱신(`set_result`·`set_addr`·`set_blocked`·`set_allowed`·`set_size`)은 멈춘 동안에도 한다(N1 (가) 시작 시점 기준). 기록을 지우지 않는다.
+  - `src/core/relay.rs` `plain_request`: 요청 머리를 받으면 바로 `start`로 줄을 만들고(N2 (다)), 거절·실패는 같은 줄에 `set_result`(+ `set_blocked`), 연결하면 `set_addr`·`set_allowed`, 응답 머리가 오면 `set_result(Some(code))` — 몸을 넘기기 전에. 머리 전 거절(431·400·408·busy·internal)은 지금처럼 `push`(멈춘 동안은 FlowLog가 버림).
+  - `src/app.rs`: 새 명령 `set_paused(paused: bool) -> bool`(N8 (가) 원하는 상태, 인자 타입이 틀리거나 빠지면 Tauri가 거절 — V2)·`paused() -> bool`. `proxy_state`는 멈춘 동안 글자 뒤에 ` · 기록 멈춤`(V4 — "켜짐"은 그대로). 재시작하면 기록 중(N7 (가), 파일 없음).
+  - `build.rs` 명령 목록·`capabilities/default.json` permissions에 `set_paused`·`paused`만 더함(V1 — `core:default` 없음).
+  - `ui/index.html`: `<button data-action="pause">`. `ui/main.js`: 눌리면 `set_paused(!지금 상태)`, 300ms마다 `paused`로 버튼 글자("기록 멈춤" / "기록 다시 시작")를 코어 상태에 맞춤. 글자는 textContent로만.
+- 한 줄 보고: 목표 = 창의 "기록 멈춤" 버튼으로 기록만 멈추고(중계·포트는 그대로), 멈추기 전에 시작한 요청은 끝까지 기록하며, 평문 줄을 요청을 받자마자 만든다 / 범위 =
+  - `src/core/flow.rs`(`set_paused`·`paused`, `push_with`·`start`), `src/core/relay.rs`(`plain_request`·`relay_response`·`record` — 줄을 먼저 만들고 채움), `src/app.rs`(`set_paused`·`paused` 명령, `proxy_state` 글자), `build.rs`(명령 목록), `capabilities/default.json`(permissions), `ui/index.html`(버튼), `ui/main.js`(`tick`·버튼)
+  - 새 테스트: `test/core/pause.rs`(FlowLog 멈춤 단위 + 주입한 프록시로 V3 (a)~(f)·N2, red), `test/core/pause_regression.rs`(V1 프록시 포트로 제어 불가 — 지금도 통과해야 함, red 대상 아님), `test/core/core5-app.test.ts`(Node — 실제 앱: 버튼·상태 글자·멈춘 동안 중계 200·줄 그대로·두 주소 연결·남의 `[::1]:P` EADDRINUSE·재개 뒤 새 줄, V2 잘못된 인자·V1 capability 집합·plugin 거부, red)
+  - 실측: `scripts/probe/core5-review/`(에이전트 실험), 새 `scripts/probe/core5-real.mjs`(O31 실제 curl)
+  - `docs/ai/core5-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/CORE-5.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 헤더·본문 담기·보관 상한(CORE-5c), 필터·창 응답 상한·DOM 줄 지우기(CORE-5b), 트레이(WID), 포트 닫는 "종료"(PKG), 기존 테스트 수정, `test/core/_app.mjs` 수정
+- 예상 [추측] (판정 기준 포함):
+  - E488: 테스트 커밋 전, stub(`set_paused` 빈 동작·`paused` 늘 false, app.rs·build.rs·capability·ui는 그대로 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/core/pause.rs test/core/core5-app.test.ts` → 선언된 테스트가 모두 실패, Rust는 단언 실패만(그 밖 패닉 0), Node는 AssertionError만. 판정: 모두 실패·그 밖 0이면 일치.
+  - E489: 같은 시점 `npm test -- test/core/pause_regression.rs` → 모두 통과. 판정: 실패 0이면 일치.
+  - E490: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개"(retention.rs만 기다림 — 멈춤 버튼이 생겨 CORE-T 보호 흐름이 끝까지 감). 판정: 셋 다면 일치.
+  - E491(O31 실제 클라이언트): `node scripts/probe/core5-real.mjs` → 이번 빌드 앱과 실제 curl: ① 버튼을 누르면 1초 안에 상태 `켜짐 … · 기록 멈춤`, 버튼 글자 바뀜 ② 멈춘 동안 curl 200·목적지가 받음·1초 뒤 줄 수 그대로 ③ 멈춘 동안 `127.0.0.1:P`·`[::1]:P` 연결됨, 남의 `[::1]:P` 열기 EADDRINUSE ④ 다시 누르면 꼬리 글자가 사라지고 새 curl 줄이 2초 안에 ⑤ SSE 목적지(머리 뒤 열린 채)에 curl → 열린 동안 1초 안에 `200` 줄. 판정: 다섯 다면 일치.
+  - E492 [탐색]: 같은 스크립트에서 버튼 클릭부터 상태 글자에 `기록 멈춤`이 보일 때까지 걸린 시간.
+- 결함 기록(범위 안, O26 — e409d77 검증 중 발견): `test/core/_app.mjs`의 `click`이 요소 찾기 응답에서 id를 읽는 상수 `ELEMENT = 'element-6066-11e4-a52f-4ce4c4b1b0ae'`가 W3C 표준값 `element-6066-11e4-a52e-4f735466cecf`와 다르다 [확인됨: 7e04c6e `node scripts/probe/core5-click.mjs`]. 그래서 `click`은 늘 `element/undefined/click`으로 실패한다. `click`을 실제로 부른 테스트가 지금까지 없어(CORE-T 보호 테스트는 대기 중이라 그 줄 전에 멈춤) 드러나지 않았다. CORE-T.test.ts:225와 core5-app.test.ts:48·94가 이 함수를 쓴다.
+  - 고칠 것: `_app.mjs`의 상수 한 줄(테스트 파일 → 사용자 "테스트 수정 허용" 필요, O44). 기대값은 바뀌지 않는다. 계획의 "하지 않을 것 = `_app.mjs` 수정"과 달라진다.
+  - 멈춤 장치: core5-app.test.ts는 실패가 남은 채 1회 실행(첫 실행). 허용을 받기 전에는 다시 돌리지 않는다.
+  - 처리: 사용자 "테스트 수정 허용"(2026-11-15) → cf1236e(허용). 고친 뒤 `npm.cmd test -- test/core/core5-app.test.ts` → 2개 통과.
+- 결함 기록 2(작업 흐름을 막음, O8·O26 — E490 실행 중 발견): **전체 `npm test`가 끝나지 않는다** — 3번 중 3번(20:50·21:57·22:15 시작, 각각 10분~1시간 넘게 기다린 뒤 작업자가 프로세스 트리를 끔). 남은 것은 1·3번째 `core4b-app.test.ts`, 2번째 `CORE-T`·`core1-app`·`core4-app`(2번째의 CORE-T "CORE 흐름"은 대기 실패 ⚠).
+  - 디버거로 남은 프로세스를 보니 [확인됨: 작업 임시 폴더의 inspect-hang.mjs — `process._getActiveHandles()`] 타이머·자식·요청 없이 목적지 `Server` 2개만 열려 있었다. 따로 돌리면 통과한다 [확인됨: `npm.cmd test -- test/core/core4b-app.test.ts` 2개 25초, CORE-T 3개 18초, 실제 앱 6개 파일 함께 15개 70초 — 모두 실패 0].
+  - 원인 [확인됨: 9e9855e `node scripts/probe/core5-launch.mjs 7 6`]: 부하가 있으면 `_app.mjs` `close()`의 "드라이버 포트가 5초 안에 닫힘" 기다림이 실패한다. 테스트들은 `finally`에서 `await app.close()` 뒤에 목적지 서버를 닫으므로, close가 실패하면 서버가 남아 그 파일 프로세스가 끝나지 않고 실패도 보고되지 않는다 [추측: 코드 읽음 — core4b-app.test.ts·CORE-T.test.ts의 finally 순서]. 전체 실행은 Rust·infra 테스트와 실제 앱 6개 파일이 함께 돌아 부하가 크다. CORE-5가 실제 앱 파일을 하나 더해(5 → 6) 드러났다고 본다 [추측].
+  - 고칠 것(테스트 파일 → 사용자 "테스트 수정 허용" 필요, 지난 허용은 30분이 지남): ① `_app.mjs` `close()`의 기다림 5초 → 30초(기대값 변화 없음, 정리 기다림만) — 이번 PR. ② [범위 밖, INFRA 후보] `scripts/test.mjs`에 `--test-force-exit`(남은 핸들이 있어도 끝나게 → 멈춤 대신 실패가 보임)와 테스트 finally 순서(서버를 먼저 닫기).
+  - 처리: 사용자 "테스트 수정 허용"(두 번째) → b9afd3c(허용). 고친 뒤 `node scripts/probe/core5-launch.mjs 7 6` → 실패 0, 전체 `npm test` 2분에 끝남(E490).
+- 테스트 수정(사용자 허용): cf1236e — 2026-11-15 사용자 채팅 입력 "테스트 수정 허용"으로 허용. `test/core/_app.mjs` ELEMENT 상수 오타 → W3C 표준 요소 키(기대값 그대로). 구현 전 창(286e6f5)에서 core5-app V2·V4가 여전히 실패 확인.
+- 테스트 수정(사용자 허용): b9afd3c — 2026-11-15 사용자 채팅 입력 "테스트 수정 허용"(두 번째)으로 허용. `test/core/_app.mjs` close 기다림 5초 → 30초(기대값 그대로). 구현 전 창(286e6f5)에서 core5-app V2·V4가 여전히 실패 확인.
+- 실측 (명령 원문):
+  - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): r5probe `json`·`mem`·`bomb` → 에이전트 표와 같음.
+  - E488 일치(951d845 커밋 전, stub과 함께): `npm.cmd run test:red -- test/core/pause.rs test/core/core5-app.test.ts` → "8개 모두 실패", "Rust 실패 유형: 단언 실패 6개, 그 밖 패닉 0개", Node AssertionError 2개(capability 집합, "창에 기록 멈춤 버튼이 있음"). 출력 확인을 위해 같은 명령을 한 번 더 실행(같은 결과).
+  - E489 일치(같은 시점): `npm.cmd test -- test/core/pause_regression.rs` → 1개 통과.
+  - 구현 중: e8e3c7f `npm.cmd test -- test/core/flowlog.rs test/core/pause_regression.rs test/core/relay.rs` → 9개 통과. 10df646 `npm.cmd test -- test/core/<모든 .rs 21개>` → Rust 116개 실패 0(pause.rs 첫 실행부터 통과). 286e6f5 `npm.cmd test -- test/core/core1-app.test.ts` → 6개 통과. e409d77 `npm.cmd test -- test/core/core5-app.test.ts test/core/core1-app.test.ts` → **예상 밖 1개 실패**(도우미 ELEMENT 오타 — 결함 기록 1 → cf1236e) → 고친 뒤 `npm.cmd test -- test/core/core5-app.test.ts` 2개 통과.
+  - E490 첫 세 번 **끝나지 않음**(결함 기록 2) → b9afd3c 뒤 일치: `npm.cmd test` → 종료 코드 0(`.claude/state/last-run.json` exitCode 0, total 425, failed 0, exemptFailed 0), Node 309(통과 306·대기 3) 실패 0, Rust 116개 실패 0, "큰 단위 대기(todo) CORE: 3개, 그중 실패 0개"(대기 중 통과 3 — retention.rs만 기다림), 약 2분.
+  - 추가 실측(계획 밖): 실제 앱 6개 파일 함께 `npm.cmd test -- test/core/CORE-T.test.ts test/core/core1-app.test.ts test/core/core3-app.test.ts test/core/core4-app.test.ts test/core/core4b-app.test.ts test/core/core5-app.test.ts` → 15개(대기 3) 실패 0, 70초. `node scripts/probe/core5-launch.mjs 6 0` → 실패 0, `… 7 6` → 실패 1(고치기 전)·0(고친 뒤).
+  - E491 일치(aaa90b3): `node scripts/probe/core5-real.mjs` → "결과: 모두 OK" — ① "켜짐 127.0.0.1:28040 · 허용 이름 없음 · 기록 멈춤", 버튼 "기록 멈춤" → "기록 다시 시작" ② curl 200·목적지 /during·줄 1 → 1 ③ 127.0.0.1·::1 connected, 남의 [::1]:P EADDRINUSE ④ 꼬리 글자 없음·/resumed 줄 130ms·/during 줄 없음 ⑤ SSE 열린 동안 200 줄 121ms.
+  - E492 [탐색] 기록(aaa90b3): 클릭 → "기록 멈춤" 표시 67ms.
+- 계획과 달라진 점: ① 테스트 수정(사용자 허용) 2회 — 둘 다 `test/core/_app.mjs`(계획의 "하지 않을 것 = `_app.mjs` 수정"과 다름) ② 실측 스크립트 2개 추가(`core5-click.mjs`·`core5-launch.mjs` — 결함 원인) ③ 같은 새 테스트 파일을 실패가 남은 채 돌린 것은 core5-app.test.ts 1회(결함 1)·전체 실행의 멈춤 3회는 실패 보고 없이 끊음.
+- CORE 보고서에 올릴 것: 실제 앱 테스트 정리 실패가 멈춤이 되는 구조(INFRA 후보 — `--test-force-exit`·finally 순서), CORE-5 나누기와 사례 재배정(O28), 대기 파일을 CORE-5c로, 테스트 수정 허용 2회.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.

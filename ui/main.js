@@ -6,6 +6,24 @@ const stateEl = document.querySelector('[data-proxy-state]');
 const list = document.getElementById('flows');
 const rows = new Map();
 let after = 0;
+// [CORE-5] 기록 멈춤 버튼(Q4 (나) — 기록만 멈추고 중계는 계속). 원하는 상태를 보낸다(N8 (가)).
+// 버튼 글자는 코어가 돌려준 상태로만 바꾼다 — 화면과 실제가 어긋나지 않게(V4)
+const pauseBtn = document.querySelector('button[data-action="pause"]');
+let paused = false;
+
+function drawPaused(p) {
+  paused = p === true;
+  pauseBtn.textContent = paused ? '기록 다시 시작' : '기록 멈춤';
+}
+
+pauseBtn.addEventListener('click', async () => {
+  try {
+    drawPaused(await invoke('set_paused', { paused: !paused }));
+    stateEl.textContent = await invoke('proxy_state');
+  } catch (e) {
+    stateEl.textContent = '꺼짐(앱과 연결 안 됨)';
+  }
+});
 
 // [CORE-4] 실제로 연결한 주소는 " → 주소", 리바인딩으로 막힌 주소는 " (주소)"로 붙인다(C10·L11)
 function text(f) {
@@ -32,6 +50,7 @@ function draw(f) {
 async function tick() {
   try {
     stateEl.textContent = await invoke('proxy_state');
+    drawPaused(await invoke('paused'));
     const flows = await invoke('flows_since', { after });
     for (const f of flows) {
       draw(f);

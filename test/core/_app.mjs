@@ -13,7 +13,9 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const CARGO_BIN = path.join(os.homedir(), '.cargo', 'bin');
 const TAURI_DRIVER = path.join(CARGO_BIN, 'tauri-driver.exe');
 const EDGE_DRIVER = path.join(process.env.LOCALAPPDATA ?? '', 'sumun-dev', 'msedgedriver.exe');
-const ELEMENT = 'element-6066-11e4-a52f-4ce4c4b1b0ae';
+// W3C WebDriver 요소 참조 키 [확인됨: scripts/probe/core5-click.mjs]
+const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
+const CLOSE_WAIT = 30000;
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -115,11 +117,12 @@ export async function launchApp(exe, portArg) {
       await wd('POST', `/session/${sid}/element/${el[ELEMENT]}/click`, {});
     },
     // 끝낸 뒤 드라이버·네이티브 포트와 이 앱 프로세스가 남지 않았는지 확인한다(R2·W6)
+    // [CORE-5] 기다림 5초 → 30초: 전체 npm test처럼 바쁠 때 5초 안에 닫히지 않았다 [확인됨: scripts/probe/core5-launch.mjs 7 6]
     close: async () => {
       try { await wd('DELETE', `/session/${sid}`); } catch {}
       driver.kill();
-      await waitFor(async () => (await connectResult('127.0.0.1', w)) !== 'connected' && (await connectResult('127.0.0.1', n)) !== 'connected', 5000, `드라이버 포트 ${w}·네이티브 포트 ${n} 닫힘`);
-      await waitFor(async () => { const now = sumunPids(); return mine.every((p) => !now.has(p)); }, 5000, `이번에 켠 sumun.exe(${mine.join(',')}, --port=${portArg}) 프로세스 없음`);
+      await waitFor(async () => (await connectResult('127.0.0.1', w)) !== 'connected' && (await connectResult('127.0.0.1', n)) !== 'connected', CLOSE_WAIT, `드라이버 포트 ${w}·네이티브 포트 ${n} 닫힘`);
+      await waitFor(async () => { const now = sumunPids(); return mine.every((p) => !now.has(p)); }, CLOSE_WAIT, `이번에 켠 sumun.exe(${mine.join(',')}, --port=${portArg}) 프로세스 없음`);
     },
   };
   return app;

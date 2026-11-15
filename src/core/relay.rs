@@ -13,6 +13,7 @@
 //! - [CORE-4] 평문·CONNECT 모두 `route`: 호스트 모양(dest::parse_host, L9·L12·L13 — 400) → Via 루프 508 → dest::decide(해석은 한 번,
 //!   연결 합계 시간 안) → 자기 포트 508 → 리바인딩 403(고정 문구, 막힌 주소는 기록에만) → connect_staggered. 기록에 실제 연결 주소(C10).
 //! - [CORE-4b] 허용 목록(`serve_full`)의 이름은 내부 주소여도 연결하고 기록에 허용 표시(M14). 루프 508은 그대로 먼저(L14·A9·A10).
+//! - [CORE-5] 평문도 머리를 받자마자 줄을 만들고(N2 (다)) 거절·연결 주소·응답 머리의 상태를 같은 줄에 채운다. 기록 멈춤은 FlowLog가 맡는다.
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -433,8 +434,10 @@ fn connect_tunnel(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowL
 }
 
 fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLog, ctx: &Ctx) {
+    // [CORE-5] 머리를 받자마자 줄을 만들고(N2 (다)) 결과는 같은 줄에 채운다. 멈춘 동안이면 id 0 — 채우기도 아무 줄에 닿지 않는다(N1 (가))
+    let id = log.start(&head.method, &head.target);
     let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
-        log.push(&head.method, &head.target, None, Some(why));
+        log.set_result(id, None, Some(why));
         reject(client, c, r, b);
     };
 
@@ -460,17 +463,17 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
     let (mut upstream, at, allowed) = match route(&host, t.port, &head.headers, ctx) {
         Ok(v) => v,
         Err(e) => {
-            log.push_with(&head.method, &head.target, None, Some(e.why), None, e.blocked.as_deref());
-            let (c, r, b) = e.reply;
-            return reject(&mut client, c, r, b);
+            if let Some(ip) = &e.blocked {
+                log.set_blocked(id, ip);
+            }
+            return fail(&mut client, e.why, e.reply);
         }
     };
-    let at = at.to_string();
-    // 연결한 뒤의 실패도 연결 주소와 함께 기록한다
-    let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
-        record(log, head, None, Some(why), &at, allowed);
-        reject(client, c, r, b);
-    };
+    // 연결한 뒤의 실패도 연결 주소와 함께 남는다(같은 줄)
+    log.set_addr(id, &at.to_string());
+    if allowed {
+        log.set_allowed(id);
+    }
     let _ = upstream.set_write_timeout(Some(IO_TIMEOUT));
 
     // 목적지로 보낼 머리
@@ -503,20 +506,12 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
         Err(CopyErr::Io) => return fail(&mut client, "unreachable", UNREACHABLE),
     }
 
-    relay_response(&mut client, &mut upstream, head, log, &at, allowed, Instant::now() + ctx.limits.response_head);
+    relay_response(&mut client, &mut upstream, head, log, id, Instant::now() + ctx.limits.response_head);
 }
 
-// 연결한 뒤의 평문 기록 한 줄(연결 주소, 허용 표시)
-fn record(log: &FlowLog, head: &ReqHead, status: Option<u16>, why: Option<&str>, at: &str, allowed: bool) {
-    let id = log.push_with(&head.method, &head.target, status, why, Some(at), None);
-    if allowed {
-        log.set_allowed(id);
-    }
-}
-
-fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHead, log: &FlowLog, at: &str, allowed: bool, deadline: Instant) {
+fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHead, log: &FlowLog, id: u64, deadline: Instant) {
     let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
-        record(log, head, None, Some(why), at, allowed);
+        log.set_result(id, None, Some(why));
         reject(client, c, r, b);
     };
     let mut rbuf: Vec<u8> = Vec::new();
@@ -564,6 +559,8 @@ fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHe
         tune(upstream);
         tune(client);
         out.extend_from_slice(b"Connection: close\r\n\r\n");
+        // [CORE-5] 응답 머리가 오면 바로 상태를 채운다 — 몸이 끝나지 않는 SSE·롱폴도 열린 동안 보인다(N2 (다))
+        log.set_result(id, Some(res.code), None);
         let pre = &rbuf[res.len..];
         let _ = match framing {
             RespBody::None => client.write_all(&out).is_ok(),
@@ -577,7 +574,6 @@ fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHe
                 client.write_all(&out).is_ok() && copy_to_end(upstream, client)
             }
         };
-        record(log, head, Some(res.code), None, at, allowed);
         let _ = client.shutdown(Shutdown::Write);
         return;
     }

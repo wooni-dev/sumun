@@ -1,5 +1,5 @@
 //! [CORE-1] Tauri 창: 프록시 상태와 기록을 보여 준다.
-//! 창이 부를 수 있는 명령은 proxy_state·flows_since 둘뿐이다(build.rs 목록 + capabilities/default.json, R3).
+//! 창이 부를 수 있는 명령은 proxy_state·flows_since·set_paused·paused뿐이다(build.rs 목록 + capabilities/default.json, R3·V1).
 use std::sync::Arc;
 
 use sumun::core::allow::Settings;
@@ -14,9 +14,28 @@ struct AppState {
     state: String,
 }
 
+// [CORE-5] 기록을 멈춘 동안은 글자 뒤에 " · 기록 멈춤"(V4 — 중계는 계속이라 "켜짐"은 그대로)
 #[tauri::command]
 fn proxy_state(st: tauri::State<'_, AppState>) -> String {
-    st.state.clone()
+    if st.log.paused() {
+        format!("{} · 기록 멈춤", st.state)
+    } else {
+        st.state.clone()
+    }
+}
+
+// [CORE-5] 기록 멈춤·재개(Q4 (나)). 원하는 상태를 받는다(N8 (가)) — 인자가 bool이 아니거나 없으면 Tauri가 거절한다(V2).
+// 돌려주는 값 = 바뀐 뒤의 코어 상태
+#[tauri::command]
+fn set_paused(paused: bool, st: tauri::State<'_, AppState>) -> bool {
+    st.log.set_paused(paused);
+    st.log.paused()
+}
+
+// [CORE-5] 창의 버튼 글자를 코어 상태에 맞추려고 묻는다
+#[tauri::command]
+fn paused(st: tauri::State<'_, AppState>) -> bool {
+    st.log.paused()
 }
 
 // [CORE-3] after = 창이 마지막으로 본 rev. 새 줄과 바뀐 줄(터널 결과·크기)을 함께 돌려준다(K6)
@@ -52,7 +71,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(AppState { log, state })
-        .invoke_handler(tauri::generate_handler![proxy_state, flows_since])
+        .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused])
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("sumun")
