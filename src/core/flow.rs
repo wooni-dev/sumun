@@ -6,6 +6,7 @@
 //! [CORE-5] 기록 멈춤(Q4 (나)): 멈춘 동안 새 줄을 만들지 않는다(id 0을 돌려줌 — id는 1부터라 0의 갱신은 어느 줄에도 닿지 않음).
 //! 이미 있는 줄의 갱신은 멈춘 동안에도 한다 — 멈추기 전에 시작한 요청은 끝까지 기록(N1 (가) 시작 시점 기준). 지우지 않는다.
 //! 보관 상한은 CORE-5c(retention.rs)에서 정한다.
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use serde::Serialize;
@@ -44,7 +45,9 @@ pub struct Flow {
     pub resp_cut: bool,
 }
 
-/// [CORE-5c] 기록 한 줄의 헤더·본문(stub)
+/// [CORE-5c] 기록 한 줄의 헤더·본문. 목록(flows_since)에는 싣지 않고 Rust API `detail`로만 준다(N12 — 창 명령은 APP).
+/// 요청 헤더는 클라이언트가 보낸 그대로(N17 — Proxy-Authorization 포함, 메모리에만), 응답 헤더는 목적지가 보낸 그대로.
+/// Debug를 구현하지 않는다(C30).
 #[derive(Clone, Default)]
 pub struct Detail {
     pub req_headers: Vec<(String, Vec<u8>)>,
@@ -68,6 +71,8 @@ struct Inner {
     last_id: u64,
     last_rev: u64,
     flows: Vec<Flow>,
+    /// [CORE-5c] id → 헤더·본문. 목적지에 연결한 평문 요청만(R2)
+    details: HashMap<u64, Detail>,
     /// [CORE-5] 기록 멈춤. 재시작하면 늘 기록 중(N7 (가))
     paused: bool,
 }
@@ -205,15 +210,74 @@ impl FlowLog {
         out
     }
 
-    /// [CORE-5c] 담기(stub)
-    pub fn set_req_headers(&self, _id: u64, _h: Vec<(String, Vec<u8>)>) {}
-    pub fn set_resp_headers(&self, _id: u64, _h: Vec<(String, Vec<u8>)>) {}
-    pub fn add_req_body(&self, _id: u64, _b: &[u8]) {}
-    pub fn add_resp_body(&self, _id: u64, _b: &[u8]) {}
-    pub fn end_req_body(&self, _id: u64, _complete: bool) {}
-    pub fn end_resp_body(&self, _id: u64, _complete: bool, _unparsed: bool) {}
-    pub fn detail(&self, _id: u64) -> Option<Detail> {
-        None
+    /// [CORE-5c] 목적지에 연결한 평문 요청의 헤더(받은 그대로). 이때 상세가 생긴다 — 그 전에 거절된 요청은 상세가 없다(R2).
+    /// 멈춘 동안(id 0)이나 없는 줄이면 아무것도 하지 않는다.
+    pub fn set_req_headers(&self, id: u64, h: Vec<(String, Vec<u8>)>) {
+        let mut g = self.lock();
+        if g.flows.iter().rev().any(|f| f.id == id) {
+            g.details.entry(id).or_default().req_headers = h;
+        }
+    }
+
+    /// [CORE-5c] 목적지가 보낸 최종 응답 헤더(1xx 제외)
+    pub fn set_resp_headers(&self, id: u64, h: Vec<(String, Vec<u8>)>) {
+        if let Some(d) = self.lock().details.get_mut(&id) {
+            d.resp_headers = h;
+        }
+    }
+
+    /// [CORE-5c] 넘긴 요청 몸 조각(chunked는 푼 데이터). 앞 1MiB만 보관, 전체 수는 셈. 목록 요약은 끝날 때(rev를 조각마다 올리지 않음)
+    pub fn add_req_body(&self, id: u64, b: &[u8]) {
+        if let Some(d) = self.lock().details.get_mut(&id) {
+            d.req.push(b);
+        }
+    }
+
+    /// [CORE-5c] 넘긴 응답 몸 조각(chunked는 푼 데이터). 열린 동안에도 상세에 쌓인다(SSE)
+    pub fn add_resp_body(&self, id: u64, b: &[u8]) {
+        if let Some(d) = self.lock().details.get_mut(&id) {
+            d.resp.push(b);
+        }
+    }
+
+    /// [CORE-5c] 요청 몸 끝. complete = 경계까지 다 넘김. 목록 요약(크기·잘림)을 채운다
+    pub fn end_req_body(&self, id: u64, complete: bool) {
+        let mut g = self.lock();
+        let Some(d) = g.details.get_mut(&id) else { return };
+        d.req.incomplete = !complete;
+        let (size, cut) = (d.req.total, d.req.cut);
+        Self::touch(&mut g, id, |f| {
+            f.req_size = Some(size);
+            f.req_cut = cut;
+        });
+    }
+
+    /// [CORE-5c] 응답 몸 끝. unparsed = chunked 모양이 틀려 더 풀지 못함
+    pub fn end_resp_body(&self, id: u64, complete: bool, unparsed: bool) {
+        let mut g = self.lock();
+        let Some(d) = g.details.get_mut(&id) else { return };
+        d.resp.incomplete = !complete;
+        d.resp.unparsed = unparsed;
+        let (size, cut) = (d.resp.total, d.resp.cut);
+        Self::touch(&mut g, id, |f| {
+            f.resp_size = Some(size);
+            f.resp_cut = cut;
+        });
+    }
+
+    /// [CORE-5c] 헤더·본문(복사본). 상세가 없으면 None
+    pub fn detail(&self, id: u64) -> Option<Detail> {
+        self.lock().details.get(&id).cloned()
+    }
+
+    // 잠금을 쥔 채 줄 하나를 바꾸고 rev를 올린다
+    fn touch(g: &mut Inner, id: u64, f: impl FnOnce(&mut Flow)) {
+        let rev = g.last_rev + 1;
+        if let Some(flow) = g.flows.iter_mut().rev().find(|x| x.id == id) {
+            f(flow);
+            flow.rev = rev;
+            g.last_rev = rev;
+        }
     }
 
     /// rev가 `rev`보다 큰 기록(새로 생긴 것과 바뀐 것), rev 순.

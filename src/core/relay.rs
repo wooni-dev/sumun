@@ -13,6 +13,8 @@
 //! - [CORE-4] 평문·CONNECT 모두 `route`: 호스트 모양(dest::parse_host, L9·L12·L13 — 400) → Via 루프 508 → dest::decide(해석은 한 번,
 //!   연결 합계 시간 안) → 자기 포트 508 → 리바인딩 403(고정 문구, 막힌 주소는 기록에만) → connect_staggered. 기록에 실제 연결 주소(C10).
 //! - [CORE-4b] 허용 목록(`serve_full`)의 이름은 내부 주소여도 연결하고 기록에 허용 표시(M14). 루프 508은 그대로 먼저(L14·A9·A10).
+//! - [CORE-5c] 목적지에 연결한 평문 요청의 헤더(받은 그대로)·요청 몸·응답 헤더·응답 몸을 기록에 담는다(앞 1MiB — capture.rs).
+//!   중계는 지금처럼 받은 그대로 전부. chunked 응답은 기록에만 푼 데이터를(N6), 압축은 풀지 않는다(N5).
 //! - [CORE-5b] 프록시가 고정 응답을 실제로 보내면 그 코드를 기록의 local에 남긴다(N10 — 목적지 응답 status와 구별).
 //! - [CORE-5] 평문도 머리를 받자마자 줄을 만들고(N2 (다)) 거절·연결 주소·응답 머리의 상태를 같은 줄에 채운다. 기록 멈춤은 FlowLog가 맡는다.
 use std::io::{ErrorKind, Read, Write};
@@ -23,6 +25,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::allow::Allow;
+use super::capture::Chunks;
 use super::dest::{self, Decision, Host, Net};
 use super::flow::FlowLog;
 use super::guard;
@@ -483,6 +486,8 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
     if allowed {
         log.set_allowed(id);
     }
+    // [CORE-5c] 목적지에 연결한 요청만 헤더·본문을 담는다(R2). 헤더는 클라이언트가 보낸 그대로(N17)
+    log.set_req_headers(id, head.headers.clone());
     let _ = upstream.set_write_timeout(Some(IO_TIMEOUT));
 
     // 목적지로 보낼 머리
@@ -498,17 +503,23 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
 
     // 몸: 머리와 함께 이미 읽은 몫 + 나머지
     let already = &buf[head.len..];
+    let mut keep = |b: &[u8]| log.add_req_body(id, b);
     let sent = match body {
         ReqBody::Length(n) => {
             let first = already.len().min(usize::try_from(n).unwrap_or(usize::MAX));
-            if upstream.write_all(&already[..first]).is_ok() && copy_exact(&mut client, &mut upstream, n - first as u64) {
+            let ok = upstream.write_all(&already[..first]).is_ok() && {
+                keep(&already[..first]);
+                copy_exact(&mut client, &mut upstream, n - first as u64, &mut keep)
+            };
+            if ok {
                 Ok(())
             } else {
                 Err(CopyErr::Io)
             }
         }
-        ReqBody::Chunked => http1::copy_chunked(already, &mut client, &mut upstream),
+        ReqBody::Chunked => http1::copy_chunked(already, &mut client, &mut upstream, &mut keep),
     };
+    log.end_req_body(id, sent.is_ok());
     match sent {
         Ok(()) => {}
         Err(CopyErr::Bad) => return fail(&mut client, "bad-request", BAD_REQUEST),
@@ -564,6 +575,9 @@ fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHe
         let Ok(framing) = http1::response_body(res.code, head.method.eq_ignore_ascii_case("HEAD"), &res.headers) else {
             return fail(client, "bad-response", BAD_RESPONSE);
         };
+        // [CORE-5c] 목적지가 보낸 응답 헤더 그대로. chunked 응답은 중계는 그대로 하고 기록에는 푼 데이터를(N6)
+        log.set_resp_headers(id, res.headers.clone());
+        let decode = framing == RespBody::UntilClose && !http1::values(&res.headers, "transfer-encoding").is_empty();
         // 머리 뒤의 몸은 시간 제한 없이(조용한 SSE·롱폴, G1) keepalive로만 본다
         let _ = upstream.set_read_timeout(None);
         tune(upstream);
@@ -572,24 +586,37 @@ fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHe
         // [CORE-5] 응답 머리가 오면 바로 상태를 채운다 — 몸이 끝나지 않는 SSE·롱폴도 열린 동안 보인다(N2 (다))
         log.set_result(id, Some(res.code), None);
         let pre = &rbuf[res.len..];
-        let _ = match framing {
+        let mut chunks = Chunks::new();
+        let mut keep = |b: &[u8]| {
+            if decode {
+                chunks.feed(b, &mut |d| log.add_resp_body(id, d));
+            } else {
+                log.add_resp_body(id, b);
+            }
+        };
+        let complete = match framing {
             RespBody::None => client.write_all(&out).is_ok(),
             RespBody::Length(n) => {
                 let first = pre.len().min(usize::try_from(n).unwrap_or(usize::MAX));
                 out.extend_from_slice(&pre[..first]);
-                client.write_all(&out).is_ok() && copy_exact(upstream, client, n - first as u64)
+                keep(&pre[..first]);
+                client.write_all(&out).is_ok() && copy_exact(upstream, client, n - first as u64, &mut keep)
             }
             RespBody::UntilClose => {
                 out.extend_from_slice(pre);
-                client.write_all(&out).is_ok() && copy_to_end(upstream, client)
+                keep(pre);
+                client.write_all(&out).is_ok() && copy_to_end(upstream, client, &mut keep)
             }
         };
+        let (complete, unparsed) = if decode { (chunks.done(), chunks.bad()) } else { (complete, false) };
+        log.end_resp_body(id, complete, unparsed);
         let _ = client.shutdown(Shutdown::Write);
         return;
     }
 }
 
-fn copy_exact(from: &mut TcpStream, to: &mut TcpStream, mut left: u64) -> bool {
+// [CORE-5c] 넘긴 조각을 `keep`으로도 준다(기록용 — 앞 1MiB만 보관)
+fn copy_exact(from: &mut TcpStream, to: &mut TcpStream, mut left: u64, keep: &mut dyn FnMut(&[u8])) -> bool {
     let mut chunk = [0u8; 16 * 1024];
     while left > 0 {
         let want = chunk.len().min(usize::try_from(left).unwrap_or(usize::MAX));
@@ -599,6 +626,7 @@ fn copy_exact(from: &mut TcpStream, to: &mut TcpStream, mut left: u64) -> bool {
                 if to.write_all(&chunk[..n]).is_err() {
                     return false;
                 }
+                keep(&chunk[..n]);
                 left -= n as u64;
             }
         }
@@ -606,7 +634,7 @@ fn copy_exact(from: &mut TcpStream, to: &mut TcpStream, mut left: u64) -> bool {
     true
 }
 
-fn copy_to_end(from: &mut TcpStream, to: &mut TcpStream) -> bool {
+fn copy_to_end(from: &mut TcpStream, to: &mut TcpStream, keep: &mut dyn FnMut(&[u8])) -> bool {
     let mut chunk = [0u8; 16 * 1024];
     loop {
         match from.read(&mut chunk) {
@@ -616,6 +644,7 @@ fn copy_to_end(from: &mut TcpStream, to: &mut TcpStream) -> bool {
                 if to.write_all(&chunk[..n]).is_err() {
                     return false;
                 }
+                keep(&chunk[..n]);
             }
         }
     }
