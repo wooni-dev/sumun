@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseJunit, updateStreak, stopped, STOP_AFTER, bigUnitExempt, bigUnitsFromTree, bigTodoSummary } from './streak.mjs';
 import { runRust, combineRun, redCheck, classifyFailure } from './rust-tests.mjs';
+import { nodeTestArgs } from './node-test-args.mjs';
 
 const projectDir = path.resolve(import.meta.dirname, '..');
 const stateDir = path.join(projectDir, '.claude', 'state');
@@ -35,7 +36,7 @@ let nodeResults = [];
 if (runNode) {
   run = spawnSync(
     process.execPath,
-    ['--test', '--test-reporter=spec', '--test-reporter-destination=stdout', '--test-reporter=junit', `--test-reporter-destination=${junitPath}`, ...targets],
+    nodeTestArgs(junitPath, targets),
     { cwd: projectDir, stdio: 'inherit' },
   );
   if (!fs.existsSync(junitPath)) {
