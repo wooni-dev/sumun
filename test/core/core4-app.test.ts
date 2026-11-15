@@ -34,7 +34,7 @@ test('B1·B9·L11: lvh.me는 403·목적지 연결 0·줄에 rebind와 127.0.0.1
     assert.equal(dev.body, 'dest-ok');
     await waitFor(async () => (await app.rows()).some((t) => t.includes('/dev') && t.includes(`→ 127.0.0.1:${D}`)), 5000, `app.localhost 줄에 → 127.0.0.1:${D}`);
   } finally {
-    await app.close();
-    dest.close();
+    // [INFRA-18] app.close가 실패해도 서버는 닫는다
+    try { await app.close(); } finally { dest.close(); }
   }
 });

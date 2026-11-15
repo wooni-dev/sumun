@@ -101,7 +101,7 @@ test('V2·V4: 멈춤 버튼 — 상태 글자에 기록 멈춤, 중계 200·줄 
     assert.ok(rows.some((t) => t.includes('/before')), '멈추기 전 줄은 남음');
     assert.ok(!rows.some((t) => t.includes('/during')), '멈춘 동안의 요청 줄은 없음');
   } finally {
-    await app.close();
-    await dest.close();
+    // [INFRA-18] app.close가 실패해도 서버는 닫는다
+    try { await app.close(); } finally { await dest.close(); }
   }
 });

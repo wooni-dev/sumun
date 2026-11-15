@@ -4,6 +4,9 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-16: **CORE 보고서 답** — 사용자 "모두 추천대로 해줘. 테스트 수정 허용" → 결정 1~19 추천대로. 순서: [INFRA-18] 전체 테스트 멈춤(결정 2) → [CORE-6] 메모리 2배(결정 1) → CORE ✅. 승인 기록은 INFRA-18 뒤 [AUDIT] 커밋.
+- 2026-11-16: **[INFRA-18] 전체 테스트 멈춤 막기 끝** — 정리 순서(12곳)·`--test-force-exit`·도우미 PID 고르기. E505~E507 일치, 부하 중에도 462개 실패 0. 테스트 수정(사용자 허용) 2회(d1ff3bc·0f2ec01). 다음: CORE 보고서 승인 기록 → CORE-6(메모리 2배).
+  - 시작 때: 브랜치 `feat/INFRA-18`. 계획은 아래 "[INFRA-18] 계획".
 - 2026-11-16: **[CORE] 큰 단위 보고서** — `docs/for-me/CORE-report.md`. 전체 `npm test` 459개 실패 0·대기 0(혼자 돌릴 때), 검토 에이전트 일치 29 / 불일치 0 / 확인 못함 3(scripts/review/core/ — e5ce282), 감사 기록 method-feedback.md(O72~O77), 경로별 실제 curl 7개 OK(scripts/probe/core-report.mjs — 02eaf0e). 새로 답이 필요한 결정 1★(메모리 2배)·2★(전체 테스트 멈춤 — 테스트 정리 순서·--test-force-exit)·3★(내부 IP 글자·CONNECT 포트). 감사자 실행이 core4b-app에서 멈춰 작업자가 껐다(기록 파일에 반영 안 됨). 감사 보고서 글자로 hook 허용이 켜짐(오탐 5번째, 쓰지 않음). 사용자 답 대기.
   - 보고서 뒤 `node scripts/check-method.mjs --id CORE`(30f8fca) → sub-nodes ✅(⚠ 허용됨 CORE-T·CORE-1·CORE-4b test-unchanged), merge-records ✅, big-unit-test ✅, big-unit-report ✅, big-unit-review ✅, big-unit-todo ✅ — 큰 단위 규칙 6개 모두 ✅.
 - 2026-11-15: **[CORE-5d] 보관 상한 끝** — E501·E502 일치, E503 두 번째 실행 일치(첫 실행은 스크립트가 갱신 전 글자를 읽어 불일치), 전체 `npm test` 459개 실패 0(Rust 147), **CORE 대기 0**. 다음: CORE 큰 단위 마무리(method-auditor → 검토 에이전트 → CORE-report.md → check-method --id CORE).
@@ -557,6 +560,32 @@
 - 계획과 달라진 점: 실측 스크립트 1회 수정(재는 시점). 구현은 한 커밋(맞물린 파일을 함께 실행 — O1).
 - [CORE-5d] 완료: 3ca86bb..1224137, 병합 6e7527a. `node scripts/check-method.mjs --id CORE-5d`(6e7527a) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE 큰 단위 마무리**(전체 npm test → method-auditor → 검토 에이전트 → CORE-report.md → check-method --id CORE).
 - CORE 보고서에 올릴 것: S1~S4(특히 S3 — 코어가 크기로 지운 줄이 창에 남을 수 있음), 5c·5d 사이 전체 상한 없던 구간(지금은 닫힘).
+
+### [INFRA-18] 계획
+- 근거: CORE 보고서 결정 2(가) — 사용자 "모두 추천대로 해줘. 테스트 수정 허용"(2026-11-16). 감사 관찰 O74(같은 모양의 파일을 함께).
+- 미확인 항목(O13): 변화 없음.
+- O10: hook·권한·인증서 규칙을 바꾸지 않는다(테스트 실행기의 종료 방식과 테스트 정리 순서) → 검토 에이전트 사례는 받지 않는다 [추측]. O59: 해당 없음.
+- 한 줄 보고: 목표 = 실제 앱 테스트의 정리가 실패해도 전체 `npm test`가 끝나고 실패로 보이게 / 범위 =
+  - 테스트 수정(사용자 허용): `test/core/CORE-T.test.ts`(3곳)·`core1-app.test.ts`(4곳)·`core3-app.test.ts`·`core4-app.test.ts`·`core4b-app.test.ts`(2곳)·`core5-app.test.ts`의 finally — `await app.close()` 뒤의 서버 닫기를 `try { await app.close(); } finally { … }`로 감싼다(기대값·순서 그대로)
+  - `scripts/test.mjs`: node --test에 `--test-force-exit`(테스트가 끝난 뒤 남은 핸들이 있어도 파일 프로세스가 끝남)
+  - 새 테스트 `test/infra/test-force-exit.test.mjs`: 열린 서버를 남기는 임시 테스트 파일을 실행기로 돌리면 제한 시간 안에 끝나고 실패가 보고된다(red)
+  - `docs/ai/progress.md`, `docs/for-me/INFRA-18.md`
+  - 하지 않을 것 = hook 변경, 다른 방식 도구 변경, 테스트 기대값 변경
+- 예상 [추측] (판정 기준 포함):
+  - E505: 테스트 커밋 전 `npm run test:red -- test/infra/test-force-exit.test.mjs` → 선언된 테스트가 모두 실패(AssertionError — 실행기가 제한 시간 안에 끝나지 않음). 판정: 모두 실패·그 밖 오류 0이면 일치.
+  - E506: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, todo 0. 판정: 셋 다면 일치.
+  - E507: 구현 뒤 `node scripts/probe/core5-launch.mjs 7 6`과 같은 시간에 `npm test`(전체)를 돌려도 10분 안에 끝난다(실패가 있으면 실패로 보고됨). 판정: 끝나면 일치.
+- 테스트 수정(사용자 허용): d1ff3bc — 2026-11-16 사용자 채팅 입력 "모두 추천대로 해줘. 테스트 수정 허용"으로 허용. 실제 앱 테스트 6개 파일 12곳의 finally를 try/finally로(기대값·순서 그대로, O68 — O44 해당 없음).
+- 실측 (명령 원문):
+  - E505 일치(22083c2 커밋 전, stub과 함께): `npm.cmd run test:red -- test/infra/test-force-exit.test.mjs` → "3개 모두 실패", AssertionError 3개(인자에 플래그 없음, 임시 테스트 둘 다 "시간 안에 끝남(약 20020ms)" 실패). 앞의 두 번은 구조 문제(절대 경로·NODE_TEST_CONTEXT)로 임시 테스트가 돌지 않았다 — 고친 내용은 22083c2 메시지(O48).
+  - E506 일치(d86175c): `npm.cmd test` → tests 315 / pass 315 / fail 0 / todo 0, Rust 147개 실패 0, 종료 코드 0.
+  - E507 일치(d86175c): `node scripts/probe/core5-launch.mjs 7 6`을 백그라운드로 띄운 채 `npm.cmd test` → **3분 49초에 끝남**(멈추지 않음), tests 315 / pass 311 / fail 4(실패로 보고됨 — 바라던 동작). 같은 시간의 부하 실측: 앱 7개 중 실패 2개.
+- 결함 기록(범위 안, O26 — E507 실패 메시지에서 발견): `test/core/_app.mjs` `close()`가 기다리는 "이번에 켠 sumun.exe" 목록에 **같은 시간에 다른 테스트가 켠 앱의 PID가 섞인다** [확인됨: junit 실패 메시지 `이번에 켠 sumun.exe(11240,16264,18812,8084,19660,18908, --port=23378) 프로세스 없음`, `…(5396,23820,10516, --port=21007)…` — 5396 등이 여러 실패에 함께 나옴]. launchApp이 "세션을 만든 뒤 새로 생긴 sumun.exe 전부"를 제 것으로 보기 때문이다. 그래서 병렬 실행에서 다른 파일의 앱이 살아 있는 동안 close가 30초를 넘겨 실패했다 — CORE-5 결함 기록 2에서 "부하 때 닫기가 늦다"고 본 것의 원인으로 보인다 [추측].
+  - 고칠 것: `_app.mjs`에서 제 것 = 새로 생겼고 명령줄에 `--port=<portArg>`가 있는 sumun.exe(테스트 파일 → 사용자 허용 필요). 같은 포트로 두 번 켜는 W11도 "새로 생긴" 조건이 남아 있어 그대로 맞다.
+  - 처리: 0f2ec01(허용). 고친 뒤 `npm.cmd test -- test/core/core1-app.test.ts test/core/CORE-T.test.ts test/core/core5-app.test.ts` → 11개 통과.
+- 테스트 수정(사용자 허용): 0f2ec01 — 2026-11-16 사용자 채팅 입력 "모두 추천대로 해줘. 테스트 수정 허용"으로 허용(같은 허용). `test/core/_app.mjs` 제 앱 PID 고르기(기대값 그대로, O68).
+  - 추가 실측(계획 밖, 0f2ec01): E507과 같은 조건(`node scripts/probe/core5-launch.mjs 7 6` 백그라운드 + `npm.cmd test`) → tests 315 / pass 315 / fail 0 / todo 0, Rust 147개 실패 0, 3분 36초. 부하 실측 "동시 7개, 부하 6개: 실패 0개, 전체 122436ms".
+- 계획과 달라진 점: 도우미 `_app.mjs` 수정(결함 기록 — 계획에 없던 원인 3), 실행기 인자를 새 모듈 `scripts/node-test-args.mjs`로 뺌(실행기를 직접 돌리지 않고 시험하려고).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.

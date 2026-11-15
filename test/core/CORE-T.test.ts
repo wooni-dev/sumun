@@ -175,9 +175,11 @@ test('CORE 흐름: 이번 빌드 앱을 켜고 curl 평문 POST가 중계·창�
     await waitFor(rowWith(app, `localhost:${silent.port}`), 2000, `터널이 열린 채 localhost:${silent.port} 줄`);
     k.destroy();
   } finally {
-    await app.close();
-    await silent.close();
-    dest.server.close();
+    // [INFRA-18] app.close가 실패해도 서버는 닫는다(남은 서버 때문에 파일이 끝나지 않는 일이 없게)
+    try { await app.close(); } finally {
+      await silent.close();
+      dest.server.close();
+    }
   }
 });
 
@@ -230,8 +232,7 @@ test('CORE 보호: ::1 같은 포트 차지, 리바인딩 이름 거절·기록,
     await sleep(1000);
     assert.equal((await app.rows()).length, n1, '멈춤 뒤 줄 수 그대로');
   } finally {
-    await app.close();
-    dest.server.close();
+    try { await app.close(); } finally { dest.server.close(); }
   }
 });
 
@@ -246,8 +247,7 @@ test('CORE 시작 거절: 다른 프로그램이 [::1]:Q를 먼저 잡았으면 
     assert.equal(await connectResult('127.0.0.1', q), 'ECONNREFUSED', '127.0.0.1:Q에 리스너 없음');
     assert.equal(await connectResult('::1', q), 'connected', '긍정 전제: [::1]:Q는 다른 프로그램이 그대로');
   } finally {
-    await app.close();
-    await new Promise((r) => other.server.close(r));
+    try { await app.close(); } finally { await new Promise((r) => other.server.close(r)); }
   }
   // 긍정 전제(CORE-1, 2026-11-14 테스트 수정 허용): 다른 프로그램이 놓으면 같은 포트로 켜진다 — 없으면 늘 꺼짐인 앱도 통과한다
   const again = await launchApp(exe, q);

@@ -47,7 +47,7 @@ test('T7·K6: 터널 줄은 시작 때 하나 생기고, 끝나면 같은 줄에
     assert.equal((await app.rows()).length, before, '전체 줄 수 그대로');
     await sleep(100);
   } finally {
-    await app.close();
-    dest.close();
+    // [INFRA-18] app.close가 실패해도 서버는 닫는다
+    try { await app.close(); } finally { dest.close(); }
   }
 });
