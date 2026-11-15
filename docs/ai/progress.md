@@ -553,6 +553,7 @@
   - E503 일치(c0e2202, 두 번째 실행): ① curl 200 300개·"지운 기록 45건"·/up299 줄 있음 ② 창 10000줄·"지운 기록 350건".
   - E504 [탐색] 기록(c0e2202): 작업 집합 29.5MiB → 294.3MiB(+264.8MiB).
 - 계획과 달라진 점: 실측 스크립트 1회 수정(재는 시점). 구현은 한 커밋(맞물린 파일을 함께 실행 — O1).
+- [CORE-5d] 완료: 3ca86bb..1224137, 병합 6e7527a. `node scripts/check-method.mjs --id CORE-5d`(6e7527a) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE 큰 단위 마무리**(전체 npm test → method-auditor → 검토 에이전트 → CORE-report.md → check-method --id CORE).
 - CORE 보고서에 올릴 것: S1~S4(특히 S3 — 코어가 크기로 지운 줄이 창에 남을 수 있음), 5c·5d 사이 전체 상한 없던 구간(지금은 닫힘).
 
 ## 범위 밖 문제
