@@ -423,6 +423,11 @@
 - 결함 기록(범위 안, O26 — e409d77 검증 중 발견): `test/core/_app.mjs`의 `click`이 요소 찾기 응답에서 id를 읽는 상수 `ELEMENT = 'element-6066-11e4-a52f-4ce4c4b1b0ae'`가 W3C 표준값 `element-6066-11e4-a52e-4f735466cecf`와 다르다 [확인됨: 7e04c6e `node scripts/probe/core5-click.mjs`]. 그래서 `click`은 늘 `element/undefined/click`으로 실패한다. `click`을 실제로 부른 테스트가 지금까지 없어(CORE-T 보호 테스트는 대기 중이라 그 줄 전에 멈춤) 드러나지 않았다. CORE-T.test.ts:225와 core5-app.test.ts:48·94가 이 함수를 쓴다.
   - 고칠 것: `_app.mjs`의 상수 한 줄(테스트 파일 → 사용자 "테스트 수정 허용" 필요, O44). 기대값은 바뀌지 않는다. 계획의 "하지 않을 것 = `_app.mjs` 수정"과 달라진다.
   - 멈춤 장치: core5-app.test.ts는 실패가 남은 채 1회 실행(첫 실행). 허용을 받기 전에는 다시 돌리지 않는다.
+  - 처리: 사용자 "테스트 수정 허용"(2026-11-15) → cf1236e(허용). 고친 뒤 `npm.cmd test -- test/core/core5-app.test.ts` → 2개 통과.
+- 결함 기록 2(작업 흐름을 막음, O8·O26 — E490 실행 중 발견): **전체 `npm test`가 끝나지 않는다** — 3번 중 3번(20:50·21:57·22:15 시작, 각각 10분~1시간 넘게 기다린 뒤 작업자가 프로세스 트리를 끔). 남은 것은 1·3번째 `core4b-app.test.ts`, 2번째 `CORE-T`·`core1-app`·`core4-app`(2번째의 CORE-T "CORE 흐름"은 대기 실패 ⚠).
+  - 디버거로 남은 프로세스를 보니 [확인됨: 작업 임시 폴더의 inspect-hang.mjs — `process._getActiveHandles()`] 타이머·자식·요청 없이 목적지 `Server` 2개만 열려 있었다. 따로 돌리면 통과한다 [확인됨: `npm.cmd test -- test/core/core4b-app.test.ts` 2개 25초, CORE-T 3개 18초, 실제 앱 6개 파일 함께 15개 70초 — 모두 실패 0].
+  - 원인 [확인됨: 9e9855e `node scripts/probe/core5-launch.mjs 7 6`]: 부하가 있으면 `_app.mjs` `close()`의 "드라이버 포트가 5초 안에 닫힘" 기다림이 실패한다. 테스트들은 `finally`에서 `await app.close()` 뒤에 목적지 서버를 닫으므로, close가 실패하면 서버가 남아 그 파일 프로세스가 끝나지 않고 실패도 보고되지 않는다 [추측: 코드 읽음 — core4b-app.test.ts·CORE-T.test.ts의 finally 순서]. 전체 실행은 Rust·infra 테스트와 실제 앱 6개 파일이 함께 돌아 부하가 크다. CORE-5가 실제 앱 파일을 하나 더해(5 → 6) 드러났다고 본다 [추측].
+  - 고칠 것(테스트 파일 → 사용자 "테스트 수정 허용" 필요, 지난 허용은 30분이 지남): ① `_app.mjs` `close()`의 기다림 5초 → 30초(기대값 변화 없음, 정리 기다림만) — 이번 PR. ② [범위 밖, INFRA 후보] `scripts/test.mjs`에 `--test-force-exit`(남은 핸들이 있어도 끝나게 → 멈춤 대신 실패가 보임)와 테스트 finally 순서(서버를 먼저 닫기).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
