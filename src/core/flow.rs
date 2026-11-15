@@ -113,8 +113,10 @@ impl FlowLog {
         self.update(id, |f| f.blocked = Some(ip.to_string()));
     }
 
-    /// [CORE-4b] 허용 목록 덕분에 통과한 줄로 표시한다. stub: 빈 동작
-    pub fn set_allowed(&self, _id: u64) {}
+    /// [CORE-4b] 허용 목록 덕분에 통과한 줄로 표시한다(M14).
+    pub fn set_allowed(&self, id: u64) {
+        self.update(id, |f| f.allowed = true);
+    }
 
     pub fn set_size(&self, id: u64, up: u64, down: u64, ms: u64) {
         self.update(id, |f| {
