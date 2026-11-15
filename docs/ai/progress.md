@@ -479,6 +479,7 @@
   - E495 일치(8112562): `node scripts/probe/core5b-real.mjs` → "결과: 모두 OK" — ① curl 200 100개·원시 소켓 400 600개 → 창 700줄 ② flows_since(0) 500건, flows_since(1100) 200건.
   - E496 [탐색] 기록(8112562): 기록 10,000줄에서 flows_since(0) 500건, 응답 JSON 85713바이트, 14ms.
 - 계획과 달라진 점: 없음(구현 커밋이 O57에 따라 둘로 — 필터 / 나머지 한 번에).
+- [CORE-5b] 완료: e4a0a9f..3fe3650, 병합 67264c3. `node scripts/check-method.mjs --id CORE-5b`(67264c3) → ✅ 11개(plan-first, test-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated, tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **CORE-5c**(헤더·본문 담기·보관 상한·자원 한도·지워진 건수·창이 밀린 줄 지우기 — 대기 파일 src/core/retention.rs, CORE의 마지막 작은 단위).
 - CORE 보고서에 올릴 것: O59 판단(사례를 새로 받지 않음 — 새 창 명령 없음), V11을 5c로 재배정, 결정 P1~P3.
 
 ## 범위 밖 문제
