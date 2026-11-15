@@ -614,6 +614,7 @@
   - E510 일치(24a37c8): `node scripts/probe/core6-app.mjs both` → "304: private 262.0MiB ws 286.2MiB | · 지운 기록 177건"(고치기 전 513.3MiB).
   - 추가 실측(계획 밖, 24a37c8): `node scripts/review/core/review-mem.mjs` → "600: 21364 278335488 303448064 |  · 지운 기록 473건"(고치기 전 539570176).
 - 계획과 달라진 점: 없음.
+- [CORE-6] 완료: 143dc52..cf7689e, 병합 f78d8d9. `node scripts/check-method.mjs --id CORE-6`(f78d8d9) → ✅ 11개, ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: CORE ✅ 기록(AUDIT-19) → APP 큰 단위.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
