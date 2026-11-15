@@ -183,7 +183,7 @@ fn a1_a2_a12_a31_unlisted_names_stay_403_with_the_same_body() {
         assert_eq!(last(&p).and_then(|f| f.error), Some("rebind".to_string()), "{n}");
         assert_eq!(connect(p.port, &format!("{n}:{}", d.port)).status, 403, "CONNECT {n}");
     }
-    assert_eq!(d.count(), base + 1, "목록 밖 이름으로 목적지 연결 0(전제 요청 하나만 더해짐)");
+    assert_eq!(d.count(), base, "목록 밖 이름으로 목적지 연결 0");
 }
 
 #[test]
