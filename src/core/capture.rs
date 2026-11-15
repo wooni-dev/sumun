@@ -21,11 +21,24 @@ pub struct Body {
 }
 
 impl Body {
+    /// [CORE-6] 늘릴 때는 지금 용량의 2배까지 잡되 1MiB를 넘지 않는다. 그냥 extend하면 Vec이 첫 조각 크기에서 2배씩 늘어
+    /// 1MiB 근처에서 최대 2MiB를 잡았다(조각 크기가 들쭉날쭉할 때 — scripts/probe/core6-mem r [확인됨]).
     pub fn push(&mut self, b: &[u8]) {
         self.total = self.total.saturating_add(b.len() as u64);
         let room = BODY_KEEP - self.kept.len();
-        self.kept.extend_from_slice(&b[..b.len().min(room)]);
+        let take = &b[..b.len().min(room)];
+        let need = self.kept.len() + take.len();
+        if need > self.kept.capacity() {
+            let cap = BODY_KEEP.min(need.max(self.kept.capacity().saturating_mul(2)));
+            self.kept.reserve_exact(cap - self.kept.len());
+        }
+        self.kept.extend_from_slice(take);
         self.cut = self.total > BODY_KEEP as u64;
+    }
+
+    /// [CORE-6] 본문 끝: 남는 용량을 줄인다(1MiB보다 작은 본문)
+    pub fn finish(&mut self) {
+        self.kept.shrink_to_fit();
     }
 }
 

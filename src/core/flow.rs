@@ -257,9 +257,10 @@ impl FlowLog {
     pub fn add_req_body(&self, id: u64, b: &[u8]) {
         let mut g = self.lock();
         let Some(d) = g.details.get_mut(&id) else { return };
-        let before = d.req.kept.len();
+        // [CORE-6] 셈은 실제로 잡은 용량
+        let before = d.req.kept.capacity();
         d.req.push(b);
-        let grew = d.req.kept.len() - before;
+        let grew = d.req.kept.capacity().saturating_sub(before);
         g.bytes += grew;
         Self::trim(&mut g);
     }
@@ -268,9 +269,9 @@ impl FlowLog {
     pub fn add_resp_body(&self, id: u64, b: &[u8]) {
         let mut g = self.lock();
         let Some(d) = g.details.get_mut(&id) else { return };
-        let before = d.resp.kept.len();
+        let before = d.resp.kept.capacity();
         d.resp.push(b);
-        let grew = d.resp.kept.len() - before;
+        let grew = d.resp.kept.capacity().saturating_sub(before);
         g.bytes += grew;
         Self::trim(&mut g);
     }
@@ -280,7 +281,12 @@ impl FlowLog {
         let mut g = self.lock();
         let Some(d) = g.details.get_mut(&id) else { return };
         d.req.incomplete = !complete;
+        // [CORE-6] 남는 용량을 줄이고 그만큼 셈에서 뺀다
+        let before = d.req.kept.capacity();
+        d.req.finish();
+        let freed = before.saturating_sub(d.req.kept.capacity());
         let (size, cut) = (d.req.total, d.req.cut);
+        g.bytes = g.bytes.saturating_sub(freed);
         Self::touch(&mut g, id, |f| {
             f.req_size = Some(size);
             f.req_cut = cut;
@@ -293,7 +299,11 @@ impl FlowLog {
         let Some(d) = g.details.get_mut(&id) else { return };
         d.resp.incomplete = !complete;
         d.resp.unparsed = unparsed;
+        let before = d.resp.kept.capacity();
+        d.resp.finish();
+        let freed = before.saturating_sub(d.resp.kept.capacity());
         let (size, cut) = (d.resp.total, d.resp.cut);
+        g.bytes = g.bytes.saturating_sub(freed);
         Self::touch(&mut g, id, |f| {
             f.resp_size = Some(size);
             f.resp_cut = cut;
