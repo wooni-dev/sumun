@@ -28,9 +28,9 @@
 
 ```
 최종 목적: 설치형 HTTP(S) 실시간 모니터 + 위젯 (Rust + Tauri, Windows·Mac)
- ├ [CORE] 네트워크 코어 (Rust) — 왜: 요청을 받아 중계하고 기록하는 엔진. 모든 화면이 여기에 기댄다   🔨  (사례·결정 docs/ai/core-cases.md, 2026-11-13)
+ ├ [CORE] 네트워크 코어 (Rust) — 왜: 요청을 받아 중계하고 기록하는 엔진. 모든 화면이 여기에 기댄다   🔨 확인 대기(하위 노드 모두 끝 — 보고서 승인 뒤 ✅, O37)  (사례·결정 docs/ai/core-cases.md, 2026-11-13)
  │   ├ [CORE-T] 큰 단위 테스트: 이번 실행에서 빌드한 실제 앱을 WebDriver로 켬 → curl 평문 HTTP·CONNECT → 창에 줄 /
- │   │          127.0.0.1·::1 둘 다 차지, 선점되면 시작 거절 / 리바인딩 거절·`*.localhost` 허용 / 이상한 입력 뒤에도 계속 / 기록 멈춤   🔨 대기 3개(src/core/retention.rs를 기다림)  → test/core/CORE-T.test.ts
+ │   │          127.0.0.1·::1 둘 다 차지, 선점되면 시작 거절 / 리바인딩 거절·`*.localhost` 허용 / 이상한 입력 뒤에도 계속 / 기록 멈춤   ✅ 대기 0·3개 통과(CORE-5d에서 retention.rs가 생김)  → test/core/CORE-T.test.ts
  │   ├ [CORE-1] 평문 HTTP 하나 중계 + Tauri 창에 한 줄, 127.0.0.1·::1 둘 다 바인딩(Q3), 창 안전 기본값(CSP·권한 최소·글자로만)   ✅  → Cargo.toml, build.rs, tauri.conf.json, capabilities/, src/core/{port,listen,flow,relay}.rs, src/app.rs, ui/  (C9·C33·C34·C22·C24·C28, 사례 core1-cases.md W1~W11·R1~R4)
  │   ├ [CORE-2] 요청 방어: 엄격한 해석·헤더 한도(Q10)·루프·Via(Q9)·고정 오류 응답·패닉 격리(Q12)·거절도 기록(Q11)   ✅  → src/core/{http1,guard,relay}.rs, src/app.rs  (C3~C8·C14·C15·C30·C31·C36)
  │   ├ [CORE-3] CONNECT 터널(복호화 없음), 시작 때 바로 기록, 끝날 때 크기·시간, 연결 수·시간 한도   ✅  → src/core/{tunnel,relay,flow}.rs, src/app.rs, ui/main.js  (C16·C20·C18 터널 부분, 사례 core3-cases.md T1~T20·K1~K8)
@@ -39,7 +39,7 @@
  │   ├ [CORE-5] "끄기" = 기록 멈춤(Q4 — 창 버튼·명령, 중계·포트는 그대로), 평문 줄을 요청 받자마자(N2)   ✅  → src/core/{flow,relay}.rs, src/app.rs, build.rs, capabilities/, ui/  (C12·C35, 사례 core5-cases.md V1~V4)
  │   ├ [CORE-5b] 코어 필터(호스트·메서드·상태)·창 응답 크기 상한·창이 밀린 줄 지우기(→ 5c)   ✅  → src/core/{filter,flow,relay}.rs, src/app.rs, ui/main.js  (C27 건수 부분, V12·V16·V17 — V11은 5c로)
  │   ├ [CORE-5c] 헤더·본문 담기(본문 각 1MiB·잘림·chunked는 푼 데이터·압축은 그대로, 목록에는 크기만)   ✅  → src/core/{capture,flow,http1,relay}.rs, ui/main.js  (C19, V5·V8·V13·V14)
- │   └ [CORE-5d] 보관 상한(Q6 — 256MiB·10,000건, 진행 중·헤더도 셈)·밀어내기·지워진 건수·창이 밀린 줄 지우기·역압   ⬜  (C17·C18·C27 크기 부분, V6·V7·V9~V12·V15)  대기 파일 src/core/retention.rs
+ │   └ [CORE-5d] 보관 상한(Q6 — 256MiB·10,000건, 진행 중·헤더도 셈)·밀어내기·지워진 건수·창이 밀린 줄 지우기·역압   ✅  → src/core/{retention,flow}.rs, src/app.rs, ui/main.js  (C17·C18·C27 크기 부분, V6·V7·V9~V12·V15)  대기 파일 src/core/retention.rs
  │         (CORE-5를 셋으로: 2026-11-15 Claude가 나눔, 사용자 "모두 추천대로". 5c를 담기·상한 둘로: 2026-11-15 Claude — 사용자 지속 승인 "추천대로")
  │         (CORE-T·CORE-1~5: 2026-11-13 Claude가 나눔, 사용자 "모두 추천대로" — 화면 사례 C13·C23·C25·C26·C29는 APP, C11·C32는 문서)
  ├ [APP] 앱 창 (Tauri) — 왜: 기록을 목록·상세·필터로 실시간 보기                                  ⬜  의존: CORE
