@@ -30,7 +30,7 @@ pub fn headers_cost(h: &[(String, Vec<u8>)]) -> usize {
     h.iter().map(|(n, v)| n.len() + v.len() + HEADER_COST).sum()
 }
 
-/// 상세(헤더·보관한 본문)의 비용
+/// 상세(헤더·보관한 본문)의 비용. [CORE-6] 본문은 길이가 아니라 실제로 잡은 용량
 pub fn detail_cost(d: &Detail) -> usize {
-    headers_cost(&d.req_headers) + headers_cost(&d.resp_headers) + d.req.kept.len() + d.resp.kept.len()
+    headers_cost(&d.req_headers) + headers_cost(&d.resp_headers) + d.req.kept.capacity() + d.resp.kept.capacity()
 }

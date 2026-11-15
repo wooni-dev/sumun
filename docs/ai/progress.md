@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-16: **[CORE-6] 메모리 2배 원인 고치기 끝** — 원인 = 들쭉날쭉한 조각에서 Vec 2배 늘림 + 셈이 길이만 봄. 고친 뒤 실제 앱 Private 513.3 → 262.0MiB. E508~E510 일치, 전체 465개 실패 0. 다음: CORE ✅ 기록 → APP.
+  - 시작 때: 브랜치 `feat/CORE-6`. 계획은 아래 "[CORE-6] 계획".
 - 2026-11-16: **CORE 보고서 답** — 사용자 "모두 추천대로 해줘. 테스트 수정 허용" → 결정 1~19 추천대로. 순서: [INFRA-18] 전체 테스트 멈춤(결정 2) → [CORE-6] 메모리 2배(결정 1) → CORE ✅. 승인 기록은 INFRA-18 뒤 [AUDIT] 커밋.
 - 2026-11-16: **[INFRA-18] 전체 테스트 멈춤 막기 끝** — 정리 순서(12곳)·`--test-force-exit`·도우미 PID 고르기. E505~E507 일치, 부하 중에도 462개 실패 0. 테스트 수정(사용자 허용) 2회(d1ff3bc·0f2ec01). 다음: CORE 보고서 승인 기록 → CORE-6(메모리 2배).
   - 시작 때: 브랜치 `feat/INFRA-18`. 계획은 아래 "[INFRA-18] 계획".
@@ -587,6 +589,31 @@
   - 추가 실측(계획 밖, 0f2ec01): E507과 같은 조건(`node scripts/probe/core5-launch.mjs 7 6` 백그라운드 + `npm.cmd test`) → tests 315 / pass 315 / fail 0 / todo 0, Rust 147개 실패 0, 3분 36초. 부하 실측 "동시 7개, 부하 6개: 실패 0개, 전체 122436ms".
 - 계획과 달라진 점: 도우미 `_app.mjs` 수정(결함 기록 — 계획에 없던 원인 3), 실행기 인자를 새 모듈 `scripts/node-test-args.mjs`로 뺌(실행기를 직접 돌리지 않고 시험하려고).
 - [INFRA-18] 완료: dfcbf95..62704b8, 병합 0487ef5. `node scripts/check-method.mjs --id INFRA-18`(0487ef5) → ✅ 9개(plan-first, test-commits-test-only, test-unchanged, message-format, user-doc, user-doc-lines, user-doc-lines-valid, predictions-measured, progress-updated), ➖ tree-updated(INFRA), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), **❌ test-first** — 계획 다음 첫 작업 커밋이 새 테스트 커밋(22083c2)이 아니라 기존 테스트 수정(사용자 허용) d1ff3bc였다. 허용이 30분이라 기존 테스트 수정을 먼저 했다(작업자 판단 — 순서 위반, 이력은 고치지 않음). 방식 보정 후보: 허용 커밋이 새 테스트 커밋보다 먼저 와도 되는지 규칙에 없다 → method-feedback.md O78.
+
+### [CORE-6] 계획
+- 근거: CORE 보고서 결정 1 (가) — 사용자 "모두 추천대로 해줘"(2026-11-16). 실제 메모리(Private)가 보관 상한의 약 2배(검토 에이전트 review-mem, 작업자 재실행 539570176바이트).
+- 미확인 항목(O13): 변화 없음.
+- 보안 사례(O10·O59): 새 입력 경로·권한·외부 출력이 없다(메모리 셈과 버퍼 크기만) → CORE-5 때 받은 V6·V7·V9(메모리 상한) 그대로.
+- 계획 전 실측(계획 밖 — 원인을 몰라 먼저 잼, 다음 `[CORE-6] 실측` 커밋에 스크립트):
+  - `scripts/probe/core6-mem/`(임시 폴더에서 `cargo build --offline`): 기록마다 1MiB 본문 2개·128건 보관·600건. 일정한 16KiB 조각(a·b·c·d)과 스레드 8개(s·sb)는 모두 Private 약 271MB(보관 용량 합 268435456). **조각 크기를 1~16,384로 들쭉날쭉하게(r) 하면 보관 용량 합 약 400MB(406274176), Private 약 409MB**, 처음 1MiB를 잡으면(rb) 다시 268435456 [확인됨].
+  - `node scripts/probe/core6-app.mjs up down both`: 실제 앱에서 업로드만·내려받기만 모두 1MiB 보관마다 Private 약 2MiB(104건 212.9MiB·214.3MiB, WorkingSet 137MiB) [확인됨].
+  - 원인 [추측 → 위 실험으로 거의 확인]: `Vec`은 첫 조각 크기에서 시작해 2배씩 늘어 1MiB 근처에서 최대 2MiB를 잡는다. 셈(retention.rs)은 길이만 본다.
+- 설계 [추측]:
+  - `src/core/capture.rs` `Body::push`: 늘릴 때 새 용량 = min(1MiB, max(필요한 길이, 지금 용량 × 2))를 `reserve_exact`로 — 1MiB를 넘게 잡지 않는다. `Body::finish()`: 남는 용량을 줄인다(`shrink_to_fit`).
+  - `src/core/flow.rs` `end_req_body`·`end_resp_body`가 `finish`를 부르고, 셈(`add_*_body`·`trim`)은 길이 대신 **용량**으로.
+  - `src/core/retention.rs` `detail_cost`: `kept.capacity()`.
+- 한 줄 보고: 목표 = 본문 버퍼가 1MiB를 넘게 잡지 않고, 끝나면 남는 용량을 줄이며, 셈은 실제 잡은 용량으로 — 실제 메모리를 상한 근처로 / 범위 = `src/core/capture.rs`(`Body::push`·`finish`), `src/core/flow.rs`(`add_*_body`·`end_*_body` 셈), `src/core/retention.rs`(`detail_cost`), 새 테스트 `test/core/memory.rs`(red), 실측 `scripts/probe/core6-mem/`·`scripts/probe/core6-app.mjs`, `docs/for-me/CORE-6.md`, `docs/ai/map.md`, `docs/ai/purpose-tree.md`, `docs/ai/progress.md` / 하지 않을 것 = 상한 값 변경, 다른 할당 최적화, 기존 테스트 수정
+- 예상 [추측] (판정 기준 포함):
+  - E508: 테스트 커밋 전, stub(`Body::finish` 빈 동작 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/core/memory.rs` → 선언된 테스트가 모두 실패, 단언 실패만(그 밖 패닉 0). 판정: 모두 실패·그 밖 0이면 일치.
+  - E509: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, todo 0. 판정: 셋 다면 일치.
+  - E510: 구현 뒤 `node scripts/probe/core6-app.mjs both` → 304건 뒤 Private ≤ 350MiB(상한 256MiB × 1.25 + 시작 약 30MiB 여유). 판정: 이하면 일치.
+- 실측 (명령 원문):
+  - E508 일치(aefbbdb 커밋 전, stub과 함께): `npm.cmd run test:red -- test/core/memory.rs` → "3개 모두 실패", "Rust 실패 유형: 단언 실패 3개, 그 밖 패닉 0개". 앞의 두 번은 세 번째 테스트가 전제 줄에서 실패(구조 문제 — aefbbdb 메시지, O48).
+  - 구현: 24a37c8 `npm.cmd test -- test/core/<모든 .rs 29개>` → Rust 150개 실패 0.
+  - E509 일치(24a37c8): `npm.cmd test` → tests 315 / pass 315 / fail 0 / todo 0, Rust 150개 실패 0, 종료 코드 0.
+  - E510 일치(24a37c8): `node scripts/probe/core6-app.mjs both` → "304: private 262.0MiB ws 286.2MiB | · 지운 기록 177건"(고치기 전 513.3MiB).
+  - 추가 실측(계획 밖, 24a37c8): `node scripts/review/core/review-mem.mjs` → "600: 21364 278335488 303448064 |  · 지운 기록 473건"(고치기 전 539570176).
+- 계획과 달라진 점: 없음.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.

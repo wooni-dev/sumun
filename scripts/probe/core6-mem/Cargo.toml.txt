@@ -1,0 +1,12 @@
+[package]
+name = "core6-mem"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[[bin]]
+name = "core6-mem"
+path = "main.rs"
+
+[dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_System_ProcessStatus", "Win32_System_Threading"] }
