@@ -13,7 +13,9 @@ function text(f) {
   const size = f.up != null ? ` ↑${f.up}B ↓${f.down}B ${f.ms}ms` : '';
   const addr = f.addr != null ? ` → ${f.addr}` : '';
   const blocked = f.blocked != null ? ` (${f.blocked})` : '';
-  return `${f.method} ${f.url} ${result}${blocked}${addr}${size}`;
+  // [CORE-4b] 허용 목록 덕분에 통과한 줄(M14)
+  const allowed = f.allowed ? ' 허용' : '';
+  return `${f.method} ${f.url} ${result}${allowed}${blocked}${addr}${size}`;
 }
 
 function draw(f) {

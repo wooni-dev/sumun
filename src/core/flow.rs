@@ -28,6 +28,8 @@ pub struct Flow {
     pub addr: Option<String>,
     /// [CORE-4] 리바인딩으로 막을 때 문제가 된 내부 주소(L11)
     pub blocked: Option<String>,
+    /// [CORE-4b] 허용 목록 덕분에 통과했는가(M14)
+    pub allowed: bool,
 }
 
 #[derive(Default)]
@@ -74,6 +76,7 @@ impl FlowLog {
             ms: None,
             addr: addr.map(str::to_string),
             blocked: blocked.map(str::to_string),
+            allowed: false,
         });
         id
     }
@@ -108,6 +111,11 @@ impl FlowLog {
     /// [CORE-4] CONNECT: 리바인딩으로 막을 때 문제가 된 내부 주소(L11)
     pub fn set_blocked(&self, id: u64, ip: &str) {
         self.update(id, |f| f.blocked = Some(ip.to_string()));
+    }
+
+    /// [CORE-4b] 허용 목록 덕분에 통과한 줄로 표시한다(M14).
+    pub fn set_allowed(&self, id: u64) {
+        self.update(id, |f| f.allowed = true);
     }
 
     pub fn set_size(&self, id: u64, up: u64, down: u64, ms: u64) {

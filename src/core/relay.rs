@@ -12,6 +12,7 @@
 //! - [CORE-3] CONNECT: 대상 확인(K7) → 연결 전에 기록 한 줄(T6) → 루프 508 → 연결 → 200 → tunnel::pipe → 같은 줄에 크기·시간(K4·K6).
 //! - [CORE-4] 평문·CONNECT 모두 `route`: 호스트 모양(dest::parse_host, L9·L12·L13 — 400) → Via 루프 508 → dest::decide(해석은 한 번,
 //!   연결 합계 시간 안) → 자기 포트 508 → 리바인딩 403(고정 문구, 막힌 주소는 기록에만) → connect_staggered. 기록에 실제 연결 주소(C10).
+//! - [CORE-4b] 허용 목록(`serve_full`)의 이름은 내부 주소여도 연결하고 기록에 허용 표시(M14). 루프 508은 그대로 먼저(L14·A9·A10).
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -19,6 +20,7 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use super::allow::Allow;
 use super::dest::{self, Decision, Host, Net};
 use super::flow::FlowLog;
 use super::guard;
@@ -70,8 +72,13 @@ pub fn serve_with(bound: Bound, log: Arc<FlowLog>, limits: Limits) {
 
 /// [CORE-4] 해석기·인터페이스 주소를 넘겨 받기 시작한다(테스트 주입은 이 Rust API로만, B14).
 pub fn serve_net(bound: Bound, log: Arc<FlowLog>, limits: Limits, net: Net) {
+    serve_full(bound, log, limits, net, Allow::default())
+}
+
+/// [CORE-4b] 허용 이름 목록까지 넘겨 받기 시작한다(앱은 settings.json에서 읽은 목록, 테스트는 Rust 값 — B14).
+pub fn serve_full(bound: Bound, log: Arc<FlowLog>, limits: Limits, net: Net, allow: Allow) {
     let own_port = bound.v4.local_addr().map(|a| a.port()).unwrap_or(0);
-    let ctx = Arc::new(Ctx { own_port, limits, net });
+    let ctx = Arc::new(Ctx { own_port, limits, net, allow });
     let active = Arc::new(AtomicUsize::new(0));
     let rejecting = Arc::new(AtomicUsize::new(0));
     for l in [bound.v4, bound.v6] {
@@ -85,6 +92,7 @@ struct Ctx {
     own_port: u16,
     limits: Limits,
     net: Net,
+    allow: Allow,
 }
 
 // 처리 중인 연결 하나 — 끝나면(패닉 포함) 자리를 돌려준다
@@ -320,12 +328,13 @@ fn refused(why: &'static str, reply: Reply) -> Refused {
 
 /// [CORE-4] 평문·CONNECT 공용: Via 루프 508 → 판정(해석 포함, 연결 합계 시간 안 — L10) → 자기 포트 508 → 리바인딩 403 → 연결(L8·L14).
 /// 해석은 dest::decide 안에서 한 번뿐이고, 판정한 주소 목록으로만 연결한다(B5).
-fn route(host: &Host, port: u16, headers: &Headers, ctx: &Ctx) -> Result<(TcpStream, SocketAddr), Refused> {
+/// [CORE-4b] 돌려주는 bool = 허용 목록 덕분에 연결했는가(M14). 허용 이름도 목록 전체의 자기 포트 508을 본다(A9).
+fn route(host: &Host, port: u16, headers: &Headers, ctx: &Ctx) -> Result<(TcpStream, SocketAddr, bool), Refused> {
     if passed_sumun(headers) {
         return Err(refused("loop", LOOP));
     }
     let deadline = Instant::now() + ctx.limits.connect_total;
-    let addrs = match dest::decide(host, port, &ctx.net, deadline) {
+    let (addrs, allowed) = match dest::decide_with(host, port, &ctx.net, &ctx.allow, deadline) {
         Decision::Unreachable => return Err(refused("unreachable", UNREACHABLE)),
         Decision::Rebind(ip) => {
             if is_self(&SocketAddr::new(ip, port), ctx.own_port) {
@@ -333,12 +342,14 @@ fn route(host: &Host, port: u16, headers: &Headers, ctx: &Ctx) -> Result<(TcpStr
             }
             return Err(Refused { why: "rebind", reply: REBIND, blocked: Some(ip.to_string()) });
         }
-        Decision::Connect(addrs) => addrs,
+        Decision::Connect(addrs) => (addrs, false),
+        Decision::Allowed(addrs) => (addrs, true),
     };
     if addrs.iter().any(|a| is_self(a, ctx.own_port)) {
         return Err(refused("loop", LOOP));
     }
-    dest::connect_staggered(&addrs, deadline).ok_or_else(|| refused("unreachable", UNREACHABLE))
+    let (s, at) = dest::connect_staggered(&addrs, deadline).ok_or_else(|| refused("unreachable", UNREACHABLE))?;
+    Ok((s, at, allowed))
 }
 
 fn handle(mut client: TcpStream, log: &FlowLog, ctx: &Ctx, accepted_at: Instant) {
@@ -390,8 +401,11 @@ fn connect_tunnel(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowL
     let started = Instant::now();
     let id = log.start(&head.method, &head.target);
     let upstream = match route(&host, port, &head.headers, ctx) {
-        Ok((s, at)) => {
+        Ok((s, at, allowed)) => {
             log.set_addr(id, &at.to_string());
+            if allowed {
+                log.set_allowed(id);
+            }
             s
         }
         Err(e) => {
@@ -443,7 +457,7 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
         [v] if String::from_utf8_lossy(v).trim().eq_ignore_ascii_case("100-continue") => body != ReqBody::Length(0),
         _ => return fail(&mut client, "bad-request", EXPECTATION),
     };
-    let (mut upstream, at) = match route(&host, t.port, &head.headers, ctx) {
+    let (mut upstream, at, allowed) = match route(&host, t.port, &head.headers, ctx) {
         Ok(v) => v,
         Err(e) => {
             log.push_with(&head.method, &head.target, None, Some(e.why), None, e.blocked.as_deref());
@@ -454,7 +468,7 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
     let at = at.to_string();
     // 연결한 뒤의 실패도 연결 주소와 함께 기록한다
     let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
-        log.push_with(&head.method, &head.target, None, Some(why), Some(&at), None);
+        record(log, head, None, Some(why), &at, allowed);
         reject(client, c, r, b);
     };
     let _ = upstream.set_write_timeout(Some(IO_TIMEOUT));
@@ -489,12 +503,20 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
         Err(CopyErr::Io) => return fail(&mut client, "unreachable", UNREACHABLE),
     }
 
-    relay_response(&mut client, &mut upstream, head, log, &at, Instant::now() + ctx.limits.response_head);
+    relay_response(&mut client, &mut upstream, head, log, &at, allowed, Instant::now() + ctx.limits.response_head);
 }
 
-fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHead, log: &FlowLog, at: &str, deadline: Instant) {
+// 연결한 뒤의 평문 기록 한 줄(연결 주소, 허용 표시)
+fn record(log: &FlowLog, head: &ReqHead, status: Option<u16>, why: Option<&str>, at: &str, allowed: bool) {
+    let id = log.push_with(&head.method, &head.target, status, why, Some(at), None);
+    if allowed {
+        log.set_allowed(id);
+    }
+}
+
+fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHead, log: &FlowLog, at: &str, allowed: bool, deadline: Instant) {
     let fail = |client: &mut TcpStream, why: &str, (c, r, b): Reply| {
-        log.push_with(&head.method, &head.target, None, Some(why), Some(at), None);
+        record(log, head, None, Some(why), at, allowed);
         reject(client, c, r, b);
     };
     let mut rbuf: Vec<u8> = Vec::new();
@@ -555,7 +577,7 @@ fn relay_response(client: &mut TcpStream, upstream: &mut TcpStream, head: &ReqHe
                 client.write_all(&out).is_ok() && copy_to_end(upstream, client)
             }
         };
-        log.push_with(&head.method, &head.target, Some(res.code), None, Some(at), None);
+        record(log, head, Some(res.code), None, at, allowed);
         let _ = client.shutdown(Shutdown::Write);
         return;
     }
