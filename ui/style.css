@@ -1,8 +1,12 @@
-body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #fff; color: #111; }
-header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ddd; }
+body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #fff; color: #111; display: flex; flex-direction: column; height: 100vh; }
+header { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ddd; }
+/* [APP-3] 필터 입력 — 머리줄이 좁으면 다음 줄로 */
+header .filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+header .filter input { width: 11em; font: inherit; padding: 1px 4px; }
+[data-filter-state] { color: #555; }
 #flows { margin: 0; padding: 0; list-style: none; }
 #flows li { padding: 4px 12px; border-bottom: 1px solid #f0f0f0; font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: calc(100vh - 41px); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; min-height: 0; }
 #flows { overflow: auto; }
 #flows li { cursor: pointer; }
 #flows li.selected { background: #e8f0fe; }
@@ -21,4 +25,5 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); heig
   body { background: #1b1b1b; color: #eee; }
   header { border-color: #333; }
   #flows li { border-color: #2a2a2a; }
+  [data-filter-state] { color: #aaa; }
 }

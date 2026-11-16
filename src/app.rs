@@ -2,6 +2,8 @@
 //! 창이 부를 수 있는 명령은 proxy_state·flows_since·set_paused·paused뿐이다(build.rs 목록 + capabilities/default.json, R3·V1).
 use std::sync::Arc;
 
+use serde::Deserialize;
+
 use sumun::core::allow::Settings;
 use sumun::core::dest::Net;
 use sumun::core::filter::Filter;
@@ -45,11 +47,29 @@ fn paused(st: tauri::State<'_, AppState>) -> bool {
     st.log.paused()
 }
 
+// [APP-3] 창이 보내는 필터(Z10 — 매 조회마다). 빠진 칸은 빈 값(조건 없음), 모르는 칸은 거절
+#[derive(Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct FilterArgs {
+    host: String,
+    methods: Vec<String>,
+    statuses: Vec<i64>,
+}
+
 // [CORE-3] after = 창이 마지막으로 본 rev. 새 줄과 바뀐 줄(터널 결과·크기)을 함께 돌려준다(K6)
 #[tauri::command]
 // [CORE-5b] 한 번에 최대 500줄·대략 4MiB(N15). 창은 받은 줄의 가장 큰 rev로 이어 받는다(V17)
-fn flows_since(after: u64, st: tauri::State<'_, AppState>) -> Vec<Flow> {
-    st.log.query(&Filter::default(), after, WINDOW_ROWS, WINDOW_BYTES)
+// [APP-3] filter가 없거나 null이면 전부. 창이 정규화해 보내지만 코어가 다시 검사한다(X17) — 틀리면 고정 문구(입력을 되비추지 않음).
+// 형이 틀리면(200.5, 글자 대신 숫자 등) Tauri가 거절한다. 새 명령이 아니라 인자라 명령 목록·권한은 그대로(V1)
+fn flows_since(after: u64, filter: Option<FilterArgs>, st: tauri::State<'_, AppState>) -> Result<Vec<Flow>, String> {
+    let f = match filter {
+        None => Filter::default(),
+        Some(a) => {
+            let ms: Vec<&str> = a.methods.iter().map(String::as_str).collect();
+            Filter::new(&a.host, &ms, &a.statuses).map_err(|_| "필터가 잘못됨".to_string())?
+        }
+    };
+    Ok(st.log.query(&f, after, WINDOW_ROWS, WINDOW_BYTES))
 }
 
 // [APP-1] 한 줄의 헤더·본문 상세(X1). 헤더 값·본문은 base64(Z19). 상세가 없으면(멈춘 동안·거절 줄·CONNECT·지운 줄·없는 id) null.

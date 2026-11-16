@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[APP-3] 시작** — 브랜치 `feat/APP-3`(main d1564f7에서). 사용자 "이어서 해". 계획은 아래 "[APP-3] 계획".
+  - **[APP-3] 끝** — E528~E530 일치, E531 223~351ms. 전체 514개(Node 353 + Rust 161) 실패 0, APP 대기 3(그중 실패 2). 다음: APP-4(10,000줄·코어가 지운 줄 맞추기).
 - **세션 종료(2026-11-16, 두 번째)**. 사용자: "다음 세션에서 INFRA-19 이어서 진행해". main = 이 기록 커밋. 마지막 전체 `npm test`(b228216) = Node 342 + Rust 161 실패 0, APP 대기 3. GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [APP-2] 압축 풀어 보기·복사(병합 0b2b759), [INFRA-20] hook 검사 파일이 깨져도 스스로 복구(병합 3aa3275).
   - **다음 세션 첫 일: [INFRA-19] 마무리** — 브랜치 `feat/INFRA-19`에 `[RULE]` 0dd7334·계획 fda52f4·실측 06f8b41·테스트 be9c1eb까지 있음(구현 없음, 작업 트리 깨끗). 순서: ① `feat/INFRA-19`에서 main을 병합해 INFRA-20·APP-2 기록을 받는다(progress.md 충돌 예상 — 두 절 모두 살림. 병합 커밋 제목은 규칙 D에 맞는 모양으로 — 필요하면 사용자에게 여쭘) ② stub 없이 바로 구현: `scripts/streak.mjs`에 `waitFilesFromTree`·`bigUnitCheck`·`bigTodoRejected`·`exitWithRejected`, WAIT를 src|ui·점 조각 거부로, `bigUnitExempt`·`bigTodoSummary`를 판정 함수로(설계는 progress "[INFRA-19] 계획"과 infra19-cases.md) ③ `scripts/test.mjs`에 ctx(ignored = git check-ignore, waitFiles), last-run `bigTodoRejected`, 출력, 종료 코드 ④ `npm test` 전체(E522) ⑤ 문서·병합·check-method.
@@ -778,6 +780,32 @@
   - E525 첫 실행 **불일치**(b228216): `npm.cmd test` → tests 342 / fail 1 — `test/app/app2-app.test.ts` X12 "br 1GiB 폭탄 3349ms ≤ 기준선 1551ms + 1,500ms"(전체 실행 부하 — 이 작업과 무관한 시간 민감 검사, O43). `npm.cmd test -- test/app/app2-app.test.ts` → 3/3. `npm.cmd test` 다시 → tests 342 / pass 339 / fail 0 / todo 3, Rust 161개 실패 0, 종료 코드 0 → **일치**.
 - 계획과 달라진 점: 테스트 구조 수정 1회(O48), 진입 파일 확인 중 결함 1건(교체 전이라 커밋에 들어가지 않음). X12 시간 흔들림은 범위 밖으로 기록.
 - [INFRA-20] 완료: 96ce8d7..ec80df6, 병합 3aa3275. `node scripts/check-method.mjs --id INFRA-20`(3aa3275) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 다음: INFRA-19 마무리.
+
+### [APP-3] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17), app-cases.md 결정 Z8(Unicode는 창이 punycode로·포트는 떼고 안내)·Z9(상태는 개별 코드만)·Z10(flows_since 인자로 매 조회마다)·Z11(저장 안 함) — 지속 승인으로 추천대로. 배정 X17·X18, 오탐 Y6.
+- 미확인 항목(O13): 변화 없음(O62~O77 반영·O78 승인 대기 — 범위 밖).
+- O10·O59: X17·X18은 APP 큰 단위 때 바로 이 기능(필터 입력·커서)을 두고 받은 사례이고 이 노드에 배정돼 있다. 새 명령·권한 없이 기존 `flows_since`에 선택 인자 `filter`를 더하므로 새 입력 경로는 같은 명령의 인자 하나(APP-2 `decode`와 같은 Tauri 형 검사 + 코어 `Filter::new` 검사), 새 외부 출력 없음 → 사례를 다시 받지 않는다.
+- 설계 [추측]:
+  - `src/app.rs`: `flows_since(after, filter: Option<FilterArgs { host: String, methods: Vec<String>, statuses: Vec<i64> }>) -> Result<Vec<Flow>, String>`. 없으면 빈 필터(지금 동작). `Filter::new`가 오류면 고정 문구 `"필터가 잘못됨"`(입력을 되비추지 않음). 명령 목록·capability 그대로.
+  - `ui/index.html`: 머리줄에 `input[data-filter=host|method|status]`(autocomplete off, 저장 안 함 — Z11), `button[data-action="filter"]`(적용), `[data-filter-state]`(결과 문구). form을 쓰지 않는다(X14 회귀).
+  - `ui/main.js`: `parseFilter(host, method, status)` — 호스트: 앞뒤 ASCII 공백 떼기, `*.` 접두 따로, `[v6]:포트`·`이름:포트`(콜론 1개)의 포트는 떼고 안내, 콜론 2개 이상은 v6 그대로, ASCII 아닌 글자가 있으면 `/?#@\%:[]`·공백·제어 문자 거부 뒤 `new URL('http://'+이름+'/').hostname`(punycode), 소문자·끝 점 하나 뗌. 메서드: 쉼표로 나눠 공백 떼고 빈 조각 버림, 토큰 글자 1~20자 확인 뒤 대문자, 중복 제거, 32개 넘으면 오류. 상태: 쉼표로 나눠 `^[0-9]{3}$`·100~599만, 중복 제거, 32개 넘으면 오류. 적용 = 새 필터로 `flows_since(0, filter)`가 성공하면 목록·선택을 비우고 그 결과로 다시 그림, 실패하면 이전 필터 유지 + "필터 적용 안 됨: …"(고정 문구). 결과 문구는 정규화한 값(ASCII)만 textContent로 — "필터: 호스트 xn--bcher-kva.de · 메서드 GET·POST · 상태 200". 세대 번호로 적용 전에 떠난 tick 응답을 버린다(X18 이전 줄 0·중복 0).
+  - `ui/style.css`: 머리줄 줄바꿈 허용, 본문 높이를 고정 41px 대신 flex로.
+- 한 줄 보고: 목표 = 호스트·메서드·상태로 목록을 거르는 입력(창이 정규화, 코어가 최종 검사, 바꾸면 그 필터의 줄만 새로) / 범위 = `src/app.rs`(`flows_since`의 `filter` 인자·`FilterArgs`), `ui/index.html`(필터 입력·버튼·상태 문구), `ui/main.js`(`parseFilter`·`applyFilter`·세대 번호·tick의 filter 인자), `ui/style.css`, 새 테스트 `test/app/app3-app.test.ts`(red), `docs/for-me/APP-3.md`·`docs/ai/map.md`·`purpose-tree.md`·`progress.md` / 하지 않을 것 = 상태 범위 `2xx`(Z9), 필터 저장(Z11), 숨은 문자·punycode를 목록에 표시(APP-7), 10,000줄·창에 남은 지운 줄 맞추기(APP-4 — 필터를 바꿀 때 다시 받는 것만), APP-T 파일 수정
+- 예상 [추측] (판정 기준 포함):
+  - E528: 테스트 커밋 전 `npm run test:red -- test/app/app3-app.test.ts` → 새 테스트 모두 AssertionError(필터 입력이 없어 "입력 있음" 전제가 실패, flows_since가 모르는 `filter` 인자를 무시해 "잘못된 필터 거절" 기대가 실패), 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E529: 구현 뒤 `npm test -- test/app/app3-app.test.ts` → 모두 통과. 판정: 실패 0이면 일치.
+  - E530: 구현 뒤 `npm test`(전체) → 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개", "인정되지 않은" 줄 없음. 판정: 모두면 일치.
+  - E531 [탐색]: 상태 200 필터를 건 채 CONNECT 터널이 200을 받은 뒤 그 줄이 창에 보이기까지 걸린 시간(ms).
+- 실측 (명령 원문):
+  - 첫 red(테스트 커밋 전): `npm.cmd run test:red -- test/app/app3-app.test.ts` → 3개 실패지만 두 번째 테스트는 필터와 무관한 "네 줄" 대기에서 실패. curl에 `-g`를 붙여도 같음. `node scripts/probe/app3-rows.mjs`(daff07c) → `curl -g -x <프록시> http://[::1]:<포트>/…` code 000·종료 코드 27, 원시 소켓으로는 200·줄 생김 → 준비 요청을 원시 소켓으로(O48, 테스트 커밋 메시지). red 실행 중 `> 로그`·`| tee 로그`를 붙인 명령은 hook이 테스트 수정으로 막음(의도한 보수적 동작, O45).
+  - E528 일치(2ec690d 커밋 전): `npm.cmd run test:red -- test/app/app3-app.test.ts` → "3개 모두 실패", AssertionError 3·오류 0("필터 입력·적용 버튼이 있음" 2, "거절·고정 문구" 1).
+  - 구현 중: `cargo build` → Finished(92770e3). 화면 코드에 `http://` 글자(주석 포함)가 있으면 X14 정적 검사가 실패하는 것을 커밋 전 `grep -nE "https?://" ui/main.js`로 찾아 `new URL('//이름/', location.origin)`으로 바꿈.
+  - E529 일치(e5c0123 내용): `npm.cmd test -- test/app/app3-app.test.ts test/app/app2-regression.test.ts` → tests 5 / pass 5 / fail 0 — 새 테스트 파일 첫 실행에서 통과(O57 횟수 0).
+  - E531 [탐색](e5c0123 빌드): `node scripts/probe/app3-connect-lag.mjs`(18598da) → "CONNECT 200 → 줄(ms): 223, 346, 260, 351, 254".
+  - E530 일치(18598da): `npm.cmd test` → tests 353 / pass 350 / fail 0 / todo 3, "큰 단위 대기(todo) APP: 3개, 그중 실패 2개", "인정되지 않은" 줄 없음, Rust 161개 실패 0. last-run.json `full:true·exitCode:0·failed:0·exemptFailed:2·bigTodoRejected:[]`. APP-T 대기 중 실패 3 → 2: "상세·호스트 필터" 흐름이 이제 통과(남은 둘은 APP-7 숨은 문자·APP-6 사설망 보호).
+  - 추가 실측(계획 밖): 문서 작업 중 `node - <<'EOF' … \uXXXX …` 로 map.md를 고치려다 Node 구문 오류(heredoc 안 `\u`) — 파일은 바뀌지 않음, Edit 도구로 다시 함(세션 기록의 주의 그대로).
+- 계획과 달라진 점: 실측 커밋 2개(daff07c curl IPv6, 18598da E531), 테스트 구조 수정 1회(O48), `ui/` 세 파일을 한 구현 커밋으로(함께 있어야 동작). 화면 코드의 URL 해석 방식(X14 정적 검사 때문).
+- APP 보고서에 올릴 것: `docs/for-me/APP-3.md` "알아 두실 것" 1~5.
 
 ## 범위 밖 문제
 - [INFRA-20 중 발견, 범위 밖 — APP 보고서 결정 항목] APP-2의 X12 시간 검사(`test/app/app2-app.test.ts`, 기준선 + 1,500ms)가 전체 실행 부하에서 또 넘침(br 1GiB 3,349ms, 기준선 1,551ms) — 혼자 돌리면 통과 [확인됨]. 테스트가 342개로 늘며 부하가 커짐 [추측]. 기준 완화는 테스트 수정(사용자 허용) 필요.
