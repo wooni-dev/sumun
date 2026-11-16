@@ -6,6 +6,7 @@ use sumun::core::allow::Settings;
 use sumun::core::dest::Net;
 use sumun::core::filter::Filter;
 use sumun::core::flow::{Flow, FlowLog, WINDOW_BYTES, WINDOW_ROWS};
+use sumun::core::view::{view, DetailView};
 use sumun::core::{guard, listen, port, relay};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
@@ -51,6 +52,13 @@ fn flows_since(after: u64, st: tauri::State<'_, AppState>) -> Vec<Flow> {
     st.log.query(&Filter::default(), after, WINDOW_ROWS, WINDOW_BYTES)
 }
 
+// [APP-1] 한 줄의 헤더·본문 상세(X1). 헤더 값·본문은 base64(Z19). 상세가 없으면(멈춘 동안·거절 줄·CONNECT·지운 줄·없는 id) null.
+// id가 u64가 아니면 Tauri가 거절한다(X2)
+#[tauri::command]
+fn flow_detail(id: u64, st: tauri::State<'_, AppState>) -> Option<DetailView> {
+    st.log.detail(id).map(|d| view(&d))
+}
+
 // 앱 자신의 화면(http://tauri.localhost/…)만 허용한다(R4 — 외부 페이지 이동 차단)
 fn own_page(url: &tauri::Url) -> bool {
     url.scheme() == "http" && url.host_str() == Some("tauri.localhost") && url.port().is_none()
@@ -78,7 +86,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(AppState { log, state })
-        .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused])
+        .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("sumun")
