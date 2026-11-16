@@ -5,6 +5,7 @@
 
 ## 현재
 - 2026-11-16(새 세션): **[APP-2] 시작** — 브랜치 `feat/APP-2`. 사용자 "이어서 해". 압축 크레이트(flate2 1.1.11·brotli-decompressor 6.3.1)는 이미 Cargo.lock·오프라인 캐시에 있어 내려받기 없음 [확인됨]. 계획은 아래 "[APP-2] 계획".
+  - 구현·실측 끝(fe013fb·cf28ddc·68b09a3, E519 일치). **사용자 "테스트 수정 허용" 대기** — 테스트 쪽 실수 2건(br 잘림 사례, 클립보드 읽기 maxBuffer). 받으면: 허용 커밋 → 두 파일 다시 실행 → 전체 npm test(E518) → 문서 → 병합.
 - **세션 종료(2026-11-16)**. 사용자: "다음 세션에서 이어서 할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 474개(Node 321 + Rust 153) 실패 0, APP 대기 3·그중 실패 3(a8352ab). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [CORE-5]·[CORE-5b]·[CORE-5c]·[CORE-5d]·[CORE-6] → CORE 큰 단위 ✅(보고서 `docs/for-me/CORE-report.md` 승인), [INFRA-18] 전체 테스트 멈춤 막기, [APP-T] APP 큰 단위 테스트(사례 `docs/ai/app-cases.md`), [APP-1] 상세.
   - **다음 세션 첫 일: [APP-2] 압축 풀어 보기(Rust — br·gzip·deflate 1MiB, Z3)·복사(클릭 때만, Z5·Z6·Z18)** — X12·X13·X14·X22. br 크레이트가 오프라인 캐시에 있는지 먼저 확인(없으면 내려받기 필요 — 사용자에게 알림). 그 뒤 APP-3 필터 → APP-4 10,000줄 → APP-5 창 환경 → APP-6 사설망 보호 → APP-7 숨은 문자(`ui/text.js` — APP-T 대기 풀림) → APP 큰 단위 마무리.
@@ -700,6 +701,17 @@
   - E518: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) APP: 3개". 판정: 셋 다면 일치.
   - E519(O31, 실제 클라이언트): `node scripts/probe/app2-real.mjs` — 이번 빌드 앱과 실제 curl로 ① gzip·br·deflate 응답을 풀면 원래 글자 ② br 1GiB 폭탄을 풀면 "1MiB에서 멈춤"이 클릭 뒤 1,000ms 안에, 앱 작업 집합이 풀기 전보다 +20MiB 이하(풀고 1초 뒤 잼) ③ URL 복사 뒤 `Get-Clipboard` = 그 URL. 판정: 셋 다면 일치.
   - E520 [탐색]: 같은 스크립트에서 gzip 1GiB·br 1GiB 폭탄 풀기의 클릭→표시 시간과 작업 집합 증가.
+- 실측 (명령 원문):
+  - E516 일치(d857183 커밋 전, stub과 함께): `npm.cmd run test:red -- test/app/decode.rs test/app/app2-app.test.ts` → "11개 모두 실패", Rust 단언 실패 8·그 밖 0, Node AssertionError 3. 첫 red에서 X13이 WebDriver "no such element" 오류 → 버튼 waitFor를 넣은 구조 수정(O48, 테스트 커밋 메시지).
+  - E517 일치: `npm.cmd test -- test/app/app2-regression.test.ts` → 2 / 2 통과(구현 전).
+  - 구현 1(fe013fb): `npm.cmd test -- test/app/decode.rs test/app/detail_view.rs` → 10 통과, **예상 밖 1 실패**: "br 앞 1/8" 기대 Truncated, 실제 Limit. 원인 = 테스트 사례 오류(1GiB br 폭탄의 앞 101바이트만으로도 1MiB 넘게 풀림 — 구현의 limit가 맞음).
+  - 구현 2(cf28ddc 커밋 전): `npm.cmd test -- test/app/app2-app.test.ts test/app/app2-regression.test.ts` → 3 통과, **예상 밖 2 실패**: ① 회귀 정적 검사가 main.js 주석 "curl 명령으로 복사" 글자에 걸림(구현 쪽 — cf28ddc에서 주석 고침) ② X13 "1MiB 본문 복사 끝" — 원인 = 테스트의 클립보드 읽기 `spawnSync` 기본 maxBuffer(1MiB)가 base64 1.4MB를 자름. 앱은 1MiB를 다 복사함 [확인됨: 아래 E519 진단].
+  - E519 일치(68b09a3): `node scripts/probe/app2-real.mjs` → "결과: 모두 OK" — ① gzip·br·deflate 풀었음 ② br 1GiB "1MiB에서 멈춤" 296ms·작업 집합 32.7 → 31.9MiB ③ URL 복사 = 클립보드. 진단: 1MiB 복사 464ms·클립보드 1,048,576자.
+  - E520 [탐색]: gzip 1GiB 폭탄(1,043,656B) 650ms·+0.1MiB, br 1GiB(809B) 296ms.
+- 테스트 수정(사용자 허용): 7117539 — 2026-11-16 사용자 채팅 입력 "테스트 수정 허용"으로 허용. 아래 두 곳. 구현 전 코드에서 여전히 실패 확인(O44).
+  - 허용 뒤 `npm.cmd test`(전체) → Rust "작은 br 절반" 기대 Truncated·실제 Error(읽기 래퍼가 잘림도 InvalidData로 돌려줌), `npm.cmd test -- test/app/decode.rs` 같은 결과 → 남은 구현을 한 커밋에(9fe2532, O57 — 저수준 BrotliDecompressStream).
+  - **범위 안 결함(O26)**: 9fe2532 뒤 `npm.cmd test`(전체) → Rust 161개 실패 0, Node 326 중 1 실패 — X12 "gzip 256MiB 폭탄 3017ms ≤ 기준선 379ms + 1,500ms"(혼자 돌릴 때는 통과). 원인 [확인됨: `node scripts/probe/app2-real.mjs` 진단]: 풀어 보기 한 번에 flow_detail(decode) 약 250ms(풀지 않으면 130ms) + 화면의 base64 → 바이트 변환(`Uint8Array.from(atob(…), fn)`) 1MiB 두 개 175ms — 병렬 부하에서 몇 배로 늘어남. `Uint8Array.fromBase64`는 2ms. 디버그 빌드의 압축 크레이트 최적화(`[profile.dev.package.*] opt-level = 3`)는 해 봤지만 655ms → 680ms로 차이가 없어 되돌림(커밋 안 함). 고칠 것: `ui/main.js` bytesOf를 fromBase64로(gzip 1GiB 655 → 397ms). 재현 테스트는 기존 X12 테스트가 잡으므로 따로 만들지 않는다. O57(묶은 커밋 뒤 구현 커밋 금지)과 겹치지만 O26 절차(기록 → 수정)를 따른다 — APP 보고서 결정 항목.
+- **테스트 수정(사용자 허용 필요 — 요청함, 2026-11-16)**: ① `test/app/decode.rs` x12_truncated_bodies_return_prefix의 "br 앞 1/8"(기대 Truncated) → 폭탄 앞 1/8은 Limit로 기대를 바꾸고, 잘림은 작은 br(BR_SMALL)의 절반으로 따로 확인 ② `test/app/app2-app.test.ts`의 `ps()`에 `maxBuffer: 64MiB`(클립보드 읽기 잘림). 둘 다 테스트 쪽 실수다. 허용 전에는 두 테스트 파일을 다시 돌리지 않는다(O57 — 같은 파일을 실패가 남은 채 돌린 횟수: decode.rs 1회, app2-app.test.ts 1회).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
