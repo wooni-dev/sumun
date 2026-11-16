@@ -268,11 +268,151 @@ function refreshDetail() {
   if (f.rev !== loadedRev || open) loadDetail();
 }
 
+// ---------- [APP-3] 필터: 호스트·메서드·상태(X17·X18). 창이 정규화해 flows_since에 매 조회마다 보내고(Z10), 코어가 다시 검사한다.
+// 저장하지 않는다(Z11). 문구에는 정규화한 값만 넣는다(ASCII — Unicode 이름은 punycode로 보여 비슷한 글자를 구별, Z8).
+// 적용 = 새 필터로 처음부터 받아 성공하면 목록·선택을 비우고 다시 그림. 실패하면 이전 필터를 그대로 둔다.
+// gen(세대): 필터를 바꾸기 전에 떠난 조회의 응답은 버린다(이전 줄 0·중복 0)
+const filterIn = {
+  host: document.querySelector('input[data-filter="host"]'),
+  method: document.querySelector('input[data-filter="method"]'),
+  status: document.querySelector('input[data-filter="status"]'),
+};
+const filterStateEl = document.querySelector('[data-filter-state]');
+let filter = null; // 코어에 보내는 값. null = 전부
+let gen = 0;
+const ASCII_WS = /^[\t\n\f\r ]+|[\t\n\f\r ]+$/g;
+const TOKEN = /^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,20}$/;
+const MAX_LIST = 32;
+const BAD_HOST = '호스트 모양이 잘못됨';
+
+const nonAscii = (s) => [...s].some((c) => c.codePointAt(0) > 127);
+// Unicode 이름에 섞이면 안 되는 글자: 공백·제어 문자와 주소의 다른 부분을 여는 글자
+const badHostChar = (s) => [...s].some((c) => c.codePointAt(0) < 33 || c.codePointAt(0) === 127 || '/?#@\\%[]:'.includes(c));
+
+function parseHost(raw) {
+  let h = raw.replace(ASCII_WS, '');
+  if (!h) return { host: '', port: false };
+  let star = '';
+  if (h.startsWith('*.')) {
+    star = '*.';
+    h = h.slice(2);
+  }
+  let port = false;
+  if (h.startsWith('[')) {
+    const m = h.match(/^(\[[^\]]*\])(?::([0-9]{1,5}))?$/);
+    if (!m) return { error: BAD_HOST };
+    port = m[2] != null;
+    h = m[1];
+  } else if (h.split(':').length === 2) {
+    // 이름:포트 — 포트는 보지 않으므로 떼고 알린다(Z8)
+    const [name, p] = h.split(':');
+    if (!/^[0-9]{1,5}$/.test(p)) return { error: BAD_HOST };
+    port = true;
+    h = name;
+  } else if (h.includes(':')) {
+    h = `[${h}]`; // 괄호 없는 IPv6
+  }
+  if (h.startsWith('[') || nonAscii(h)) {
+    // IPv6는 같은 값을 같은 글자로([::1] = 0:…:1), Unicode 이름은 punycode로 — URL API(Z8)
+    if (!h.startsWith('[') && badHostChar(h)) return { error: BAD_HOST };
+    try {
+      // 앱 자신의 출처(tauri.localhost)를 기준으로 호스트만 해석한다 — 요청을 보내지 않는다
+      h = new URL(`//${h}/`, location.origin).hostname;
+    } catch {
+      return { error: BAD_HOST };
+    }
+  } else {
+    h = h.toLowerCase();
+  }
+  if (h.endsWith('.')) h = h.slice(0, -1);
+  if (!h) return { error: BAD_HOST };
+  return { host: star + h, port };
+}
+
+function parseMethods(raw) {
+  const out = [];
+  for (const piece of raw.split(',')) {
+    const m = piece.replace(ASCII_WS, '');
+    if (!m) continue;
+    if (!TOKEN.test(m)) return { error: '메서드는 GET·POST 같은 글자를 쉼표로 구분' };
+    const u = m.toUpperCase();
+    if (!out.includes(u)) out.push(u);
+  }
+  if (out.length > MAX_LIST) return { error: `메서드는 ${MAX_LIST}개까지` };
+  return { list: out };
+}
+
+// 상태는 100~599 세 자리 숫자만 — 200.5·2xx·1e2·0x1F4·전각 숫자가 다른 값으로 바뀌지 않게(Z9)
+function parseStatuses(raw) {
+  const out = [];
+  for (const piece of raw.split(',')) {
+    const s = piece.replace(ASCII_WS, '');
+    if (!s) continue;
+    const n = /^[0-9]{3}$/.test(s) ? Number(s) : 0;
+    if (n < 100 || n > 599) return { error: '상태는 100~599 세 자리 숫자를 쉼표로 구분' };
+    if (!out.includes(n)) out.push(n);
+  }
+  if (out.length > MAX_LIST) return { error: `상태는 ${MAX_LIST}개까지` };
+  return { list: out };
+}
+
+function parseFilter(hostRaw, methodRaw, statusRaw) {
+  const h = parseHost(hostRaw);
+  const m = parseMethods(methodRaw);
+  const s = parseStatuses(statusRaw);
+  const error = h.error ?? m.error ?? s.error;
+  if (error) return { error };
+  const parts = [];
+  if (h.host) parts.push(`호스트 ${h.host}${h.port ? ' (포트는 보지 않아 뗌)' : ''}`);
+  if (m.list.length) parts.push(`메서드 ${m.list.join('·')}`);
+  if (s.list.length) parts.push(`상태 ${s.list.join('·')}`);
+  if (!parts.length) return { filter: null, label: '필터 없음' };
+  return { filter: { host: h.host, methods: m.list, statuses: s.list }, label: `필터: ${parts.join(' · ')}` };
+}
+
+async function applyFilter() {
+  const p = parseFilter(filterIn.host.value, filterIn.method.value, filterIn.status.value);
+  if (p.error) {
+    filterStateEl.textContent = `필터 적용 안 됨: ${p.error} — 이전 필터 그대로`;
+    return;
+  }
+  const my = ++gen;
+  let flows;
+  try {
+    flows = await invoke('flows_since', { after: 0, filter: p.filter });
+  } catch (e) {
+    // 코어의 거절 문구는 고정이지만 그대로 붙이지 않는다
+    if (my === gen) filterStateEl.textContent = `필터 적용 안 됨: ${BAD_HOST} — 이전 필터 그대로`;
+    return;
+  }
+  if (my !== gen) return;
+  filter = p.filter;
+  after = 0;
+  list.replaceChildren();
+  rows.clear();
+  flowsById.clear();
+  selected = null;
+  decodeSides.clear();
+  detailEl.replaceChildren(el('p', '줄을 고르면 헤더와 본문을 봅니다', { class: 'hint' }));
+  for (const f of flows) {
+    draw(f);
+    if (f.rev > after) after = f.rev;
+  }
+  trimRows();
+  filterStateEl.textContent = p.label;
+}
+
+document.querySelector('button[data-action="filter"]').addEventListener('click', applyFilter);
+for (const i of Object.values(filterIn)) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') applyFilter(); });
+
 async function tick() {
   try {
     stateEl.textContent = await invoke('proxy_state');
     drawPaused(await invoke('paused'));
-    const flows = await invoke('flows_since', { after });
+    const my = gen;
+    const flows = await invoke('flows_since', { after, filter });
+    // [APP-3] 그 사이 필터가 바뀌었으면 옛 필터의 응답은 버린다
+    if (my !== gen) return setTimeout(tick, 0);
     for (const f of flows) {
       draw(f);
       if (f.rev > after) after = f.rev;

@@ -10,6 +10,13 @@
     <strong>sumun</strong>
     <span data-proxy-state>확인 중</span>
     <button type="button" data-action="pause">기록 멈춤</button>
+    <span class="filter">
+      <input data-filter="host" placeholder="호스트 (example.com, *.example.com)" aria-label="호스트 필터" autocomplete="off" spellcheck="false">
+      <input data-filter="method" placeholder="메서드 (GET, POST)" aria-label="메서드 필터" autocomplete="off" spellcheck="false">
+      <input data-filter="status" placeholder="상태 (200, 404)" aria-label="상태 필터" autocomplete="off" spellcheck="false">
+      <button type="button" data-action="filter">필터</button>
+      <span data-filter-state>필터 없음</span>
+    </span>
   </header>
   <main>
     <ol id="flows"></ol>
