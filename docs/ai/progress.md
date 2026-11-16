@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-16(새 세션): **[APP-2] 시작** — 브랜치 `feat/APP-2`. 사용자 "이어서 해". 압축 크레이트(flate2 1.1.11·brotli-decompressor 6.3.1)는 이미 Cargo.lock·오프라인 캐시에 있어 내려받기 없음 [확인됨]. 계획은 아래 "[APP-2] 계획".
 - **세션 종료(2026-11-16)**. 사용자: "다음 세션에서 이어서 할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 474개(Node 321 + Rust 153) 실패 0, APP 대기 3·그중 실패 3(a8352ab). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [CORE-5]·[CORE-5b]·[CORE-5c]·[CORE-5d]·[CORE-6] → CORE 큰 단위 ✅(보고서 `docs/for-me/CORE-report.md` 승인), [INFRA-18] 전체 테스트 멈춤 막기, [APP-T] APP 큰 단위 테스트(사례 `docs/ai/app-cases.md`), [APP-1] 상세.
   - **다음 세션 첫 일: [APP-2] 압축 풀어 보기(Rust — br·gzip·deflate 1MiB, Z3)·복사(클릭 때만, Z5·Z6·Z18)** — X12·X13·X14·X22. br 크레이트가 오프라인 캐시에 있는지 먼저 확인(없으면 내려받기 필요 — 사용자에게 알림). 그 뒤 APP-3 필터 → APP-4 10,000줄 → APP-5 창 환경 → APP-6 사설망 보호 → APP-7 숨은 문자(`ui/text.js` — APP-T 대기 풀림) → APP 큰 단위 마무리.
@@ -680,6 +681,25 @@
   - E515 일치(a51502d): `node scripts/probe/app1-real.mjs` → "결과: 모두 OK" — ① 상세에 X-Mark real-app1·body-mark-real ② 1MiB 임의 바이트 hex 258ms ③ "상세 없음".
 - 계획과 달라진 점: 없음.
 - [APP-1] 완료: 8665a4b..d7eca4d, 병합 543ecc4. `node scripts/check-method.mjs --id APP-1`(543ecc4) → ✅ 11개(test-first ✅ — 허용 커밋을 새 테스트 뒤에 둠), ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: **APP-2**(압축 풀어 보기 — Rust br·gzip·deflate 1MiB, 복사 — X12·X13·X14·X22). br 크레이트가 필요한지(오프라인 캐시 여부) 계획 때 확인.
+
+### [APP-2] 계획
+- 근거: 사용자 "이어서 해"(2026-11-16), app-cases.md 결정 Z3·Z5·Z6·Z18(지속 승인 — 추천대로). 배정 X12·X13·X14·X22, 오탐 Y5·Y12.
+- 미확인 항목(O13): 변화 없음(O62~O77 반영·O78 승인 대기·Mac·Edge/Firefox — 이 단위 범위 밖).
+- O10·O59: 이번 사례(X12~X14)는 APP 큰 단위 때 바로 이 기능(압축 풀기·복사·링크)을 두고 받은 것이고 이 노드에 배정돼 있다. 새 명령을 만들지 않고 `flow_detail`에 선택 인자 `decode`를 더하므로 새 권한·새 입력 경로는 없다(같은 명령의 인자 하나 — X2와 같은 Tauri 형 검사) → 사례를 다시 받지 않는다. 새 외부 출력은 클립보드(X13이 바로 그것).
+- 조사 [확인됨]: `Cargo.lock`에 flate2 1.1.11·miniz_oxide 0.8.9·brotli-decompressor 6.3.1이 있고(tauri 빌드 도구가 씀) `~/.cargo/registry/cache`에도 있다. zstd는 C 빌드(zstd-sys)가 필요해 넣지 않는다 → "풀 수 없는 방식"으로 보인다(Z3 (가) 범위 = br·gzip·deflate).
+- 설계 [추측]:
+  - 새 `src/core/decode.rs`: `decompress(headers, body) -> Decoded { bytes, outcome }`. Content-Encoding(여러 줄·쉼표 목록, 대소문자·공백 무시, `x-gzip` = gzip, `identity` 건너뜀)을 뒤에서부터 푼다. 단계마다 결과 1,048,576B 상한. 결과 = `none`(인코딩 없음)·`done`·`limit`(1MiB에서 멈춤)·`truncated`(잘려서 끝까지 못 품, 앞부분은 돌려줌)·`error`(형식이 맞지 않음)·`unsupported`(모르는 방식·4단계 넘음). gzip은 머리를 직접 읽고(FEXTRA·FNAME·FCOMMENT·FHCRC) 본문은 flate2 저수준 `Decompress`(끝을 StreamEnd로 판정), 꼬리 CRC·길이 확인, 이어 붙은 멤버도. deflate는 zlib 머리가 맞으면 zlib, 아니면 날 deflate. br은 brotli-decompressor `Decompressor`(읽기 오류 UnexpectedEof = 잘림).
+  - `src/core/view.rs`: `DetailView`에 `req_decoded`·`resp_decoded: Option<DecodedView { b64, total, outcome }>`(없으면 JSON에 칸 없음), `view_decoded(&Detail)`.
+  - `src/app.rs`: `flow_detail(id, decode: Option<bool>)` — `decode: true`일 때만 푼다(상세를 1초마다 다시 받을 때 매번 풀지 않게). 명령 목록·capability 그대로(V1 테스트 수정 없음).
+  - `Cargo.toml`: `flate2 = "=1.1.11"`, `brotli-decompressor = "=6.3.1"`(이미 잠긴 판).
+  - `ui/main.js`·`ui/style.css`: Content-Encoding이 있는 쪽 본문 아래 `button[data-action="decompress"]` → `pre[data-decoded=req|resp]`(글자/16진, 앞부분 먼저)와 결과 문구("1MiB에서 멈춤"·"잘려서 끝까지 못 품"·"풀지 못함(형식이 맞지 않음)"·"풀 수 없는 방식"). 원래 압축 바이트 보기는 그대로. 복사: `button[data-action="copy"][data-copy=url|req-headers|req-body|resp-headers|resp-body|resp-decoded|req-decoded]` 클릭 때만 `navigator.clipboard.writeText`(Z6), 복사 글자는 원래 글자(Z5 — 바이너리는 16진 글자), `[data-copy-state]`에 "복사함 (n자)"와 숨은 문자가 있으면 "· 숨은 문자 m개 포함"(X7 문자 집합). 링크·열기·"curl로 복사"는 만들지 않음(X14·Z18). 모두 textContent.
+- 한 줄 보고: 목표 = 압축된 본문을 풀어 보고(1MiB까지), 클릭으로 URL·헤더·본문을 복사한다 / 범위 = 새 `src/core/decode.rs`(`decompress`·gzip 머리·zlib/날 deflate·br), `src/core/mod.rs`, `src/core/view.rs`(`DecodedView`·`view_decoded`), `src/app.rs`(`flow_detail`의 `decode`), `Cargo.toml`(flate2·brotli-decompressor), `ui/main.js`(풀어 보기·복사·숨은 문자 셈), `ui/style.css`, 새 테스트 `test/app/decode.rs`(red)·`test/app/app2-app.test.ts`(red)·`test/app/app2-regression.test.ts`(회귀 — X13 "열기 0"·X14 링크 없음), 실측 새 `scripts/probe/app2-real.mjs`, `docs/for-me/APP-2.md`·`docs/ai/map.md`·`purpose-tree.md`·`progress.md` / 하지 않을 것 = zstd, curl 명령 복사(Z18), 새 창 명령·권한, 필터(APP-3), 숨은 문자 표시(APP-7 — 복사 알림의 셈만), 기존 테스트 수정
+- 예상 [추측] (판정 기준 포함):
+  - E516: 테스트 커밋 전 stub(`decompress`가 빈 바이트·`none`, `view_decoded`가 `view`와 같음 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/app/decode.rs test/app/app2-app.test.ts` → 새 동작 테스트 모두 실패, Rust는 단언 실패만, Node는 AssertionError만, 그 밖 오류 0. 판정: 모두 실패·그 밖 0이면 일치.
+  - E517: 회귀 파일 `npm test -- test/app/app2-regression.test.ts` → 구현 전에도 모두 통과. 판정: 실패 0이면 일치.
+  - E518: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) APP: 3개". 판정: 셋 다면 일치.
+  - E519(O31, 실제 클라이언트): `node scripts/probe/app2-real.mjs` — 이번 빌드 앱과 실제 curl로 ① gzip·br·deflate 응답을 풀면 원래 글자 ② br 1GiB 폭탄을 풀면 "1MiB에서 멈춤"이 클릭 뒤 1,000ms 안에, 앱 작업 집합이 풀기 전보다 +20MiB 이하(풀고 1초 뒤 잼) ③ URL 복사 뒤 `Get-Clipboard` = 그 URL. 판정: 셋 다면 일치.
+  - E520 [탐색]: 같은 스크립트에서 gzip 1GiB·br 1GiB 폭탄 풀기의 클릭→표시 시간과 작업 집합 증가.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
