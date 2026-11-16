@@ -2,7 +2,19 @@ body { margin: 0; font: 13px/1.4 system-ui, sans-serif; background: #fff; color:
 header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ddd; }
 #flows { margin: 0; padding: 0; list-style: none; }
 #flows li { padding: 4px 12px; border-bottom: 1px solid #f0f0f0; font-family: ui-monospace, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); height: calc(100vh - 41px); }
+#flows { overflow: auto; }
+#flows li { cursor: pointer; }
+#flows li.selected { background: #e8f0fe; }
+[data-detail] { overflow: auto; padding: 8px 12px; border-left: 1px solid #ddd; }
+[data-detail] h3 { margin: 12px 0 4px; font-size: 13px; }
+[data-detail] .hint, [data-detail] .flags { color: #777; }
+[data-detail] dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 8px; font-family: ui-monospace, Consolas, monospace; }
+[data-detail] dd { margin: 0; word-break: break-all; }
+[data-detail] pre { margin: 4px 0; white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
 @media (prefers-color-scheme: dark) {
+  #flows li.selected { background: #26324a; }
+  [data-detail] { border-color: #333; }
   body { background: #1b1b1b; color: #eee; }
   header { border-color: #333; }
   #flows li { border-color: #2a2a2a; }

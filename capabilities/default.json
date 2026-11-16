@@ -1,6 +1,6 @@
 {
   "identifier": "main-window",
-  "description": "[CORE-1] 창 main이 부를 수 있는 것: 앱 명령 네 개뿐(R3·V1 — core:default를 쓰지 않는다). [CORE-5] set_paused·paused = 기록 멈춤",
+  "description": "[CORE-1] 창 main이 부를 수 있는 것: 앱 명령 다섯 개뿐(R3·V1 — core:default를 쓰지 않는다). [CORE-5] set_paused·paused = 기록 멈춤. [APP-1] flow_detail = 상세",
   "windows": ["main"],
-  "permissions": ["allow-proxy-state", "allow-flows-since", "allow-set-paused", "allow-paused"]
+  "permissions": ["allow-proxy-state", "allow-flows-since", "allow-set-paused", "allow-paused", "allow-flow-detail"]
 }
