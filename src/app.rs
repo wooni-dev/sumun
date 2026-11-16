@@ -9,13 +9,15 @@ use sumun::core::dest::Net;
 use sumun::core::filter::Filter;
 use sumun::core::flow::{Flow, FlowLog, WINDOW_BYTES, WINDOW_ROWS};
 use sumun::core::view::{view, view_decoded, DetailView};
-use sumun::core::{guard, listen, port, relay};
+use sumun::core::{guard, listen, port, relay, webview_env};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
 struct AppState {
     log: Arc<FlowLog>,
     // 창을 만들기 전에 정해진다 — 실제 bind 결과보다 먼저 "켜짐"이 보이지 않게(W10)
     state: String,
+    // [APP-5] 시작 때 웹뷰 원격 디버깅이 켜져 있었는가(X4)
+    remote_debug: bool,
 }
 
 // [CORE-5] 기록을 멈춘 동안은 글자 뒤에 " · 기록 멈춤"(V4 — 중계는 계속이라 "켜짐"은 그대로)
@@ -29,6 +31,10 @@ fn proxy_state(st: tauri::State<'_, AppState>) -> String {
     }
     if st.log.paused() {
         s.push_str(" · 기록 멈춤");
+    }
+    // [APP-5] 고정 경고(Z1 — 디버그 빌드는 경고만, 릴리스 시작 거부는 PKG). 환경 변수 값은 되비추지 않는다
+    if st.remote_debug {
+        s.push_str(" · ⚠ 원격 디버깅이 켜져 있음(다른 프로그램이 기록을 읽고 버튼을 누를 수 있음)");
     }
     s
 }
@@ -94,6 +100,8 @@ pub fn run() {
     let log = Arc::new(FlowLog::new());
     // [CORE-4b] 허용 이름 목록은 시작할 때 한 번만 읽는다(A23). 상태에는 고정 문구만(M13)
     let settings = Settings::load(std::env::var_os("LOCALAPPDATA"));
+    // [APP-5] 웹뷰는 이 환경 변수의 인자를 그대로 받는다 — 원격 디버깅이 들어 있으면 경고(X4)
+    let remote_debug = std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_some_and(|v| webview_env::remote_debugging(&v.to_string_lossy()));
     // 이유 문구에 입력 글자를 넣지 않는다(W10)
     let state = match port::port_from_args(&args) {
         Err(_) => "꺼짐(포트 값이 잘못됨)".to_string(),
@@ -108,7 +116,7 @@ pub fn run() {
     };
 
     tauri::Builder::default()
-        .manage(AppState { log, state })
+        .manage(AppState { log, state, remote_debug })
         .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
         .setup(|app| {
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
