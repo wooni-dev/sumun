@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[APP-5] 시작** — 브랜치 `feat/APP-5`(main 5ace905에서). 사용자 "이어서 해". 계획은 아래 "[APP-5] 계획".
 - 2026-11-17: **[APP-4] 시작** — 브랜치 `feat/APP-4`(main 2f3dab7에서). 사용자 "이어서 해". 계획은 아래 "[APP-4] 계획".
   - **[APP-4] 끝** — E532·E534 일치, E535 세 번째 실행에서 일치(첫째 X19 52ms → 범위 안 결함 수정, 둘째 CORE-T 흔들림 — 범위 밖). 전체 516개 실패 0. 다음: APP-5(창 환경).
 - 2026-11-17: **[APP-3] 시작** — 브랜치 `feat/APP-3`(main d1564f7에서). 사용자 "이어서 해". 계획은 아래 "[APP-3] 계획".
@@ -834,6 +835,23 @@
 - 계획과 달라진 점: 실측 커밋 2개(a65c34e·1526051), 테스트 구조 수정 2회(O48 — 준비 판정, X19를 회귀 파일로), 범위 안 결함 1건(O26 — a13cee3 기록, 9d518cd 수정, 재현 테스트는 기존 회귀로 대신), 전체 실행 3번.
 - APP 보고서에 올릴 것: `docs/for-me/APP-4.md` "알아 두실 것" 1~4, 아래 범위 밖 첫 줄(CORE-T 흔들림).
 - [APP-4] 완료: e4ce557..da5ea06, 병합 633fb5b. `node scripts/check-method.mjs --id APP-4`(633fb5b) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-5.
+
+### [APP-5] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17), app-cases.md 결정 Z1(원격 디버깅이 켜진 채 시작 — 릴리스는 거부(PKG), 디버그는 상태 글자에 고정 경고)·Z15(리바인딩 안내 = 고정 안내 + 설정 파일 경로, 버튼 없음) — 지속 승인으로 추천대로. 배정 X4·X5·X6·X20.
+- 미확인 항목(O13): 변화 없음.
+- O10·O59: X4·X5·X6·X20은 이 노드에 배정된 사례다. 새 명령·인자·권한 없이 시작 때 환경 변수 하나를 읽어(새 입력 경로지만 읽어서 경고 글자만 고정으로 붙임 — 값은 화면에 내보내지 않음) 상태 글자에 붙이고, 창은 기존 줄에 고정 글자를 붙인다. 새 외부 출력 없음 → 사례를 다시 받지 않는다. 환경 변수 판정의 변형(포트·파이프·대소문자·공백·다른 인자와 섞기)은 X4에 이미 적혀 있다.
+- 조사 [확인됨: app-cases.md 표·`scripts/probe/app-review/`]: tauri-driver로 켠 앱의 웹뷰 인자에 `--remote-debugging-port=0`(driver-args.mjs), `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=D`로 직접 켜면 127.0.0.1:D에 인증 없는 CDP(run.mjs cdp), 웹뷰 런타임이 `CONNECT config.edge.skype.com:443`, 저장소 표식 0(run.mjs store2). 테스트 앱은 `cargo build`(디버그).
+- 설계 [추측]:
+  - 새 `src/core/webview_env.rs`: `remote_debugging(args: &str) -> bool` — 공백으로 나눈 조각 중 대소문자 무시로 `--remote-debugging-port`·`--remote-debugging-pipe`로 시작하는 것이 있으면 참. `src/core/mod.rs`에 등록.
+  - `src/app.rs`: 시작 때 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`를 읽어 참이면 `proxy_state` 끝에 ` · ⚠ 원격 디버깅이 켜져 있음(다른 프로그램이 기록을 읽고 버튼을 누를 수 있음)`. 릴리스 빌드 시작 거부는 하지 않는다(PKG).
+  - `ui/main.js`: `error == "rebind"` 줄에 `span[data-rebind-hint]` 고정 안내 " — 이름이 내부 주소로 풀려 막음(DNS 리바인딩 방어). 믿는 이름이면 %LOCALAPPDATA%\sumun\settings.json의 allow에 넣고 앱을 다시 켜세요". 링크·버튼 없음(Z15).
+- 한 줄 보고: 목표 = 원격 디버깅이 켜진 채 뜬 앱은 상태 글자로 경고하고, 리바인딩으로 막힌 줄에는 어떻게 허용하는지 안내하며, 외부 요청 0·웹뷰 저장소 0을 회귀로 지킨다 / 범위 = 새 `src/core/webview_env.rs`(`remote_debugging`), `src/core/mod.rs`, `src/app.rs`(`proxy_state` 경고), `ui/main.js`(`draw`의 리바인딩 안내), 새 테스트 `test/app/webview_env.rs`(red)·`test/app/app5-app.test.ts`(red — X4 CDP·X20)·`test/app/app5-regression.test.ts`(회귀 — X5·X6), `docs/for-me/APP-5.md`·`docs/ai/map.md`·`purpose-tree.md`·`progress.md` / 하지 않을 것 = 릴리스 시작 거부(PKG), 레지스트리 정책 경로(미실측), 앱 웹뷰가 프록시를 쓰지 않게(Z16 — PKG), 설정 파일 열기·허용 버튼(Z15)
+- 예상 [추측] (판정 기준 포함):
+  - E536: 테스트 커밋 전 stub(`remote_debugging`이 늘 false)과 함께 `npm run test:red -- test/app/webview_env.rs test/app/app5-app.test.ts` → 새 테스트 모두 단언 실패(Rust는 "그 밖 패닉 0"), Node는 AssertionError만, 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E537 [탐색]: tauri-driver로 켠 앱의 상태 글자에도 경고가 붙는지(드라이버가 이 환경 변수로 인자를 넘기는지).
+  - E538: 구현 전 `npm test -- test/app/app5-regression.test.ts` → 통과(X5 외부 요청 0, X6 저장소 표식 0). 판정: 실패 0이면 일치.
+  - E539: 구현 뒤 `npm test -- test/app/webview_env.rs test/app/app5-app.test.ts test/app/app5-regression.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E540: 구현 뒤 `npm test`(전체) → 실패 0, 종료 코드 0, "인정되지 않은" 줄 없음. 판정: 모두면 일치(흔들림으로 실패하면 따로 실행 결과와 함께 기록).
 
 ## 범위 밖 문제
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
