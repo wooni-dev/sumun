@@ -833,6 +833,7 @@
   - E535 첫 실행 **불일치**(3c417e9): 위 결함 기록. 수정 9d518cd 뒤 `npm.cmd test -- test/app/app4-app.test.ts test/app/app4-regression.test.ts` → 2/2. `npm.cmd test` 두 번째 → tests 355 / fail 1 — `test/core/CORE-T.test.ts` "CORE 보호"(메시지는 grep으로 걸러져 못 봄). `npm.cmd test -- test/core/CORE-T.test.ts` → 3/3. `npm.cmd test` 세 번째 → Node 355 + Rust 161 = 516, 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 2개", "인정되지 않은" 줄 없음, last-run `full:true·exitCode:0·failed:0·bigTodoRejected:[]` → **일치**.
 - 계획과 달라진 점: 실측 커밋 2개(a65c34e·1526051), 테스트 구조 수정 2회(O48 — 준비 판정, X19를 회귀 파일로), 범위 안 결함 1건(O26 — a13cee3 기록, 9d518cd 수정, 재현 테스트는 기존 회귀로 대신), 전체 실행 3번.
 - APP 보고서에 올릴 것: `docs/for-me/APP-4.md` "알아 두실 것" 1~4, 아래 범위 밖 첫 줄(CORE-T 흔들림).
+- [APP-4] 완료: e4ce557..da5ea06, 병합 633fb5b. `node scripts/check-method.mjs --id APP-4`(633fb5b) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-5.
 
 ## 범위 밖 문제
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
