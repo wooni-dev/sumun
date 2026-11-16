@@ -30,6 +30,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # [CORE-3] TCP keepalive(결정 K5)
 socket2 = { version = "0.6", features = ["all"] }
+# [APP-2] 압축 풀어 보기(결정 Z3 — 웹뷰는 br을 못 푼다). 이미 Cargo.lock에 있는 판(tauri 빌드 도구가 씀)
+flate2 = "=1.1.11"
+brotli-decompressor = "=6.3.1"
 
 # [CORE-4] 이 PC 인터페이스 주소(결정 L4) — GetAdaptersAddresses. 이미 Cargo.lock에 있는 판
 [target.'cfg(windows)'.dependencies]
