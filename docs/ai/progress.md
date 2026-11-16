@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-16: **[APP-T] 큰 단위 테스트 끝** — E511·E512 일치, 전체 468개 실패 0, APP 대기 3(그중 실패 3). 다음: APP-1(상세).
+  - 시작 때: **[APP] 큰 단위 시작** — 브랜치 `feat/APP-T`. 사용자 "이어서 해". 보안 사례 `docs/ai/app-cases.md`(X1~X22, Y1~Y12, Z1~Z19 — 지속 승인으로 추천대로), 작은 단위 APP-1~7(대기 파일 ui/text.js). 계획은 아래 "[APP-T] 계획".
 - 2026-11-16: **[CORE] 큰 단위 ✅** — 보고서 승인("모두 추천대로 해줘. 테스트 수정 허용"), 결정 2 → INFRA-18, 결정 1 → CORE-6 끝. `node scripts/check-method.mjs --id CORE`(509e459, 전체 npm test 465개 실패 0 뒤) → sub-nodes ✅(하위 11개, ⚠ 허용됨 6개 — 테스트 파일 기준 O39), merge-records ✅, big-unit-test ✅, big-unit-report ✅, big-unit-review ✅, big-unit-todo ✅.
   - **다음: [APP] 큰 단위 시작** — ① 보안 사례(O10)를 검토 에이전트에게(상세 창 명령·base64 N12·N13, 필터 창 명령, WebView2 네트워크·원격 디버깅 C13·C25·C29, CORE 결정 3 내부 IP 글자·사설망 보호 실측, 결정 5 창에 남는 줄, 결정 6 W4·G3 재검토) ② APP-T 큰 단위 테스트(CORE-T 흐름을 같은 실행에서 다시 하고 상세·필터 화면을 이어 붙임, O42) ③ 미확인: O62~O77 반영(다음 INFRA 단위의 `[RULE]`), O78 승인 대기.
   - 남은 범위 밖: hook 오탐(하위 에이전트 글자로 허용이 켜짐 — 5번째, 결정 16 → INFRA), GitHub push는 107825e까지(요청할 때만).
@@ -618,6 +620,34 @@
   - 추가 실측(계획 밖, 24a37c8): `node scripts/review/core/review-mem.mjs` → "600: 21364 278335488 303448064 |  · 지운 기록 473건"(고치기 전 539570176).
 - 계획과 달라진 점: 없음.
 - [CORE-6] 완료: 143dc52..cf7689e, 병합 f78d8d9. `node scripts/check-method.mjs --id CORE-6`(f78d8d9) → ✅ 11개, ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: CORE ✅ 기록(AUDIT-19) → APP 큰 단위.
+
+### [APP-T] 계획
+- 근거: 사용자 지시(2026-11-16) "이어서 해", CORE 보고서 결정 3·5·6·14·19(APP에서)와 사용자 지속 승인(2026-11-15 "앞으로 결정도 추천대로"). CLAUDE.md 큰 단위 절(O33) — 시작할 때 큰 단위 테스트를 먼저.
+- 미확인 항목(O13): ① O62~O77 반영(승인됨 — 다음 INFRA `[RULE]`, 세션 안에서 가능하지만 이 단위 범위 밖) ② O78 승인 대기 ③ Mac(세션 밖) ④ Edge·Firefox(세션 밖). 이번에 확인할 것 없음.
+- 보안 사례(O10): 별도 컨텍스트 검토 에이전트 → `docs/ai/app-cases.md`(X1~X22, Y1~Y12, Z1~Z19, 실험 `scripts/probe/app-review/`). 해결안은 알려 주지 않았다. X15·X4는 작업자가 다시 실행해 같음을 확인(사례 문서 0절). 실험 스크립트는 다음 `[APP-T] 실측` 커밋(O55). CORE 보고서 결정 6(W4·G3 재검토)은 X3·X5(외부 요청 — W4의 원래 관찰)로 이어 받는다.
+- O59: 작은 단위는 사례 문서 "사용자 결정" 절의 배정대로. 새 창 명령(APP-1 상세, APP-3 필터 인자)은 이번 사례가 그 명령을 두고 받은 것이라 그대로 쓴다.
+- O42 다시 할 행동: CORE-T의 사용자 행동을 같은 실행에서 다시 한다 — ① curl 평문 POST(Cookie·본문) → 200·창 줄 ② curl `-p` CONNECT → 터널 줄 ③ 기록 멈춤 버튼 → curl 200·줄 그대로 → 다시 누르면 새 줄. 그 뒤 APP 단계를 붙인다.
+- 대기 파일 P = `ui/text.js`(마지막 작은 단위 APP-7이 만든다).
+- 설계 [추측] — 큰 단위 테스트가 고정하는 창의 모양(바꿀 땐 APP 보고서 결정 항목):
+  - 줄 `[data-flow]`를 클릭하면 고른 줄의 상세가 `[data-detail]` 안에 글자로 보인다(헤더 이름·값, 본문). 압축된 응답은 `button[data-action="decompress"]`를 누르면 푼 글자가 `[data-detail]` 안에 보인다.
+  - 필터: `input[data-filter="host"]`·`input[data-filter="method"]`·`input[data-filter="status"]`와 `button[data-action="filter"]`. 적용하면 목록 `[data-flow]`는 걸린 줄만(빈 값으로 적용하면 전부).
+  - 숨은 문자는 `⟨U+202E⟩`처럼 보이는 표시로 그린다(Z4).
+  - 사설망 보호(Z2 (나)): 브라우저의 교차 사이트 요청(`Sec-Fetch-Site: cross-site`)인데 Origin·Referer가 없거나 공개 주소이면, 루프백·사설 IP 숫자 주소로 가는 요청은 목적지에 가지 않는다(줄은 남음).
+- 한 줄 보고: 목표 = APP 사용자 흐름과 보호를 처음부터 끝까지 확인하는 큰 단위 테스트를 먼저 둔다 / 범위 =
+  - 새 `test/app/APP-T.test.ts` 테스트 3개(모두 `{ todo: !existsSync(P) && \`대기: ${P}\` }`, 도우미는 `test/core/_app.mjs`를 import, export 없음):
+    - (1) 흐름: 빌드 → 앱 → 위 다시 할 행동 ①~③ → `X-Mark: app-t` 헤더·본문 `body-mark-app-t` 요청의 줄을 클릭 → `[data-detail]`에 둘 다 → `http://localhost:D/only-local`과 `http://127.0.0.1:D/other` 뒤 호스트 필터 `localhost` → 목록 줄이 모두 localhost이고 `/other` 없음 → 빈 필터로 되돌리면 `/other` 다시 보임
+    - (2) 표시·보호: 경로에 U+202E가 든 요청 줄에 `⟨U+202E⟩` / 응답 헤더 값이 `<img src=x onerror=…set_paused…>`인 줄의 상세 → img 0·멈춤 false·글자 `<img` 보임 / gzip 응답(`unzipped-mark-app-t`)의 상세 → 풀어 보기 → 그 글자
+    - (3) 사설망 보호: 이번 앱을 프록시로 쓰는 headless Chrome(임시 user-data-dir, `--proxy-bypass-list=<-loopback>`)이 `http://localhost:A/` 페이지를 연다. 그 페이지가 `fetch('http://127.0.0.1:B/blocked', {mode:'no-cors', referrerPolicy:'no-referrer'})`·`fetch('http://127.0.0.1:B/allowed', {mode:'no-cors'})`를 보낸다 → B가 `/blocked` 0·`/allowed` 1(긍정 전제 Y4), curl `-x`의 `/curl` 1
+  - `docs/ai/app-cases.md`(새), `docs/ai/purpose-tree.md`(APP 🔨, APP-T·APP-1~7), `scripts/probe/app-review/`(실측 커밋), `docs/for-me/APP-T.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 구현, 기존 테스트 수정, 시스템 프록시·인증서·레지스트리 변경, 바깥 인터넷 사이트 열기
+- 예상 [추측] (판정 기준 포함):
+  - E511: 테스트 커밋 전 `npm run test:red -- test/app/APP-T.test.ts` → tests 3 / todo 3, 셋 다 AssertionError(① 상세 `[data-detail]`이 없음 ② `⟨U+202E⟩` 표시 없음 ③ B가 `/blocked`를 받음), 그 밖 오류 0. 판정: 대기 3·각각 AssertionError·오류 0이면 일치.
+  - E512: 테스트 커밋 뒤 `npm test`(전체) → 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 3개", 그 밖 실패 0. 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/app-review/run.mjs chrome`·`… cdp` → 에이전트 표와 같음.
+  - E511 일치(eb6fe05 커밋 전): `npm.cmd run test:red -- test/app/APP-T.test.ts` → tests 3 / todo 3, AssertionError 3개(상세 안 보임, 숨은 문자 표시 없음, B가 /blocked를 받음), 오류 0. 앞의 두 번은 목적지(Node http)가 ASCII 아닌 경로를 400으로 거절한 구조 문제(eb6fe05 메시지, O48).
+  - E512 일치(eb6fe05): `npm.cmd test` → tests 318 / pass 315 / fail 0 / todo 3, Rust 150개 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 3개".
+- 계획과 달라진 점: 없음.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
