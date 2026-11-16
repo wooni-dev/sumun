@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-16: **[INFRA-19] 시작** — 브랜치 `feat/INFRA-19`. 사용자 "추천대로 진행해"(APP-2 뒤 보고한 대기 예외 오탐을 먼저). 규칙 변경 `[RULE]` 0dd7334. 계획은 아래 "[INFRA-19] 계획".
 - 2026-11-16(새 세션): **[APP-2] 시작** — 브랜치 `feat/APP-2`. 사용자 "이어서 해". 압축 크레이트(flate2 1.1.11·brotli-decompressor 6.3.1)는 이미 Cargo.lock·오프라인 캐시에 있어 내려받기 없음 [확인됨]. 계획은 아래 "[APP-2] 계획".
   - **[APP-2] 끝** — E516~E519 일치, 전체 487개(Node 326 + Rust 161) 실패 0, APP 대기 3. 테스트 수정(사용자 허용) 1회(7117539). 다음: **대기 예외 오탐(범위 밖 문제 첫 줄) INFRA를 먼저 하자고 보고** → 그 뒤 APP-3 필터.
 - **세션 종료(2026-11-16)**. 사용자: "다음 세션에서 이어서 할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test` = 474개(Node 321 + Rust 153) 실패 0, APP 대기 3·그중 실패 3(a8352ab). GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -722,6 +723,19 @@
 - [APP-2] 완료: ba3e69d..c134c5f, 병합 0b2b759. `node scripts/check-method.mjs --id APP-2`(0b2b759) → ✅ 11개, ⚠ 허용됨 test-unchanged(7117539 — 사용자 허용), ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: 대기 예외 오탐 INFRA를 먼저 하자고 보고 → APP-3.
 - (아래는 허용 전에 적은 요청 기록)
 - **테스트 수정(사용자 허용 필요 — 요청함, 2026-11-16)**: ① `test/app/decode.rs` x12_truncated_bodies_return_prefix의 "br 앞 1/8"(기대 Truncated) → 폭탄 앞 1/8은 Limit로 기대를 바꾸고, 잘림은 작은 br(BR_SMALL)의 절반으로 따로 확인 ② `test/app/app2-app.test.ts`의 `ps()`에 `maxBuffer: 64MiB`(클립보드 읽기 잘림). 둘 다 테스트 쪽 실수다. 허용 전에는 두 테스트 파일을 다시 돌리지 않는다(O57 — 같은 파일을 실패가 남은 채 돌린 횟수: decode.rs 1회, app2-app.test.ts 1회).
+
+### [INFRA-19] 계획
+- 근거: 사용자 "추천대로 진행해"(2026-11-16), 아래 범위 밖 문제 첫 줄(APP-2 중 발견, O8 — 흐름을 막음). 결정 Q1~Q6은 지속 승인으로 추천대로(Q6만 에이전트 추천과 다르게 A — 이유는 사례 문서 4절).
+- 미확인 항목(O13): 변화 없음(O62~O77 반영·O78 승인 대기 — 범위 밖).
+- O10·O59: 안전장치 규칙을 넓히는 일이라 새로 받았다 → `docs/ai/infra19-cases.md`(V1~V10, Y1~Y4, Q1~Q6, 실험 `scripts/probe/infra19-review/probe.mjs` — 다음 실측 커밋). 해결안은 알려 주지 않았다. 핵심 사실은 작업자가 다시 확인(사례 문서 0절). 이 보고서의 "테스트 수정 허용" 글자로 hook이 허용을 켰지만 쓰지 않는다(오탐, O66 후보).
+- 설계 [추측]:
+  - `scripts/streak.mjs`: WAIT를 `src/`·`ui/`로, 경로 조각이 점으로 시작하면 거부(V3). 새 `waitFilesFromTree(text)` → Map(큰 단위 ID → 그 아래 줄들의 `대기 파일 P` 집합). 새 `bigUnitCheck(r, ctx)` → `{ exempt, reason }`(reason: `bad-file`·`not-big-unit`·`bad-reason`·`exists`·`ignored`·`not-in-tree`·`has-export`·`unreadable`, -T todo가 아니면 null). ctx에 `ignored(p)`(git check-ignore)·`waitFiles`(Map) — 없으면 그 검사는 건너뜀(기존 테스트의 ctx 모양 그대로). `bigUnitExempt` = `bigUnitCheck(…).exempt`. `bigTodoSummary`는 인정된 것만 센다(V1). 새 `bigTodoRejected(results, ctx)` → [{key, reason, failed}].
+  - `scripts/test.mjs`: ctx에 ignored·waitFiles, last-run.json에 `bigTodoRejected`, 출력 "⛔ 대기로 인정되지 않은 todo: key — 이유", 인정 안 된 todo 실패가 있으면 종료 코드 1(Q1).
+- 한 줄 보고: 목표 = 화면 파일(ui/)이 대기 파일인 큰 단위 테스트도 대기로 인정하고, 인정 안 된 대기는 이유와 함께 실패로 드러낸다 / 범위 = `scripts/streak.mjs`(WAIT·`waitFilesFromTree`·`bigUnitCheck`·`bigUnitExempt`·`bigTodoSummary`·`bigTodoRejected`), `scripts/test.mjs`(ctx·last-run·출력·종료 코드), 새 테스트 `test/infra/streak-wait.test.mjs`(red), `CLAUDE.md`([RULE] 0dd7334), `docs/ai/infra19-cases.md`, `scripts/probe/infra19-review/probe.mjs`(실측 커밋), `docs/for-me/INFRA-19.md`·`docs/ai/map.md`·`progress.md` / 하지 않을 것 = check-method의 "P가 git 추적 파일인지" 확인(V4 뒷부분 — 기록), 실행 전 확인(Q6), PKG·MAC 경로(Y2), hook의 "테스트 수정 허용" 오탐(O66 — 따로)
+- 예상 [추측] (판정 기준 포함):
+  - E521: 테스트 커밋 전 stub(`waitFilesFromTree` 빈 Map, `bigUnitCheck` {exempt:false, reason:null}, `bigTodoRejected` 빈 배열 — WAIT·bigUnitExempt·bigTodoSummary는 그대로)과 함께 `npm run test:red -- test/infra/streak-wait.test.mjs` → 새 테스트 모두 AssertionError, 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E522: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) APP: 3개", "인정되지 않은" 줄 없음, 그 뒤 `.claude/state/test-streak.json`에 `test/app/APP-T.test.ts` 키 없음, last-run.json `exemptFailed` = 3·`bigTodoRejected` = []. 판정: 모두면 일치.
+  - E523 [탐색]: 기존 회귀 `test/infra/streak-bigunit*.test.mjs`가 구현 뒤에도 통과하는지(ctx에 새 칸이 없을 때 건너뛰는 설계).
 
 ## 범위 밖 문제
 - ⚠ [APP-2 중 발견 — **수정 대상(오탐)**, 흐름 전체를 막음 → 다음 작업보다 먼저(O8)] 실행기의 큰 단위 대기 예외(`scripts/streak.mjs` WAIT 정규식, 60줄)는 대기 파일이 `src/…`일 때만 인정한다. APP-T의 대기 파일은 `ui/text.js`라 예외가 되지 않아, 전체 `npm test` 3번이면 대기 중인 APP-T 3개로 멈춤 장치가 켜진다 [확인됨: 코드, 2026-11-16 실제로 멈춤]. "큰 단위 대기(todo) APP" 줄(bigTodoSummary)은 WAIT를 보지 않아 정상처럼 보인다. 제안: INFRA 작은 단위로 대기 경로에 `ui/`를 허용(규칙 변경이라 O10 검토 사례 필요). 그때까지 전체 실행은 사용자 답(채팅)마다 2번 안에서.
