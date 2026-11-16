@@ -4,7 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-16: **[APP] 큰 단위 시작** — 브랜치 `feat/APP-T`. 사용자 "이어서 해". 보안 사례 `docs/ai/app-cases.md`(X1~X22, Y1~Y12, Z1~Z19 — 지속 승인으로 추천대로), 작은 단위 APP-1~7(대기 파일 ui/text.js). 계획은 아래 "[APP-T] 계획".
+- 2026-11-16: **[APP-T] 큰 단위 테스트 끝** — E511·E512 일치, 전체 468개 실패 0, APP 대기 3(그중 실패 3). 다음: APP-1(상세).
+  - 시작 때: **[APP] 큰 단위 시작** — 브랜치 `feat/APP-T`. 사용자 "이어서 해". 보안 사례 `docs/ai/app-cases.md`(X1~X22, Y1~Y12, Z1~Z19 — 지속 승인으로 추천대로), 작은 단위 APP-1~7(대기 파일 ui/text.js). 계획은 아래 "[APP-T] 계획".
 - 2026-11-16: **[CORE] 큰 단위 ✅** — 보고서 승인("모두 추천대로 해줘. 테스트 수정 허용"), 결정 2 → INFRA-18, 결정 1 → CORE-6 끝. `node scripts/check-method.mjs --id CORE`(509e459, 전체 npm test 465개 실패 0 뒤) → sub-nodes ✅(하위 11개, ⚠ 허용됨 6개 — 테스트 파일 기준 O39), merge-records ✅, big-unit-test ✅, big-unit-report ✅, big-unit-review ✅, big-unit-todo ✅.
   - **다음: [APP] 큰 단위 시작** — ① 보안 사례(O10)를 검토 에이전트에게(상세 창 명령·base64 N12·N13, 필터 창 명령, WebView2 네트워크·원격 디버깅 C13·C25·C29, CORE 결정 3 내부 IP 글자·사설망 보호 실측, 결정 5 창에 남는 줄, 결정 6 W4·G3 재검토) ② APP-T 큰 단위 테스트(CORE-T 흐름을 같은 실행에서 다시 하고 상세·필터 화면을 이어 붙임, O42) ③ 미확인: O62~O77 반영(다음 INFRA 단위의 `[RULE]`), O78 승인 대기.
   - 남은 범위 밖: hook 오탐(하위 에이전트 글자로 허용이 켜짐 — 5번째, 결정 16 → INFRA), GitHub push는 107825e까지(요청할 때만).
@@ -642,6 +643,11 @@
 - 예상 [추측] (판정 기준 포함):
   - E511: 테스트 커밋 전 `npm run test:red -- test/app/APP-T.test.ts` → tests 3 / todo 3, 셋 다 AssertionError(① 상세 `[data-detail]`이 없음 ② `⟨U+202E⟩` 표시 없음 ③ B가 `/blocked`를 받음), 그 밖 오류 0. 판정: 대기 3·각각 AssertionError·오류 0이면 일치.
   - E512: 테스트 커밋 뒤 `npm test`(전체) → 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 3개", 그 밖 실패 0. 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/app-review/run.mjs chrome`·`… cdp` → 에이전트 표와 같음.
+  - E511 일치(eb6fe05 커밋 전): `npm.cmd run test:red -- test/app/APP-T.test.ts` → tests 3 / todo 3, AssertionError 3개(상세 안 보임, 숨은 문자 표시 없음, B가 /blocked를 받음), 오류 0. 앞의 두 번은 목적지(Node http)가 ASCII 아닌 경로를 400으로 거절한 구조 문제(eb6fe05 메시지, O48).
+  - E512 일치(eb6fe05): `npm.cmd test` → tests 318 / pass 315 / fail 0 / todo 3, Rust 150개 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 3개".
+- 계획과 달라진 점: 없음.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
