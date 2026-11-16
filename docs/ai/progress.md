@@ -648,6 +648,7 @@
   - E511 일치(eb6fe05 커밋 전): `npm.cmd run test:red -- test/app/APP-T.test.ts` → tests 3 / todo 3, AssertionError 3개(상세 안 보임, 숨은 문자 표시 없음, B가 /blocked를 받음), 오류 0. 앞의 두 번은 목적지(Node http)가 ASCII 아닌 경로를 400으로 거절한 구조 문제(eb6fe05 메시지, O48).
   - E512 일치(eb6fe05): `npm.cmd test` → tests 318 / pass 315 / fail 0 / todo 3, Rust 150개 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 3개".
 - 계획과 달라진 점: 없음.
+- [APP-T] 완료: 29fa50c..d71c621, 병합 46a1a72. `node scripts/check-method.mjs --id APP-T`(46a1a72) → ✅ 11개, ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **APP-1**(상세 — 새 창 명령 flow_detail, X1·X2·X3·X9·X10·X11·X21).
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
