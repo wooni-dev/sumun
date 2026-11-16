@@ -757,6 +757,7 @@
   - 추가 실측(계획 밖): `for p in ui/text.js ui/dist/x.js ui/node_modules/x.js src/core/retention.rs; do git check-ignore -q --no-index -- $p; echo "$p status=$?"; done` → 1·0·0·1(무시 대상은 dist·node_modules만).
 - 계획과 달라진 점: 중간에 INFRA-20을 먼저 하느라 멈췄고 main을 브랜치에 병합해 이어 감(b55ffc3). stub은 커밋하지 않고 첫 구현 커밋(b2b7d2f)이 실제 구현으로 대신함. X12 시간 흔들림은 범위 밖(이미 기록).
 - APP 보고서에 올릴 것: `docs/for-me/INFRA-19.md` "알아 두실 것" 1~4(Q6 실행 전후 확인 안 함, 허용 범위 src/·ui/, check-method가 bigTodoRejected를 안 봄, 목적 나무 모양 의존).
+- [INFRA-19] 완료: 0dd7334..5202b30(중간 main 병합 b55ffc3), 병합 b3d9f3c. `node scripts/check-method.mjs --id INFRA-19`(b3d9f3c) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-3 필터.
 ### [INFRA-20] 계획
 - 근거: 위 사용자 지시(2026-11-16). 결정 Q1·Q3~Q6은 지속 승인으로 추천대로, Q2는 사용자 요구와 맞지 않아 보고서 결정 항목으로(사례 문서 5절).
 - 미확인 항목(O13): 변화 없음.
