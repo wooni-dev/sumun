@@ -4,6 +4,14 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-16, 두 번째)**. 사용자: "다음 세션에서 INFRA-19 이어서 진행해". main = 이 기록 커밋. 마지막 전체 `npm test`(b228216) = Node 342 + Rust 161 실패 0, APP 대기 3. GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: [APP-2] 압축 풀어 보기·복사(병합 0b2b759), [INFRA-20] hook 검사 파일이 깨져도 스스로 복구(병합 3aa3275).
+  - **다음 세션 첫 일: [INFRA-19] 마무리** — 브랜치 `feat/INFRA-19`에 `[RULE]` 0dd7334·계획 fda52f4·실측 06f8b41·테스트 be9c1eb까지 있음(구현 없음, 작업 트리 깨끗). 순서: ① `feat/INFRA-19`에서 main을 병합해 INFRA-20·APP-2 기록을 받는다(progress.md 충돌 예상 — 두 절 모두 살림. 병합 커밋 제목은 규칙 D에 맞는 모양으로 — 필요하면 사용자에게 여쭘) ② stub 없이 바로 구현: `scripts/streak.mjs`에 `waitFilesFromTree`·`bigUnitCheck`·`bigTodoRejected`·`exitWithRejected`, WAIT를 src|ui·점 조각 거부로, `bigUnitExempt`·`bigTodoSummary`를 판정 함수로(설계는 progress "[INFRA-19] 계획"과 infra19-cases.md) ③ `scripts/test.mjs`에 ctx(ignored = git check-ignore, waitFiles), last-run `bigTodoRejected`, 출력, 종료 코드 ④ `npm test` 전체(E522) ⑤ 문서·병합·check-method.
+    - **주의(배운 것)**: 정규식이 든 코드를 셸 heredoc이나 JS 템플릿 안에 넣지 말 것 — 역슬래시가 한 번 더 풀려 파일이 깨졌다. Write/Edit 도구에는 역슬래시를 하나만 쓴다. 단 `\uXXXX`는 도구 입력에서 실제 문자로 풀리므로 쓰지 않는다(`String.fromCharCode` 등으로). 이제 깨져도 복구 모드로 `git checkout -- scripts/streak.mjs`가 된다(INFRA-20).
+  - 그 뒤: APP-3 필터 → APP-4 → APP-5 → APP-6 → APP-7 → APP 큰 단위 마무리.
+  - APP 보고서 결정 항목에 모을 것: `docs/for-me/APP-2.md` 알아 두실 것 1~6, `docs/for-me/INFRA-20.md` 알아 두실 것 1~5(Q2 hook 파일 수정 허용 여부), INFRA-19 Q6, X12 시간 검사 흔들림(테스트 수정 허용 필요), 테스트 파일 app2-app.test.ts의 보이지 않는 문자 2곳.
+  - 사용자 답 대기(그대로): `%TEMP%\scoped_dir*` 약 6.3GB 정리, O78 승인, O62~O77 반영. hook 오탐 O66(하위 에이전트 보고서의 "테스트 수정 허용" 글자로 허용이 켜짐 — 이번 세션에 두 번 더).
+  - `!` 접두 명령은 이 백그라운드 세션에서 실행되지 않았다 — 사용자가 직접 명령을 실행해야 할 때는 별도 터미널을 안내한다.
 - 2026-11-16: **[INFRA-20] 시작** — 브랜치 `feat/INFRA-20`(main에서). 사용자 "작업을 진행하기 전에 hook 부터 수정하자. 지금 같은 상황에서 내가 직접해줄 필요 없게 하자." INFRA-19(`feat/INFRA-19`, 테스트 커밋까지)는 멈춰 둠. 계획은 아래 "[INFRA-20] 계획".
   - **[INFRA-20] 끝** — E524·E526 일치, E525 첫 실행 불일치(X12 시간 흔들림, 범위 밖)·다시 일치. 실제 세션에서 깨뜨리고 스스로 복구함. 다음: INFRA-19로 돌아가 마무리(main 병합 뒤 다시 기반을 맞춤).
   - 계기: INFRA-19 구현 중 `scripts/streak.mjs` 문법 오류(작업 스크립트가 역슬래시를 먹음) → guard.mjs import 실패 → onFailure block으로 Bash·PowerShell·Edit·Write 전부 막힘 → 사용자가 별도 터미널에서 `git checkout -- scripts/streak.mjs` [확인됨]. `!` 접두 입력은 이 백그라운드 세션에서 명령으로 실행되지 않았다 [확인됨: 두 번 뒤에도 파일 그대로]. 검토 에이전트 보고서의 "테스트 수정 허용" 글자로 hook이 허용을 켠 일이 INFRA-19 때 또 있었음(쓰지 않음, O66 후보).
