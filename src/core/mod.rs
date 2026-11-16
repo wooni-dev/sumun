@@ -11,3 +11,4 @@ pub mod port;
 pub mod relay;
 pub mod retention;
 pub mod tunnel;
+pub mod view;
