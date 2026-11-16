@@ -415,13 +415,15 @@ let evictedUpTo = 0;
 function dropEvicted(stateText) {
   const n = Number(/ · 지운 기록 (\d+)건/.exec(stateText)?.[1] ?? 0);
   if (!(n > evictedUpTo)) return;
-  evictedUpTo = n;
-  for (const [id, li] of rows) {
-    if (id > n) continue;
+  // 새로 지운 id 범위만 본다 — 창의 줄 전체(최대 10,000)를 매번 훑지 않게(전체 실행에서 긴 작업 52ms, progress.md APP-4 결함 기록)
+  for (let id = evictedUpTo + 1; id <= n; id++) {
+    const li = rows.get(id);
+    if (!li) continue;
     li.remove();
     rows.delete(id);
     flowsById.delete(id);
   }
+  evictedUpTo = n;
   // 고르고 있던 줄이 지워졌으면 상세를 그 이유로 바꾼다
   if (selected != null && selected <= n) {
     selected = null;
