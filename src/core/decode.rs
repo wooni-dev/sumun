@@ -3,8 +3,7 @@
 //! 단계마다 결과는 1,048,576B까지(N5·X12 — 폭탄이 메모리를 채우지 않게). 4단계를 넘거나 모르는 방식(zstd 포함 — C 빌드가 필요해 넣지 않음)은
 //! 풀지 않는다. 잘린 본문은 푼 앞부분을 돌려준다.
 //! gzip 머리는 직접 읽고(RFC 1952), 본문은 flate2의 저수준 Decompress로 푼다 — 끝(StreamEnd)과 "입력이 모자람"을 구별하려고.
-use std::io::Read;
-
+use brotli_decompressor::{BrotliDecompressStream, BrotliResult, BrotliState, StandardAlloc};
 use flate2::{Crc, Decompress, FlushDecompress, Status};
 
 pub const DECODE_LIMIT: usize = 1024 * 1024;
@@ -218,23 +217,29 @@ fn deflate(input: &[u8]) -> (Vec<u8>, Outcome) {
     (out, oc)
 }
 
+/// 저수준 BrotliDecompressStream — 읽기 래퍼(Decompressor)는 잘림과 형식 오류를 똑같이 InvalidData로 돌려줘 구별할 수 없다
+/// [확인됨: brotli-decompressor 6.3.1 reader.rs]. 입력을 한 번에 다 주므로 NeedsMoreInput = 잘림
 fn br(input: &[u8]) -> (Vec<u8>, Outcome) {
-    let mut r = brotli_decompressor::Decompressor::new(input, CHUNK);
+    let mut st = BrotliState::new(StandardAlloc::default(), StandardAlloc::default(), StandardAlloc::default());
     let mut out = Vec::new();
     let mut buf = vec![0u8; CHUNK];
+    let mut avail_in = input.len();
+    let mut in_off = 0;
+    let mut total = 0;
     loop {
-        match r.read(&mut buf) {
-            Ok(0) => return (out, Outcome::Done),
-            Ok(n) => {
-                out.extend_from_slice(&buf[..n]);
-                if out.len() > DECODE_LIMIT {
-                    out.truncate(DECODE_LIMIT);
-                    return (out, Outcome::Limit);
-                }
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => return (out, Outcome::Truncated),
-            Err(_) => return (out, Outcome::Error),
+        let mut avail_out = buf.len();
+        let mut out_off = 0;
+        let r = BrotliDecompressStream(&mut avail_in, &mut in_off, input, &mut avail_out, &mut out_off, &mut buf, &mut total, &mut st);
+        out.extend_from_slice(&buf[..out_off]);
+        if out.len() > DECODE_LIMIT {
+            out.truncate(DECODE_LIMIT);
+            return (out, Outcome::Limit);
+        }
+        match r {
+            BrotliResult::ResultSuccess => return (out, Outcome::Done),
+            BrotliResult::NeedsMoreOutput => {}
+            BrotliResult::NeedsMoreInput => return (out, Outcome::Truncated),
+            BrotliResult::ResultFailure => return (out, Outcome::Error),
         }
     }
 }
