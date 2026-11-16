@@ -5,6 +5,7 @@
 
 ## 현재
 - 2026-11-17: **[APP-4] 시작** — 브랜치 `feat/APP-4`(main 2f3dab7에서). 사용자 "이어서 해". 계획은 아래 "[APP-4] 계획".
+  - **[APP-4] 끝** — E532·E534 일치, E535 세 번째 실행에서 일치(첫째 X19 52ms → 범위 안 결함 수정, 둘째 CORE-T 흔들림 — 범위 밖). 전체 516개 실패 0. 다음: APP-5(창 환경).
 - 2026-11-17: **[APP-3] 시작** — 브랜치 `feat/APP-3`(main d1564f7에서). 사용자 "이어서 해". 계획은 아래 "[APP-3] 계획".
   - **[APP-3] 끝** — E528~E530 일치, E531 223~351ms. 전체 514개(Node 353 + Rust 161) 실패 0, APP 대기 3(그중 실패 2). 다음: APP-4(10,000줄·코어가 지운 줄 맞추기).
 - **세션 종료(2026-11-16, 두 번째)**. 사용자: "다음 세션에서 INFRA-19 이어서 진행해". main = 이 기록 커밋. 마지막 전체 `npm test`(b228216) = Node 342 + Rust 161 실패 0, APP 대기 3. GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -824,8 +825,17 @@
   - E534: 구현 뒤 `npm test -- test/app/app4-app.test.ts`(+ 회귀 파일이 있으면 함께) → 실패 0. 판정: 실패 0이면 일치.
   - E535: 구현 뒤 `npm test`(전체) → 실패 0, 종료 코드 0, "인정되지 않은" 줄 없음. 판정: 모두면 일치.
 - 범위 안 결함 기록(O26 ①, 3c417e9 뒤): `npm.cmd test`(전체) → tests 355 / fail 1 — `test/app/app4-regression.test.ts` X19 "20,000줄까지 긴 작업 최대 52ms ≤ 기준선 0ms + 50ms", 종료 코드 1 (E535 첫 실행 **불일치**). 따로 실행(E534)에서는 통과. 원인 [추측]: 병렬 부하 + `dropEvicted`가 지운 건수가 늘 때마다 창의 줄 Map 전체(최대 10,000)를 훑음(건수 상한으로 계속 지우는 동안 매 tick). 수정: 새로 지운 id 범위(이전 N+1..새 N)만 지운다. ② 재현 테스트: 따로 만들지 않음 — 시간 기반이라 결정적 재현이 어렵고, 기존 X19 회귀가 같은 증상을 잡는다(기록).
+- 실측 (명령 원문):
+  - E533 [탐색](a65c34e): `node scripts/probe/app4-rows.mjs` → 기준선 longtask 0ms, 5000→10000줄 구간 최대 117ms 한 번(측정 스크립트가 1만 개 요소를 훑은 영향일 수 있음 [추측]), [data-flow] 10,000 유지, 고른 줄 유지, 읽는 위치 74.58→74.58px·75.08→75.46px(줄 높이 26.86px). 닫힌 포트 1로 가는 요청은 하나에 약 2초 [추측: 연결 거절 재시도] — 20,000줄에 20분 넘게 걸림.
+  - 첫 red(테스트 커밋 전): X16은 올바른 이유로 실패, X19는 "5000줄" 준비 대기에서 120초 초과. `node scripts/probe/app4-fill.mjs`(1526051) → 로컬 목적지 300개 274~414ms, 창 [줄 수, 마지막 줄 id, 가장 큰 id] = [900, 898, 900] — 판정을 줄 수 + 지운 수로 바꿈. 두 번째 red에서 X19가 통과 → 회귀 파일로(O9, 테스트 커밋 메시지). 셸로 테스트 파일을 나누려던 명령은 hook이 막음(테스트 경로 + `>` — 의도한 보수적 동작, O45) → Write·Edit 도구로.
+  - E532 일치(236b025 커밋 전): `npm.cmd run test:red -- test/app/app4-app.test.ts` → "1개 모두 실패", AssertionError 1·오류 0("창 id 집합 = 코어 id 집합"). `npm.cmd test -- test/app/app4-regression.test.ts` → 1/1(회귀).
+  - E534 일치(3c417e9 내용): `npm.cmd test -- test/app/app4-app.test.ts test/app/app4-regression.test.ts` → 2/2 — 첫 실행(O57 횟수 0).
+  - E535 첫 실행 **불일치**(3c417e9): 위 결함 기록. 수정 9d518cd 뒤 `npm.cmd test -- test/app/app4-app.test.ts test/app/app4-regression.test.ts` → 2/2. `npm.cmd test` 두 번째 → tests 355 / fail 1 — `test/core/CORE-T.test.ts` "CORE 보호"(메시지는 grep으로 걸러져 못 봄). `npm.cmd test -- test/core/CORE-T.test.ts` → 3/3. `npm.cmd test` 세 번째 → Node 355 + Rust 161 = 516, 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 2개", "인정되지 않은" 줄 없음, last-run `full:true·exitCode:0·failed:0·bigTodoRejected:[]` → **일치**.
+- 계획과 달라진 점: 실측 커밋 2개(a65c34e·1526051), 테스트 구조 수정 2회(O48 — 준비 판정, X19를 회귀 파일로), 범위 안 결함 1건(O26 — a13cee3 기록, 9d518cd 수정, 재현 테스트는 기존 회귀로 대신), 전체 실행 3번.
+- APP 보고서에 올릴 것: `docs/for-me/APP-4.md` "알아 두실 것" 1~4, 아래 범위 밖 첫 줄(CORE-T 흔들림).
 
 ## 범위 밖 문제
+- [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
 - [INFRA-20 중 발견, 범위 밖 — APP 보고서 결정 항목] APP-2의 X12 시간 검사(`test/app/app2-app.test.ts`, 기준선 + 1,500ms)가 전체 실행 부하에서 또 넘침(br 1GiB 3,349ms, 기준선 1,551ms) — 혼자 돌리면 통과 [확인됨]. 테스트가 342개로 늘며 부하가 커짐 [추측]. 기준 완화는 테스트 수정(사용자 허용) 필요.
 - [INFRA-20 검토에서 발견, 범위 밖] 멈춤 상태에서도 Bash로 코드 파일 쓰기(`echo >> scripts/streak.mjs`, `sed -i`)는 허용된다 — 멈춤은 Edit 도구와 테스트 실행만 막는다 [확인됨: infra20-cases 0절]. 정상 상태에서 settings.json·guard 파일·streak.mjs 수정도 허용(V12·V13) — INFRA-20 보고서 결정 Q2.
 - ✅ [INFRA-19에서 처리 — b2b7d2f·aa3fec3] [APP-2 중 발견 — **수정 대상(오탐)**, 흐름 전체를 막음 → 다음 작업보다 먼저(O8)] 실행기의 큰 단위 대기 예외(`scripts/streak.mjs` WAIT 정규식, 60줄)는 대기 파일이 `src/…`일 때만 인정한다. APP-T의 대기 파일은 `ui/text.js`라 예외가 되지 않아, 전체 `npm test` 3번이면 대기 중인 APP-T 3개로 멈춤 장치가 켜진다 [확인됨: 코드, 2026-11-16 실제로 멈춤]. "큰 단위 대기(todo) APP" 줄(bigTodoSummary)은 WAIT를 보지 않아 정상처럼 보인다. 제안: INFRA 작은 단위로 대기 경로에 `ui/`를 허용(규칙 변경이라 O10 검토 사례 필요). 그때까지 전체 실행은 사용자 답(채팅)마다 2번 안에서.

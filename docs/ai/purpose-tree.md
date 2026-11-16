@@ -49,7 +49,7 @@
  │   ├ [APP-1] 상세: 새 창 명령 flow_detail(id), 헤더 표·본문 글자/16진(앞 64KiB 먼저), 진행 중 1초에 1번   ✅  → src/core/view.rs, src/app.rs, build.rs, capabilities/, ui/  (X1·X2·X3·X9·X10·X11·X21)
  │   ├ [APP-2] 압축 풀어 보기(Rust — br·gzip·deflate 1MiB까지)·복사(클릭 때만, 열기 없음) — flow_detail의 decode 인자   ✅  → src/core/decode.rs, view.rs, app.rs, ui/  (X12·X13·X14·X22)
  │   ├ [APP-3] 필터 입력(flows_since 인자 — 호스트·메서드·상태, Unicode는 punycode로·포트 뗌)   ✅  → src/app.rs, ui/  (X17·X18)
- │   ├ [APP-4] 10,000줄 그리기·코어가 지운 줄 맞추기   ⬜  (X16·X19)
+ │   ├ [APP-4] 10,000줄 그리기·코어가 지운 줄 맞추기   ✅  → ui/main.js  (X16·X19)
  │   ├ [APP-5] 창 환경: 원격 디버깅 경고(릴리스 거부는 PKG)·외부 자원 0·웹뷰 저장소·리바인딩 안내   ⬜  (X4·X5·X6·X20)
  │   ├ [APP-6] 프록시를 거친 교차 사이트 요청의 사설망 보호(코어 판정, 설정으로 허용)   ⬜  (X15)
  │   └ [APP-7] 숨은 문자·punycode 표시   ⬜  (X7·X8)  대기 파일 ui/text.js
