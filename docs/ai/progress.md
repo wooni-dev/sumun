@@ -745,6 +745,7 @@
   - E527 [탐색](b228216): `node scripts/probe/infra20-real.mjs` → guard-core.mjs 중앙값 491ms(420~687), guard.mjs 683ms(598~941) — 도구 호출마다 약 +190ms.
   - E525 첫 실행 **불일치**(b228216): `npm.cmd test` → tests 342 / fail 1 — `test/app/app2-app.test.ts` X12 "br 1GiB 폭탄 3349ms ≤ 기준선 1551ms + 1,500ms"(전체 실행 부하 — 이 작업과 무관한 시간 민감 검사, O43). `npm.cmd test -- test/app/app2-app.test.ts` → 3/3. `npm.cmd test` 다시 → tests 342 / pass 339 / fail 0 / todo 3, Rust 161개 실패 0, 종료 코드 0 → **일치**.
 - 계획과 달라진 점: 테스트 구조 수정 1회(O48), 진입 파일 확인 중 결함 1건(교체 전이라 커밋에 들어가지 않음). X12 시간 흔들림은 범위 밖으로 기록.
+- [INFRA-20] 완료: 96ce8d7..ec80df6, 병합 3aa3275. `node scripts/check-method.mjs --id INFRA-20`(3aa3275) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 다음: INFRA-19 마무리.
 
 ## 범위 밖 문제
 - [INFRA-20 중 발견, 범위 밖 — APP 보고서 결정 항목] APP-2의 X12 시간 검사(`test/app/app2-app.test.ts`, 기준선 + 1,500ms)가 전체 실행 부하에서 또 넘침(br 1GiB 3,349ms, 기준선 1,551ms) — 혼자 돌리면 통과 [확인됨]. 테스트가 342개로 늘며 부하가 커짐 [추측]. 기준 완화는 테스트 수정(사용자 허용) 필요.
