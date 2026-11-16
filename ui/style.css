@@ -11,6 +11,9 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); heig
 [data-detail] .hint, [data-detail] .flags { color: #777; }
 [data-detail] dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 8px; font-family: ui-monospace, Consolas, monospace; }
 [data-detail] dd { margin: 0; word-break: break-all; }
+[data-detail] h4 { margin: 8px 0 4px; font-size: 12px; }
+[data-detail] h3 button, [data-detail] h4 button, [data-detail] .tools button { font-size: 11px; padding: 0 6px; }
+[data-detail] .tools { margin: 4px 0; }
 [data-detail] pre { margin: 4px 0; white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
 @media (prefers-color-scheme: dark) {
   #flows li.selected { background: #26324a; }

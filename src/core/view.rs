@@ -4,6 +4,7 @@
 use serde::Serialize;
 
 use super::capture::Body;
+use super::decode::decompress;
 use super::flow::Detail;
 
 #[derive(Serialize, Clone, Default)]
@@ -21,12 +22,25 @@ pub struct BodyView {
     pub unparsed: bool,
 }
 
+/// [APP-2] 압축을 푼 본문. outcome = none·done·limit·truncated·error·unsupported
+#[derive(Serialize, Clone, Default)]
+pub struct DecodedView {
+    pub b64: String,
+    pub total: u64,
+    pub outcome: &'static str,
+}
+
 #[derive(Serialize, Clone, Default)]
 pub struct DetailView {
     pub req_headers: Vec<HeaderView>,
     pub resp_headers: Vec<HeaderView>,
     pub req: BodyView,
     pub resp: BodyView,
+    // [APP-2] 풀어 달라고 할 때만(flow_detail의 decode) 채운다 — 없으면 JSON에 칸이 없다
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub req_decoded: Option<DecodedView>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub resp_decoded: Option<DecodedView>,
 }
 
 const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -53,5 +67,15 @@ fn body(b: &Body) -> BodyView {
 }
 
 pub fn view(d: &Detail) -> DetailView {
-    DetailView { req_headers: headers(&d.req_headers), resp_headers: headers(&d.resp_headers), req: body(&d.req), resp: body(&d.resp) }
+    DetailView { req_headers: headers(&d.req_headers), resp_headers: headers(&d.resp_headers), req: body(&d.req), resp: body(&d.resp), req_decoded: None, resp_decoded: None }
+}
+
+fn decoded(headers: &[(String, Vec<u8>)], b: &Body) -> DecodedView {
+    let d = decompress(headers, &b.kept);
+    DecodedView { b64: base64(&d.bytes), total: d.bytes.len() as u64, outcome: d.outcome.as_str() }
+}
+
+/// [APP-2] 상세 + 양쪽 본문을 푼 것(X12). 가장 큰 기록이면 JSON이 4MiB를 넘을 수 있어(본문 1MiB + 푼 것 1MiB씩) 클릭할 때만 쓴다
+pub fn view_decoded(d: &Detail) -> DetailView {
+    DetailView { req_decoded: Some(decoded(&d.req_headers, &d.req)), resp_decoded: Some(decoded(&d.resp_headers, &d.resp)), ..view(d) }
 }

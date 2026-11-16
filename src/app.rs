@@ -6,7 +6,7 @@ use sumun::core::allow::Settings;
 use sumun::core::dest::Net;
 use sumun::core::filter::Filter;
 use sumun::core::flow::{Flow, FlowLog, WINDOW_BYTES, WINDOW_ROWS};
-use sumun::core::view::{view, DetailView};
+use sumun::core::view::{view, view_decoded, DetailView};
 use sumun::core::{guard, listen, port, relay};
 use tauri::{WebviewUrl, WebviewWindowBuilder};
 
@@ -54,9 +54,12 @@ fn flows_since(after: u64, st: tauri::State<'_, AppState>) -> Vec<Flow> {
 
 // [APP-1] 한 줄의 헤더·본문 상세(X1). 헤더 값·본문은 base64(Z19). 상세가 없으면(멈춘 동안·거절 줄·CONNECT·지운 줄·없는 id) null.
 // id가 u64가 아니면 Tauri가 거절한다(X2)
+// [APP-2] decode: true면 압축된 본문을 풀어 함께 보낸다(X12 — 1MiB까지). 새 명령 대신 선택 인자라 명령 목록·권한은 그대로(V1).
+// bool이 아니면 Tauri가 거절한다. 1초마다 다시 받을 때 매번 풀지 않게 창이 풀어 보기를 누른 뒤에만 true를 보낸다
 #[tauri::command]
-fn flow_detail(id: u64, st: tauri::State<'_, AppState>) -> Option<DetailView> {
-    st.log.detail(id).map(|d| view(&d))
+fn flow_detail(id: u64, decode: Option<bool>, st: tauri::State<'_, AppState>) -> Option<DetailView> {
+    let d = st.log.detail(id)?;
+    Some(if decode == Some(true) { view_decoded(&d) } else { view(&d) })
 }
 
 // 앱 자신의 화면(http://tauri.localhost/…)만 허용한다(R4 — 외부 페이지 이동 차단)
