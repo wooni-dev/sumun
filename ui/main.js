@@ -121,7 +121,7 @@ function el(tag, txt, attrs = {}) {
 
 // ---------- [APP-2] 복사: 클릭할 때만 navigator.clipboard.writeText(Z6 — 새 권한 없음). 복사하는 글자는 원래 글자(Z5),
 // 바이너리는 16진 글자. 숨은 문자(app-cases X7의 문자 집합)가 있으면 개수를 알린다. 링크·열기·명령줄 복사는 만들지 않는다(X14·Z18)
-const HIDDEN = /[‪-‮⁦-⁩‎‏؜​-‍⁠﻿­ㅤᅟᅠﾠ\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]|\uDB40[\uDC00-\uDC7F]/g;
+const HIDDEN = /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C\u200B-\u200D\u2060\uFEFF\u00AD\u3164\u115F\u1160\uFFA0\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]|\uDB40[\uDC00-\uDC7F]/g;
 let copyStateEl = null;
 
 function copyButton(kind, getText) {
