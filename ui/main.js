@@ -78,7 +78,9 @@ const decodeSides = new Set();
 let loadedRev = -1;
 let lastLoad = 0;
 
-const bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+// [APP-2] fromBase64가 있으면 그것으로 — atob + 글자마다 변환은 1MiB 두 개에 175ms [확인됨: scripts/probe/app2-real.mjs 진단],
+// fromBase64는 1MiB에 약 1ms [확인됨: app-cases page]. 코어는 표준 base64만 보낸다
+const bytesOf = (b64) => (Uint8Array.fromBase64 ? Uint8Array.fromBase64(b64) : Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)));
 const utf8 = new TextDecoder('utf-8', { fatal: true });
 
 function readable(bytes) {
