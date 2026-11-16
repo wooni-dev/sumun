@@ -240,7 +240,8 @@ async function loadDetail() {
   if (v === undefined) {
     detailEl.append(el('p', '상세를 읽지 못함', { class: 'hint' }));
   } else if (v === null) {
-    detailEl.append(el('p', '상세 없음', { class: 'hint' }));
+    // [APP-4] 코어가 상한 때문에 지운 줄이면 그 이유를(X16)
+    detailEl.append(el('p', id <= evictedUpTo ? EVICTED_TEXT : '상세 없음', { class: 'hint' }));
   } else {
     detailEl.append(
       headersBlock('요청 헤더', 'req', v.req_headers),
@@ -405,18 +406,46 @@ async function applyFilter() {
 document.querySelector('button[data-action="filter"]').addEventListener('click', applyFilter);
 for (const i of Object.values(filterIn)) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') applyFilter(); });
 
+// ---------- [APP-4] 코어가 지운 줄을 창에서도 지운다(X16, Z14) ----------
+// 코어는 저장할 때만 id를 1씩 늘리고(멈춘 동안은 늘지 않음), 보관 상한(10,000건·256MiB)을 넘으면 가장 오래된 줄부터 지운다
+// (src/core/flow.rs push_with·trim). 그래서 상태 문구의 "지운 기록 N건"이면 지워진 줄은 id 1..N이다 — 새 명령 없이 맞춘다.
+const EVICTED_TEXT = '상세 없음(오래돼서 지움)';
+let evictedUpTo = 0;
+
+function dropEvicted(stateText) {
+  const n = Number(/ · 지운 기록 (\d+)건/.exec(stateText)?.[1] ?? 0);
+  if (!(n > evictedUpTo)) return;
+  // 새로 지운 id 범위만 본다 — 창의 줄 전체(최대 10,000)를 매번 훑지 않게(전체 실행에서 긴 작업 52ms, progress.md APP-4 결함 기록)
+  for (let id = evictedUpTo + 1; id <= n; id++) {
+    const li = rows.get(id);
+    if (!li) continue;
+    li.remove();
+    rows.delete(id);
+    flowsById.delete(id);
+  }
+  evictedUpTo = n;
+  // 고르고 있던 줄이 지워졌으면 상세를 그 이유로 바꾼다
+  if (selected != null && selected <= n) {
+    selected = null;
+    decodeSides.clear();
+    detailEl.replaceChildren(el('p', EVICTED_TEXT, { class: 'hint' }));
+  }
+}
+
 async function tick() {
   try {
-    stateEl.textContent = await invoke('proxy_state');
+    const st = await invoke('proxy_state');
+    stateEl.textContent = st;
     drawPaused(await invoke('paused'));
     const my = gen;
     const flows = await invoke('flows_since', { after, filter });
     // [APP-3] 그 사이 필터가 바뀌었으면 옛 필터의 응답은 버린다
     if (my !== gen) return setTimeout(tick, 0);
     for (const f of flows) {
-      draw(f);
+      if (f.id > evictedUpTo) draw(f);
       if (f.rev > after) after = f.rev;
     }
+    dropEvicted(st);
     trimRows();
     refreshDetail();
     // [CORE-5b] 한 번에 500줄까지만 온다(N15) — 꽉 차서 왔으면 남은 것을 바로 이어 받는다

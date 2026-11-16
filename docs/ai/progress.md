@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[APP-4] 시작** — 브랜치 `feat/APP-4`(main 2f3dab7에서). 사용자 "이어서 해". 계획은 아래 "[APP-4] 계획".
+  - **[APP-4] 끝** — E532·E534 일치, E535 세 번째 실행에서 일치(첫째 X19 52ms → 범위 안 결함 수정, 둘째 CORE-T 흔들림 — 범위 밖). 전체 516개 실패 0. 다음: APP-5(창 환경).
 - 2026-11-17: **[APP-3] 시작** — 브랜치 `feat/APP-3`(main d1564f7에서). 사용자 "이어서 해". 계획은 아래 "[APP-3] 계획".
   - **[APP-3] 끝** — E528~E530 일치, E531 223~351ms. 전체 514개(Node 353 + Rust 161) 실패 0, APP 대기 3(그중 실패 2). 다음: APP-4(10,000줄·코어가 지운 줄 맞추기).
 - **세션 종료(2026-11-16, 두 번째)**. 사용자: "다음 세션에서 INFRA-19 이어서 진행해". main = 이 기록 커밋. 마지막 전체 `npm test`(b228216) = Node 342 + Rust 161 실패 0, APP 대기 3. GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -808,7 +810,32 @@
 - APP 보고서에 올릴 것: `docs/for-me/APP-3.md` "알아 두실 것" 1~5.
 - [APP-3] 완료: ed69d04..f2073a2, 병합 2f44626. `node scripts/check-method.mjs --id APP-3`(2f44626) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-4.
 
+### [APP-4] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17), app-cases.md 결정 Z12(줄마다 DOM, X19 기준을 넘으면 그때 가상화)·Z14(코어가 지운 줄은 창에서도 지움) — 지속 승인으로 추천대로. 배정 X16·X19, 오탐 Y7(WebDriver가 `[data-flow]`로 줄을 읽음)·Y11(멈춤 버튼·상태 글자 그대로). (사례 문서의 배정 줄은 "APP-5 10,000줄·지운 줄"이지만 목적 나무에서 이 일이 APP-4다 — 같은 일.)
+- 미확인 항목(O13): 변화 없음.
+- O10·O59: X16·X19는 이 노드에 배정된 사례이고, 새 명령·인자·권한·외부 출력 없이 창 코드만 바꾼다 → 사례를 다시 받지 않는다.
+- 조사 [확인됨: `src/core/flow.rs` push_with·trim]: 코어 id는 저장할 때만 1씩 늘고(멈춘 동안은 0을 돌려주고 늘지 않음), 지울 때는 맨 앞(가장 오래된 줄)부터 `pop_front`하며 `evicted`를 1씩 늘린다 → 지운 건수 N이면 지워진 줄 = id 1..N.
+- 설계 [추측]:
+  - `ui/main.js`: 매 tick의 `proxy_state` 글자에서 ` · 지운 기록 N건`을 읽어 N이 늘었으면 창에서 id ≤ N인 줄을 지운다(`dropEvicted`, Z14). 고른 줄이 지워졌으면 상세에 고정 문구 "상세 없음(오래돼서 지움)"(X16). `loadDetail`이 null을 받았고 id ≤ N이어도 같은 문구. 새 명령을 만들지 않는다(명령 목록·권한 그대로).
+  - 10,000줄(X19): 지금처럼 줄마다 DOM(Z12 (가)), `trimRows` 유지. 실측(E533)이 기준을 넘으면 그 부분만 고친다.
+- 한 줄 보고: 목표 = 코어가 크기·건수 상한으로 지운 줄을 창에서도 1초 안에 지우고, 10,000줄을 넘게 받아도 창이 버벅이지 않게 / 범위 = `ui/main.js`(`dropEvicted`·tick·`loadDetail`의 지운 줄 문구), 새 테스트 `test/app/app4-app.test.ts`(red — X16), X19는 실측 결과에 따라 같은 파일(red) 또는 `test/app/app4-regression.test.ts`(회귀), 실측 `scripts/probe/app4-rows.mjs`, `docs/for-me/APP-4.md`·`docs/ai/map.md`·`purpose-tree.md`·`progress.md` / 하지 않을 것 = 가상화(Z12 — 기준을 넘지 않으면), 코어 변경, 새 명령
+- 예상 [추측] (판정 기준 포함):
+  - E532: 테스트 커밋 전 `npm run test:red -- test/app/app4-app.test.ts` → X16 테스트가 AssertionError로 실패("창 id 집합 = 코어 id 집합"에서 — 지금 창은 지운 줄을 남김), 그 밖 오류 0. 판정: 새 동작 테스트 모두 실패·오류 0이면 일치.
+  - E533 [탐색]: 지금 빌드에서 20,000줄을 받을 때 창의 긴 작업(longtask) 최대 ms·`[data-flow]` 수·고른 줄 유지·위쪽을 읽는 중 새 줄 500개 뒤 화면 위치 변화(px) — X19 테스트를 red 대상에 넣을지 회귀로 둘지 이것으로 정한다.
+  - E534: 구현 뒤 `npm test -- test/app/app4-app.test.ts`(+ 회귀 파일이 있으면 함께) → 실패 0. 판정: 실패 0이면 일치.
+  - E535: 구현 뒤 `npm test`(전체) → 실패 0, 종료 코드 0, "인정되지 않은" 줄 없음. 판정: 모두면 일치.
+- 범위 안 결함 기록(O26 ①, 3c417e9 뒤): `npm.cmd test`(전체) → tests 355 / fail 1 — `test/app/app4-regression.test.ts` X19 "20,000줄까지 긴 작업 최대 52ms ≤ 기준선 0ms + 50ms", 종료 코드 1 (E535 첫 실행 **불일치**). 따로 실행(E534)에서는 통과. 원인 [추측]: 병렬 부하 + `dropEvicted`가 지운 건수가 늘 때마다 창의 줄 Map 전체(최대 10,000)를 훑음(건수 상한으로 계속 지우는 동안 매 tick). 수정: 새로 지운 id 범위(이전 N+1..새 N)만 지운다. ② 재현 테스트: 따로 만들지 않음 — 시간 기반이라 결정적 재현이 어렵고, 기존 X19 회귀가 같은 증상을 잡는다(기록).
+- 실측 (명령 원문):
+  - E533 [탐색](a65c34e): `node scripts/probe/app4-rows.mjs` → 기준선 longtask 0ms, 5000→10000줄 구간 최대 117ms 한 번(측정 스크립트가 1만 개 요소를 훑은 영향일 수 있음 [추측]), [data-flow] 10,000 유지, 고른 줄 유지, 읽는 위치 74.58→74.58px·75.08→75.46px(줄 높이 26.86px). 닫힌 포트 1로 가는 요청은 하나에 약 2초 [추측: 연결 거절 재시도] — 20,000줄에 20분 넘게 걸림.
+  - 첫 red(테스트 커밋 전): X16은 올바른 이유로 실패, X19는 "5000줄" 준비 대기에서 120초 초과. `node scripts/probe/app4-fill.mjs`(1526051) → 로컬 목적지 300개 274~414ms, 창 [줄 수, 마지막 줄 id, 가장 큰 id] = [900, 898, 900] — 판정을 줄 수 + 지운 수로 바꿈. 두 번째 red에서 X19가 통과 → 회귀 파일로(O9, 테스트 커밋 메시지). 셸로 테스트 파일을 나누려던 명령은 hook이 막음(테스트 경로 + `>` — 의도한 보수적 동작, O45) → Write·Edit 도구로.
+  - E532 일치(236b025 커밋 전): `npm.cmd run test:red -- test/app/app4-app.test.ts` → "1개 모두 실패", AssertionError 1·오류 0("창 id 집합 = 코어 id 집합"). `npm.cmd test -- test/app/app4-regression.test.ts` → 1/1(회귀).
+  - E534 일치(3c417e9 내용): `npm.cmd test -- test/app/app4-app.test.ts test/app/app4-regression.test.ts` → 2/2 — 첫 실행(O57 횟수 0).
+  - E535 첫 실행 **불일치**(3c417e9): 위 결함 기록. 수정 9d518cd 뒤 `npm.cmd test -- test/app/app4-app.test.ts test/app/app4-regression.test.ts` → 2/2. `npm.cmd test` 두 번째 → tests 355 / fail 1 — `test/core/CORE-T.test.ts` "CORE 보호"(메시지는 grep으로 걸러져 못 봄). `npm.cmd test -- test/core/CORE-T.test.ts` → 3/3. `npm.cmd test` 세 번째 → Node 355 + Rust 161 = 516, 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 2개", "인정되지 않은" 줄 없음, last-run `full:true·exitCode:0·failed:0·bigTodoRejected:[]` → **일치**.
+- 계획과 달라진 점: 실측 커밋 2개(a65c34e·1526051), 테스트 구조 수정 2회(O48 — 준비 판정, X19를 회귀 파일로), 범위 안 결함 1건(O26 — a13cee3 기록, 9d518cd 수정, 재현 테스트는 기존 회귀로 대신), 전체 실행 3번.
+- APP 보고서에 올릴 것: `docs/for-me/APP-4.md` "알아 두실 것" 1~4, 아래 범위 밖 첫 줄(CORE-T 흔들림).
+
 ## 범위 밖 문제
+- [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
 - [INFRA-20 중 발견, 범위 밖 — APP 보고서 결정 항목] APP-2의 X12 시간 검사(`test/app/app2-app.test.ts`, 기준선 + 1,500ms)가 전체 실행 부하에서 또 넘침(br 1GiB 3,349ms, 기준선 1,551ms) — 혼자 돌리면 통과 [확인됨]. 테스트가 342개로 늘며 부하가 커짐 [추측]. 기준 완화는 테스트 수정(사용자 허용) 필요.
 - [INFRA-20 검토에서 발견, 범위 밖] 멈춤 상태에서도 Bash로 코드 파일 쓰기(`echo >> scripts/streak.mjs`, `sed -i`)는 허용된다 — 멈춤은 Edit 도구와 테스트 실행만 막는다 [확인됨: infra20-cases 0절]. 정상 상태에서 settings.json·guard 파일·streak.mjs 수정도 허용(V12·V13) — INFRA-20 보고서 결정 Q2.
 - ✅ [INFRA-19에서 처리 — b2b7d2f·aa3fec3] [APP-2 중 발견 — **수정 대상(오탐)**, 흐름 전체를 막음 → 다음 작업보다 먼저(O8)] 실행기의 큰 단위 대기 예외(`scripts/streak.mjs` WAIT 정규식, 60줄)는 대기 파일이 `src/…`일 때만 인정한다. APP-T의 대기 파일은 `ui/text.js`라 예외가 되지 않아, 전체 `npm test` 3번이면 대기 중인 APP-T 3개로 멈춤 장치가 켜진다 [확인됨: 코드, 2026-11-16 실제로 멈춤]. "큰 단위 대기(todo) APP" 줄(bigTodoSummary)은 WAIT를 보지 않아 정상처럼 보인다. 제안: INFRA 작은 단위로 대기 경로에 `ui/`를 허용(규칙 변경이라 O10 검토 사례 필요). 그때까지 전체 실행은 사용자 답(채팅)마다 2번 안에서.
