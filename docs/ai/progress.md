@@ -4,6 +4,17 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-16, 두 번째)**. 사용자: "다음 세션에서 INFRA-19 이어서 진행해". main = 이 기록 커밋. 마지막 전체 `npm test`(b228216) = Node 342 + Rust 161 실패 0, APP 대기 3. GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: [APP-2] 압축 풀어 보기·복사(병합 0b2b759), [INFRA-20] hook 검사 파일이 깨져도 스스로 복구(병합 3aa3275).
+  - **다음 세션 첫 일: [INFRA-19] 마무리** — 브랜치 `feat/INFRA-19`에 `[RULE]` 0dd7334·계획 fda52f4·실측 06f8b41·테스트 be9c1eb까지 있음(구현 없음, 작업 트리 깨끗). 순서: ① `feat/INFRA-19`에서 main을 병합해 INFRA-20·APP-2 기록을 받는다(progress.md 충돌 예상 — 두 절 모두 살림. 병합 커밋 제목은 규칙 D에 맞는 모양으로 — 필요하면 사용자에게 여쭘) ② stub 없이 바로 구현: `scripts/streak.mjs`에 `waitFilesFromTree`·`bigUnitCheck`·`bigTodoRejected`·`exitWithRejected`, WAIT를 src|ui·점 조각 거부로, `bigUnitExempt`·`bigTodoSummary`를 판정 함수로(설계는 progress "[INFRA-19] 계획"과 infra19-cases.md) ③ `scripts/test.mjs`에 ctx(ignored = git check-ignore, waitFiles), last-run `bigTodoRejected`, 출력, 종료 코드 ④ `npm test` 전체(E522) ⑤ 문서·병합·check-method.
+    - **주의(배운 것)**: 정규식이 든 코드를 셸 heredoc이나 JS 템플릿 안에 넣지 말 것 — 역슬래시가 한 번 더 풀려 파일이 깨졌다. Write/Edit 도구에는 역슬래시를 하나만 쓴다. 단 `\uXXXX`는 도구 입력에서 실제 문자로 풀리므로 쓰지 않는다(`String.fromCharCode` 등으로). 이제 깨져도 복구 모드로 `git checkout -- scripts/streak.mjs`가 된다(INFRA-20).
+  - 그 뒤: APP-3 필터 → APP-4 → APP-5 → APP-6 → APP-7 → APP 큰 단위 마무리.
+  - APP 보고서 결정 항목에 모을 것: `docs/for-me/APP-2.md` 알아 두실 것 1~6, `docs/for-me/INFRA-20.md` 알아 두실 것 1~5(Q2 hook 파일 수정 허용 여부), INFRA-19 Q6, X12 시간 검사 흔들림(테스트 수정 허용 필요), 테스트 파일 app2-app.test.ts의 보이지 않는 문자 2곳.
+  - 사용자 답 대기(그대로): `%TEMP%\scoped_dir*` 약 6.3GB 정리, O78 승인, O62~O77 반영. hook 오탐 O66(하위 에이전트 보고서의 "테스트 수정 허용" 글자로 허용이 켜짐 — 이번 세션에 두 번 더).
+  - `!` 접두 명령은 이 백그라운드 세션에서 실행되지 않았다 — 사용자가 직접 명령을 실행해야 할 때는 별도 터미널을 안내한다.
+- 2026-11-16: **[INFRA-20] 시작** — 브랜치 `feat/INFRA-20`(main에서). 사용자 "작업을 진행하기 전에 hook 부터 수정하자. 지금 같은 상황에서 내가 직접해줄 필요 없게 하자." INFRA-19(`feat/INFRA-19`, 테스트 커밋까지)는 멈춰 둠. 계획은 아래 "[INFRA-20] 계획".
+  - **[INFRA-20] 끝** — E524·E526 일치, E525 첫 실행 불일치(X12 시간 흔들림, 범위 밖)·다시 일치. 실제 세션에서 깨뜨리고 스스로 복구함. 다음: INFRA-19로 돌아가 마무리(main 병합 뒤 다시 기반을 맞춤).
+  - 계기: INFRA-19 구현 중 `scripts/streak.mjs` 문법 오류(작업 스크립트가 역슬래시를 먹음) → guard.mjs import 실패 → onFailure block으로 Bash·PowerShell·Edit·Write 전부 막힘 → 사용자가 별도 터미널에서 `git checkout -- scripts/streak.mjs` [확인됨]. `!` 접두 입력은 이 백그라운드 세션에서 명령으로 실행되지 않았다 [확인됨: 두 번 뒤에도 파일 그대로]. 검토 에이전트 보고서의 "테스트 수정 허용" 글자로 hook이 허용을 켠 일이 INFRA-19 때 또 있었음(쓰지 않음, O66 후보).
 - 2026-11-16: **[INFRA-19] 시작** — 브랜치 `feat/INFRA-19`. 사용자 "추천대로 진행해"(APP-2 뒤 보고한 대기 예외 오탐을 먼저). 규칙 변경 `[RULE]` 0dd7334. 계획은 아래 "[INFRA-19] 계획".
 - 2026-11-16(새 세션): **[APP-2] 시작** — 브랜치 `feat/APP-2`. 사용자 "이어서 해". 압축 크레이트(flate2 1.1.11·brotli-decompressor 6.3.1)는 이미 Cargo.lock·오프라인 캐시에 있어 내려받기 없음 [확인됨]. 계획은 아래 "[APP-2] 계획".
   - **[APP-2] 끝** — E516~E519 일치, 전체 487개(Node 326 + Rust 161) 실패 0, APP 대기 3. 테스트 수정(사용자 허용) 1회(7117539). 다음: **대기 예외 오탐(범위 밖 문제 첫 줄) INFRA를 먼저 하자고 보고** → 그 뒤 APP-3 필터.
@@ -736,8 +747,30 @@
   - E521: 테스트 커밋 전 stub(`waitFilesFromTree` 빈 Map, `bigUnitCheck` {exempt:false, reason:null}, `bigTodoRejected` 빈 배열 — WAIT·bigUnitExempt·bigTodoSummary는 그대로)과 함께 `npm run test:red -- test/infra/streak-wait.test.mjs` → 새 테스트 모두 AssertionError, 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
   - E522: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, "큰 단위 대기(todo) APP: 3개", "인정되지 않은" 줄 없음, 그 뒤 `.claude/state/test-streak.json`에 `test/app/APP-T.test.ts` 키 없음, last-run.json `exemptFailed` = 3·`bigTodoRejected` = []. 판정: 모두면 일치.
   - E523 [탐색]: 기존 회귀 `test/infra/streak-bigunit*.test.mjs`가 구현 뒤에도 통과하는지(ctx에 새 칸이 없을 때 건너뛰는 설계).
+### [INFRA-20] 계획
+- 근거: 위 사용자 지시(2026-11-16). 결정 Q1·Q3~Q6은 지속 승인으로 추천대로, Q2는 사용자 요구와 맞지 않아 보고서 결정 항목으로(사례 문서 5절).
+- 미확인 항목(O13): 변화 없음.
+- O10·O59: hook(차단 규칙) 변경이라 새로 받았다 → `docs/ai/infra20-cases.md`(V1~V18, R1~R13, Y1~Y6, Q1~Q6). 해결안은 알려 주지 않았다. 핵심(V1 exit(0) 우회, 원래 사고)은 작업자가 같은 실험을 다시 실행해 확인(0절).
+- 설계: 사례 문서 6절. `settings.json`은 바꾸지 않는다.
+- 한 줄 보고: 목표 = hook 검사 파일(guard 본체·streak.mjs·commit-msg.mjs)이 깨져도 사용자 도움 없이 되돌리거나 고칠 수 있게, 그 상태로 규칙을 우회할 수는 없게 / 범위 = `.claude/hooks/guard.mjs`(작은 진입 파일로 — 자식 실행·판정 표지·시간 제한·복구 모드 판정), 새 `.claude/hooks/guard-core.mjs`(지금 guard.mjs 본체 + 판정 표지 출력), 새 테스트 `test/infra/guard-recovery.test.mjs`(red), `scripts/probe/infra20-review/`(실측 커밋), 새 `scripts/probe/infra20-real.mjs`(실제 세션에서 깨뜨리고 복구), `docs/ai/infra20-cases.md`, `docs/for-me/INFRA-20.md`·`docs/ai/map.md`·`progress.md` / 하지 않을 것 = settings.json 변경, 정상 상태 guard 파일 수정 막기(Q2), 멈춤 중 Bash 쓰기 빈틈(V6 뒷부분), 기존 오탐 Y2, commit-check.mjs·scripts/test.mjs의 import(복구 모드에서는 커밋·테스트 실행이 막혀 영향 없음)
+- 예상 [추측] (판정 기준 포함):
+  - E524: 테스트 커밋 전 `npm run test:red -- test/infra/guard-recovery.test.mjs` → 새 동작 테스트 모두 AssertionError(지금 guard는 깨지면 종료 1이라 "복구 허용" 기대가 실패, exit(0)이면 허용이라 "거부" 기대가 실패, guard-core.mjs가 없어 import 그래프 검사 실패), 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E525: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0(기존 hook·커밋·브랜치 테스트 모두 그대로 통과 — Y1). 판정: 둘 다면 일치.
+  - E526(O31, 실제 클라이언트 = 이 Claude Code 세션): 실제 작업 트리의 `scripts/streak.mjs`에 문법 오류를 넣은 뒤 ① Bash `git status` 허용 ② Bash `echo x` 같은 다른 명령 거부(안내 문구에 깨진 파일·복구 명령) ③ Bash `git checkout -- scripts/streak.mjs` 허용되고 파일이 HEAD와 같아짐 ④ 그 다음 명령은 정상 판정. 판정: 넷 다면 일치.
+  - E527 [탐색]: 진입 파일이 더한 시간(정상 판정 한 번의 ms, 전후 비교).
+- 실측 (명령 원문):
+  - 계획 전 사례 재확인: `node scripts/probe/infra20-review/run.mjs` → 사례 문서 0절과 같음.
+  - E524 일치(6590e06 커밋 전): `npm.cmd run test:red -- test/infra/guard-recovery.test.mjs` → "15개 모두 실패", AssertionError 15·오류 0. 첫 red에서 2개 통과 → 구조 수정(O48, 테스트 커밋 메시지).
+  - 구현: 진입 파일은 저장소 밖에 먼저 쓰고 임시 저장소에서 확인한 뒤 교체(잠김 방지). 확인 중 const 초기화 전 접근 오류 1건 찾아 고침. 교체 뒤 `npm.cmd test -- test/infra/guard-recovery.test.mjs test/infra/guard-recovery-regression.test.mjs` → 16/16.
+  - E526 일치(f863663 뒤, 이 Claude Code 세션의 실제 도구 호출): Edit로 `scripts/streak.mjs`에 `export const = ;` → Bash `echo x` 거부(사유: "hook 검사 파일이 깨져 복구 모드로 판정합니다(INFRA-20 — 이유: 종료 코드 1 — SyntaxError: Unexpected token '='). HEAD와 다른 검사 파일: scripts/streak.mjs. 허용: …") → Bash `git status --short && echo 통과됨` 거부 → Bash `git checkout -- scripts/streak.mjs` 허용 → Bash `git status --short && echo "④ …" && git diff --quiet HEAD -- scripts/streak.mjs && echo "streak.mjs = HEAD"` 통과·"streak.mjs = HEAD". 덧: 같은 응답에 Edit와 함께 보낸 `cd /d/secretary/sumun && git status`와 그 뒤 `cd /d/secretary/sumun && git status --short`는 허용됐다 — Claude Code가 작업 폴더로의 `cd … &&`를 hook에 넘기기 전에 떼는 것으로 보인다 [추측: `&& echo`는 거부됨].
+  - E527 [탐색](b228216): `node scripts/probe/infra20-real.mjs` → guard-core.mjs 중앙값 491ms(420~687), guard.mjs 683ms(598~941) — 도구 호출마다 약 +190ms.
+  - E525 첫 실행 **불일치**(b228216): `npm.cmd test` → tests 342 / fail 1 — `test/app/app2-app.test.ts` X12 "br 1GiB 폭탄 3349ms ≤ 기준선 1551ms + 1,500ms"(전체 실행 부하 — 이 작업과 무관한 시간 민감 검사, O43). `npm.cmd test -- test/app/app2-app.test.ts` → 3/3. `npm.cmd test` 다시 → tests 342 / pass 339 / fail 0 / todo 3, Rust 161개 실패 0, 종료 코드 0 → **일치**.
+- 계획과 달라진 점: 테스트 구조 수정 1회(O48), 진입 파일 확인 중 결함 1건(교체 전이라 커밋에 들어가지 않음). X12 시간 흔들림은 범위 밖으로 기록.
+- [INFRA-20] 완료: 96ce8d7..ec80df6, 병합 3aa3275. `node scripts/check-method.mjs --id INFRA-20`(3aa3275) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 다음: INFRA-19 마무리.
 
 ## 범위 밖 문제
+- [INFRA-20 중 발견, 범위 밖 — APP 보고서 결정 항목] APP-2의 X12 시간 검사(`test/app/app2-app.test.ts`, 기준선 + 1,500ms)가 전체 실행 부하에서 또 넘침(br 1GiB 3,349ms, 기준선 1,551ms) — 혼자 돌리면 통과 [확인됨]. 테스트가 342개로 늘며 부하가 커짐 [추측]. 기준 완화는 테스트 수정(사용자 허용) 필요.
+- [INFRA-20 검토에서 발견, 범위 밖] 멈춤 상태에서도 Bash로 코드 파일 쓰기(`echo >> scripts/streak.mjs`, `sed -i`)는 허용된다 — 멈춤은 Edit 도구와 테스트 실행만 막는다 [확인됨: infra20-cases 0절]. 정상 상태에서 settings.json·guard 파일·streak.mjs 수정도 허용(V12·V13) — INFRA-20 보고서 결정 Q2.
 - ⚠ [APP-2 중 발견 — **수정 대상(오탐)**, 흐름 전체를 막음 → 다음 작업보다 먼저(O8)] 실행기의 큰 단위 대기 예외(`scripts/streak.mjs` WAIT 정규식, 60줄)는 대기 파일이 `src/…`일 때만 인정한다. APP-T의 대기 파일은 `ui/text.js`라 예외가 되지 않아, 전체 `npm test` 3번이면 대기 중인 APP-T 3개로 멈춤 장치가 켜진다 [확인됨: 코드, 2026-11-16 실제로 멈춤]. "큰 단위 대기(todo) APP" 줄(bigTodoSummary)은 WAIT를 보지 않아 정상처럼 보인다. 제안: INFRA 작은 단위로 대기 경로에 `ui/`를 허용(규칙 변경이라 O10 검토 사례 필요). 그때까지 전체 실행은 사용자 답(채팅)마다 2번 안에서.
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
 - [INFRA-15 중 발견] Git Bash에서 `git commit -q -F "C:\Users\…\infra15-rule.txt"`가 규칙 C에 막혔다(같은 명령을 PowerShell로 실행하면 통과). 원인 미확인 — 따옴표 안 백슬래시를 Bash 쪽 파싱이 다르게 보는 것으로 [추측]. 의도한 보수적 동작인지 수정 대상(오탐)인지 아직 판단하지 않음 → INFRA 후보(PowerShell로 우회 가능해 흐름을 막지 않음).
