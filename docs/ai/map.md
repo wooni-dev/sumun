@@ -55,7 +55,7 @@ Node 버전의 지도는 태그 `node-final`의 이 파일에 있다.
 | `.claude/hooks/guard.mjs` | [INFRA-20] 진입 파일(settings.json이 실행, node 내장 모듈만): 본체를 자식으로 8초 제한·판정 표지로 실행, 깨지면 복구 모드(검사 파일 HEAD 복원·진단·멈춤 아니면 그 파일 편집·progress.md만). 이 파일이 깨지면 사용자가 되돌려야 한다 — 작게 유지 |
 | `.claude/hooks/guard-core.mjs` | 도구 실행 전 검사 본체: 테스트 파일 수정·상태 폴더 쓰기·멈춤 장치·커밋 형식(규칙 C)·브랜치(규칙 D). `scripts/streak.mjs`·`commit-msg.mjs`만 import(테스트가 고정) |
 | `.claude/hooks/verify-tests.mjs`, `commit-check.mjs`, `on-prompt.mjs` | 실행 뒤 테스트 파일 복구, 새 커밋 메시지 확인, "테스트 수정 허용" 입력 |
-| `scripts/test.mjs`, `streak.mjs` | 테스트 실행기(junit 기록, 연속 실패 셈, 큰 단위 대기). [INFRA-17] Node와 Rust 결과를 합쳐 셈·last-run(`rust` 칸)에 넣는다 |
+| `scripts/test.mjs`, `streak.mjs` | 테스트 실행기(junit 기록, 연속 실패 셈, 큰 단위 대기). [INFRA-17] Node와 Rust 결과를 합쳐 셈·last-run(`rust` 칸)에 넣는다. [INFRA-19] 대기 파일은 `src/`·`ui/`, 목적 나무의 그 큰 단위 아래 `대기 파일 P`와 같아야 하고(`waitFilesFromTree`) git 무시 대상이면 안 된다. 판정은 `bigUnitCheck` 하나(요약도 같은 함수), 인정 안 된 -T todo는 last-run `bigTodoRejected`·⛔ 출력, 그 실패가 있으면 종료 코드 1 |
 | `scripts/rust-tests.mjs` | [INFRA-17] Rust 테스트: `test/<폴더>/<이름>.rs` → 실행마다 묶음 `target/sumun-tests/harness.rs`, 정적 검사·환경 변수·설정 파일·Cargo 대상 검사, 고정 설정으로 `cargo nextest`, JUnit → 키 `test/…rs::이름` |
 | `scripts/check-method.mjs`, `commit-msg.mjs` | PR·큰 단위 방식 검사, 커밋 메시지 형식 |
 | `test/infra/` | 위 도구의 테스트 |

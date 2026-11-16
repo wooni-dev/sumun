@@ -8,7 +8,7 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { parseJunit, updateStreak, stopped, STOP_AFTER, bigUnitExempt, bigUnitsFromTree, bigTodoSummary } from './streak.mjs';
+import { parseJunit, updateStreak, stopped, STOP_AFTER, bigUnitExempt, bigUnitsFromTree, bigTodoSummary, waitFilesFromTree, bigTodoRejected, exitWithRejected } from './streak.mjs';
 import { runRust, combineRun, redCheck, classifyFailure } from './rust-tests.mjs';
 import { nodeTestArgs } from './node-test-args.mjs';
 
@@ -60,18 +60,24 @@ const bigCtx = {
   bigUnits: bigUnitsFromTree(tree),
   exists: (p) => fs.existsSync(path.join(projectDir, p)),
   readFile: (f) => fs.readFileSync(path.join(projectDir, f), 'utf8'),
+  // [INFRA-19] git이 무시하는 P는 커밋할 수 없어 대기로 인정하지 않는다(V4). git이 못 돌면 무시로 본다(안전한 쪽)
+  ignored: (p) => spawnSync('git', ['check-ignore', '-q', '--no-index', '--', p], { cwd: projectDir }).status !== 1,
+  // [INFRA-19] 목적 나무의 그 큰 단위 아래 "대기 파일 P"와 같아야 한다(V5)
+  waitFiles: waitFilesFromTree(tree),
 };
 const exempt = (r) => bigUnitExempt(r, bigCtx);
 const failedCount = results.filter((r) => r.failed && !exempt(r)).length;
 const exemptFailed = results.filter((r) => r.failed && exempt(r)).length;
 const bigTodo = bigTodoSummary(results, bigCtx);
+const rejected = bigTodoRejected(results, bigCtx);
+const exitCode = exitWithRejected(combined.exitCode, rejected);
 
 fs.writeFileSync(
   path.join(stateDir, 'last-run.json'),
   JSON.stringify(
     // full = 대상 인자 없이 전체를 실행했는가. 큰 단위가 끝날 때 check-method가 이 기록으로 "대기 0"을 확인한다(사례 23)
     // [INFRA-17] full은 Rust가 해당될 때 실제로 돌았을 때만 참(R3). exitCode는 Node·Rust를 합친 값(R14)
-    { at: new Date().toISOString(), mode: red ? 'red' : 'normal', targets: [...targets, ...rsArgs], full: files.length === 0 && (!combined.rust.applicable || combined.rust.ran), exitCode: combined.exitCode, total: results.length, failed: failedCount, exemptFailed, bigTodo, rust: combined.rust },
+    { at: new Date().toISOString(), mode: red ? 'red' : 'normal', targets: [...targets, ...rsArgs], full: files.length === 0 && (!combined.rust.applicable || combined.rust.ran), exitCode, total: results.length, failed: failedCount, exemptFailed, bigTodo, bigTodoRejected: rejected, rust: combined.rust },
     null,
     2,
   ),
@@ -84,6 +90,20 @@ for (const [id, { todo, failed }] of Object.entries(bigTodo)) {
 // 사례 18: 대기 중인데 통과하는 테스트는 아무것도 검사하지 않을 수 있다
 for (const r of results.filter((r) => typeof r.todo === 'string' && !r.failed && bigUnitExempt({ ...r, failed: true }, bigCtx))) {
   console.log(`⚠ 대기 중인데 통과한 큰 단위 테스트: ${r.key} (빈 테스트인지 확인)`);
+}
+// [INFRA-19] 인정되지 않은 -T todo는 이유와 함께 따로 보인다(V1·V2, Q5). 그중 실패가 있으면 종료 코드 1(Q1)
+const REASON = {
+  'bad-file': '파일 이름이 test/<폴더>/<큰단위ID>-T.test.ts|mjs가 아님',
+  'not-big-unit': '목적 나무의 큰 단위가 아님',
+  'bad-reason': 'todo 이유가 "대기: src/…" 또는 "대기: ui/…"(점으로 시작하는 조각 없음)이 아님',
+  'not-in-tree': '목적 나무의 그 큰 단위 아래 "대기 파일 P"에 없음',
+  exists: '대기 파일이 이미 있음 — todo를 풀어야 함',
+  ignored: '대기 파일이 git 무시 대상',
+  unreadable: '-T 파일을 읽을 수 없음',
+  'has-export': '-T 파일에 export가 있음',
+};
+for (const x of rejected) {
+  console.log(`⛔ 대기로 인정되지 않은 todo${x.failed ? '(실패)' : ''}: ${x.key} — ${REASON[x.reason] ?? x.reason}`);
 }
 
 if (red) {
@@ -128,4 +148,4 @@ if (hit.length) {
   for (const [key, n] of hit) console.error(`   - ${key} (${n}회)`);
 }
 if (combined.rust.applicable) console.log(`ℹ Rust 테스트: ${combined.rust.ran ? `${combined.rust.total}개, 실패 ${combined.rust.failed}개` : `실행 못 함 — ${combined.rust.reason}`}`);
-process.exit(combined.exitCode);
+process.exit(exitCode);
