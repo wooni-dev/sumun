@@ -145,9 +145,14 @@ fn x12_truncated_bodies_return_prefix() {
     let z = zl(&x);
     let d = decompress(&ce(&["deflate"]), &z[..z.len() / 2]);
     assert_eq!((d.outcome, !d.bytes.is_empty(), x.starts_with(&d.bytes)), (Outcome::Truncated, true, true), "deflate 절반");
+    // [APP-2] 테스트 수정(사용자 허용 2026-11-16): 원래 "br 폭탄 앞 1/8 → Truncated"였다. 앞 101바이트만으로도 1MiB 넘게 풀리므로 Limit가 맞다.
+    // 잘림은 작은 br의 절반으로 따로 본다
     let b = unb64(BR_BOMB_1GIB);
     let d = decompress(&ce(&["br"]), &b[..b.len() / 8]);
-    assert_eq!((d.outcome, d.bytes.len() <= DECODE_LIMIT), (Outcome::Truncated, true), "br 앞 1/8");
+    assert_eq!((d.outcome, d.bytes.len()), (Outcome::Limit, DECODE_LIMIT), "br 폭탄 앞 1/8도 1MiB 넘게 풀림");
+    let s = unb64(BR_SMALL);
+    let d = decompress(&ce(&["br"]), &s[..s.len() / 2]);
+    assert_eq!((d.outcome, b"hello-br-mark ".repeat(10).starts_with(&d.bytes)), (Outcome::Truncated, true), "작은 br 절반");
 }
 
 // 거짓 Content-Encoding(압축이 아닌 본문)·CRC가 틀린 gzip은 error, 결과는 상한 안

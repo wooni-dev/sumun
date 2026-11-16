@@ -77,7 +77,8 @@ async function decompress(app, path, want) {
 }
 
 function ps(cmd) {
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { encoding: 'utf8' });
+  // [APP-2] 테스트 수정(사용자 허용 2026-11-16): maxBuffer — 1MiB 글자의 base64(약 1.4MB)가 기본 상한 1MiB에 잘렸다
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', cmd], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   return r.stdout.trim();
 }
 const getClip = () => Buffer.from(ps('$t = Get-Clipboard -Raw; if ($null -eq $t) { "" } else { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($t)) }'), 'base64').toString('utf8');
