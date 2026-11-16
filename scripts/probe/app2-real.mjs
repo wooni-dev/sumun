@@ -102,6 +102,31 @@ try {
     else console.log(`ℹ  ${name} — ${line}`);
   }
 
+  // 진단: 풀기 시간이 어디서 드는지 — 명령(flow_detail) 자체 시간(decode false/true)과 화면의 base64 → 바이트 변환
+  const diag = await app.asyncScript(`const done = arguments[arguments.length - 1];
+    (async () => {
+      const I = window.__TAURI_INTERNALS__;
+      const id = Number([...document.querySelectorAll('[data-flow]')].find((r) => r.textContent.includes('/bomb-gz')).dataset.flow);
+      const out = {};
+      for (const decode of [false, true, false, true]) {
+        const t = performance.now();
+        const v = await I.invoke('flow_detail', { id, decode });
+        out['invoke ' + decode] = (out['invoke ' + decode] ?? '') + Math.round(performance.now() - t) + 'ms ';
+        if (decode) {
+          const t2 = performance.now();
+          Uint8Array.from(atob(v.resp.b64), (c) => c.charCodeAt(0));
+          Uint8Array.from(atob(v.resp_decoded.b64), (c) => c.charCodeAt(0));
+          out['바이트 변환 2개 atob'] = Math.round(performance.now() - t2) + 'ms, 원래 ' + v.resp.b64.length + '자';
+          const t3 = performance.now();
+          Uint8Array.fromBase64(v.resp.b64);
+          Uint8Array.fromBase64(v.resp_decoded.b64);
+          out['바이트 변환 2개 fromBase64'] = Math.round(performance.now() - t3) + 'ms';
+        }
+      }
+      return out;
+    })().then(done, (e) => done(String(e)));`);
+  console.log(`ℹ  진단 gzip 1GiB 풀기 시간: ${JSON.stringify(diag)}`);
+
   setClip('sentinel-real');
   await open('/gz');
   await app.click('button[data-action="copy"][data-copy="url"]');
