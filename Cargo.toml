@@ -41,3 +41,8 @@ windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Netw
 [build-dependencies]
 tauri-build = { version = "=2.7.4", features = [] }
 
+# [APP-2] 디버그 빌드에서도 sumun 자신은 최적화 — 상세 명령의 base64·JSON이 1MiB에 약 100ms 들어(최적화 안 함),
+# 풀어 보기가 병렬 부하에서 2초를 넘었다(X12). 넘침 검사(overflow-checks)·debug_assert는 그대로
+[profile.dev.package.sumun]
+opt-level = 2
+
