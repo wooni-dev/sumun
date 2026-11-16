@@ -719,6 +719,7 @@
   - 마지막 확인(6547cf3): `npm.cmd test` → Node 326 / fail 0 / todo 3, Rust 161개 실패 0, 종료 코드 0, APP 대기 3(그중 실패 3).
 - 계획과 달라진 점: 테스트 수정(사용자 허용) 1회, 남은 구현 묶음(O57) 뒤 범위 안 결함 세 건을 O26 절차로 고침(화면 base64 변환, 디버그 빌드 sumun 최적화, 소스의 보이지 않는 문자), 멈춤 장치 1회(대기 예외 오탐), 디버그 빌드 프로필 추가(Cargo.toml).
 - APP 보고서에 올릴 것: `docs/for-me/APP-2.md` "알아 두실 것" 1~6.
+- [APP-2] 완료: ba3e69d..c134c5f, 병합 0b2b759. `node scripts/check-method.mjs --id APP-2`(0b2b759) → ✅ 11개, ⚠ 허용됨 test-unchanged(7117539 — 사용자 허용), ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: 대기 예외 오탐 INFRA를 먼저 하자고 보고 → APP-3.
 - (아래는 허용 전에 적은 요청 기록)
 - **테스트 수정(사용자 허용 필요 — 요청함, 2026-11-16)**: ① `test/app/decode.rs` x12_truncated_bodies_return_prefix의 "br 앞 1/8"(기대 Truncated) → 폭탄 앞 1/8은 Limit로 기대를 바꾸고, 잘림은 작은 br(BR_SMALL)의 절반으로 따로 확인 ② `test/app/app2-app.test.ts`의 `ps()`에 `maxBuffer: 64MiB`(클립보드 읽기 잘림). 둘 다 테스트 쪽 실수다. 허용 전에는 두 테스트 파일을 다시 돌리지 않는다(O57 — 같은 파일을 실패가 남은 채 돌린 횟수: decode.rs 1회, app2-app.test.ts 1회).
 
