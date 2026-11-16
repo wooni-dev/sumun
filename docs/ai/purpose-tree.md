@@ -46,7 +46,7 @@
  ├ [APP] 앱 창 (Tauri) — 왜: 기록을 목록·상세·필터로 실시간 보기                                  🔨  의존: CORE  (사례·결정 docs/ai/app-cases.md, 2026-11-16)
  │   ├ [APP-T] 큰 단위 테스트: CORE-T 행동(평문·CONNECT·기록 멈춤)을 다시 한 뒤 → 줄 고르기 → 상세에 헤더·본문 / 호스트 필터 / 숨은 문자 표시 / gzip 풀어 보기 /
  │   │          표식 헤더가 스크립트로 실행되지 않음 / 프록시를 거친 출처 없는 교차 사이트 요청은 127.0.0.1로 못 감   🔨 대기 3개(ui/text.js를 기다림)  → test/app/APP-T.test.ts
- │   ├ [APP-1] 상세: 새 창 명령 flow_detail(id), 헤더 표·본문 글자/16진(앞 64KiB 먼저), 진행 중 1초에 1번   🔨  (X1·X2·X3·X9·X10·X11·X21)
+ │   ├ [APP-1] 상세: 새 창 명령 flow_detail(id), 헤더 표·본문 글자/16진(앞 64KiB 먼저), 진행 중 1초에 1번   ✅  → src/core/view.rs, src/app.rs, build.rs, capabilities/, ui/  (X1·X2·X3·X9·X10·X11·X21)
  │   ├ [APP-2] 압축 풀어 보기(Rust — br·gzip·deflate 1MiB까지)·복사(클릭 때만, 열기 없음)   ⬜  (X12·X13·X14·X22)
  │   ├ [APP-3] 필터 입력(flows_since 인자 — 호스트·메서드·상태, Unicode는 punycode로·포트 뗌)   ⬜  (X17·X18)
  │   ├ [APP-4] 10,000줄 그리기·코어가 지운 줄 맞추기   ⬜  (X16·X19)

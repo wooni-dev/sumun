@@ -4,7 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-16: **[APP-1] 상세 시작** — 브랜치 `feat/APP-1`. 사용자 "테스트 수정 허용"(V1 명령 집합에 flow_detail). 계획은 아래 "[APP-1] 계획".
+- 2026-11-16: **[APP-1] 상세 끝** — E513~E515 일치, 전체 474개 실패 0, APP 대기 3. 테스트 수정(사용자 허용) 1회(a4efadc — V1 집합). 다음: APP-2(압축 풀어 보기·복사).
+  - 시작 때: 브랜치 `feat/APP-1`. 사용자 "테스트 수정 허용"(V1 명령 집합에 flow_detail). 계획은 아래 "[APP-1] 계획".
 - 2026-11-16: **[APP-T] 큰 단위 테스트 끝** — E511·E512 일치, 전체 468개 실패 0, APP 대기 3(그중 실패 3). 다음: APP-1(상세).
   - 시작 때: **[APP] 큰 단위 시작** — 브랜치 `feat/APP-T`. 사용자 "이어서 해". 보안 사례 `docs/ai/app-cases.md`(X1~X22, Y1~Y12, Z1~Z19 — 지속 승인으로 추천대로), 작은 단위 APP-1~7(대기 파일 ui/text.js). 계획은 아래 "[APP-T] 계획".
 - 2026-11-16: **[CORE] 큰 단위 ✅** — 보고서 승인("모두 추천대로 해줘. 테스트 수정 허용"), 결정 2 → INFRA-18, 결정 1 → CORE-6 끝. `node scripts/check-method.mjs --id CORE`(509e459, 전체 npm test 465개 실패 0 뒤) → sub-nodes ✅(하위 11개, ⚠ 허용됨 6개 — 테스트 파일 기준 O39), merge-records ✅, big-unit-test ✅, big-unit-report ✅, big-unit-review ✅, big-unit-todo ✅.
@@ -665,6 +666,13 @@
   - E513: 테스트 커밋 전 stub(view.rs 빈 값 — 첫 구현 커밋에 포함)과 함께 `npm run test:red -- test/app/detail_view.rs test/app/app1-app.test.ts` → 모두 실패, Rust 단언 실패만, Node AssertionError만. 판정: 모두 실패·그 밖 0이면 일치.
   - E514: 구현 뒤 `npm test`(전체) → 종료 코드 0, 실패 0, APP 대기 3. 판정: 셋 다면 일치.
   - E515(O31): `node scripts/probe/app1-real.mjs` → 실제 curl 요청(`X-Mark`·본문 표식) 줄을 클릭하면 상세에 둘 다, 1MiB 임의 바이트 응답의 상세가 2초 안에 16진으로, 거절 줄은 "상세 없음". 판정: 셋 다면 일치.
+- 테스트 수정(사용자 허용): a4efadc — 2026-11-16 사용자 채팅 입력 "테스트 수정 허용"으로 허용. `test/core/core5-app.test.ts` V1 명령 집합에 flow_detail(4개 → 5개, 정확히 같음 그대로). 구현 전 코드에서 여전히 실패 확인.
+- 실측 (명령 원문):
+  - E513 일치(e1dbe9a 커밋 전, stub과 함께): `npm.cmd run test:red -- test/app/detail_view.rs test/app/app1-app.test.ts` → "6개 모두 실패", Rust 단언 실패 3·그 밖 0, Node AssertionError 3.
+  - 구현: 6ced633 `npm.cmd test -- test/app/detail_view.rs test/core/capture.rs` → 6개 통과. a8352ab `npm.cmd test -- test/app/app1-app.test.ts test/app/detail_view.rs test/core/core5-app.test.ts test/core/core1-app.test.ts test/core/CORE-T.test.ts` → Node 14·Rust 3 통과.
+  - E514 일치(a8352ab): `npm.cmd test` → tests 321 / pass 318 / fail 0 / todo 3, Rust 153개 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 3개".
+  - E515 일치(a51502d): `node scripts/probe/app1-real.mjs` → "결과: 모두 OK" — ① 상세에 X-Mark real-app1·body-mark-real ② 1MiB 임의 바이트 hex 258ms ③ "상세 없음".
+- 계획과 달라진 점: 없음.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
