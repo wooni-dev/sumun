@@ -673,6 +673,7 @@
   - E514 일치(a8352ab): `npm.cmd test` → tests 321 / pass 318 / fail 0 / todo 3, Rust 153개 실패 0, 종료 코드 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 3개".
   - E515 일치(a51502d): `node scripts/probe/app1-real.mjs` → "결과: 모두 OK" — ① 상세에 X-Mark real-app1·body-mark-real ② 1MiB 임의 바이트 hex 258ms ③ "상세 없음".
 - 계획과 달라진 점: 없음.
+- [APP-1] 완료: 8665a4b..d7eca4d, 병합 543ecc4. `node scripts/check-method.mjs --id APP-1`(543ecc4) → ✅ 11개(test-first ✅ — 허용 커밋을 새 테스트 뒤에 둠), ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: **APP-2**(압축 풀어 보기 — Rust br·gzip·deflate 1MiB, 복사 — X12·X13·X14·X22). br 크레이트가 필요한지(오프라인 캐시 여부) 계획 때 확인.
 
 ## 범위 밖 문제
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
