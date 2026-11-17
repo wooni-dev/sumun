@@ -1089,6 +1089,10 @@
   - E576: 구현 뒤 `node scripts/check-method.mjs --id APP` → big-unit-todo 근거에 `.claude/state/last-run.json`의 `at`과 같은 글자가 있다. 판정: 같은 글자가 있으면 일치.
   - E577: 구현 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 실패 0이 한 번**(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 실패 0이면 일치.
 - 실측 (명령 원문):
+  - E574 일치(92bec8f 커밋 전, 구현 전 check-method — stub 없음): `npm.cmd run test:red -- test/infra/check-method-infra24.test.mjs` → tests 3 / fail 3, 모두 AssertionError, 오류 0. `npm.cmd test -- test/infra/check-method-infra24-regression.test.mjs` → 3/3.
+  - E575 일치(9b24e35): `npm.cmd test -- test/infra/check-method-infra24.test.mjs test/infra/check-method-infra24-regression.test.mjs test/infra/check-method-infra12.test.mjs test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra8.test.mjs` → tests 39 / pass 39 / fail 0.
+  - E576 일치(9b24e35): `node scripts/check-method.mjs --id APP` → `| big-unit-todo | ❌ | 마지막 npm test | 마지막 npm test: 전체 실행 아니오, 실패 0, APP 대기 0개, 기록 시각 2026-11-17T09:56:36.866Z |`, `node -e "console.log(require('./.claude/state/last-run.json').at)"` → 2026-11-17T09:56:36.866Z(같음). ❌는 마지막 실행이 E575의 일부 실행이라서(판정 그대로).
+  - E577 일치(9b24e35, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 7,283/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → exit 0, Node 440개 실패 0·todo 0, Rust 181개 실패 0, last-run at 2026-11-17T10:08:48.757Z·full true·total 621·failed 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 101.1초 · 따로 453.8초 · 포트 기다림 105.6초 · Rust 20.5초.
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
