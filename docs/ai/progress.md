@@ -5,6 +5,7 @@
 
 ## 현재
 - 2026-11-17: **[APP-6] 시작** — 브랜치 `feat/APP-6`(main dd3374d에서). 사용자 "이어서 해". 계획은 아래 "[APP-6] 계획".
+  - **[APP-6] 끝** — E546~E549 일치, E550 세 번째 일치(첫째 범위 안 결함 X14 → 수정, 둘째 WebDriver 환경 실패). 전체 565개(Node 384 + Rust 181) 실패 0, APP 대기 3·그중 실패 1. 범위 밖: hook이 작업 알림에도 연속 실패 셈을 초기화. 다음: APP-7(숨은 문자 — APP-T 대기 풀림).
 - 2026-11-17: **[INFRA-21] 시작** — 브랜치 `feat/INFRA-21`(main 5ace905에서). 사용자 "이어서 해". APP-5(`feat/APP-5`, 구현·테스트 끝)는 전체 `npm test`가 무거운 앱 테스트의 병렬 부하로 불안정해 멈춰 둠 — 실행기를 먼저 고친다. 계획은 아래 "[INFRA-21] 계획".
   - **[INFRA-21] 끝** — E541·E542·E544 일치, E543 불일치(따로 묶음 17개 — 이 PR의 테스트 파일이 글자로 걸림, 피해는 시간뿐). 전체 540개 실패 0 두 번 연속, 약 6분. 다음: APP-5 마무리(E540 다시).
   - **[APP-5] 끝** — E536~E539 일치, E540 네 번째에 일치(INFRA-21 뒤 545개 실패 0, 약 8분 30초). 다음: APP-6(사설망 보호).
@@ -928,8 +929,14 @@
   - E549 일치(7497fd7): `node scripts/probe/app6-chrome.mjs` → "결과: 모두 OK"(lvh.me 페이지 fetch 기본·no-referrer 모두 B 0건·창 private-net 2줄, localhost 페이지·주소창·curl 각 1건).
   - E550 첫 실행 **불일치**(7497fd7, 백그라운드): `npm.cmd test` → 종료 1, Node 384(병렬 331 + 따로 53) 중 실패 1 — `test/app/app2-regression.test.ts` "X14·X13 정적 … ui에 /https?:\/\// 없음". Rust 181개 실패 0. "큰 단위 대기(todo) APP: 3개, 그중 실패 1개"(APP-T 보호 흐름 통과 — 예상대로).
   - **범위 안 결함(O26) [확인됨]**: 5e3c654의 `ui/main.js` `PRIVATE_NET_HINT`에 예시로 넣은 `https://example.com` 글자가 X14 정적 검사(화면 코드에 바깥 주소 글자 없음)에 걸림. 재현 테스트는 기존 회귀 테스트가 이미 잡아 따로 만들지 않는다. 고칠 방법: 예시 URL을 빼고 "스킴·호스트·포트"로 적는다. 실패가 남은 채 돌린 횟수(O57): app2-regression 1회.
+  - 수정 96e13bb: `npm.cmd test -- test/app/app2-regression.test.ts test/app/app6-app.test.ts` → 3/3.
+  - E550 두 번째 **불일치**(96e13bb): `npm.cmd test` → 종료 1, Node 384 중 실패 1 — `test/app/app6-app.test.ts` X15 `Error: WebDriver POST /session … session not created … unable to connect to renderer`(launchApp 단계 — 판정 전 환경 실패, 단언 실패 아님). Rust 181 실패 0, APP 대기 3·그중 실패 1. X14는 통과.
+  - E550 세 번째 **일치**(96e13bb): `npm.cmd test` → 종료 0, Node 384(병렬 331 + 따로 53) 실패 0, Rust 181 실패 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 1개"(APP-T 보호 흐름 통과, 남은 1개는 APP-7 숨은 문자), "인정되지 않은" 줄 없음. 시간: 병렬 96.1초·따로 301.6초·Rust 17.4초.
+- 계획과 달라진 점: 범위 안 결함 1건(안내 문구의 예시 URL — X14, 77b918c 기록 → 96e13bb 수정), E550 두 번째의 WebDriver 세션 실패(환경), 범위 밖 hook 문제 1건(아래 "범위 밖 문제" — 알림으로 셈 초기화).
+- APP 보고서에 올릴 것: `docs/for-me/APP-6.md` "알아 두실 것" 1~5(Q11 요구 넓힘, V2 한계, Q2 CONNECT, 오탐, 기본 Chrome 루프백), app6-cases Q1~Q10.
 
 ## 범위 밖 문제
+- ⚠ [APP-6 중 발견, 범위 밖 — **수정 대상(멈춤 장치 약화)**, INFRA 후보] `.claude/hooks/on-prompt.mjs`(UserPromptSubmit)는 "무엇이든 입력 → 연속 실패 카운터 초기화"인데, 이 세션에서 **백그라운드 작업 완료 알림**이 들어올 때도 실행되어 "[hook] 연속 실패 카운터를 초기화했습니다"가 붙었다(2026-11-17, E550 첫·두 번째 실행 알림 두 번) [확인됨: hook 출력]. 사용자 답 없이 셈이 비워지므로 3회 연속 실패 멈춤이 걸리지 않을 수 있다. 같은 갈래로 알림 본문에 "테스트 수정 허용" 글자가 있으면 허용이 켜질 수 있다 [추측 — O66과 같은 모양]. 제안: hook 입력에서 사람이 친 메시지와 시스템 알림을 구별할 수 있는지 조사(별도 INFRA, O10 검토 사례).
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
 - [INFRA-20 중 발견, 범위 밖 — APP 보고서 결정 항목] APP-2의 X12 시간 검사(`test/app/app2-app.test.ts`, 기준선 + 1,500ms)가 전체 실행 부하에서 또 넘침(br 1GiB 3,349ms, 기준선 1,551ms) — 혼자 돌리면 통과 [확인됨]. 테스트가 342개로 늘며 부하가 커짐 [추측]. 기준 완화는 테스트 수정(사용자 허용) 필요.
 - [INFRA-20 검토에서 발견, 범위 밖] 멈춤 상태에서도 Bash로 코드 파일 쓰기(`echo >> scripts/streak.mjs`, `sed -i`)는 허용된다 — 멈춤은 Edit 도구와 테스트 실행만 막는다 [확인됨: infra20-cases 0절]. 정상 상태에서 settings.json·guard 파일·streak.mjs 수정도 허용(V12·V13) — INFRA-20 보고서 결정 Q2.

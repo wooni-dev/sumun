@@ -51,7 +51,7 @@
  │   ├ [APP-3] 필터 입력(flows_since 인자 — 호스트·메서드·상태, Unicode는 punycode로·포트 뗌)   ✅  → src/app.rs, ui/  (X17·X18)
  │   ├ [APP-4] 10,000줄 그리기·코어가 지운 줄 맞추기   ✅  → ui/main.js  (X16·X19)
  │   ├ [APP-5] 창 환경: 원격 디버깅 경고(릴리스 거부는 PKG)·외부 자원 0·웹뷰 저장소·리바인딩 안내   ✅  → src/core/webview_env.rs, src/app.rs, ui/main.js  (X4·X5·X6·X20)
- │   ├ [APP-6] 프록시를 거친 교차 사이트 요청의 사설망 보호(코어 판정, 설정으로 허용)   ⬜  (X15)
+ │   ├ [APP-6] 프록시를 거친 교차 사이트 요청의 사설망 보호(코어 판정, 설정으로 허용)   ✅  → src/core/origin.rs, allow.rs, relay.rs, ui/main.js  (X15)
  │   └ [APP-7] 숨은 문자·punycode 표시   ⬜  (X7·X8)  대기 파일 ui/text.js
  │         (APP-T·APP-1~7: 2026-11-16 Claude가 나눔 — 사용자 지속 승인 "추천대로". 검토 에이전트는 X15를 CORE 새 노드로 제안, CORE가 ✅라 APP-6으로)
  ├ [WID] 위젯 — 왜: 늘 켜 두고 흘끗 보기. 트레이 아이콘(켜기·끄기·건수) + 늘 위에 떠 있는 작은 창     ⬜  의존: APP
