@@ -1,0 +1,6 @@
+{
+  "identifier": "widget-window",
+  "description": "[WID-3] 창 widget이 부를 수 있는 것: 앱 명령 넷(WJ12 (나) — 상세 flow_detail 없음). core: 묶음·창 명령은 넣지 않는다(창 명령은 label로 main까지 닿는다 — wid3-cases WK2). 창 옮기기는 화면의 CSS app-region 띠(WN1)",
+  "windows": ["widget"],
+  "permissions": ["allow-proxy-state", "allow-flows-since", "allow-paused", "allow-set-paused"]
+}
