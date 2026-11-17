@@ -1121,6 +1121,9 @@
   - E579: 테스트 커밋 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 한 번** 종료 코드 0, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개", 그 밖 실패 0(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
 - 실측 (명령 원문):
   - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/wid-review/nav.mjs direct` → 에이전트 표와 같음(요청 머리 8가지·연결만 3가지·나머지 0, 긍정 전제 그대로). 끝난 뒤 sumun·tauri-driver·msedgedriver 0.
+  - E578 일치(ccdb725 커밋 전, 셋째 실행): `npm.cmd run test:red -- test/wid/WID-T.test.ts` → tests 3 / todo 3, AssertionError 3개 — (1) "20000ms 안에 보이지 않음: widget 창(page 대상)"(APP-T 행동 ①~⑤ 통과 뒤) (2) "main 바깥 이동의 요청 머리 0" — `["GET /premise …","GET /nav-main-href?secret=1 …","GET /nav-main-a …","GET /nav-main-form?leak=record-text …"]` (3) "widget 창(page 대상)". 오류 0. 앞의 두 번은 같은 자리 실패였지만 (2)가 142초 — 테스트 구조 수정 두 가지(CDP 식 10초 제한, 원시 TCP 목적지 close가 빈 연결을 끊음 — ccdb725 메시지, O48) 뒤 9.6초.
+  - E579 일치(ccdb725, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 6,774/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → 종료 코드 0, last-run at 2026-11-17T11:05:35.779Z·full true·total 624·failed 0·exemptFailed 3, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개", Rust 181개 실패 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 96.1초 · 따로 462.2초 · 포트 기다림 110.4초 · Rust 23.7초.
+- 계획과 달라진 점: 없음(테스트 구조 수정 두 가지는 커밋 전 — ccdb725 메시지).
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
