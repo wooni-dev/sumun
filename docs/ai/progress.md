@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[INFRA-24] 시작** — 브랜치 `feat/INFRA-24`(main aaf4d91에서). 사용자 "이어서 해". 승인된 O62~O84 반영(`[RULE]` a879077) + O64 기계 검사. 계획은 아래 "[INFRA-24] 계획".
 - 2026-11-17(다섯 번째 세션): **[APP-8] 끝** — 사용자 "이어서 해" → "테스트 수정 허용". 테스트 수정 6ac8b7b, E571·E573 일치. 문서·병합·check-method 뒤 APP ✅(보고서 승인됨). 다음: `[RULE]` 방식 반영 O62~O84(INFRA 단위) → PKG 첫 단위(창 이동 차단·원격 디버깅 릴리스 거부).
   - 다음 보고서 결정 항목에 모을 것(추가): APP-8 줄 방향 bidi-override(히브리어·아랍어 단어가 거꾸로 보임), `docs/for-me/INFRA-23.md` 1~5, INFRA-23 Q11·Q13, 제품의 요청마다 포트 하나(범위 밖 문제 첫 줄), hook·commit-msg의 U+FEFF(정적 검사 범위 밖).
   - 사용자 답 대기(그대로): APP 결정 16 `%TEMP%\scoped_dir*` 정리 — 지우기 전에 대상을 보여 드리고 확인.
@@ -1073,6 +1074,25 @@
   - E571 일치: `npm.cmd test -- test/app/app8-source.test.mjs test/app/app2-app.test.ts` → 1/1 + 3/3, 실패 0.
   - E573 일치: 시작 전 남은 메모리 7,210/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개(`Get-CimInstance Win32_OperatingSystem`). `npm.cmd test`(백그라운드, 6ac8b7b + 문서 편집 중) → exit 0, Node 434개 실패 0·todo 0, Rust 181개 실패 0, 묶음 시간 병렬 99.5초 · 따로 295.3초 · 포트 기다림 112.2초 · Rust 17.6초. APP 대기 0.
 - [APP-8] 완료: 65619ad..92dc909, 병합 1d011b6. `node scripts/check-method.mjs --id APP-8`(1d011b6) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 없음. APP 큰 단위 ✅(보고서 승인 28d52b8). 다음: `[RULE]` 방식 반영 O62~O84 → PKG 첫 단위.
+
+### [INFRA-24] 계획
+- 근거: CORE 보고서 결정 18(O62~O77 승인, 2026-11-16)·APP 보고서 결정 4(O78~O84 승인, 2026-11-17) — 사용자 "모두 추천대로". 순서는 APP 보고서 머리(APP-8 뒤 `[RULE]`). 사용자 "이어서 해"(2026-11-17). 브랜치 `feat/INFRA-24`(main aaf4d91에서).
+- 지침은 앞의 `[RULE]` 커밋 a879077에서 바꿨다(O41): CLAUDE.md(O62·O63·O64·O65·O66·O67·O68·O69·O70·O71·O72·O73·O74·O75·O76·O77·O78·O79·O80·O81·O82·O83·O84), `.claude/agents/method-auditor.md`(감사자는 `npm test`를 돌리지 않고 last-run 기록을 읽음 — O64·O77·O84).
+- 이 노드의 기계 검사는 **O64 하나**: `scripts/check-method.mjs` `checkBigUnit()`의 big-unit-todo 근거에 last-run의 기록 시각(`at`)을 보인다. 판정(✅/❌)은 바꾸지 않는다.
+- 별도 INFRA 후보로 남김(이번 범위 밖): O63 기계 검사(목적 나무 `➖ 빼기` 노드를 sub-nodes에서 건너뜀 — 검사를 느슨하게 하므로 따로), O67 hook이 허용 출처·시각을 state에 남김(권한 규칙 → O10 검토 사례 필요), O77 실행기의 "기록을 쓰지 않는 실행 모드".
+- 미확인 항목(O13): 변화 없음 — Mac·Edge/Firefox(세션 밖), APP 결정 16 `%TEMP%\scoped_dir*` 정리(사용자 확인 대기).
+- O10: check-method는 사후 기계 검사이고 판정을 바꾸지 않고 근거 글자만 더한다 → 검토 에이전트 사례는 받지 않는다 [추측]. O59: 해당 없음.
+- 한 줄 보고: 목표 = 승인된 O62~O84 반영(지침은 [RULE]에서 끝, 이 노드는 O64 big-unit-todo 기록 시각) / 범위 = `scripts/check-method.mjs` `checkBigUnit()` big-unit-todo 근거, 새 `test/infra/check-method-infra24.test.mjs`(새 동작), 새 `test/infra/check-method-infra24-regression.test.mjs`(판정 그대로 — 구현 전에도 통과), `docs/method-feedback.md`(O62~O84 반영 위치), `docs/for-me/INFRA-24.md`, `docs/ai/progress.md` / 하지 않을 것 = O63·O67·O77 기계 검사, hook·실행기(`scripts/test.mjs`) 변경, 과거 기록 고치기
+- 예상 [추측] (판정 기준 포함):
+  - E574: 구현 전(지금 check-method, stub 없음 — 기존 함수에 글자만 더함)에서 `npm run test:red -- test/infra/check-method-infra24.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. `npm test -- test/infra/check-method-infra24-regression.test.mjs` → 모두 통과. 판정: 실패 수 = 새 동작 테스트 수·오류 0, 회귀 실패 0이면 일치.
+  - E575: 구현 뒤 `npm test -- test/infra/check-method-infra24.test.mjs test/infra/check-method-infra24-regression.test.mjs test/infra/check-method-infra12.test.mjs test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra8.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E576: 구현 뒤 `node scripts/check-method.mjs --id APP` → big-unit-todo 근거에 `.claude/state/last-run.json`의 `at`과 같은 글자가 있다. 판정: 같은 글자가 있으면 일치.
+  - E577: 구현 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 실패 0이 한 번**(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 실패 0이면 일치.
+- 실측 (명령 원문):
+  - E574 일치(92bec8f 커밋 전, 구현 전 check-method — stub 없음): `npm.cmd run test:red -- test/infra/check-method-infra24.test.mjs` → tests 3 / fail 3, 모두 AssertionError, 오류 0. `npm.cmd test -- test/infra/check-method-infra24-regression.test.mjs` → 3/3.
+  - E575 일치(9b24e35): `npm.cmd test -- test/infra/check-method-infra24.test.mjs test/infra/check-method-infra24-regression.test.mjs test/infra/check-method-infra12.test.mjs test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra8.test.mjs` → tests 39 / pass 39 / fail 0.
+  - E576 일치(9b24e35): `node scripts/check-method.mjs --id APP` → `| big-unit-todo | ❌ | 마지막 npm test | 마지막 npm test: 전체 실행 아니오, 실패 0, APP 대기 0개, 기록 시각 2026-11-17T09:56:36.866Z |`, `node -e "console.log(require('./.claude/state/last-run.json').at)"` → 2026-11-17T09:56:36.866Z(같음). ❌는 마지막 실행이 E575의 일부 실행이라서(판정 그대로).
+  - E577 일치(9b24e35, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 7,283/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → exit 0, Node 440개 실패 0·todo 0, Rust 181개 실패 0, last-run at 2026-11-17T10:08:48.757Z·full true·total 621·failed 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 101.1초 · 따로 453.8초 · 포트 기다림 105.6초 · Rust 20.5초.
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.

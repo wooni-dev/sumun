@@ -183,10 +183,12 @@ export function checkBigUnit({ id, subnodes, reportText, lastRun }) {
   // 사례 23~26: 일부만 실행한 기록, 실패가 남은 기록, 기록 없음으로는 통과하지 않는다. 판정 근거는 실행기가 쓴 기록이다(문구가 아니라)
   const wait = lastRun?.bigTodo?.[id]?.todo ?? 0;
   const todoOk = !!lastRun && lastRun.full === true && lastRun.failed === 0 && wait === 0;
+  // [INFRA-24] O64: 기록 시각을 보여 보고서의 실행·감사자 실행과 같은 기록인지 대조하게 한다(판정은 그대로)
+  const at = lastRun?.at ? `기록 시각 ${lastRun.at}` : '기록 시각 없음';
   add(
     'big-unit-todo',
     todoOk,
-    !lastRun ? '마지막 실행 기록(.claude/state/last-run.json) 없음' : `마지막 npm test: 전체 실행 ${lastRun.full === true ? '예' : '아니오'}, 실패 ${lastRun.failed}, ${id} 대기 ${wait}개`,
+    !lastRun ? '마지막 실행 기록(.claude/state/last-run.json) 없음' : `마지막 npm test: 전체 실행 ${lastRun.full === true ? '예' : '아니오'}, 실패 ${lastRun.failed}, ${id} 대기 ${wait}개, ${at}`,
     '마지막 npm test',
   );
   return results;
