@@ -1,0 +1,14 @@
+# [WID 검토] 실험용 최소 Tauri 앱: main + widget(늘 위) 두 창 + 트레이. sumun과 같은 tauri 판.
+[package]
+name = "widprobe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+tauri = { version = "=2.12.5", features = ["tray-icon"] }
+
+[build-dependencies]
+tauri-build = { version = "=2.7.4", features = [] }

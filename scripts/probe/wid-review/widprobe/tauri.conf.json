@@ -1,0 +1,12 @@
+{
+  "productName": "widprobe",
+  "version": "0.0.0",
+  "identifier": "dev.sumun.widprobe",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [],
+    "security": { "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": { "active": false, "icon": ["../../../../icons/icon.ico"] }
+}
