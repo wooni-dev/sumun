@@ -16,6 +16,8 @@
 //! - [CORE-5c] 목적지에 연결한 평문 요청의 헤더(받은 그대로)·요청 몸·응답 헤더·응답 몸을 기록에 담는다(앞 1MiB — capture.rs).
 //!   중계는 지금처럼 받은 그대로 전부. chunked 응답은 기록에만 푼 데이터를(N6), 압축은 풀지 않는다(N5).
 //! - [CORE-5b] 프록시가 고정 응답을 실제로 보내면 그 코드를 기록의 local에 남긴다(N10 — 목적지 응답 status와 구별).
+//! - [APP-6] 평문 요청이 다른 사이트에서 왔고(origin::foreign) 판정한 실제 주소에 내부 주소가 있으면 연결 전에 403 private-net(X15).
+//!   CONNECT는 출처 머리가 없어 판정하지 않는다(Q2). v4를 품은 v6 리터럴(내부)은 둘 다 403 private-net(Q10).
 //! - [CORE-5] 평문도 머리를 받자마자 줄을 만들고(N2 (다)) 거절·연결 주소·응답 머리의 상태를 같은 줄에 채운다. 기록 멈춤은 FlowLog가 맡는다.
 use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, Shutdown, SocketAddr, TcpListener, TcpStream};
@@ -31,6 +33,7 @@ use super::flow::FlowLog;
 use super::guard;
 use super::http1::{self, CopyErr, Headers, Parsed, ReqBody, ReqHead, RespBody};
 use super::listen::Bound;
+use super::origin;
 use super::tunnel;
 
 /// 요청 몸을 읽을 때·응답을 쓸 때 한 번의 읽기·쓰기 제한
@@ -194,6 +197,8 @@ const NOT_ABSOLUTE: Reply = (400, "Bad Request", "sumun: 프록시 요청은 htt
 const BAD_TARGET: Reply = (400, "Bad Request", "sumun: CONNECT 대상은 호스트:포트 모양이어야 합니다\n");
 const BAD_HOST: Reply = (400, "Bad Request", "sumun: 목적지 호스트 모양이 올바르지 않습니다\n");
 const REBIND: Reply = (403, "Forbidden", "sumun: 내부 주소로 풀리는 이름이라 막았습니다\n");
+// [APP-6] 출처 글자를 되돌려 보내지 않는 고정 문구(Q8·Q9)
+const PRIVATE_NET: Reply = (403, "Forbidden", "sumun: 다른 사이트에서 이 PC·내부망 주소로 보낸 요청이라 막았습니다\n");
 const HEAD_TIMEOUT: Reply = (408, "Request Timeout", "sumun: 요청 머리가 제때 도착하지 않았습니다\n");
 const EXPECTATION: Reply = (417, "Expectation Failed", "sumun: 이 Expect 값은 지원하지 않습니다\n");
 const TOO_LARGE: Reply = (431, "Request Header Fields Too Large", "sumun: 요청 헤더가 너무 큽니다\n");
@@ -336,9 +341,16 @@ fn refused(why: &'static str, reply: Reply) -> Refused {
 /// [CORE-4] 평문·CONNECT 공용: Via 루프 508 → 판정(해석 포함, 연결 합계 시간 안 — L10) → 자기 포트 508 → 리바인딩 403 → 연결(L8·L14).
 /// 해석은 dest::decide 안에서 한 번뿐이고, 판정한 주소 목록으로만 연결한다(B5).
 /// [CORE-4b] 돌려주는 bool = 허용 목록 덕분에 연결했는가(M14). 허용 이름도 목록 전체의 자기 포트 508을 본다(A9).
-fn route(host: &Host, port: u16, headers: &Headers, ctx: &Ctx) -> Result<(TcpStream, SocketAddr, bool), Refused> {
+/// [APP-6] `cross` = 다른 사이트에서 온 평문 요청(origin::foreign). 판정한 실제 주소 중 내부 주소가 있으면 연결 전에 403 private-net(Q7·Q9·V13).
+/// v4를 품은 v6 리터럴(내부)은 평문·CONNECT 모두 403 private-net(Q10).
+fn route(host: &Host, port: u16, headers: &Headers, ctx: &Ctx, cross: bool) -> Result<(TcpStream, SocketAddr, bool), Refused> {
     if passed_sumun(headers) {
         return Err(refused("loop", LOOP));
+    }
+    if let Host::Ip(ip) = host {
+        if origin::embedded_internal(*ip) {
+            return Err(Refused { why: "private-net", reply: PRIVATE_NET, blocked: Some(ip.to_string()) });
+        }
     }
     let deadline = Instant::now() + ctx.limits.connect_total;
     let (addrs, allowed) = match dest::decide_with(host, port, &ctx.net, &ctx.allow, deadline) {
@@ -354,6 +366,11 @@ fn route(host: &Host, port: u16, headers: &Headers, ctx: &Ctx) -> Result<(TcpStr
     };
     if addrs.iter().any(|a| is_self(a, ctx.own_port)) {
         return Err(refused("loop", LOOP));
+    }
+    if cross {
+        if let Some(a) = addrs.iter().find(|a| dest::is_internal(a.ip())) {
+            return Err(Refused { why: "private-net", reply: PRIVATE_NET, blocked: Some(a.ip().to_string()) });
+        }
     }
     let (s, at) = dest::connect_staggered(&addrs, deadline).ok_or_else(|| refused("unreachable", UNREACHABLE))?;
     Ok((s, at, allowed))
@@ -411,7 +428,8 @@ fn connect_tunnel(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowL
     // 연결을 기다리기 전에 줄을 만든다(T6)
     let started = Instant::now();
     let id = log.start(&head.method, &head.target);
-    let upstream = match route(&host, port, &head.headers, ctx) {
+    // [APP-6] 터널은 출처 머리가 없어 다른 사이트인지 알 수 없다 — 출처 판정 없음(Q2), v4를 품은 v6 리터럴만 막는다(Q10)
+    let upstream = match route(&host, port, &head.headers, ctx, false) {
         Ok((s, at, allowed)) => {
             log.set_addr(id, &at.to_string());
             if allowed {
@@ -472,7 +490,10 @@ fn plain_request(mut client: TcpStream, head: &ReqHead, buf: &[u8], log: &FlowLo
         [v] if String::from_utf8_lossy(v).trim().eq_ignore_ascii_case("100-continue") => body != ReqBody::Length(0),
         _ => return fail(&mut client, "bad-request", EXPECTATION),
     };
-    let (mut upstream, at, allowed) = match route(&host, t.port, &head.headers, ctx) {
+    // [APP-6] 다른 사이트에서 온 요청인가(출처 머리 판정, 목적지가 내부 주소일 때만 route가 쓴다 — Q7)
+    let own = (ctx.net.own_ips)();
+    let cross = origin::foreign(&head.headers, &head.method, &host, &own, &ctx.allow);
+    let (mut upstream, at, allowed) = match route(&host, t.port, &head.headers, ctx, cross) {
         Ok(v) => v,
         Err(e) => {
             if let Some(ip) = &e.blocked {
