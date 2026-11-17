@@ -68,7 +68,7 @@ function draw(f) {
   flowsById.set(f.id, f);
 }
 const REBIND_HINT = ' — 이름이 내부 주소로 풀려 막음(DNS 리바인딩 방어). 믿는 이름이면 %LOCALAPPDATA%\\sumun\\settings.json의 allow에 넣고 앱을 다시 켜세요';
-const PRIVATE_NET_HINT = ' — 다른 사이트에서 이 PC·내부망 주소로 보낸 요청이라 막음(사설망 보호). 믿는 사이트면 그 출처(예: https://example.com)를 %LOCALAPPDATA%\\sumun\\settings.json의 crossSiteAllow에 넣고 앱을 다시 켜세요';
+const PRIVATE_NET_HINT = ' — 다른 사이트에서 이 PC·내부망 주소로 보낸 요청이라 막음(사설망 보호). 믿는 사이트면 그 출처(스킴·호스트·포트)를 %LOCALAPPDATA%\\sumun\\settings.json의 crossSiteAllow에 넣고 앱을 다시 켜세요';
 
 // ---------- [APP-1] 상세: 줄을 고르면 flow_detail(id)로 헤더·본문을 받아 글자로만 그린다(X1·X3) ----------
 // 헤더 값·본문은 base64 바이트(Z19). UTF-8로 읽을 수 있으면 글자, 아니면 바이트를 \xNN(헤더) 또는 16진(본문)으로.
