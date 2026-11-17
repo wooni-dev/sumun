@@ -1,5 +1,6 @@
 //! [CORE-1] Tauri 창: 프록시 상태와 기록을 보여 준다.
 //! 창이 부를 수 있는 명령은 proxy_state·flows_since·set_paused·paused뿐이다(build.rs 목록 + capabilities/default.json, R3·V1).
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use serde::Deserialize;
@@ -9,8 +10,9 @@ use sumun::core::dest::Net;
 use sumun::core::filter::Filter;
 use sumun::core::flow::{Flow, FlowLog, WINDOW_BYTES, WINDOW_ROWS};
 use sumun::core::view::{view, view_decoded, DetailView};
-use sumun::core::{guard, listen, port, relay, webview_env};
-use tauri::{WebviewUrl, WebviewWindowBuilder};
+use sumun::core::{guard, listen, port, relay, webview_env, widget};
+use tauri::webview::PageLoadEvent;
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 struct AppState {
     log: Arc<FlowLog>,
@@ -33,8 +35,10 @@ fn proxy_state(st: tauri::State<'_, AppState>) -> String {
         s.push_str(" · 기록 멈춤");
     }
     // [APP-5] 고정 경고(Z1 — 디버그 빌드는 경고만, 릴리스 시작 거부는 PKG). 환경 변수 값은 되비추지 않는다
+    // [WID-3] 문구는 상수 하나 — 위젯이 같은 글자를 찾아 별도 요소로 보인다(WN6)
     if st.remote_debug {
-        s.push_str(" · ⚠ 원격 디버깅이 켜져 있음(다른 프로그램이 기록을 읽고 버튼을 누를 수 있음)");
+        s.push_str(" · ");
+        s.push_str(webview_env::WARNING);
     }
     s
 }
@@ -93,6 +97,44 @@ fn own_page(url: &tauri::Url) -> bool {
     url.scheme() == "http" && url.host_str() == Some("tauri.localhost") && url.port().is_none()
 }
 
+// [WID-3] 위젯 창 틀(wid3-cases, 결정 WJ3 (나)·WJ9·WJ10 (나)·WJ12 (나)·WN1~WN4·WN6 (가)).
+// - 늘 위, 앞 창이 되지 않음(focusable(false) = WS_EX_NOACTIVATE — 클릭해도 다른 프로그램의 입력을 빼앗지 않음, WK3). set_focus를 부르지 않는다.
+// - 작업 표시줄 단추·테두리 없음, 크기 고정, 위치는 주 모니터 작업 영역 오른쪽 아래(WN3 — 저장하지 않음). 옮기기는 화면의 CSS app-region 띠(WN1 — 권한 없음).
+// - 권한은 capabilities/widget.json의 명령 넷(WJ12). 창 이동은 widget.html 안에서만(WN4), 바깥 요청은 main과 같이 막는다(WD3).
+// - 닫기 = 숨김(WN2): 작업 표시줄 단추가 없으니 트레이 "위젯 보이기/숨기기"로 되돌린다.
+fn open_widget<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<()> {
+    let (x, y) = match app.primary_monitor()? {
+        Some(m) => {
+            let a = m.work_area();
+            widget::place(a.position.x, a.position.y, a.size.width, a.size.height, m.scale_factor())
+        }
+        None => (widget::MARGIN, widget::MARGIN),
+    };
+    let w = WebviewWindowBuilder::new(app, "widget", WebviewUrl::App("widget.html".into()))
+        .title("sumun 위젯")
+        .inner_size(widget::WIDTH, widget::HEIGHT)
+        .position(x, y)
+        .resizable(false)
+        .maximizable(false)
+        .minimizable(false)
+        .decorations(false)
+        .always_on_top(true)
+        .focusable(false)
+        .focused(false)
+        .skip_taskbar(true)
+        .on_navigation(|u| widget::widget_page(u.as_str()))
+        .build()?;
+    crate::app_nav::block_outside_requests(&w)?;
+    let hide = w.clone();
+    w.on_window_event(move |e| {
+        if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+            api.prevent_close();
+            let _ = hide.hide();
+        }
+    });
+    Ok(())
+}
+
 pub fn run() {
     // [CORE-2] 패닉 내용(헤더 값이 들 수 있음) 대신 고정 문구만 stderr로(C30)
     guard::install_panic_hook();
@@ -123,10 +165,26 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
         .setup(move |app| {
             // 두 겹: on_navigation은 창이 바깥 페이지로 바뀌지 않게, block_outside_requests는 요청 머리가 나가지 않게(WID-1 WD1)
+            // [WID-3] 위젯은 main 화면을 다 읽은 뒤에 한 번 만든다 — 시험 도구가 첫 창(main)에 붙을 여유(progress "[WID-3] 계획" 추가 실측).
+            // 창 만들기는 이벤트 처리기 밖(새 스레드)에서 — 처리기 안에서 창을 만들면 Windows에서 멈출 수 있다 [추측: Tauri 문서]
+            let opened = Arc::new(AtomicBool::new(false));
             let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("sumun")
                 .inner_size(900.0, 600.0)
                 .on_navigation(own_page)
+                .on_page_load(move |w, p| {
+                    if p.event() == PageLoadEvent::Finished && !opened.swap(true, Ordering::SeqCst) {
+                        let app = w.app_handle().clone();
+                        std::thread::spawn(move || {
+                            if open_widget(&app).is_err() {
+                                // 출력 매크로 대신 고정 바이트만(C30)
+                                use std::io::Write;
+                                let _ = std::io::stderr().write_all("sumun: 위젯 창을 열지 못해 끝냅니다\n".as_bytes());
+                                app.exit(1);
+                            }
+                        });
+                    }
+                })
                 .build()?;
             crate::app_nav::block_outside_requests(&main)?;
             // [WID-2] main 닫기 = 트레이로 숨김(WJ6 (나)) — 프록시·기록은 그대로, 트레이가 상태·건수를 보이고 "종료"로 끝낸다(WD22 ②)

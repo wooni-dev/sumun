@@ -3,6 +3,7 @@
 //! - 메뉴 id는 `tray::action_of`로만 해석한다(Rust 테스트가 같은 길을 본다).
 //! - 표시 갱신은 타이머 스레드 한 곳에서 `TICK_MS`마다, 바뀐 때만(WD21).
 //! - 왼쪽 클릭·"창 열기" = main 보이기(WE7), "종료" = 앱 끝(포트·웹뷰 함께, WD23).
+//! - [WID-3] "위젯 보이기/숨기기" = 위젯 창 보이기·숨기기(wid3-cases WK4·WK5, 결정 WN2 (가)).
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -16,8 +17,10 @@ use tauri::{AppHandle, Manager, Runtime};
 pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool) -> tauri::Result<()> {
     let pause = MenuItem::with_id(app, "pause", tray::pause_label(false), on, None::<&str>)?;
     let show = MenuItem::with_id(app, "show", "창 열기", true, None::<&str>)?;
+    // [WID-3] 위젯은 작업 표시줄 단추가 없어 닫으면(숨김) 여기로만 되돌린다(WN2 (가)). 글자는 고정(WD19)
+    let widget = MenuItem::with_id(app, "widget", "위젯 보이기/숨기기", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&pause, &show, &quit])?;
+    let menu = Menu::with_items(app, &[&pause, &show, &widget, &quit])?;
     let first = Display { on, paused: log.paused(), count: log.recorded() };
     let menu_log = log.clone();
     let mut b = TrayIconBuilder::with_id("sumun")
@@ -32,6 +35,7 @@ pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool) -> 
             }
             Some(Action::Show) => show_main(app),
             Some(Action::Quit) => app.exit(0),
+            Some(Action::ToggleWidget) => toggle_widget(app),
             None => {}
         })
         .on_tray_icon_event(|t, ev| {
@@ -56,6 +60,21 @@ pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool) -> 
         }
     });
     Ok(())
+}
+
+/// [WID-3] 위젯 보이기/숨기기. 위젯에는 set_focus를 부르지 않는다(WK3 — 앞 창이 되지 않음). 최소화돼 있을 때만 되살린다
+pub fn toggle_widget<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(w) = app.get_webview_window("widget") {
+        let minimized = w.is_minimized().unwrap_or(false);
+        if w.is_visible().unwrap_or(false) && !minimized {
+            let _ = w.hide();
+        } else {
+            if minimized {
+                let _ = w.unminimize();
+            }
+            let _ = w.show();
+        }
+    }
 }
 
 /// 숨긴 main을 다시 보인다(사용자가 트레이를 눌렀을 때만 앞으로 — WE6·WE7)
