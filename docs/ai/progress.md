@@ -1165,6 +1165,13 @@
   - E584: 구현 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 한 번** 종료 코드 0, 실패 0, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(위젯이 아직 없음 — WID-T (2)는 main 부분을 지나 위젯에서 실패) (O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
   - E585(O31, 실제 클라이언트): 구현 뒤 `node scripts/probe/wid-review/nav.mjs direct`와 `… proxy` → 요청 머리가 닿는 방식 0개(전에는 8개), 같은 출처 이동은 됨, proxy 모드의 앱 A 기록에 목적지 줄 0. 연결만 열림 수는 기록만. 판정: 머리 0·같은 출처 이동 됨·A 기록 0이면 일치.
 - 실측 (명령 원문):
+  - E580 [탐색](6eda810 — 실측 커밋 메시지에 자세히): `node scripts/probe/wid1/block.mjs "$LOCALAPPDATA/Temp/sumun-wid1-probe/target/debug/blockprobe.exe" noblock` → 머리가 닿는 방식 8가지. 같은 명령 `block` → 모두 머리 0, 연결만 열림 6가지(머리 0), 같은 출처 이동·IPC 됨. 웹뷰가 `http://tauri.localhost@127.0.0.1:D/…`를 그대로 넘김.
+  - E581 일치(3311c7c 커밋 전, stub): `npm.cmd run test:red -- test/wid/wid1_own_request.rs test/wid/wid1-app.test.ts test/wid/wid1-static.test.ts` → 5개 모두 실패(Rust 단언 2, Node 단언 3), 오류 0. 앱 실패 이유는 출력이 잘려 `npm.cmd run test:red -- test/wid/wid1-app.test.ts`로 다시 봄 — WD1 머리가 닿은 방식 14개, 프록시 머리 4개.
+  - E582 일치(같은 stub): `npm.cmd test -- test/wid/wid1-app-regression.test.ts test/wid/wid1-static-regression.test.ts` → 5/5. 진단 WD2 preconnect·iframe 연결 1·머리 0.
+  - E583 일치(a6985a3): `npm.cmd test -- test/wid/wid1_own_request.rs test/wid/wid1-app.test.ts test/wid/wid1-app-regression.test.ts test/wid/wid1-static.test.ts test/wid/wid1-static-regression.test.ts` → Node 8 + Rust 2, 실패 0.
+  - E584 첫 번째 실행(2번 중 1번째, a6985a3): 시작 전 남은 메모리 6,821MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → 종료 코드 1, last-run at 2026-11-17T12:20:45.212Z·full true·total 634·failed 1·exemptFailed 3, WID 대기 3·그중 실패 3, Rust 183개 중 실패 1. 실패 이름은 출력 필터(`head -60`)에서 잘려 Rust만 다시 실행: `npm.cmd test -- $(ls test/*/*.rs | grep -v "/_")` → `d_core::defense_regression::product_source_has_no_print_or_debug_macros` FAIL — `panicked at test/core/defense_regression.rs:240:13: assertion failed: !src.contains(m)`, 183개 중 182 통과. **단언 실패 1(환경 실패 0) — 범위 안 결함(O26)**.
+    - 결함: `src/app_nav.rs`가 차단을 못 달 때 `eprintln!`으로 고정 문구를 찍는다. 기존 규칙 C30(제품 코드에 `println!`·`eprintln!`·`print!(`·`eprint!(`·`dbg!(` 없음 — 기록 내용이 stdout·stderr로 새는 길을 막음)에 걸린다. 내용은 고정 문구라 새는 것은 없지만 규칙 위반이다 [확인됨: 위 실행].
+    - 고칠 방법: `src/core/guard.rs`와 같이 `std::io::stderr().write_all(고정 바이트)`로 바꾼다. 재현 테스트는 새로 쓰지 않고 기존 `test/core/defense_regression.rs`(위 명령과 출력이 결함 코드 a6985a3에서 실패한 기록 — O82)로 대신한다.
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
