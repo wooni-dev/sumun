@@ -40,7 +40,8 @@ brotli-decompressor = "=6.3.1"
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }
 # [WID-1] 창 안 바깥 요청 차단(WebView2 WebResourceRequested). wry·tauri가 쓰는 판 그대로(이미 Cargo.lock에 있음)
 webview2-com = "=0.39.1"
-windows = { version = "=0.62.2", features = ["Win32_Foundation"] }
+# [WID-3] Win32_UI_WindowsAndMessaging: 위젯을 활성화 없이 보이기(ShowWindow SW_SHOWNOACTIVATE — O26)
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 tauri-build = { version = "=2.7.4", features = [] }

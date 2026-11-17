@@ -62,19 +62,32 @@ pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool) -> 
     Ok(())
 }
 
-/// [WID-3] 위젯 보이기/숨기기. 위젯에는 set_focus를 부르지 않는다(WK3 — 앞 창이 되지 않음). 최소화돼 있을 때만 되살린다
+/// [WID-3] 위젯 보이기/숨기기. 위젯은 앞 창이 되지 않는다(WK3): set_focus를 부르지 않고, 보일 때도 활성화하지 않는다.
+/// tao의 show()는 처음 만들 때만 활성화 없이 보이고 그 뒤에는 SW_SHOW(활성화)라 쓰지 않는다(O26 — 3bae9e3).
 pub fn toggle_widget<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window("widget") {
-        let minimized = w.is_minimized().unwrap_or(false);
-        if w.is_visible().unwrap_or(false) && !minimized {
+        if w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) {
             let _ = w.hide();
         } else {
-            if minimized {
-                let _ = w.unminimize();
-            }
-            let _ = w.show();
+            show_no_activate(&w);
         }
     }
+}
+
+/// 활성화 없이 보이기(최소화돼 있으면 활성화 없이 되살림). 보임 판정 is_visible은 tao가 IsWindowVisible을 그대로 읽는다
+#[cfg(windows)]
+fn show_no_activate<R: Runtime>(w: &tauri::WebviewWindow<R>) {
+    use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_SHOWNOACTIVATE};
+    if let Ok(h) = w.hwnd() {
+        // SAFETY: 이 앱이 만든 살아 있는 창의 핸들. ShowWindow는 창 상태만 바꾼다
+        let _ = unsafe { ShowWindow(h, SW_SHOWNOACTIVATE) };
+    }
+}
+
+/// Windows 밖(MAC 큰 단위)은 아직 없다 — 창 차단(app_nav)이 먼저 컴파일을 막는다
+#[cfg(not(windows))]
+fn show_no_activate<R: Runtime>(w: &tauri::WebviewWindow<R>) {
+    let _ = w.show();
 }
 
 /// 숨긴 main을 다시 보인다(사용자가 트레이를 눌렀을 때만 앞으로 — WE6·WE7)
