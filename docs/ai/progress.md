@@ -6,6 +6,14 @@
 ## 현재
 - 2026-11-17: **[INFRA-21] 시작** — 브랜치 `feat/INFRA-21`(main 5ace905에서). 사용자 "이어서 해". APP-5(`feat/APP-5`, 구현·테스트 끝)는 전체 `npm test`가 무거운 앱 테스트의 병렬 부하로 불안정해 멈춰 둠 — 실행기를 먼저 고친다. 계획은 아래 "[INFRA-21] 계획".
   - **[INFRA-21] 끝** — E541·E542·E544 일치, E543 불일치(따로 묶음 17개 — 이 PR의 테스트 파일이 글자로 걸림, 피해는 시간뿐). 전체 540개 실패 0 두 번 연속, 약 6분. 다음: APP-5 마무리(E540 다시).
+  - **[APP-5] 끝** — E536~E539 일치, E540 네 번째에 일치(INFRA-21 뒤 545개 실패 0, 약 8분 30초). 다음: APP-6(사설망 보호).
+- **세션 종료(2026-11-17)**. 사용자: "다음 세션에서 이어서 할게". 지금 브랜치 `feat/APP-5`(이 기록 커밋까지), main = 5ace905(APP-4 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것(main 병합): [INFRA-19] 대기 파일 ui/ 인정(b3d9f3c), [APP-3] 필터(2f44626), [APP-4] 지운 줄 맞추기(633fb5b).
+  - **APP-5 상태**: 구현·테스트 커밋 끝(62c31d4~f66af6b, 테스트 수정 허용 f66af6b 포함). 작업 트리에 **커밋 안 한 문서 초안**: `docs/for-me/APP-5.md`(새 파일), `docs/ai/map.md`, `docs/ai/purpose-tree.md`(APP-5 ✅ — 병합 전이라 아직 커밋하지 않음). 남은 것: E540(전체 실패 0) → 문서 커밋 → 병합 → check-method → 병합 뒤 기록.
+  - **다음 세션 첫 일(추천, 사용자 답 대기)**: 아래 "[APP-5] 계획" 끝의 흐름을 막는 문제 — 새 INFRA 노드로 `scripts/test.mjs`가 무거운 테스트 파일(app4-app·app4-regression 등)을 병렬 묶음 뒤 직렬로 돌리게(O10 검토 사례 필요). 그 뒤 APP-5 마무리 → APP-6 → APP-7 → APP 큰 단위.
+    - INFRA 노드는 main에서 새 브랜치로 — 그 전에 `feat/APP-5`의 작업 트리 초안을 커밋하거나 보관해야 브랜치를 옮길 수 있다(초안 커밋은 `[APP-5] 문서`가 아니라 E540 뒤에).
+  - APP 보고서 결정 항목에 모을 것(추가): `docs/for-me/APP-3.md` 1~5, `APP-4.md` 1~5, `APP-5.md`(초안) 1~5, 범위 밖 CORE-T 흔들림·무거운 테스트 병렬 부하.
+- 2026-11-17: **[APP-5] 시작** — 브랜치 `feat/APP-5`(main 5ace905에서). 사용자 "이어서 해". 계획은 아래 "[APP-5] 계획".
 - 2026-11-17: **[APP-4] 시작** — 브랜치 `feat/APP-4`(main 2f3dab7에서). 사용자 "이어서 해". 계획은 아래 "[APP-4] 계획".
   - **[APP-4] 끝** — E532·E534 일치, E535 세 번째 실행에서 일치(첫째 X19 52ms → 범위 안 결함 수정, 둘째 CORE-T 흔들림 — 범위 밖). 전체 516개 실패 0. 다음: APP-5(창 환경).
 - 2026-11-17: **[APP-3] 시작** — 브랜치 `feat/APP-3`(main d1564f7에서). 사용자 "이어서 해". 계획은 아래 "[APP-3] 계획".
@@ -836,6 +844,38 @@
 - 계획과 달라진 점: 실측 커밋 2개(a65c34e·1526051), 테스트 구조 수정 2회(O48 — 준비 판정, X19를 회귀 파일로), 범위 안 결함 1건(O26 — a13cee3 기록, 9d518cd 수정, 재현 테스트는 기존 회귀로 대신), 전체 실행 3번.
 - APP 보고서에 올릴 것: `docs/for-me/APP-4.md` "알아 두실 것" 1~4, 아래 범위 밖 첫 줄(CORE-T 흔들림).
 - [APP-4] 완료: e4ce557..da5ea06, 병합 633fb5b. `node scripts/check-method.mjs --id APP-4`(633fb5b) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-5.
+
+### [APP-5] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17), app-cases.md 결정 Z1(원격 디버깅이 켜진 채 시작 — 릴리스는 거부(PKG), 디버그는 상태 글자에 고정 경고)·Z15(리바인딩 안내 = 고정 안내 + 설정 파일 경로, 버튼 없음) — 지속 승인으로 추천대로. 배정 X4·X5·X6·X20.
+- 미확인 항목(O13): 변화 없음.
+- O10·O59: X4·X5·X6·X20은 이 노드에 배정된 사례다. 새 명령·인자·권한 없이 시작 때 환경 변수 하나를 읽어(새 입력 경로지만 읽어서 경고 글자만 고정으로 붙임 — 값은 화면에 내보내지 않음) 상태 글자에 붙이고, 창은 기존 줄에 고정 글자를 붙인다. 새 외부 출력 없음 → 사례를 다시 받지 않는다. 환경 변수 판정의 변형(포트·파이프·대소문자·공백·다른 인자와 섞기)은 X4에 이미 적혀 있다.
+- 조사 [확인됨: app-cases.md 표·`scripts/probe/app-review/`]: tauri-driver로 켠 앱의 웹뷰 인자에 `--remote-debugging-port=0`(driver-args.mjs), `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=D`로 직접 켜면 127.0.0.1:D에 인증 없는 CDP(run.mjs cdp), 웹뷰 런타임이 `CONNECT config.edge.skype.com:443`, 저장소 표식 0(run.mjs store2). 테스트 앱은 `cargo build`(디버그).
+- 설계 [추측]:
+  - 새 `src/core/webview_env.rs`: `remote_debugging(args: &str) -> bool` — 공백으로 나눈 조각 중 대소문자 무시로 `--remote-debugging-port`·`--remote-debugging-pipe`로 시작하는 것이 있으면 참. `src/core/mod.rs`에 등록.
+  - `src/app.rs`: 시작 때 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`를 읽어 참이면 `proxy_state` 끝에 ` · ⚠ 원격 디버깅이 켜져 있음(다른 프로그램이 기록을 읽고 버튼을 누를 수 있음)`. 릴리스 빌드 시작 거부는 하지 않는다(PKG).
+  - `ui/main.js`: `error == "rebind"` 줄에 `span[data-rebind-hint]` 고정 안내 " — 이름이 내부 주소로 풀려 막음(DNS 리바인딩 방어). 믿는 이름이면 %LOCALAPPDATA%\sumun\settings.json의 allow에 넣고 앱을 다시 켜세요". 링크·버튼 없음(Z15).
+- 한 줄 보고: 목표 = 원격 디버깅이 켜진 채 뜬 앱은 상태 글자로 경고하고, 리바인딩으로 막힌 줄에는 어떻게 허용하는지 안내하며, 외부 요청 0·웹뷰 저장소 0을 회귀로 지킨다 / 범위 = 새 `src/core/webview_env.rs`(`remote_debugging`), `src/core/mod.rs`, `src/app.rs`(`proxy_state` 경고), `ui/main.js`(`draw`의 리바인딩 안내), 새 테스트 `test/app/webview_env.rs`(red)·`test/app/app5-app.test.ts`(red — X4 CDP·X20)·`test/app/app5-regression.test.ts`(회귀 — X5·X6), `docs/for-me/APP-5.md`·`docs/ai/map.md`·`purpose-tree.md`·`progress.md` / 하지 않을 것 = 릴리스 시작 거부(PKG), 레지스트리 정책 경로(미실측), 앱 웹뷰가 프록시를 쓰지 않게(Z16 — PKG), 설정 파일 열기·허용 버튼(Z15)
+- 예상 [추측] (판정 기준 포함):
+  - E536: 테스트 커밋 전 stub(`remote_debugging`이 늘 false)과 함께 `npm run test:red -- test/app/webview_env.rs test/app/app5-app.test.ts` → 새 테스트 모두 단언 실패(Rust는 "그 밖 패닉 0"), Node는 AssertionError만, 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E537 [탐색]: tauri-driver로 켠 앱의 상태 글자에도 경고가 붙는지(드라이버가 이 환경 변수로 인자를 넘기는지).
+  - E538: 구현 전 `npm test -- test/app/app5-regression.test.ts` → 통과(X5 외부 요청 0, X6 저장소 표식 0). 판정: 실패 0이면 일치.
+  - E539: 구현 뒤 `npm test -- test/app/webview_env.rs test/app/app5-app.test.ts test/app/app5-regression.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E540: 구현 뒤 `npm test`(전체) → 실패 0, 종료 코드 0, "인정되지 않은" 줄 없음. 판정: 모두면 일치(흔들림으로 실패하면 따로 실행 결과와 함께 기록).
+- 실측 (명령 원문, 지금까지):
+  - 실측 2a68dd9: `node scripts/probe/app5-env.mjs` → 직접 켠 앱은 `WEBVIEW2_USER_DATA_FOLDER`(임시 폴더)를 따름(EBWebView 생김), CDP page 있음.
+  - E536 일치(c812705 커밋 전, stub과 함께): `npm.cmd run test:red -- test/app/webview_env.rs test/app/app5-app.test.ts` → "3개 모두 실패", Node AssertionError 2·Rust 단언 1·그 밖 패닉 0·오류 0. 테스트 구조 수정 1회(O48 — 판정 테스트 둘을 하나로, 기대값 그대로).
+  - E538 일치(구현 전): `npm.cmd test -- test/app/app5-regression.test.ts` → 2/2.
+  - E539 일치(6a6bbc3 내용): `npm.cmd test -- test/app/webview_env.rs test/app/app5-app.test.ts test/app/app5-regression.test.ts` → Node 4/4, Rust 1개 실패 0(첫 실행, O57 횟수 0).
+  - E537 [탐색](12a7b46): `node scripts/probe/app5-driver.mjs` → 드라이버로 켠 앱 상태 글자에도 "⚠ 원격 디버깅이 켜져 있음(…)" — 드라이버도 이 환경 변수로 넘김.
+  - E540 첫 실행 **불일치**(12a7b46): `npm.cmd test` → Node 359 + Rust 162 = 521, 실패 3 — `test/app/app5-app.test.ts` X4, `test/app/app5-regression.test.ts` X5·X6 모두 `Error: EPERM, Permission denied: \\?\C:\Users\…\Temp\sumun-direct-…`(테스트 도우미 `test/app/_direct.mjs` close의 `rmSync`, X6은 테스트 끝의 `rmSync`). 단언 실패는 0. 원인 [추측]: 병렬 부하에서 웹뷰 프로세스(msedgewebview2)가 강제 종료 뒤에도 잠시 폴더 파일을 잡고 있음. 따로 실행(E539)에서는 통과.
+  - **테스트 결함 — 멈추고 사용자에게 보고(2026-11-17)**: 고칠 곳은 커밋된 테스트 파일 둘(`test/app/_direct.mjs` close의 `rmSync`, `test/app/app5-regression.test.ts` X6 끝의 `rmSync`). 제안: `rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 })`(Node의 Windows EBUSY·EPERM 재시도 옵션) — 기대값·검사는 바꾸지 않는다. "테스트 수정 허용"이 필요하다. 허용 전에는 app5 테스트 파일을 다시 돌리지 않는다(O57 — 실패가 남은 채 돌린 횟수: app5-app 0회, app5-regression 0회, 전체 1회).
+  - 사용자 "테스트 수정 허용"(2026-11-17) → f66af6b(허용). 고친 테스트가 구현 전 코드에서 여전히 실패함을 확인(커밋 메시지).
+  - E540 두 번째(f66af6b): `npm.cmd test` → 521개 중 실패 1 — APP-4 회귀 X19 "긴 작업 최대 55ms ≤ 0 + 50ms". APP-5 테스트는 모두 통과. `npm.cmd test -- test/app/app4-regression.test.ts` → 1/1.
+  - E540 세 번째(f66af6b): `npm.cmd test` → 실패 4 — X19 `fetch failed … connect EADDRINUSE 127.0.0.1:<포트>`(임시 포트 고갈), X16 "남은 줄 상세 본문" 5초 초과, X5 "100줄" 10초 초과, CORE-T "CORE 흐름". APP-T 대기 줄도 "로컬 출처 요청 /allowed가 B에 닿음" 15초 초과. **불일치**.
+  - **흐름을 막는 범위 밖 문제 — 멈추고 보고(2026-11-17, O8)**: APP-4의 무거운 테스트(X19 연결 20,000개, X16 1MiB×2×300건)가 다른 테스트와 병렬로 돌며 포트 고갈·시간 초과를 일으킨다 [확인됨: EADDRINUSE; 나머지 원인은 추측]. 전체 `npm test`가 안정적으로 실패 0이 되지 않아 APP-5를 병합하지 않고 둔다(브랜치 `feat/APP-5`, 문서 초안은 작업 트리). 제안: 새 INFRA 노드로 실행기(`scripts/test.mjs`)가 무거운 테스트 파일을 병렬 묶음이 끝난 뒤 따로(직렬로) 돌리게 한다 — 실행기 변경이라 O10 검토 사례가 필요.
+  - 사용자 "이어서 해"(2026-11-17, 새 세션) → 추천대로 [INFRA-21] 먼저(병합 ab3943f). `feat/APP-5`에 main 병합(0a93ce8), 문서 초안은 stash에서 되살림.
+  - E540 네 번째 **일치**(0a93ce8): `npm.cmd test`(백그라운드) → 종료 0, Node 383(병렬 331 + 따로 52 — 따로 19개 파일, APP 대기 3·그중 실패 2) + Rust 162 = 545, 실패 0, "인정되지 않은" 줄 없음. `node scripts/probe/infra21-real.mjs` → 합 = glob 54개·겹침 0. 시간: 병렬 107.3초·따로 373.9초·Rust 26.3초.
+- 계획과 달라진 점: 테스트 수정(사용자 허용) 1회(f66af6b — 웹뷰 폴더 지우기 재시도), 실행기 문제로 INFRA-21을 먼저 끝내고 돌아옴(E540 네 번째에 일치).
 
 ### [INFRA-21] 계획
 - 근거: APP-5 E540(브랜치 `feat/APP-5` cfdf0bf의 progress.md) — 전체 `npm test`가 무거운 앱 테스트의 병렬 부하로 안정적으로 실패 0이 되지 않아 APP-5를 병합하지 못함(흐름을 막는 범위 밖 문제, O8). 사용자 "이어서 해"(2026-11-17) + 지난 세션의 추천(새 INFRA로 실행기를 고친 뒤 APP-5 마무리) — 지속 승인으로 추천대로.
