@@ -242,7 +242,7 @@ async function loadDetail() {
   detailEl.replaceChildren();
   const f = flowsById.get(id);
   if (f) {
-    detailEl.append(el('p', visible(text(f) + hostNote(f.url))));
+    detailEl.append(el('p', visible(text(f) + hostNote(f.url)), { class: 'line' }));
     const urlLine = el('p', null, { class: 'tools' });
     urlLine.append(copyButton('url', () => f.url));
     detailEl.append(urlLine);

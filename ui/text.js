@@ -4,14 +4,13 @@
 // 호스트(X8): xn-- 꼬리표는 유니코드형을, 유니코드 이름은 punycode를 함께 보이고(Z7 (가)), 한 꼬리표에 라틴·키릴·그리스·아르메니아 문자가
 //   섞이면 경고. 해독기는 직접(RFC 3492), punycode로 바꾸기는 URL API(바깥 요청 없음). 한계: 한 문자 체계만으로 만든 가짜(전부 키릴)는 경고 못 함.
 
+// [APP-8] 목록 대신 유니코드 범주: 제어(Cc)·형식(Cf — 방향 바꿈·폭 없음·태그·보이지 않는 연산자 등)·줄/문단 구분(Zl·Zp).
+// 범주가 Lo라 따로 두는 것: 한글 채움 문자 U+115F·1160·3164·FFA0(빈칸처럼 보임). 예외: keepLines의 탭·LF·CR, 이모지 사이 ZWJ(scanHidden)
+var HIDDEN_CAT = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 function hiddenCp(cp, keepLines) {
-  if (cp <= 0x1f) return !(keepLines && (cp === 9 || cp === 10 || cp === 13));
-  if (cp >= 0x7f && cp <= 0x9f) return true;
-  if (cp === 0xad || cp === 0x61c || cp === 0x115f || cp === 0x1160 || cp === 0x2060 || cp === 0x3164 || cp === 0xfeff || cp === 0xffa0 || cp === 0xe0001) return true;
-  if (cp >= 0x200b && cp <= 0x200f) return true;
-  if (cp >= 0x202a && cp <= 0x202e) return true;
-  if (cp >= 0x2066 && cp <= 0x2069) return true;
-  return cp >= 0xe0020 && cp <= 0xe007f;
+  if (keepLines && (cp === 9 || cp === 10 || cp === 13)) return false;
+  if (cp === 0x115f || cp === 0x1160 || cp === 0x3164 || cp === 0xffa0) return true;
+  return HIDDEN_CAT.test(String.fromCodePoint(cp));
 }
 
 var EMOJI = /\p{Extended_Pictographic}/u;
@@ -116,6 +115,8 @@ function asciiHost(host) {
 
 // xn-- 뒤의 글자를 해독. ASCII가 아닌 글자가 있고, 다시 바꾸면 같은 xn--가 될 때만 — 아니면 null(원문 그대로 둔다)
 function punyDecode(label) {
+  // [APP-8] DNS 꼬리표는 63자까지 — "xn--"를 뺀 59자를 넘으면 해독하지 않는다(긴 입력의 해독 비용, 검토 에이전트 puny-cost)
+  if (String(label).length > 59) return null;
   const s = punyRaw(String(label));
   if (s == null || !Array.from(s).some((c) => c.codePointAt(0) > 127)) return null;
   return asciiHost(s) === `xn--${String(label).toLowerCase()}` ? s : null;
@@ -145,6 +146,8 @@ function hostNote(target) {
   const host = hostOf(target);
   if (!host) return '';
   const labels = host.split('.');
+  // [APP-8] DNS 길이 제한(꼬리표 63자·이름 253자)을 넘는 이름은 해독하지 않고 경고만(코어는 길이를 제한하지 않는다)
+  if (host.length > 253 || labels.some((l) => l.length > 63)) return ' ⚠ 이름이 DNS 길이 제한을 넘음';
   let note = '';
   let unicode = labels;
   if (Array.from(host).some((c) => c.codePointAt(0) > 127)) {
