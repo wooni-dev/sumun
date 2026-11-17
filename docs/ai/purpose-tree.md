@@ -52,11 +52,14 @@
  │   ├ [APP-4] 10,000줄 그리기·코어가 지운 줄 맞추기   ✅  → ui/main.js  (X16·X19)
  │   ├ [APP-5] 창 환경: 원격 디버깅 경고(릴리스 거부는 PKG)·외부 자원 0·웹뷰 저장소·리바인딩 안내   ✅  → src/core/webview_env.rs, src/app.rs, ui/main.js  (X4·X5·X6·X20)
  │   ├ [APP-6] 프록시를 거친 교차 사이트 요청의 사설망 보호(코어 판정, 설정으로 허용)   ✅  → src/core/origin.rs, allow.rs, relay.rs, ui/main.js  (X15)
- │   └ [APP-7] 숨은 문자·punycode 표시   ✅  → ui/text.js, ui/main.js, ui/index.html  (X7·X8)  대기 파일 ui/text.js
+ │   ├ [APP-7] 숨은 문자·punycode 표시   ✅  → ui/text.js, ui/main.js, ui/index.html  (X7·X8)  대기 파일 ui/text.js
+ │   └ [APP-8] 숨은 문자를 유니코드 범주(Cf·Zl·Zp·Cc)로 넓힘, 긴 xn-- 꼬리표 생략, 줄 방향 격리, 화면 코드·테스트 소스 숨은 문자 정적 검사(APP 보고서 결정 1·11)   ⬜  → ui/text.js, ui/main.js
  │         (APP-T·APP-1~7: 2026-11-16 Claude가 나눔 — 사용자 지속 승인 "추천대로". 검토 에이전트는 X15를 CORE 새 노드로 제안, CORE가 ✅라 APP-6으로)
+ │         (APP-8: APP 보고서 결정 1 (가) — 2026-11-17 사용자 "모두 추천대로". APP는 APP-8 뒤 ✅)
  ├ [WID] 위젯 — 왜: 늘 켜 두고 흘끗 보기. 트레이 아이콘(켜기·끄기·건수) + 늘 위에 떠 있는 작은 창     ⬜  의존: APP
  ├ [PKG] 설치 — 왜: 설치형으로 쓰기. Windows 설치 파일·시작 메뉴·제거, 시스템 프록시를 켜 둔 채    ⬜  의존: APP, WID
  │        끌 때 경고
+ │        (PKG 첫 작은 단위 후보: 창 안 이동이 요청을 내보내지 않게 — CSP form-action·base-uri·frame-src, 이동 시작 전 차단(APP 보고서 결정 2), 원격 디버깅 릴리스 시작 거부·레지스트리 경로(결정 8))
  ├ [MAC] Mac 지원 ⚠ — 왜: Mac에서도 같은 프로그램. 메뉴 막대, Mac 프록시 설정 경고, .dmg            ⬜  의존: PKG
  │        ⚠ 시험할 Mac이 있는지 미정(2026-11-13 "없음"으로 가정 — 만들기는 하되 실제 시험은 Mac이 생기면)
  └ [HTTPS] 내용 복호화 — 왜: 관심이 생기면 HTTPS 내용까지 보기. 참고: 태그 node-final의 TLS·SEC     ⏸ 보류

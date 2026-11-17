@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **APP 보고서 승인** — 사용자 "모두 추천대로"(결정 1~16 (가)). 순서: ① INFRA-23(결정 3 — 테스트 흔들림·TIME_WAIT) ② APP-8(결정 1·11, 목적 나무에 ⬜ 추가) 뒤 APP ✅ ③ `[RULE]` 방식 반영 O62~O84 ④ PKG 첫 단위로 창 이동 차단·원격 디버깅 릴리스 거부(목적 나무 PKG 아래 후보로 적음). APP는 APP-8 끝까지 "🔨 확인 대기".
 - 2026-11-17: **[APP] 큰 단위 보고서** — `docs/for-me/APP-report.md`. 전체 `npm test` 593개 실패 0·대기 0(다른 일이 없을 때 — 바로 앞 실행은 X20 EADDRINUSE 1개, 끝난 뒤 TIME_WAIT 11,323개), 검토 에이전트 일치 25 / 일부 일치 1 / 불일치 0 / 확인 못함 0(scripts/review/app/ — 0ca8e20), 감사 기록 method-feedback.md(O79~O84), 경로별 실제 클라이언트 9개 OK(scripts/probe/app-report.mjs — 0ca8e20). 새로 답이 필요한 결정 1★(숨은 문자 57개 빈틈 → APP-8)·2★(창 이동 요청 1개 누출 → CSP·이동 차단)·3★(테스트 흔들림 — 연결용 포트 고갈 후보 → INFRA)·4★(O78~O84 승인, O62~O77 반영). 사용자 답 대기.
   - 보고서 뒤 `node scripts/check-method.mjs --id APP`(2730381) → 큰 단위 규칙 6개 모두 ✅(sub-nodes — ⚠ 허용됨 APP-2·APP-5 test-unchanged, merge-records, big-unit-test, big-unit-report, big-unit-review, big-unit-todo 전체·실패 0·APP 대기 0).
 - **세션 종료(2026-11-17, 세 번째)**. 사용자: "다음 세션에서 돌려"(전체 npm test 다시 실행은 다음 세션에서). 지금 브랜치 `feat/APP-7`(이 기록 커밋까지), main = 60ba206(INFRA-22 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
