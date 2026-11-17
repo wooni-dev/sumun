@@ -5,6 +5,7 @@
 
 ## 현재
 - 2026-11-17: **[INFRA-21] 시작** — 브랜치 `feat/INFRA-21`(main 5ace905에서). 사용자 "이어서 해". APP-5(`feat/APP-5`, 구현·테스트 끝)는 전체 `npm test`가 무거운 앱 테스트의 병렬 부하로 불안정해 멈춰 둠 — 실행기를 먼저 고친다. 계획은 아래 "[INFRA-21] 계획".
+  - **[INFRA-21] 끝** — E541·E542·E544 일치, E543 불일치(따로 묶음 17개 — 이 PR의 테스트 파일이 글자로 걸림, 피해는 시간뿐). 전체 540개 실패 0 두 번 연속, 약 6분. 다음: APP-5 마무리(E540 다시).
 - 2026-11-17: **[APP-4] 시작** — 브랜치 `feat/APP-4`(main 2f3dab7에서). 사용자 "이어서 해". 계획은 아래 "[APP-4] 계획".
   - **[APP-4] 끝** — E532·E534 일치, E535 세 번째 실행에서 일치(첫째 X19 52ms → 범위 안 결함 수정, 둘째 CORE-T 흔들림 — 범위 밖). 전체 516개 실패 0. 다음: APP-5(창 환경).
 - 2026-11-17: **[APP-3] 시작** — 브랜치 `feat/APP-3`(main d1564f7에서). 사용자 "이어서 해". 계획은 아래 "[APP-3] 계획".
@@ -852,6 +853,14 @@
   - E543(O31 — 실제 클라이언트 = `npm test` 그 자체): 구현 뒤 전체 `npm test`(백그라운드) → 종료 코드 0, 실패 0, "따로 실행(하나씩): 16개" 줄, junit 두 개의 파일 집합 합 = `fs.globSync` 50개·겹침 0(`node scripts/probe/infra21-real.mjs`가 junit을 읽어 확인). 판정: 넷 다면 일치.
   - E544: E543 바로 다음 전체 `npm test` 한 번 더 → 실패 0. 판정: 실패 0이면 일치(2회 연속 안정).
   - E545 [탐색]: 전체 실행 시간(병렬 묶음·따로 묶음·Rust 각각).
+- 실측 (명령 원문):
+  - E541 일치(6a80d73 커밋 전, stub과 함께): `npm.cmd run test:red -- test/infra/node-plan.test.mjs` → "14개 모두 실패", AssertionError 14·오류 0. `npm.cmd test -- test/infra/node-plan-regression.test.mjs` → 10/10(구현 전).
+  - E542 일치(c87fe74 내용, 새 테스트 첫 실행): `npm.cmd test -- test/infra/node-plan.test.mjs test/infra/node-plan-regression.test.mjs test/infra/test-force-exit.test.mjs test/infra/streak.test.mjs` → 병렬 16·따로 14, 실패 0.
+  - E543 **불일치**(7d8f46e, 기준 넷 중 하나): `npm.cmd test`(백그라운드) → 종료 0, Node 379(병렬 331 + 따로 48, todo 3 — APP 대기 3·그중 실패 2) + Rust 161 = 540, 실패 0. `node scripts/probe/infra21-real.mjs` → junit 두 개, 합 = glob 52개, 겹침 0, 따로 묶음 = isSerial — 그러나 "따로 실행(하나씩): **17개**"(예상 16). 원인 [확인됨]: `test/infra/node-plan.test.mjs`가 테스트 자료 글자로 앱 도우미 import를 담아 isSerial에 걸림. 피해는 시간(약 4초)뿐이라 고치지 않음 → 보고서 결정 항목.
+  - E544 일치(7d8f46e): `npm.cmd test` 다시 → 540개 실패 0, 종료 0, full true. probe "모두 OK".
+  - E545 [탐색]: 첫째 병렬 100.8초·따로 275.9초·Rust 23.0초, 둘째 98.1초·232.2초·16.7초.
+- 계획과 달라진 점: E543 기준의 "16개"가 17개(위). 구현 1 커밋(a189a9a)의 검증은 "실행 불가"(도우미가 작업 트리의 test.mjs를 복사).
+- 다음: 병합 → check-method → 병합 뒤 기록 → `feat/APP-5`에서 main 병합·stash 되살림 → E540 다시.
 
 ## 범위 밖 문제
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
