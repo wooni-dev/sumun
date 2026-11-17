@@ -1,0 +1,4 @@
+body { margin: 0; font: 13px sans-serif; background: #fff; }
+body.w { background: #ffe; }
+.drag { app-region: drag; height: 40px; background: #cde; }
+.warn { white-space: nowrap; }
