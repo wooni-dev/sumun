@@ -4,6 +4,12 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-17, 다섯 번째)**. 사용자: "다음 세션에서 이어서 할게". 지금 브랜치 `main` = 이 기록 커밋(WID-T 병합 뒤 기록 8300b19 다음). 작업 트리 깨끗. GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: [APP-8] 마무리(테스트 수정 허용 6ac8b7b, 병합 1d011b6) → **APP ✅**, [INFRA-24] O62~O84 반영(`[RULE]` a879077, check-method O64, 병합 63b6b9c), **[WID] 큰 단위 시작** — 사례 `docs/ai/wid-cases.md`(WD1~WD25·WE1~WE11·WJ1~WJ13 추천대로), [WID-T] 큰 단위 테스트(병합 4ba1332, 대기 3·대기 파일 ui/widget.js).
+  - **다음 세션 첫 일: [WID-1] main 창 안 이동 차단** — 배정 WD1·WD2·WD4·WD5·WD7, WE2·WE3·WE4, 결정 WJ1 (가)(요청 내용이 하나도 안 나가게, 연결만 열리는 것은 기록만). 사례가 이미 이 노드에 배정됐고 새 공격면 없음(O59 — 계획 커밋에 적기). 핵심 사실: Tauri `on_navigation`(WebView2 NavigationStarting `SetCancel`)은 요청 머리가 나간 뒤 취소라 효과 없음 [확인됨: nav.mjs] — 더 앞 단계(웹뷰 요청 가로채기 WebResourceRequested, CSP `form-action`·`navigate-to` 등) 조사 필요 [추측]. 창 만들기 수 = 이동 처리기 수 정적 검사도 여기서 시작(WD3).
+  - 다음 보고서(WID) 결정 항목에 모을 것: 창 이동 차단 재배정(APP 결정 2 → WID-1, O28), APP-8 줄 방향 bidi-override, `docs/for-me/INFRA-23.md` 1~5, INFRA-23 Q11·Q13, 제품의 요청마다 포트 하나, hook·commit-msg의 U+FEFF, 남은 기계 검사 후보 O63·O67·O77, Write 도구가 `\uXXXX` 표기를 실제 글자로 바꾸는 문제(쓴 뒤 숨은 글자 검사 필요).
+  - 사용자 질문(대화): 진행률 → 약 45~55% [추측], 개발 속도 → 검증 방식 비용이 큼. 속도를 원하면 개발 방식 조절 선택지를 정리해 드리기로 함(사용자 결정 대기 아님 — 요청 시).
+  - 사용자 답 대기(그대로): APP 결정 16 `%TEMP%\scoped_dir*` 정리 — 지우기 전에 대상을 보여 드리고 확인.
 - 2026-11-17: **[WID] 큰 단위 시작** — 브랜치 `feat/WID-T`(main 3242b9d에서). 사용자 "이어서 해". PKG가 WID에 의존해 WID부터, 창 이동 차단(APP 결정 2)은 WID-1로 재배정. 보안 사례 `docs/ai/wid-cases.md`(WD1~WD25, WE1~WE11, WJ1~WJ13 — 추천대로), 작은 단위 WID-1~4(대기 파일 ui/widget.js). 계획은 아래 "[WID-T] 계획".
 - 2026-11-17: **[INFRA-24] 시작** — 브랜치 `feat/INFRA-24`(main aaf4d91에서). 사용자 "이어서 해". 승인된 O62~O84 반영(`[RULE]` a879077) + O64 기계 검사. 계획은 아래 "[INFRA-24] 계획".
 - 2026-11-17(다섯 번째 세션): **[APP-8] 끝** — 사용자 "이어서 해" → "테스트 수정 허용". 테스트 수정 6ac8b7b, E571·E573 일치. 문서·병합·check-method 뒤 APP ✅(보고서 승인됨). 다음: `[RULE]` 방식 반영 O62~O84(INFRA 단위) → PKG 첫 단위(창 이동 차단·원격 디버깅 릴리스 거부).
