@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[APP-6] 시작** — 브랜치 `feat/APP-6`(main dd3374d에서). 사용자 "이어서 해". 계획은 아래 "[APP-6] 계획".
+  - **[APP-6] 끝** — E546~E549 일치, E550 세 번째 일치(첫째 범위 안 결함 X14 → 수정, 둘째 WebDriver 환경 실패). 전체 565개(Node 384 + Rust 181) 실패 0, APP 대기 3·그중 실패 1. 범위 밖: hook이 작업 알림에도 연속 실패 셈을 초기화. 다음: APP-7(숨은 문자 — APP-T 대기 풀림).
 - 2026-11-17: **[INFRA-21] 시작** — 브랜치 `feat/INFRA-21`(main 5ace905에서). 사용자 "이어서 해". APP-5(`feat/APP-5`, 구현·테스트 끝)는 전체 `npm test`가 무거운 앱 테스트의 병렬 부하로 불안정해 멈춰 둠 — 실행기를 먼저 고친다. 계획은 아래 "[INFRA-21] 계획".
   - **[INFRA-21] 끝** — E541·E542·E544 일치, E543 불일치(따로 묶음 17개 — 이 PR의 테스트 파일이 글자로 걸림, 피해는 시간뿐). 전체 540개 실패 0 두 번 연속, 약 6분. 다음: APP-5 마무리(E540 다시).
   - **[APP-5] 끝** — E536~E539 일치, E540 네 번째에 일치(INFRA-21 뒤 545개 실패 0, 약 8분 30초). 다음: APP-6(사설망 보호).
@@ -904,7 +906,37 @@
 - 다음: 병합 → check-method → 병합 뒤 기록 → `feat/APP-5`에서 main 병합·stash 되살림 → E540 다시.
 - [INFRA-21] 완료: 054ba06..d201573, 병합 ab3943f. `node scripts/check-method.mjs --id INFRA-21`(ab3943f) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-5 마무리.
 
+### [APP-6] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17), app-cases.md X15·Y4·결정 Z2 (나) — 지속 승인으로 추천대로.
+- 미확인 항목(O13): 변화 없음.
+- O10·O59: X15는 이 노드에 배정된 사례지만 이 노드가 새 입력 경로(`settings.json`의 `crossSiteAllow`)를 만들고 차단 규칙을 바꾸므로 새로 받았다 → `docs/ai/app6-cases.md`(V1~V17, Y-a~Y-n, Q1~Q11). 해결안은 알려 주지 않았다. **핵심 [확인됨: 에이전트, Chrome 157]: 사설 IP로 가는 요청에는 Sec-Fetch가 없어, 요구 문장(Z2 (나) "cross-site일 때")대로면 사설 IP를 하나도 못 막는다** → Q1·Q11대로 넓혀 구현하고 보고서 결정 항목에 올린다.
+- 설계 [추측]:
+  - 새 `src/core/origin.rs`: `foreign(headers, method, dest, own_ips, allow) -> bool` — Origin(있으면, `null`이면 로컬 아님)·없으면 Referer를 `http(s)` URL로 해석(`@`·해석 실패면 로컬 아님) → 로컬 출처(루프백 IP·`localhost` 이름·이 PC 주소·목적지와 같은 호스트) 또는 `crossSiteAllow`의 정확한 출처면 거절 아님. 출처 신호가 없으면 `Sec-Fetch-Site: cross-site`일 때만 거절. Origin·Referer·Sec-Fetch-Site가 두 개 이상이거나 Sec-Fetch-Site 값을 모르면 거절. GET + navigate + document는 거절 아님(Q5). `embedded_internal(ip) -> bool` — v4 매핑·호환·NAT64 v6가 품은 v4가 내부(Q10). `origin_key(text)` — 출처 정규화(설정과 요청이 같은 함수).
+  - `src/core/allow.rs`: `File`에 선택 키 `crossSiteAllow`(정확한 출처, 틀리면 파일 전체 Unreadable), `Allow::allows_origin(key)`, 상태 문구는 출처가 있을 때만 ` · 허용 출처 n개`.
+  - `src/core/relay.rs`: `route`에 `cross: bool` — 평문은 `origin::foreign`, CONNECT는 false(Q2). 판정 뒤 연결 전에 실제 주소 중 내부가 있으면 `private-net` 403(Q7·Q9, 막힌 주소 = 그 IP). `Host::Ip` v6가 `embedded_internal`이면 평문·CONNECT 모두 `private-net` 403(Q10). `src/core/mod.rs` 등록.
+  - `ui/main.js`: `error == "private-net"` 줄에 `span[data-private-net-hint]` 고정 안내(설정 파일 경로·`crossSiteAllow`, 링크·버튼 없음).
+- 한 줄 보고: 목표 = 프록시를 거친 다른 사이트의 요청이 이 PC·내부망 주소로 가는 것을 출처 헤더로 막고(설정의 정확한 출처는 허용), 로컬 개발·주소창·curl은 그대로 / 범위 = 새 `src/core/origin.rs`(`foreign`·`embedded_internal`·`origin_key`), `src/core/mod.rs`, `src/core/allow.rs`(`crossSiteAllow`·`allows_origin`·상태 문구), `src/core/relay.rs`(`route`의 `private-net`·`plain_request`·`connect_tunnel`), `ui/main.js`(`draw` 안내), 새 테스트 `test/app/private_net.rs`(red — 판정)·`test/app/private_net_relay.rs`(red — 프록시)·`test/app/private_net_regression.rs`(회귀 — Y·Q2)·`test/app/app6-app.test.ts`(red — 창 안내), `scripts/probe/app6-review/`(실측 커밋), 새 `scripts/probe/app6-chrome.mjs`(실제 Chrome), `docs/ai/app6-cases.md`, `docs/for-me/APP-6.md`·`docs/ai/map.md`·`purpose-tree.md`·`progress.md` / 하지 않을 것 = CONNECT 막기(Q2), 출처 글자 기록·되비춤, 전체 끄기 설정, 루프백 출처끼리(V11), no-referrer 사설 IP GET(V2 — 막을 수 없음), APP-T 파일 수정
+- 예상 [추측] (판정 기준 포함):
+  - E546: 테스트 커밋 전 stub(`foreign`·`embedded_internal` 늘 false, `origin_key` None, `crossSiteAllow`를 읽지 않음·`allows_origin` false)과 함께 `npm run test:red -- test/app/private_net.rs test/app/private_net_relay.rs test/app/app6-app.test.ts` → 새 테스트 모두 실패, Rust "그 밖 패닉 0", Node AssertionError만, 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E547: 구현 전 `npm test -- test/app/private_net_regression.rs` → 실패 0. 판정: 실패 0이면 일치.
+  - E548: 구현 뒤 `npm test -- test/app/private_net.rs test/app/private_net_relay.rs test/app/private_net_regression.rs test/app/app6-app.test.ts test/core/allow.rs test/core/allow_relay.rs test/core/rebind.rs` → 실패 0. 판정: 실패 0이면 일치.
+  - E549(O31 실제 클라이언트): `node scripts/probe/app6-chrome.mjs` — 이번 빌드 앱(임시 LOCALAPPDATA의 settings `allow: ["lvh.me"]`)과 헤드리스 Chrome(`<-loopback>`): ① 공개 이름 페이지 `http://lvh.me:A/`의 fetch no-cors 127.0.0.1:B — 기본 Referer·no-referrer 둘 다 B 0건, 기록 `private-net` 2줄 ② `http://localhost:A/` 페이지의 같은 요청 → B 1건 ③ 주소창 `http://127.0.0.1:B/typed` → 1건 ④ curl `-x` → 1건. 판정: 넷 다면 일치.
+  - E550: 구현 뒤 `npm test`(전체, 백그라운드) → 실패 0, 종료 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 1개"(APP-T 보호 흐름이 통과로 바뀜 — 남는 것은 APP-7). 판정: 둘 다면 일치.
+- 실측 (명령 원문):
+  - E547 일치(구현 전, stub): `npm.cmd test -- test/app/private_net_regression.rs` → Rust 4/4.
+  - E546 일치(21c3a11 커밋 전, stub): `npm.cmd run test:red -- test/app/private_net.rs test/app/private_net_relay.rs test/app/app6-app.test.ts` → "16개 모두 실패", Rust 단언 15·그 밖 패닉 0, Node AssertionError 1, 오류 0. 출력 확인용으로 같은 red를 한 번 더(red는 셈을 바꾸지 않음).
+  - E548 일치(5e3c654 내용, 첫 실행): `npm.cmd test -- test/app/private_net.rs test/app/private_net_relay.rs test/app/private_net_regression.rs test/app/app6-app.test.ts test/core/allow.rs test/core/allow_relay.rs test/core/rebind.rs` → Node 1/1, Rust 47개 실패 0.
+  - E549 일치(7497fd7): `node scripts/probe/app6-chrome.mjs` → "결과: 모두 OK"(lvh.me 페이지 fetch 기본·no-referrer 모두 B 0건·창 private-net 2줄, localhost 페이지·주소창·curl 각 1건).
+  - E550 첫 실행 **불일치**(7497fd7, 백그라운드): `npm.cmd test` → 종료 1, Node 384(병렬 331 + 따로 53) 중 실패 1 — `test/app/app2-regression.test.ts` "X14·X13 정적 … ui에 /https?:\/\// 없음". Rust 181개 실패 0. "큰 단위 대기(todo) APP: 3개, 그중 실패 1개"(APP-T 보호 흐름 통과 — 예상대로).
+  - **범위 안 결함(O26) [확인됨]**: 5e3c654의 `ui/main.js` `PRIVATE_NET_HINT`에 예시로 넣은 `https://example.com` 글자가 X14 정적 검사(화면 코드에 바깥 주소 글자 없음)에 걸림. 재현 테스트는 기존 회귀 테스트가 이미 잡아 따로 만들지 않는다. 고칠 방법: 예시 URL을 빼고 "스킴·호스트·포트"로 적는다. 실패가 남은 채 돌린 횟수(O57): app2-regression 1회.
+  - 수정 96e13bb: `npm.cmd test -- test/app/app2-regression.test.ts test/app/app6-app.test.ts` → 3/3.
+  - E550 두 번째 **불일치**(96e13bb): `npm.cmd test` → 종료 1, Node 384 중 실패 1 — `test/app/app6-app.test.ts` X15 `Error: WebDriver POST /session … session not created … unable to connect to renderer`(launchApp 단계 — 판정 전 환경 실패, 단언 실패 아님). Rust 181 실패 0, APP 대기 3·그중 실패 1. X14는 통과.
+  - E550 세 번째 **일치**(96e13bb): `npm.cmd test` → 종료 0, Node 384(병렬 331 + 따로 53) 실패 0, Rust 181 실패 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 1개"(APP-T 보호 흐름 통과, 남은 1개는 APP-7 숨은 문자), "인정되지 않은" 줄 없음. 시간: 병렬 96.1초·따로 301.6초·Rust 17.4초.
+- 계획과 달라진 점: 범위 안 결함 1건(안내 문구의 예시 URL — X14, 77b918c 기록 → 96e13bb 수정), E550 두 번째의 WebDriver 세션 실패(환경), 범위 밖 hook 문제 1건(아래 "범위 밖 문제" — 알림으로 셈 초기화).
+- APP 보고서에 올릴 것: `docs/for-me/APP-6.md` "알아 두실 것" 1~5(Q11 요구 넓힘, V2 한계, Q2 CONNECT, 오탐, 기본 Chrome 루프백), app6-cases Q1~Q10.
+
 ## 범위 밖 문제
+- ⚠ [APP-6 중 발견, 범위 밖 — **수정 대상(멈춤 장치 약화)**, INFRA 후보] `.claude/hooks/on-prompt.mjs`(UserPromptSubmit)는 "무엇이든 입력 → 연속 실패 카운터 초기화"인데, 이 세션에서 **백그라운드 작업 완료 알림**이 들어올 때도 실행되어 "[hook] 연속 실패 카운터를 초기화했습니다"가 붙었다(2026-11-17, E550 첫·두 번째 실행 알림 두 번) [확인됨: hook 출력]. 사용자 답 없이 셈이 비워지므로 3회 연속 실패 멈춤이 걸리지 않을 수 있다. 같은 갈래로 알림 본문에 "테스트 수정 허용" 글자가 있으면 허용이 켜질 수 있다 [추측 — O66과 같은 모양]. 제안: hook 입력에서 사람이 친 메시지와 시스템 알림을 구별할 수 있는지 조사(별도 INFRA, O10 검토 사례).
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
 - [INFRA-20 중 발견, 범위 밖 — APP 보고서 결정 항목] APP-2의 X12 시간 검사(`test/app/app2-app.test.ts`, 기준선 + 1,500ms)가 전체 실행 부하에서 또 넘침(br 1GiB 3,349ms, 기준선 1,551ms) — 혼자 돌리면 통과 [확인됨]. 테스트가 342개로 늘며 부하가 커짐 [추측]. 기준 완화는 테스트 수정(사용자 허용) 필요.
 - [INFRA-20 검토에서 발견, 범위 밖] 멈춤 상태에서도 Bash로 코드 파일 쓰기(`echo >> scripts/streak.mjs`, `sed -i`)는 허용된다 — 멈춤은 Edit 도구와 테스트 실행만 막는다 [확인됨: infra20-cases 0절]. 정상 상태에서 settings.json·guard 파일·streak.mjs 수정도 허용(V12·V13) — INFRA-20 보고서 결정 Q2.
