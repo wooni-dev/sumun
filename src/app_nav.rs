@@ -12,7 +12,9 @@ pub fn block_outside_requests<R: tauri::Runtime>(w: &tauri::WebviewWindow<R>) ->
     w.with_webview(move |pw| {
         // SAFETY: with_webview의 닫힘은 웹뷰를 만든 주 스레드에서 돈다. 넘겨받은 COM 객체만 쓴다.
         if unsafe { attach(&pw) }.is_err() {
-            eprintln!("sumun: 창의 바깥 요청 차단을 걸지 못해 끝냅니다");
+            // 출력 매크로 대신 고정 바이트만 쓴다(C30 — 제품 코드에 출력 매크로 없음, guard.rs와 같은 방식)
+            use std::io::Write;
+            let _ = std::io::stderr().write_all("sumun: 창의 바깥 요청 차단을 걸지 못해 끝냅니다\n".as_bytes());
             app.exit(1);
         }
     })
