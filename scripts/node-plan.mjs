@@ -1,6 +1,7 @@
 // [INFRA-21] Node 테스트 묶음 나누기 — 앱을 띄우는 테스트 파일은 병렬 묶음이 끝난 뒤 하나씩.
 // 사례·결정: docs/ai/infra21-cases.md. scripts/test.mjs가 쓰고, test/infra/node-plan*.test.mjs가 시험한다.
 // 판정 근거는 테스트 파일 내용(hook이 보호)이다. 목록 파일을 따로 두지 않는다(Q1).
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
 // 실행기가 펼치는 Node 테스트 파일 집합(기존 glob과 같음)
@@ -86,4 +87,75 @@ export function mergeStatus(statuses) {
 // full = 대상 인자 없이 전체를, 문제·빠진 묶음 없이, Rust가 해당되면 실제로 돌렸을 때만(V5)
 export function isFull({ argsGiven, problems, missing, rust }) {
   return !argsGiven && problems.length === 0 && missing.length === 0 && (!rust.applicable || !!rust.ran);
+}
+
+// [INFRA-23] 연결 포트 기다림 — 사례·결정 docs/ai/infra23-cases.md. 포트를 많이 쓴 테스트(app4-regression은 동적 포트의 99%) 뒤
+// 2분 안에 도는 테스트가 EADDRINUSE로 흔들렸다. 실행기가 동적 포트 사용량을 재서 많으면 줄 때까지 기다린다.
+// 새 모듈을 만들지 않는다 — 실행기 픽스처가 이 파일까지 다섯 개만 복사한다(V11).
+export const DYNAMIC_START = 49152; // Q6: 고정(범위가 다른 PC는 보고서 결정 항목)
+export const DYNAMIC_END = 65535;
+export const PORT_LIMIT = 1000;
+export const PORT_CAP_MS = 150_000; // 자리당 — TIME_WAIT 약 120초보다 조금 길게(Q8, F8)
+export const PORT_BUDGET_MS = 600_000; // 실행 전체(Q8, V15)
+export const PORT_STEP_MS = 5_000;
+
+// netstat -ano 글자 → 로컬 포트가 동적 범위인 서로 다른 포트 수(모든 상태, IPv4·IPv6 — Q5, V23~V25). TCP 줄이 없으면 실패(Q7·V21)
+export function parseDynamicPorts(text) {
+  if (typeof text !== 'string') return { ok: false, reason: 'netstat 출력이 문자열이 아님' };
+  const ports = new Set();
+  let tcp = 0;
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*TCP\s+(\S+)\s+\S+/.exec(line);
+    if (!m) continue;
+    tcp++;
+    const local = m[1];
+    const i = local.lastIndexOf(':');
+    if (i < 0) continue;
+    const p = Number(local.slice(i + 1));
+    if (Number.isInteger(p) && p >= DYNAMIC_START && p <= DYNAMIC_END) ports.add(p);
+  }
+  if (!tcp) return { ok: false, reason: 'netstat 출력에 TCP 줄이 없음' };
+  return { ok: true, ports: ports.size };
+}
+
+// 실제 측정: netstat -ano -p TCP와 -p TCPv6(F4·F6), 호출마다 5초 제한(V14). Windows가 아니면 실패(V29)
+export function measureDynamicPorts() {
+  if (process.platform !== 'win32') return { ok: false, reason: `Windows가 아님(${process.platform})` };
+  let text = '';
+  for (const proto of ['TCP', 'TCPv6']) {
+    const r = spawnSync('netstat', ['-ano', '-p', proto], { encoding: 'utf8', timeout: 5_000, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+    if (r.error) return { ok: false, reason: `netstat -p ${proto}: ${r.error.code ?? r.error.message}` };
+    if (r.status !== 0) return { ok: false, reason: `netstat -p ${proto}: 종료 ${r.status}` };
+    text += `${r.stdout}\n`;
+  }
+  return parseDynamicPorts(text);
+}
+
+// 기준(limit)보다 많으면 stepMs 간격으로 다시 잰다. 자리 상한(capMs)과 남은 전체 시간(budgetMs) 중 작은 것까지(Q8, V15).
+// 줄어드는 속도로 일찍 포기하지 않는다(F8·V16). 측정이 실패하면 기다리지 않거나 거기서 멈춘다(Q7). 시간은 넘겨받은 단조 시계(V19)
+export async function waitForPorts({ measure, limit, capMs, budgetMs, stepMs, now, sleep }) {
+  const first = measure();
+  if (!first.ok) return { from: null, to: null, waitedMs: 0, capped: false, failed: true, reason: first.reason };
+  const t0 = now();
+  const max = Math.max(0, Math.min(capMs, budgetMs));
+  let cur = first.ports;
+  while (cur > limit) {
+    const waited = now() - t0;
+    if (waited >= max) return { from: first.ports, to: cur, waitedMs: waited, capped: true, failed: false };
+    await sleep(Math.min(stepMs, max - waited));
+    const m = measure();
+    if (!m.ok) return { from: first.ports, to: cur, waitedMs: now() - t0, capped: false, failed: true, reason: m.reason };
+    cur = m.ports;
+  }
+  return { from: first.ports, to: cur, waitedMs: now() - t0, capped: false, failed: false };
+}
+
+// 따로 묶음 파일마다 다른 junit 경로 — 실행마다 무작위 토큰 + 순번(Q3, V3·V5)
+export function serialJunits(list, dir, token) {
+  return list.map((file, i) => ({ file, junit: path.join(dir, `junit-serial-${token}-${String(i).padStart(3, '0')}.xml`) }));
+}
+
+// red: 상한에 닿은 자리가 있으면 거부(Q1·V10). 측정 실패만은 경고로 둔다(Q7)
+export function redEnvProblems(portWaits) {
+  return (portWaits ?? []).filter((w) => w.capped).map((w) => `${w.label}: 연결 포트가 ${Math.round(w.waitedMs / 1000)}초 기다려도 기준 아래로 줄지 않음(${w.from} → ${w.to}) — 환경 때문에 실패할 수 있어 red로 인정하지 않음`);
 }
