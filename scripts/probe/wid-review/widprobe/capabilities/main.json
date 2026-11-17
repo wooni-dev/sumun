@@ -1,0 +1,6 @@
+{
+  "identifier": "main-window",
+  "description": "실험: main 창만 ping·secret. widget 창은 어떤 capability에도 없다",
+  "windows": ["main"],
+  "permissions": ["allow-ping", "allow-secret"]
+}

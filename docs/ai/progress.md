@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[WID] 큰 단위 시작** — 브랜치 `feat/WID-T`(main 3242b9d에서). 사용자 "이어서 해". PKG가 WID에 의존해 WID부터, 창 이동 차단(APP 결정 2)은 WID-1로 재배정. 보안 사례 `docs/ai/wid-cases.md`(WD1~WD25, WE1~WE11, WJ1~WJ13 — 추천대로), 작은 단위 WID-1~4(대기 파일 ui/widget.js). 계획은 아래 "[WID-T] 계획".
 - 2026-11-17: **[INFRA-24] 시작** — 브랜치 `feat/INFRA-24`(main aaf4d91에서). 사용자 "이어서 해". 승인된 O62~O84 반영(`[RULE]` a879077) + O64 기계 검사. 계획은 아래 "[INFRA-24] 계획".
 - 2026-11-17(다섯 번째 세션): **[APP-8] 끝** — 사용자 "이어서 해" → "테스트 수정 허용". 테스트 수정 6ac8b7b, E571·E573 일치. 문서·병합·check-method 뒤 APP ✅(보고서 승인됨). 다음: `[RULE]` 방식 반영 O62~O84(INFRA 단위) → PKG 첫 단위(창 이동 차단·원격 디버깅 릴리스 거부).
   - 다음 보고서 결정 항목에 모을 것(추가): APP-8 줄 방향 bidi-override(히브리어·아랍어 단어가 거꾸로 보임), `docs/for-me/INFRA-23.md` 1~5, INFRA-23 Q11·Q13, 제품의 요청마다 포트 하나(범위 밖 문제 첫 줄), hook·commit-msg의 U+FEFF(정적 검사 범위 밖).
@@ -1094,6 +1095,35 @@
   - E576 일치(9b24e35): `node scripts/check-method.mjs --id APP` → `| big-unit-todo | ❌ | 마지막 npm test | 마지막 npm test: 전체 실행 아니오, 실패 0, APP 대기 0개, 기록 시각 2026-11-17T09:56:36.866Z |`, `node -e "console.log(require('./.claude/state/last-run.json').at)"` → 2026-11-17T09:56:36.866Z(같음). ❌는 마지막 실행이 E575의 일부 실행이라서(판정 그대로).
   - E577 일치(9b24e35, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 7,283/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → exit 0, Node 440개 실패 0·todo 0, Rust 181개 실패 0, last-run at 2026-11-17T10:08:48.757Z·full true·total 621·failed 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 101.1초 · 따로 453.8초 · 포트 기다림 105.6초 · Rust 20.5초.
 - [INFRA-24] 완료: a879077..e241640, 병합 63b6b9c. `node scripts/check-method.mjs --id INFRA-24`(63b6b9c) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 남은 기계 검사 후보 O63·O67·O77(method-feedback.md). 다음: PKG 첫 단위(창 이동 차단·원격 디버깅 릴리스 거부).
+
+### [WID-T] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17), 개발 순서 APP → WID → PKG(목적 나무 — PKG는 WID에 의존), APP 보고서 결정 2(창 이동 차단을 PKG **전에** 작은 단위로)·결정 8(원격 디버깅 릴리스 거부는 PKG), 사용자 지속 승인(2026-11-15 "앞으로 결정도 추천대로"). CLAUDE.md 큰 단위 절(O33) — 시작할 때 큰 단위 테스트를 먼저.
+- 한 줄 보고(대화): 목표 = WID 큰 단위 시작(보안 사례 O10 → WID-T) / 범위 = `docs/ai/wid-cases.md`, `scripts/probe/wid-review/`, 목적 나무 WID 하위 노드, `test/wid/WID-T.test.ts` / 하지 않을 것 = 구현, PKG.
+- 재배정(O28 — WID 보고서 결정 항목): "창 이동 차단"(APP 결정 2)은 목적 나무의 PKG 첫 단위 후보였으나 PKG가 WID에 의존하고 위젯도 새 웹뷰라 **WID-1**로. "원격 디버깅 릴리스 거부"(결정 8)는 PKG 그대로.
+- 미확인 항목(O13): 변화 없음 — Mac·Edge/Firefox(세션 밖), APP 결정 16 `%TEMP%\scoped_dir*` 정리(사용자 확인 대기), 남은 기계 검사 후보 O63·O67·O77(INFRA, 이 단위 범위 밖).
+- 보안 사례(O10): 별도 컨텍스트 검토 에이전트 → `docs/ai/wid-cases.md`(WD1~WD25, WE1~WE11, WJ1~WJ13, 실험 `scripts/probe/wid-review/`). 해결안은 알려 주지 않았다. WD1은 작업자가 `node scripts/probe/wid-review/nav.mjs direct`로 다시 실행해 같음을 확인(사례 문서 0절). 실험 스크립트는 다음 `[WID-T] 실측` 커밋(O55). 결정 WJ1~WJ13은 모두 추천대로(지속 승인 — 사례 문서 0절).
+- O59: 작은 단위는 사례 문서 6절 배정대로(WID-1 이동 차단, WID-2 트레이, WID-3 위젯 창 틀, WID-4 위젯 표시). WID-3은 새 창·새 권한을 만들므로 WID-1 사례를 재사용하지 않고 위젯 기준 관찰을 따로 둔다(에이전트 제안 그대로).
+- O42 다시 할 행동: APP-T 흐름 테스트의 사용자 행동을 같은 실행에서 다시 한다 — ① curl 평문 POST(Cookie·본문) → main 줄 ② curl `-p` CONNECT → 터널 줄 ③ main 멈춤 버튼 → curl 200·줄 그대로 → 재개 ④ `X-Mark` 요청 줄을 고르면 상세에 헤더·본문 ⑤ 호스트 필터 localhost → localhost 줄만 → 빈 필터. (APP-T의 숨은 문자·표식 헤더는 위젯 줄 판으로, 사설망 보호는 이동 차단과 별개라 다시 하지 않는다 [추측].)
+- 대기 파일 P = `ui/widget.js`(마지막 작은 단위 WID-4가 만든다).
+- 설계 [추측] — 큰 단위 테스트가 고정하는 창 계약(바꿀 땐 WID 보고서 결정 항목):
+  - 앱은 시작할 때 main(`index.html`, 제목 "sumun")과 위젯(`widget.html`, 제목 "sumun 위젯") 두 창을 연다. 테스트는 드라이버 없이 직접 켜고 원격 디버깅의 page 대상 URL로 두 창을 구별한다(tauri-driver는 창 하나에 붙음 — 사례 6절 메모).
+  - 위젯 줄 `[data-widget-flow]` = 메서드·호스트·상태(경로·쿼리 없음, WJ2), 건수 `[data-widget-count]` = 켠 뒤 기록한 총수(WJ5), 멈춤 `button[data-action="pause"]`(WJ12 set_paused).
+  - main 창 닫기(WM_CLOSE) = 숨김: 프로세스·프록시·위젯·기록 그대로(WJ6 (나)). 트레이 종료·한 번만 실행은 WID-2 테스트에서(트레이는 WebDriver·CDP로 누를 수 없음 — WJ13).
+- 한 줄 보고(범위 상세):
+  - 새 `test/wid/WID-T.test.ts` 테스트 3개(모두 `{ todo: !existsSync(P) && \`대기: ${P}\` }`, 도우미는 `test/core/_app.mjs` import — 따로 묶음, export 없음):
+    - (1) 흐름: 위 ①~⑤ → 위젯 건수 = main 줄 수, 위젯에 `POST 127.0.0.1:D 200` 줄·쿼리 표식 `WIDTMARK`와 경로 없음 → 위젯 멈춤 → main "기록 멈춤"·curl 뒤 main 줄·위젯 건수 그대로 → 위젯 재개 → curl → 둘 다 +1
+    - (2) 보호: 원시 TCP 목적지(연결·요청 머리 따로 셈, 긍정 전제 node fetch 1) → main에서 `location.href`·`a.click`·form GET → 요청 머리 0·main 출처 그대로 → 위젯에서 같은 셋 → 0·위젯 주소 그대로 → 위젯 `proxy_state` ok·`flow_detail` 거부, main `flow_detail` 허용
+    - (3) 표시·닫기: CONNECT 대상 `<svg/onload=…set_paused…>` → 위젯에 글자 그대로·실행 요소 0·멈춤 false / CONNECT 대상 `a` U+202E `gnp.exe` → 위젯 줄에 `⟨U+202E⟩` / main 창에 WM_CLOSE → main 안 보임·프로세스·프록시 포트·위젯 창 그대로·curl 뒤 위젯 건수 +1
+  - `docs/ai/wid-cases.md`(새), `docs/ai/purpose-tree.md`(WID 🔨, WID-T·WID-1~4, PKG 후보 줄), `scripts/probe/wid-review/`(실측 커밋), `docs/for-me/WID-T.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 구현, 기존 테스트 수정, 시스템 프록시·인증서·레지스트리 변경, 바깥 인터넷 사이트 열기
+- 예상 [추측] (판정 기준 포함):
+  - E578: 테스트 커밋 전 `npm run test:red -- test/wid/WID-T.test.ts` → tests 3 / todo 3, 셋 다 AssertionError — (1) APP-T 행동 ①~⑤는 통과한 뒤 "위젯 창(page 대상)"이 안 보임 (2) "main 바깥 이동의 요청 머리 0"에서 실패(WD1 — 지금 새어 나감) (3) "위젯 창(page 대상)"이 안 보임. 그 밖 오류 0. 판정: 대기 3·각각 그 자리의 AssertionError·오류 0이면 일치.
+  - E579: 테스트 커밋 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 한 번** 종료 코드 0, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개", 그 밖 실패 0(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
+- 실측 (명령 원문):
+  - 계획 전 사례 재확인(계획 밖, 사례 문서 0절): `node scripts/probe/wid-review/nav.mjs direct` → 에이전트 표와 같음(요청 머리 8가지·연결만 3가지·나머지 0, 긍정 전제 그대로). 끝난 뒤 sumun·tauri-driver·msedgedriver 0.
+  - E578 일치(ccdb725 커밋 전, 셋째 실행): `npm.cmd run test:red -- test/wid/WID-T.test.ts` → tests 3 / todo 3, AssertionError 3개 — (1) "20000ms 안에 보이지 않음: widget 창(page 대상)"(APP-T 행동 ①~⑤ 통과 뒤) (2) "main 바깥 이동의 요청 머리 0" — `["GET /premise …","GET /nav-main-href?secret=1 …","GET /nav-main-a …","GET /nav-main-form?leak=record-text …"]` (3) "widget 창(page 대상)". 오류 0. 앞의 두 번은 같은 자리 실패였지만 (2)가 142초 — 테스트 구조 수정 두 가지(CDP 식 10초 제한, 원시 TCP 목적지 close가 빈 연결을 끊음 — ccdb725 메시지, O48) 뒤 9.6초.
+  - E579 일치(ccdb725, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 6,774/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → 종료 코드 0, last-run at 2026-11-17T11:05:35.779Z·full true·total 624·failed 0·exemptFailed 3, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개", Rust 181개 실패 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 96.1초 · 따로 462.2초 · 포트 기다림 110.4초 · Rust 23.7초.
+- 계획과 달라진 점: 없음(테스트 구조 수정 두 가지는 커밋 전 — ccdb725 메시지).
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
