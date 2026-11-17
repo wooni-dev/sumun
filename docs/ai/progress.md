@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17(일곱 번째 세션): **[WID-3] 시작** — 브랜치 `feat/WID-3`(main 18766f4에서). 사용자 "이어서 해". 위젯 창 틀(늘 위·앞 창 안 됨·위젯 명령 넷·이동 차단·원격 디버깅 경고·닫기 = 숨김). 새 창·새 권한이라 검토 에이전트에게 사례를 새로 받음(`docs/ai/wid3-cases.md` WK1~WK13·WL1~WL10·WN1~WN6 — 추천대로). 계획은 아래 "[WID-3] 계획".
+  - 알림: 검토 에이전트 실험의 실제 키 입력 8글자(`aabbccdd`)가 사용자 Chrome으로 갔을 수 있음 — 사용자에게 알림(wid3-cases §1).
 - **세션 종료(2026-11-17, 여섯 번째)**. 사용자: "다음 세션에서 진행할게". 지금 브랜치 `main` = 이 기록 커밋(WID-2 병합 뒤 기록 0800926 다음). 작업 트리 깨끗. GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [WID-1] main 창 안 이동 차단(WebView2 요청 가로채기, 병합 ff1fb61), [WID-2] 트레이·창 닫기 = 숨김(병합 a61569d). WD20(한 번만 실행)은 새 노드 WID-2b로 재배정(O28).
   - **다음 세션 첫 일(추천): [WID-3] 위젯 창 틀** — 새 창·새 권한이라 O59에 따라 검토 에이전트에게 위젯 기준 사례를 새로 받기부터(WD3·WD4·WD5·WD6·WD7·WD8·WD9·WD10·WD24·WD25 위젯 쪽, WJ3·WJ9·WJ10·WJ12). 위젯 창도 `crate::app_nav::block_outside_requests`·`on_navigation`을 걸어야 정적 검사(wid1-static)가 통과한다.
@@ -1221,6 +1223,40 @@
   - E588 일치(9cf2647, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 6,894MB, 프로세스 0개. `npm.cmd test`(백그라운드) → 종료 코드 0, last-run at 2026-11-17T13:30:58.265Z·full true·total 640·failed 0·exemptFailed 3, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(셋 다 위젯 창), Rust 187개 실패 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 101.8초 · 따로 596.4초 · 포트 기다림 110.0초 · Rust 29.5초.
 - 계획과 달라진 점: 실측 스크립트 결함 6가지를 고쳐 다시 잼(O76 — 9cf2647). 실측 보조 `scripts/probe/wid2/menu-debug.mjs` 더함. 메뉴는 실제 마우스 대신 실제 키보드로 고름(항목이 UIA에 안 보임).
 - [WID-2] 완료: 2a48fc4..5aa3d1f, 병합 a61569d. `node scripts/check-method.mjs --id WID-2`(a61569d) → ✅ 11개, ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. WID 보고서 결정 항목에 모을 것: `docs/for-me/WID-2.md` 1~5, WD20 재배정(WID-2 → WID-2b, O28). 다음: WID-2b(한 번만 실행 — W11 테스트 기대 변경에 사용자 "테스트 수정 허용" 필요, 실행 사이 신호 통로 사례를 검토 에이전트에게 새로 받기 O59) 또는 WID-3(위젯 창 틀).
+
+### [WID-3] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17), 세션 종료 기록의 다음 일(추천 WID-3). 큰 단위 사례 `docs/ai/wid-cases.md` 6절 배정 WD3·WD4(위젯)·WD5(위젯)·WD6·WD7(위젯)·WD8·WD9·WD10·WD24·WD25, WJ3·WJ9·WJ10·WJ12.
+- **O59: 사례를 새로 받았다** — 이 노드는 새 창(위젯 웹뷰)·새 권한(위젯 capability)·새 입력(트레이 메뉴 한 줄)을 만든다. 별도 컨텍스트 검토 에이전트 → `docs/ai/wid3-cases.md`(WK1~WK13, 오탐 WL1~WL10, 결정 WN1~WN6 — 모두 추천 (가), 사용자 지속 승인). 해결안은 알려 주지 않았다. 에이전트가 보고한 정리 상태는 작업자가 다시 확인했다(사례 문서 0절). 실험 스크립트 `scripts/probe/wid3-review/`는 다음 `[WID-3] 실측` 커밋(O55).
+- 미확인 항목(O13): 변화 없음 — Mac·Edge/Firefox(세션 밖), APP 결정 16 `%TEMP%\scoped_dir*` 정리(사용자 확인 대기), 기계 검사 후보 O63·O67·O77(INFRA). 새로(세션 밖): 에이전트 실험의 키 입력 8글자가 사용자 Chrome에 들어갔는지(사용자만 확인 가능 — 알림).
+- 추가 실측(계획 밖, 계획 커밋 전 — 스크립트는 `[WID-3] 실측` 커밋): `node scripts/probe/wid3/order.mjs 5` — 저장소 복사본에 위젯 창(main 바로 다음에 만듦)만 더해 빌드(287초) → CDP 목록에서 위젯은 처음엔 빈 주소, 2초 뒤 **맨 앞**(`["widget","main"]` 5/5). 그래도 기존 도우미 `launchDirect` 5/5·`launchApp`(WebDriver) 3/3이 main에 붙음(붙는 순간 main만 있었음). 끝난 뒤 sumun.exe 0, 임시 폴더 지움 [확인됨]. → 기존 도우미(`test/app/_direct.mjs`·`test/wid/_nav.mjs`·WebDriver)가 첫 page를 고르는 경쟁이 생긴다 — 위젯을 **main 화면을 다 읽은 뒤**(첫 `on_page_load` Finished) 만들어 여유를 둔다 [추측: 바쁠 때 남는 위험 → 전체 npm test로 판정, WID 보고서 결정 항목].
+- 설계 [추측]:
+  - 새 `src/core/widget.rs`(Tauri 없음): `WIDTH`·`HEIGHT`(논리 320×200, 고정 — WN3), `MARGIN`(16), `place(work_x, work_y, work_w, work_h, scale) -> (f64, f64)` = 작업 영역 **오른쪽 아래**(main 상태 글자는 위쪽이라 가리지 않게 — WK11), 작업 영역이 더 작으면 왼쪽 위로 맞춤(화면 밖 0 — WK10). `widget_page(url) -> bool` = `http://tauri.localhost/widget.html` 뒤가 끝·`?`·`#`일 때만(WN4·WK7).
+  - `src/core/webview_env.rs`: `WARNING` 상수(지금 main 경고 문구 그대로) — `proxy_state`가 이 상수를 쓰고, 위젯 화면은 같은 글자를 찾아 별도 요소로 보인다(WN6 — 정적 시험이 둘을 묶음).
+  - `src/core/tray.rs`: `Action::ToggleWidget`, `action_of("widget")`. 메뉴 글자는 고정 "위젯 보이기/숨기기"(WD19 — wid2-static 그대로).
+  - `src/app.rs`: main 첫 `on_page_load` Finished 때 위젯 창을 한 번 만든다 — label `widget`, `widget.html`, 제목 "sumun 위젯", `always_on_top(true)`·`focusable(false)`·`focused(false)`(WK3·WJ10), `skip_taskbar(true)`, `decorations(false)`, `resizable(false)`·`maximizable(false)`·`minimizable(false)`, 위치 = `place`(주 모니터 작업 영역), `on_navigation(widget_page)` + `block_outside_requests`(WD3·WK8), 닫기 요청 = 숨김(WN2·WK4·WK5). 위젯에 `set_focus` 없음.
+  - `src/app_tray.rs`: 메뉴 "위젯 보이기/숨기기"(창 열기와 종료 사이) → 보이면 숨김, 아니면 `show`(앞으로 가져오지 않음).
+  - 새 `capabilities/widget.json`: `windows: ["widget"]`, 권한 `allow-proxy-state`·`allow-flows-since`·`allow-paused`·`allow-set-paused`만(WJ12·WK1·WK2 — `core:` 묶음·창 명령 없음). main capability 그대로. 창 옮기기는 CSS `app-region: drag`(WN1 — 권한 없음).
+  - 새 `ui/widget.html`(인라인 없음 — WK9, 제목 "sumun 위젯"), 새 `ui/widget.css`(끌기 띠), 새 `ui/widget-frame.js`: 1초마다 `proxy_state`, 글자에 `WARNING`이 있으면 `[data-widget-warning]`에 짧은 고정 경고(WK6·WJ9). 저장소·창 사이 통신 API 없음(WK12·WD10). 줄·건수·멈춤 단추는 WID-4(`ui/widget.js` — WID-T 대기 파일이라 이번에 만들지 않음).
+  - `build.rs` 그대로(명령 목록 같음).
+- 테스트 [추측]:
+  - 새 `test/wid/wid3_widget.rs`(새 동작, Rust): `widget_page` 표(자기 주소 `widget.html`·`?x`·`#y` 참 / `index.html`·`/`·`widget.html.evil`·`widget.htmlx`·`./widget.html/../index.html` 정규화 전 글자·대문자·포트·`tauri.localhost@…`·바깥 주소 거짓을 한 표에), `place` 표(1280×672 배율 1·1920×1032 배율 1.5·작은 작업 영역·음수 원점 모니터), `action_of("widget")`.
+  - 새 `test/wid/wid3-static.test.ts`(새 동작): WK1 capability 파일 목록 = `default.json`·`widget.json`, `windows` 글자 그대로·glob 없음·`core:` 없음·`remote` 없음, 위젯 권한 집합이 정확히 넷, main 다섯 그대로. WK8 창 만들기 다른 길(`::builder(`·`::from_config(`·`add_child(`·tauri 창 타입 `as` 별칭) 0개(긍정 전제: 표본 글자에서 센다). 위젯 빌더에 `.focusable(false)`·`.always_on_top(true)`·`.on_navigation(`, `set_focus(`는 main을 여는 곳뿐(WK3). WK9 `ui/widget.html`에 인라인 script·style·`on…=`·`javascript:`·`http(s)://` 0. WK12 `ui/` 전체에 저장소·창 사이 통신 API 0. WN6 `widget-frame.js`가 `webview_env::WARNING`과 같은 글자를 찾음, `proxy_state`는 상수를 씀.
+  - 새 `test/wid/wid3-app.test.ts`(새 동작, 실제 앱 직접 실행 + CDP 대상 id + user32 — 실제 마우스·키 입력 없음): ① page 대상 2개, 위젯 창 스타일 `topmost` 참·`noactivate` 참·`transparent`·`layered` 거짓·캡처 친화도 0(WJ3), 사각형이 작업 영역 안·크기 ≥ 고정 크기의 0.9배(WK10), 앞 창이 위젯 아님(WK3), 위젯 사각형과 main 상태 글자 화면 사각형이 겹치지 않음(WK11) ② 위젯 명령 넷 ok, `flow_detail`·`plugin:window|hide {label:"main"}`·`start_dragging`·`set_position`·`set_focus`·`get_all_windows`·`internal_toggle_maximize`·`plugin:webview|create_webview_window`·`plugin:event|listen`·`emit`·`plugin:tray|set_tooltip`·`plugin:app|version` → `not allowed`(없는 이름은 오류), 그 뒤 main 보임 그대로(WK1·WK2, 긍정 전제 main `flow_detail`은 not allowed 아님) ③ 위젯 `location`→`index.html`·`/` 뒤 같은 대상 id의 경로 `/widget.html`, `widget.html?own=1`은 됨(WK7·WN4), 바깥 이동 머리 0(WD3) ④ 원격 디버깅 경고 요소: 고정 글자(숫자 없음)·크기 > 0·창 안·보임·`elementFromPoint`·잘리지 않음(WK6) ⑤ 위젯 WM_CLOSE → 안 보임·프로세스·포트 그대로·같은 대상 id, 이어 main WM_CLOSE → 보이는 창 0이어도 트레이 창(`tray_icon_app`) 1개·포트 connected(WK4·WK5).
+  - 회귀 파일 없음 — 기존 WID-1·WID-2·APP·CORE 앱 테스트가 회귀(main 계약·트레이·이동 차단).
+- 한 줄 보고: 목표 = 늘 위·앞 창 안 되는 위젯 창 틀(권한 넷·이동 차단·원격 디버깅 경고·닫기 = 숨김·트레이에서 다시 보이기) / 범위 =
+  - 새 `src/core/widget.rs`(`place`·`widget_page`·크기 상수), `src/core/mod.rs`, `src/core/webview_env.rs`(`WARNING`), `src/core/tray.rs`(`ToggleWidget`·`action_of`), `src/app.rs`(`run()` 위젯 창·`proxy_state` 상수), `src/app_tray.rs`(`install()` 메뉴 한 줄)
+  - 새 `capabilities/widget.json`, 새 `ui/widget.html`·`ui/widget.css`·`ui/widget-frame.js`
+  - 새 `test/wid/wid3_widget.rs`, `test/wid/wid3-static.test.ts`, `test/wid/wid3-app.test.ts`(user32 도우미가 필요하면 새 `test/wid/_win.mjs`)
+  - `scripts/probe/wid3-review/`(에이전트 실험), 새 `scripts/probe/wid3/`(order.mjs, 실제 클라이언트 실측 real.mjs)
+  - `docs/ai/wid3-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/WID-3.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 위젯 줄·건수·멈춤 단추(WID-4, `ui/widget.js`), 한 번만 실행(WID-2b), 위치 저장(WN3), 새 앱 명령, CSP·main capability 변경, 기존 테스트 수정(WID-T의 `/not allowed/`·대상 id 제안은 보고서로), 실제 키 입력을 보내는 실측
+- 예상 [추측] (판정 기준 포함):
+  - E591: stub(`widget.rs` 함수는 `false`·`(0.0, 0.0)`, `ToggleWidget` 변형은 있으나 `action_of`가 "widget"을 모름, 위젯 창·capability·화면 없음)에서 `npm run test:red -- test/wid/wid3_widget.rs test/wid/wid3-static.test.ts test/wid/wid3-app.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E592: 구현 뒤 `npm test -- test/wid/wid3_widget.rs test/wid/wid3-static.test.ts test/wid/wid3-app.test.ts test/wid/wid1-static.test.ts test/wid/wid1-static-regression.test.ts test/wid/wid2_tray.rs test/wid/wid2-static.test.ts test/wid/wid2-app.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E593: 구현 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 한 번** 종료 코드 0, 실패 0, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(위젯 줄·건수는 WID-4) (O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치. 기존 앱 테스트가 위젯 창에 붙어 실패하면 단언 실패로 세고 원인을 적는다.
+  - E594(O31, 실제 클라이언트): 새 `node scripts/probe/wid3/real.mjs` — 실제 sumun을 켜고 ① 앞 창이 이번 sumun main일 때만 위젯 본문을 **실제 마우스로 클릭**(키 입력 없음) → 앞 창 그대로 ② 위젯 위 띠를 실제 마우스로 끌기 → 위젯 위치가 바뀜·앞 창 그대로 ③ 위젯 WM_CLOSE → 숨김 → 실제 트레이 오른쪽 클릭 + 메뉴(실제 키보드 — 메뉴 항목이 UIA에 안 보임, WID-2 방식, 앞 창이 sumun 메뉴일 때만) "위젯 보이기/숨기기" → 위젯 다시 보임·앞 창이 위젯 아님 ④ 트레이 "종료" → 5초 안에 프로세스 0·포트 거절. 판정: 넷 다면 일치.
+  - E595 [탐색]: 같은 스크립트에서 위젯 확장 스타일(`appwindow`·`toolwindow`)과 실제 화면 위치·크기(물리 픽셀)를 기록(Alt+Tab 목록은 키 입력이 필요해 보지 않음).
+- 실측 (명령 원문):
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
