@@ -17,3 +17,4 @@ pub mod tunnel;
 pub mod view;
 pub mod webnav;
 pub mod webview_env;
+pub mod widget;
