@@ -4,8 +4,9 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[APP-7] 시작** — 브랜치 `feat/APP-7`(main 60ba206에서). 사용자 "이어서 해". 숨은 문자·punycode 표시(`ui/text.js` — APP-T 대기가 풀림). 계획은 아래 "[APP-7] 계획".
 - 2026-11-17: **[INFRA-22] 시작** — 브랜치 `feat/INFRA-22`(main 4549e4d에서). 사용자 "이어서 해". hook이 작업 알림·하위 에이전트 보고에도 사용자 결정(셈 초기화·테스트 수정 허용)을 내리는 문제. 계획은 아래 "[INFRA-22] 계획".
-  - **[INFRA-22] 끝** — E551~E554 일치, E556 세 번째 일치(첫째·둘째 앱 테스트 흔들림 — 범위 밖). E555(사람 메시지 모양)는 사용자 다음 메시지 때. 다음: APP-7(숨은 문자 — APP-T 대기 풀림).
+  - **[INFRA-22] 끝** — E551~E554 일치, E556 세 번째 일치(첫째·둘째 앱 테스트 흔들림 — 범위 밖). E555는 APP-7 계획에 기록(사람 메시지는 평문, 임시 hook 지움). 다음: APP-7(숨은 문자 — APP-T 대기 풀림).
 - **세션 종료(2026-11-17, 두 번째)**. 사용자: "다음 세션에서 이어서할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test`(96e13bb) = Node 384 + Rust 181 = 565개 실패 0, APP 대기 3·그중 실패 1(APP-7 숨은 문자). 전체 실행은 약 7분(백그라운드로 돌림). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것(main 병합): [INFRA-21] 앱 테스트는 병렬 묶음 뒤 하나씩(ab3943f), [APP-5] 창 환경(ef20f5f), [APP-6] 사설망 보호(970408f).
   - **다음 세션 첫 일(추천)**: 범위 밖 hook 문제 — `.claude/hooks/on-prompt.mjs`가 백그라운드 작업 완료 알림에도 연속 실패 셈을 초기화함(아래 "범위 밖 문제" 첫 줄). 새 INFRA 노드로(hook 변경이라 O10 검토 사례 먼저 — 알림과 사람이 친 메시지를 hook 입력에서 구별할 수 있는지부터 조사). 그 뒤 APP-7(숨은 문자·punycode, 대기 파일 `ui/text.js` — APP-T 대기가 풀림) → APP 큰 단위 마무리(감사·검토·보고서).
@@ -971,6 +972,25 @@
 - 계획과 달라진 점: E556이 세 번째에 일치(첫째·둘째는 hook과 무관한 앱 테스트 흔들림 — 범위 밖 문제에 기록). E554 전에 W6 오탐으로 켜진 허용(04:47:42Z 만료)은 쓰지 않았다.
 - 다음: 병합 → check-method → 병합 뒤 기록 → APP-7.
 - [INFRA-22] 완료: fb9ca5d..54f8dd3, 병합 5df19b3. `node scripts/check-method.mjs --id INFRA-22`(5df19b3) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-7.
+
+### [APP-7] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17) + 지난 세션 순서(INFRA-22 → APP-7 → APP 큰 단위 마무리). 배정 `docs/ai/app-cases.md` "APP-7"(X7·X8, Y1·Y2, Z4·Z7) — 지속 승인으로 추천대로. 대기 파일 `ui/text.js`(이 노드가 만든다 → APP-T 대기가 풀린다).
+- 미확인 항목(O13): INFRA-22 E555 처리 — 사람 메시지 "이어서 해"의 hook prompt는 평문 그대로(머리 `이어서 해`), 키 9개는 알림과 같음, hook 순간 transcript에 없음(3125ms) [확인됨: `node scripts/probe/infra22-hook-input.mjs --report` 9줄째]. 임시 실측 hook(`.claude/settings.local.json`) 지움. 나머지는 변화 없음(세션 밖).
+- O10·O59: X7·X8은 이 노드에 배정된 사례이고, 이 노드는 이미 있는 기록 글자를 그리는 방식만 바꾼다(새 입력 경로·권한·외부 출력 없음) → APP-T 계획 때 받은 사례를 다시 받지 않고 쓴다.
+- 설계 [추측]:
+  - 새 `ui/text.js`(일반 스크립트, main.js보다 먼저 — `index.html`에 `<script src="text.js">`): 전역 함수
+    - `visible(s, keepLines)` — X7 문자 집합(U+202A~202E·2066~2069·200E·200F·061C·200B~200D·2060·FEFF·00AD·3164·115F·1160·FFA0·E0001·E0020~E007F, C0·7F·C1)을 `⟨U+XXXX⟩`로 바꾼다(Z4 (가)). `keepLines`면 \t·\n·\r은 그대로(본문). 이모지 사이의 U+200D(결합 이모지)는 그대로(Y1).
+    - `hiddenCount(s, keepLines)` — 바꾼 수.
+    - `punyDecode(label)` — RFC 3492 해독기(Z7 "직접"), 해독 결과를 URL API로 다시 바꿔 같은 `xn--…`가 나올 때만 글자, 아니면 null(`xn--zz` → 원문).
+    - `hostNote(urlOrTarget)` — 호스트에 `xn--` 꼬리표가 있으면 ` [유니코드 …]`, ASCII가 아니면 ` [punycode …]`(URL API — `http:` 기준 URL의 hostname 설정, 바깥 주소 글자 없음), 한 꼬리표에 라틴·키릴·그리스 문자가 섞이면 ` ⚠ 섞인 문자`(X8). 한글 IDN은 경고 없음(Y2).
+  - `ui/main.js`: 줄 글자 `visible(text(f)) + hostNote(f.url)`, 숨은 문자가 있으면 줄에 `data-hidden="n"`. 상세 첫 줄 같음. 헤더 값 `visible(headerText(…))`, 본문 `<pre>`는 `visible(…, true)`(복사는 원래 글자 그대로 — Z5). 복사 개수 세기는 `hiddenCount`로(정규식 하나로 맞춤).
+- 한 줄 보고: 목표 = 기록의 숨은 문자(방향 바꿈·폭 없음·제어 문자 등)를 `⟨U+XXXX⟩`로 보이게 바꿔 줄이 뒤집히거나 감춰지지 않게 하고, 호스트는 punycode와 유니코드를 함께 + 섞인 문자 경고 / 범위 = 새 `ui/text.js`(`visible`·`hiddenCount`·`punyDecode`·`hostNote`), `ui/index.html`(script 한 줄), `ui/main.js`(`draw`·`loadDetail`·`headersBlock`·`bytesPre`·`copyButton`), 새 테스트 `test/app/app7-text.test.mjs`(red — 함수)·`test/app/app7-regression.test.mjs`(회귀 — Y1·Y2·숨은 문자 없는 글자)·`test/app/app7-app.test.ts`(red — 실제 앱 창), `docs/for-me/APP-7.md`·`docs/ai/map.md`·`purpose-tree.md`·`progress.md` / 하지 않을 것 = 단일 문자 체계 동형(전부 키릴 `аррӏе` — 경고 못 함, 보고서 결정 항목), RTL 글자(히브리어·아랍어) 자체의 줄 재배치 격리, 필터 되비춤(이미 ASCII — APP-3), 코어·Rust 변경, APP-T 파일 수정
+- 예상 [추측] (판정 기준 포함):
+  - E557: 테스트 커밋 전 stub(`ui/text.js` — `visible`는 그대로 돌려줌, `hiddenCount` 0, `punyDecode` null, `hostNote` '', 커밋하지 않음)과 함께 `npm run test:red -- test/app/app7-text.test.mjs test/app/app7-app.test.ts` → 새 동작 테스트 모두 AssertionError, 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E558: 구현 전(stub과 함께) `npm test -- test/app/app7-regression.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E559: 구현 뒤 `npm test -- test/app/app7-text.test.mjs test/app/app7-regression.test.mjs test/app/app7-app.test.ts test/app/APP-T.test.ts test/app/app1-app.test.ts test/app/app2-app.test.ts test/app/app2-regression.test.ts` → 실패 0, 출력에 "큰 단위 대기(todo) APP" 줄 없음(대기 0). 판정: 둘 다면 일치.
+  - E560(O31 실제 클라이언트): E559의 `app7-app.test.ts`가 이번 빌드 앱 창을 WebDriver로 띄우고 원시 TCP·curl 요청을 보낸 결과 — U+202E 경로 줄의 상태 글자 x좌표가 URL 끝보다 오른쪽, `xn--pple-43d.com` 줄에 `аpple.com`·섞인 문자 경고, Unicode `аpple.com` 줄에 punycode, 숨은 문자 헤더 값이 상세에 표시로. 판정: 테스트 통과면 일치.
+  - E561: 구현 뒤 전체 `npm test`(백그라운드) → 실패 0, APP 대기 0. 판정: 둘 다면 일치.
 
 ## 범위 밖 문제
 - [INFRA-22 중 발견, 범위 밖 — 보고서 결정 항목] 전체 `npm test`가 또 앱 테스트 흔들림으로 두 번 실패(CORE-T "CORE 시작 거절" connect EADDRINUSE, app5-regression X5 10초 안에 100줄 안 보임), 세 번째 통과 [확인됨]. INFRA-21 뒤에도 따로 묶음의 시간·포트 흔들림이 남음 [추측: 원인 미확인].
