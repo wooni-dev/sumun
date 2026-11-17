@@ -55,10 +55,10 @@ try {
   const t0 = Date.now();
   const r1 = await tip('기록 중 · 2건', 2000);
   check('curl 2건 뒤 2초 안에 "· 2건"', r1.ok, { ms: Date.now() - t0, last: r1.last });
-  // 실제 오른쪽 클릭 → 메뉴 "기록 멈춤"
+  // 실제 오른쪽 클릭 → 메뉴 "기록 멈춤"(첫 항목). 메뉴 항목은 UIA에 보이지 않아 실제 키보드(아래·Enter)로 고른다(menu-debug.mjs)
   check('오른쪽 클릭', ps('-Do', 'click', '-Button', 'right').found === true, '');
-  const mn = ps('-Do', 'menu', '-Name', '기록 멈춤');
-  check('메뉴 "기록 멈춤" 누름', mn.invoked === true, mn);
+  const mn = ps('-Do', 'key', '-Index', '0');
+  check('메뉴 "기록 멈춤" 누름', mn.menu === true, mn);
   let st = '';
   try { await waitFor(async () => (st = String(await a.state())).includes('기록 멈춤'), 2000, 'main 기록 멈춤'); } catch {}
   check('2초 안에 main 상태 글자 "기록 멈춤"', st.includes('기록 멈춤'), st);
@@ -69,23 +69,25 @@ try {
   const r3 = ps('-Do', 'read');
   check('멈춤 중 curl 뒤 건수 그대로(중계는 됨)', String(r3.name).includes('· 2건') && seen.includes('/paused'), { tip: r3.name, seen });
   ps('-Do', 'click', '-Button', 'right');
-  const mn2 = ps('-Do', 'menu', '-Name', '기록 다시 시작');
-  check('메뉴 "기록 다시 시작" 누름', mn2.invoked === true, mn2);
+  const mn2 = ps('-Do', 'key', '-Index', '0');
+  check('메뉴 "기록 다시 시작" 누름', mn2.menu === true, mn2);
   const r4 = await tip('기록 중 · 2건', 2000);
   check('툴팁 "기록 중"으로', r4.ok, r4.last);
-  // main 닫기 → 숨김, 실제 왼쪽 클릭 → 다시 보임(document.visibilityState로 봄)
-  await a.m.send('Page.bringToFront');
-  spawnSync('powershell.exe', ['-NoProfile', '-Command', `(Get-Process -Id ${pid}).CloseMainWindow() | Out-Null`]);
-  let vis = '';
-  try { await waitFor(async () => (vis = await a.m.ev('document.visibilityState')) === 'hidden', 5000, 'hidden'); } catch {}
-  check('main 닫기 → 숨김(visibilityState hidden), 프로세스 그대로', vis === 'hidden' && alive(pid), { vis, alive: alive(pid) });
+  // main 닫기 → 숨김, 실제 왼쪽 클릭 → 다시 보임. 창이 보이는지는 user32(IsWindowVisible)로 본다 — 웹뷰 visibilityState는 창을 숨겨도 visible이었다(첫 실행)
+  const vis = () => ps('-Do', 'visible', '-ProcId', String(pid)).visible;
+  ps('-Do', 'close', '-ProcId', String(pid));
+  let hid = false;
+  try { await waitFor(async () => vis() === false, 5000, 'hidden'); hid = true; } catch {}
+  await sleep(1000);
+  check('main 닫기 → 숨김, 프로세스 그대로', hid && alive(pid), { hid, alive: alive(pid) });
   ps('-Do', 'click', '-Button', 'left');
-  try { await waitFor(async () => (vis = await a.m.ev('document.visibilityState')) === 'visible', 5000, 'visible'); } catch {}
-  check('실제 왼쪽 클릭 → main 다시 보임', vis === 'visible', vis);
+  let shown = false;
+  try { await waitFor(async () => vis() === true, 5000, 'visible'); shown = true; } catch {}
+  check('실제 왼쪽 클릭 → main 다시 보임', shown, shown);
   // 종료
   ps('-Do', 'click', '-Button', 'right');
-  const mn3 = ps('-Do', 'menu', '-Name', '종료');
-  check('메뉴 "종료" 누름', mn3.invoked === true, mn3);
+  const mn3 = ps('-Do', 'key', '-Index', '2');
+  check('메뉴 "종료" 누름', mn3.menu === true, mn3);
   const t1 = Date.now();
   let gone = false;
   try { await waitFor(async () => !alive(pid) && (await connectResult('127.0.0.1', a.port)) !== 'connected' && (await connectResult('::1', a.port)) !== 'connected', 5000, '종료'); gone = true; } catch {}
@@ -102,7 +104,7 @@ try {
   await tip('기록 중', 5000);
   spawnSync('taskkill.exe', ['/PID', String(pid)], { stdio: 'ignore' });
   await sleep(4000);
-  console.log(`E590 [탐색] taskkill(강제 아님) 4초 뒤\t${JSON.stringify({ alive: alive(pid), port: await connectResult('127.0.0.1', a.port), tray: ps('-Do', 'read'), vis: await a.m.ev('document.visibilityState') })}`);
+  console.log(`E590 [탐색] taskkill(강제 아님) 4초 뒤\t${JSON.stringify({ alive: alive(pid), port: await connectResult('127.0.0.1', a.port), tray: ps('-Do', 'read'), visible: ps('-Do', 'visible', '-ProcId', String(pid)).visible })}`);
 } finally {
   await finish(a);
   dest.close();
