@@ -876,6 +876,7 @@
   - 사용자 "이어서 해"(2026-11-17, 새 세션) → 추천대로 [INFRA-21] 먼저(병합 ab3943f). `feat/APP-5`에 main 병합(0a93ce8), 문서 초안은 stash에서 되살림.
   - E540 네 번째 **일치**(0a93ce8): `npm.cmd test`(백그라운드) → 종료 0, Node 383(병렬 331 + 따로 52 — 따로 19개 파일, APP 대기 3·그중 실패 2) + Rust 162 = 545, 실패 0, "인정되지 않은" 줄 없음. `node scripts/probe/infra21-real.mjs` → 합 = glob 54개·겹침 0. 시간: 병렬 107.3초·따로 373.9초·Rust 26.3초.
 - 계획과 달라진 점: 테스트 수정(사용자 허용) 1회(f66af6b — 웹뷰 폴더 지우기 재시도), 실행기 문제로 INFRA-21을 먼저 끝내고 돌아옴(E540 네 번째에 일치).
+- [APP-5] 완료: 62c31d4..2dcef9b, 병합 ef20f5f. `node scripts/check-method.mjs --id APP-5`(ef20f5f) → ✅ 10개, ⚠ 허용됨 test-unchanged(f66af6b — O40), ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-6.
 
 ### [INFRA-21] 계획
 - 근거: APP-5 E540(브랜치 `feat/APP-5` cfdf0bf의 progress.md) — 전체 `npm test`가 무거운 앱 테스트의 병렬 부하로 안정적으로 실패 0이 되지 않아 APP-5를 병합하지 못함(흐름을 막는 범위 밖 문제, O8). 사용자 "이어서 해"(2026-11-17) + 지난 세션의 추천(새 INFRA로 실행기를 고친 뒤 APP-5 마무리) — 지속 승인으로 추천대로.
