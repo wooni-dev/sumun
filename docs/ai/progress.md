@@ -5,6 +5,7 @@
 
 ## 현재
 - 2026-11-17(여섯 번째 세션): **[WID-1] 시작** — 브랜치 `feat/WID-1`(main 52c89e8에서). 사용자 "이어서 해". main 창 안 이동이 요청 머리를 내보내지 않게(WebView2 요청 가로채기). 계획은 아래 "[WID-1] 계획".
+  - **[WID-1] 끝** — E581~E583·E585 일치, E584 둘째 일치(첫째 범위 안 결함 C30 → 수정). 전체 634개 실패 0, WID 대기 3(위젯 창). 다음: 병합 → check-method → WID-2(트레이).
 - **세션 종료(2026-11-17, 다섯 번째)**. 사용자: "다음 세션에서 이어서 할게". 지금 브랜치 `main` = 이 기록 커밋(WID-T 병합 뒤 기록 8300b19 다음). 작업 트리 깨끗. GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [APP-8] 마무리(테스트 수정 허용 6ac8b7b, 병합 1d011b6) → **APP ✅**, [INFRA-24] O62~O84 반영(`[RULE]` a879077, check-method O64, 병합 63b6b9c), **[WID] 큰 단위 시작** — 사례 `docs/ai/wid-cases.md`(WD1~WD25·WE1~WE11·WJ1~WJ13 추천대로), [WID-T] 큰 단위 테스트(병합 4ba1332, 대기 3·대기 파일 ui/widget.js).
   - **다음 세션 첫 일: [WID-1] main 창 안 이동 차단** — 배정 WD1·WD2·WD4·WD5·WD7, WE2·WE3·WE4, 결정 WJ1 (가)(요청 내용이 하나도 안 나가게, 연결만 열리는 것은 기록만). 사례가 이미 이 노드에 배정됐고 새 공격면 없음(O59 — 계획 커밋에 적기). 핵심 사실: Tauri `on_navigation`(WebView2 NavigationStarting `SetCancel`)은 요청 머리가 나간 뒤 취소라 효과 없음 [확인됨: nav.mjs] — 더 앞 단계(웹뷰 요청 가로채기 WebResourceRequested, CSP `form-action`·`navigate-to` 등) 조사 필요 [추측]. 창 만들기 수 = 이동 처리기 수 정적 검사도 여기서 시작(WD3).
@@ -1172,6 +1173,10 @@
   - E584 첫 번째 실행(2번 중 1번째, a6985a3): 시작 전 남은 메모리 6,821MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → 종료 코드 1, last-run at 2026-11-17T12:20:45.212Z·full true·total 634·failed 1·exemptFailed 3, WID 대기 3·그중 실패 3, Rust 183개 중 실패 1. 실패 이름은 출력 필터(`head -60`)에서 잘려 Rust만 다시 실행: `npm.cmd test -- $(ls test/*/*.rs | grep -v "/_")` → `d_core::defense_regression::product_source_has_no_print_or_debug_macros` FAIL — `panicked at test/core/defense_regression.rs:240:13: assertion failed: !src.contains(m)`, 183개 중 182 통과. **단언 실패 1(환경 실패 0) — 범위 안 결함(O26)**.
     - 결함: `src/app_nav.rs`가 차단을 못 달 때 `eprintln!`으로 고정 문구를 찍는다. 기존 규칙 C30(제품 코드에 `println!`·`eprintln!`·`print!(`·`eprint!(`·`dbg!(` 없음 — 기록 내용이 stdout·stderr로 새는 길을 막음)에 걸린다. 내용은 고정 문구라 새는 것은 없지만 규칙 위반이다 [확인됨: 위 실행].
     - 고칠 방법: `src/core/guard.rs`와 같이 `std::io::stderr().write_all(고정 바이트)`로 바꾼다. 재현 테스트는 새로 쓰지 않고 기존 `test/core/defense_regression.rs`(위 명령과 출력이 결함 코드 a6985a3에서 실패한 기록 — O82)로 대신한다.
+    - 수정 6304fb9: `npm.cmd test -- test/core/defense_regression.rs test/wid/wid1_own_request.rs test/wid/wid1-static.test.ts test/wid/wid1-app.test.ts` → Rust 10·Node 3 실패 0.
+  - E584 **일치**(두 번째 실행 — 2번 중 2번째, 6304fb9): 시작 전 남은 메모리 6,742MB, 프로세스 0개. `npm.cmd test`(백그라운드) → 종료 코드 0, last-run at 2026-11-17T12:37:27.800Z·full true·total 634·failed 0·exemptFailed 3, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(셋 다 "widget 창(page 대상)" — WID-T (2)는 이제 main 이동 부분을 지나 위젯에서 멈춤), Rust 183개 실패 0. 환경 실패 0·단언 실패 0. 첫 실행의 실패는 원인(결함 → 수정)과 그 테스트의 단독 통과가 위에 있음(O65). 묶음 시간 병렬 124.9초 · 따로 538.8초 · 포트 기다림 107.4초 · Rust 18.1초.
+  - E585 일치(6304fb9): `node scripts/probe/wid-review/nav.mjs direct` → 31가지 모두 목적지 요청 머리 0(전에는 8가지), 연결만 열림 6가지(location.href 2·assign 2·iframe 1·preconnect 1·wid-nav.localhost 2·tauri.localhost:D 2 — WJ1 (가) 기록만), 같은 출처 이동 됨, 창 출처 그대로·page 1. `node scripts/probe/wid-review/nav.mjs proxy` → 목적지 연결 0·머리 0(모든 방식), 같은 출처 이동 됨, 앱 A 기록 중 목적지 줄 `[]`. 끝난 뒤 정리 확인 통과.
+- 계획과 달라진 점: 범위 안 결함 1건(O26 — `eprintln!`이 C30 규칙 위반, 기록 040e3c0·수정 6304fb9, 재현은 기존 테스트 O82). 테스트 도우미 `test/wid/_nav.mjs`를 계획 범위에 적지 않았다(테스트 커밋에 포함). 302 사례는 첫 요청(302를 주는 곳)이 막혀 다른 곳까지 가지 않음.
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
