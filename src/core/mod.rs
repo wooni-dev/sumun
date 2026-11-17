@@ -14,4 +14,5 @@ pub mod relay;
 pub mod retention;
 pub mod tunnel;
 pub mod view;
+pub mod webnav;
 pub mod webview_env;
