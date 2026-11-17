@@ -5,6 +5,7 @@
 
 ## 현재
 - 2026-11-17(여섯 번째 세션): **[WID-2] 시작** — 브랜치 `feat/WID-2`(main 38793e7에서). 사용자 "이어서 해". 트레이(기록 멈춤·재개·건수·창 열기·종료), main 닫기 = 숨김. 두 번째 실행(WD20·WJ8)은 기존 테스트 W11과 충돌해 새 노드 WID-2b로 뗌. 계획은 아래 "[WID-2] 계획".
+  - **[WID-2] 끝** — E586·E587·E589 일치, E588 첫 실행 일치(640개 실패 0, WID 대기 3). 다음: 병합 → check-method → WID-2b(한 번만 실행 — 테스트 수정 허용 필요) 또는 WID-3(위젯 창 틀).
 - 2026-11-17(여섯 번째 세션): **[WID-1] 시작** — 브랜치 `feat/WID-1`(main 52c89e8에서). 사용자 "이어서 해". main 창 안 이동이 요청 머리를 내보내지 않게(WebView2 요청 가로채기). 계획은 아래 "[WID-1] 계획".
   - **[WID-1] 끝** — E581~E583·E585 일치, E584 둘째 일치(첫째 범위 안 결함 C30 → 수정). 전체 634개 실패 0, WID 대기 3(위젯 창). 다음: 병합 → check-method → WID-2(트레이).
 - **세션 종료(2026-11-17, 다섯 번째)**. 사용자: "다음 세션에서 이어서 할게". 지금 브랜치 `main` = 이 기록 커밋(WID-T 병합 뒤 기록 8300b19 다음). 작업 트리 깨끗. GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -1207,6 +1208,12 @@
   - E589(O31, 실제 클라이언트 — WJ13 (나) 한 번): 새 `node scripts/probe/wid2/tray-real.mjs` — 실제 sumun을 켜고 UI Automation으로 알림 영역(필요하면 숨긴 아이콘 펼치기)의 sumun 단추 이름(툴팁)을 읽는다: 시작 "sumun · 기록 중 · 0건" → curl 2건 뒤 2초 안에 "· 2건" → 트레이 메뉴 "기록 멈춤"을 UI Automation으로 누름 → main 상태 글자 "기록 멈춤"·툴팁 "기록 멈춤" 2초 안 → 멈춤 중 curl 뒤 건수 그대로 → "기록 다시 시작" → "종료" → 5초 안에 sumun.exe(이 PID) 0·127.0.0.1:P·[::1]:P 연결 거절. 판정: 모두면 일치.
   - E590 [탐색]: 같은 스크립트에서 새 아이콘이 숨긴 아이콘 영역에 들어가는지, `taskkill /PID`(강제 아님) 뒤 프로세스·트레이 창이 어떻게 되는지.
 - 실측 (명령 원문):
+  - E586 일치(812ccdb 커밋 전, stub): `npm.cmd run test:red -- test/wid/wid2_tray.rs test/wid/wid2-app.test.ts test/wid/wid2-static.test.ts` → 6개 모두 실패, Rust 단언 4·그 밖 패닉 0, Node 단언 2("툴팁 설정이 있음(0개)", "이 프로세스의 트레이 창 1개")·오류 0. 테스트 구조 수정(실행 전) 세 가지는 812ccdb 메시지(O48).
+  - E587 일치(e33ba74): `npm.cmd test -- test/wid/wid2_tray.rs test/wid/wid2-app.test.ts test/wid/wid2-static.test.ts test/wid/wid1-static.test.ts test/wid/wid1-static-regression.test.ts` → Node 6·Rust 4 실패 0.
+  - E589 일치(9cf2647 판본, 실제 마우스·키보드): `node scripts/probe/wid2/tray-real.mjs` → "결과: 모두 OK" — 시작 툴팁 `sumun · 기록 중 · 0건`, curl 2건 뒤 942ms에 `· 2건`, 실제 오른쪽 클릭 + 메뉴 첫 항목 → main "기록 멈춤"·툴팁 `기록 멈춤 · 2건`, 멈춤 중 curl 중계됨·건수 그대로, "기록 다시 시작" → `기록 중`, WM_CLOSE → 숨김·프로세스 그대로, 실제 왼쪽 클릭 → 다시 보임, "종료" → 77ms에 프로세스 0·127.0.0.1·[::1] ECONNREFUSED. **스크립트를 고치기 전 판본 4e37e21로 4번 실행 — 모두 스크립트 결함(작업 표시줄 창 단추를 잡음, ps1 한글 주석 구문 오류, 출력 인코딩, 숨은 아이콘 위치 클릭, visibilityState, 메뉴 항목이 UIA에 안 보임) — 바꾼 내용은 9cf2647 메시지(O76)**. `node scripts/probe/wid2/menu-debug.mjs` → 오른쪽 클릭 뒤 `#32768 |  | pid <sumun> | `(항목 0).
+  - E590 [탐색](같은 실행): 새 아이콘은 숨긴 아이콘 영역(overflow), 종료 뒤 알림 영역 sumun 단추 없음. 강제 아닌 `taskkill /PID` 4초 뒤 `{"alive":true,"port":"connected","tray":{…"sumun · 기록 중 · 0건"},"visible":false}` — 숨기만 하고 트레이에 남음. 숨긴 아이콘의 UIA 이름이 `sumun · 기록 중 · 0건 sumun · 기록 중 · 2건`처럼 첫 툴팁 뒤에 지금 툴팁이 붙어 읽힘 [확인됨: UIA] — 실제 마우스 툴팁 표시는 미확인.
+  - E588 일치(9cf2647, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 6,894MB, 프로세스 0개. `npm.cmd test`(백그라운드) → 종료 코드 0, last-run at 2026-11-17T13:30:58.265Z·full true·total 640·failed 0·exemptFailed 3, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(셋 다 위젯 창), Rust 187개 실패 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 101.8초 · 따로 596.4초 · 포트 기다림 110.0초 · Rust 29.5초.
+- 계획과 달라진 점: 실측 스크립트 결함 6가지를 고쳐 다시 잼(O76 — 9cf2647). 실측 보조 `scripts/probe/wid2/menu-debug.mjs` 더함. 메뉴는 실제 마우스 대신 실제 키보드로 고름(항목이 UIA에 안 보임).
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
