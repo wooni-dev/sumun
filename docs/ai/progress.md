@@ -4,9 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- **세션 종료(2026-11-17, 네 번째)**. 사용자: "다음 세션에서 진행하자". 지금 브랜치 `feat/APP-8`(이 기록 커밋까지), main = 8a681c5(INFRA-23 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
-  - 이번 세션에 끝낸 것: [APP-7] 마무리(병합 9b2e3e1), **APP 큰 단위 보고서**(2730381) → 사용자 "모두 추천대로"(승인 기록 28d52b8 — APP는 APP-8 뒤 ✅), [INFRA-23] 연결 포트 기다림(병합 e12bf4e). [APP-8] 계획 65619ad·실측 336ac51·77de030·테스트 1bbdc74·구현 baa83b3(E568~E570·E572 일치).
-  - **다음 세션 첫 일: APP-8 마무리** — ① 사용자에게 채팅으로 "테스트 수정 허용"을 다시 받는다(이번 세션의 허용은 30분이라 만료 — 수정 전에 멈춤) ② `test/app/app2-app.test.ts` 19·162행의 U+202E 글자를 `‮` 이스케이프로(동작·기대값 그대로, O68 — O44 해당 없음) → `[APP-8] 테스트 수정(사용자 허용): …` 커밋, progress.md에 그 해시와 "허용" 한 줄 ③ E571 `npm test -- test/app/app8-source.test.mjs test/app/app2-app.test.ts` ④ E573 전체 `npm test`(백그라운드 — 시작 전 남은 메모리 확인, 메모리 부족 중단이 두 번 있었음) ⑤ 문서 `docs/for-me/APP-8.md`·map.md·purpose-tree.md(APP-8 ✅·APP ✅ — 보고서 승인됨)·병합·check-method ⑥ 그다음 `[RULE]` 방식 반영 O62~O84(INFRA 단위) → PKG 첫 단위(창 이동 차단·원격 디버깅 릴리스 거부).
+- 2026-11-17(다섯 번째 세션): **[APP-8] 끝** — 사용자 "이어서 해" → "테스트 수정 허용". 테스트 수정 6ac8b7b, E571·E573 일치. 문서·병합·check-method 뒤 APP ✅(보고서 승인됨). 다음: `[RULE]` 방식 반영 O62~O84(INFRA 단위) → PKG 첫 단위(창 이동 차단·원격 디버깅 릴리스 거부).
   - 다음 보고서 결정 항목에 모을 것(추가): APP-8 줄 방향 bidi-override(히브리어·아랍어 단어가 거꾸로 보임), `docs/for-me/INFRA-23.md` 1~5, INFRA-23 Q11·Q13, 제품의 요청마다 포트 하나(범위 밖 문제 첫 줄), hook·commit-msg의 U+FEFF(정적 검사 범위 밖).
   - 사용자 답 대기(그대로): APP 결정 16 `%TEMP%\scoped_dir*` 정리 — 지우기 전에 대상을 보여 드리고 확인.
 - 2026-11-17: **[APP-8] 시작** — 브랜치 `feat/APP-8`(main 8a681c5에서). 사용자 "이어서 해". 숨은 문자 범주로 넓힘·긴 xn-- 경고·줄 방향·소스 정적 검사. 계획은 아래 "[APP-8] 계획".
@@ -1071,7 +1069,9 @@
   - E569 일치(구현 전): `npm.cmd test -- test/app/app8-regression.test.mjs test/app/app7-text.test.mjs test/app/app7-regression.test.mjs` → 11/11.
   - E570 일치(baa83b3 내용): `npm.cmd test -- test/app/app8-text.test.mjs test/app/app8-regression.test.mjs test/app/app8-app.test.ts test/app/app7-text.test.mjs test/app/app7-regression.test.mjs test/app/app7-app.test.ts test/app/APP-T.test.ts` → 15/15 + 3/3 + 1/1 + 1/1, todo 0.
   - E572 일치: 위 실행의 `app8-app.test.ts` 통과(이번 빌드 앱·원시 TCP — U+2062 표시·data-hidden 1, 히브리어 뒤 상태 자리, 긴 xn-- 길이 경고). `node scripts/probe/app8-bidi.mjs`(구현 뒤) → bidi-override, 히브리어 오른쪽 257.6 ≤ 상태 264.8.
-  - 테스트 수정(사용자 허용) 대기: `test/app/app2-app.test.ts` 19·162행의 U+202E 글자 → `‮` 이스케이프. 사용자 채팅 "테스트 수정 허용" 필요.
+  - 테스트 수정(사용자 허용) 6ac8b7b 허용 — 사용자 채팅 "테스트 수정 허용"(2026-11-17, 다섯 번째 세션). `test/app/app2-app.test.ts` 19·162행의 U+202E 글자 2개 → 이스케이프 표기(백슬래시 u202E). 값·기대값 그대로(O68 — O44의 구현 전 실패 확인은 해당 없음). 명령: `node <작업 임시 폴더>/app8-escape.cjs test/app/app2-app.test.ts` → before 2 after 0 escapes 2. 커밋 제목에는 메시지 파일을 Write로 쓸 때 표기가 실제 U+202E 글자로 바뀌어 들어감(내용 영향 없음, docs/for-me/APP-8.md 5).
+  - E571 일치: `npm.cmd test -- test/app/app8-source.test.mjs test/app/app2-app.test.ts` → 1/1 + 3/3, 실패 0.
+  - E573 일치: 시작 전 남은 메모리 7,210/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개(`Get-CimInstance Win32_OperatingSystem`). `npm.cmd test`(백그라운드, 6ac8b7b + 문서 편집 중) → exit 0, Node 434개 실패 0·todo 0, Rust 181개 실패 0, 묶음 시간 병렬 99.5초 · 따로 295.3초 · 포트 기다림 112.2초 · Rust 17.6초. APP 대기 0.
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
