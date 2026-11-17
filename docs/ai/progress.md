@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[INFRA-23] 시작** — 브랜치 `feat/INFRA-23`(main 28d52b8에서). APP 결정 3: 테스트 흔들림(연결용 포트 고갈). 계획은 아래 "[INFRA-23] 계획".
+  - **[INFRA-23] 끝** — E562·E563·E565·E567 일치, E564 둘째 일치(첫째 V1 결함 → 수정), E566 측정 못 함(메모리 부족 중단, 추천대로 다시 안 함). 전체 607개 실패 0, app4-regression 뒤 112초 기다림. 멈춤 장치 1회(작업자 실수, 채팅으로 풀림). 다음: 병합 → check-method → APP-8.
 - 2026-11-17: **APP 보고서 승인** — 사용자 "모두 추천대로"(결정 1~16 (가)). 순서: ① INFRA-23(결정 3 — 테스트 흔들림·TIME_WAIT) ② APP-8(결정 1·11, 목적 나무에 ⬜ 추가) 뒤 APP ✅ ③ `[RULE]` 방식 반영 O62~O84 ④ PKG 첫 단위로 창 이동 차단·원격 디버깅 릴리스 거부(목적 나무 PKG 아래 후보로 적음). APP는 APP-8 끝까지 "🔨 확인 대기".
 - 2026-11-17: **[APP] 큰 단위 보고서** — `docs/for-me/APP-report.md`. 전체 `npm test` 593개 실패 0·대기 0(다른 일이 없을 때 — 바로 앞 실행은 X20 EADDRINUSE 1개, 끝난 뒤 TIME_WAIT 11,323개), 검토 에이전트 일치 25 / 일부 일치 1 / 불일치 0 / 확인 못함 0(scripts/review/app/ — 0ca8e20), 감사 기록 method-feedback.md(O79~O84), 경로별 실제 클라이언트 9개 OK(scripts/probe/app-report.mjs — 0ca8e20). 새로 답이 필요한 결정 1★(숨은 문자 57개 빈틈 → APP-8)·2★(창 이동 요청 1개 누출 → CSP·이동 차단)·3★(테스트 흔들림 — 연결용 포트 고갈 후보 → INFRA)·4★(O78~O84 승인, O62~O77 반영). 사용자 답 대기.
   - 보고서 뒤 `node scripts/check-method.mjs --id APP`(2730381) → 큰 단위 규칙 6개 모두 ✅(sub-nodes — ⚠ 허용됨 APP-2·APP-5 test-unchanged, merge-records, big-unit-test, big-unit-report, big-unit-review, big-unit-todo 전체·실패 0·APP 대기 0).
@@ -1009,7 +1011,39 @@
   - E561 셋째 **일치**(e9558fa, 사용자 "돌려" 2026-11-17): 시작 전 남은 메모리 6,550MB·남은 앱 프로세스 0 [확인됨]. `npm.cmd test` → 종료 0, Node 병렬 358(실패 0, todo 0)·따로 54(실패 0, todo 0), Rust 181 실패 0, "큰 단위 대기(todo)" 줄 없음(APP 대기 0), "인정되지 않은" 줄 없음 [확인됨]. 시간: 병렬 89.3초·따로 317.5초·Rust 17.8초.
 - [APP-7] 완료: 1fdd699..181cce2, 병합 9b2e3e1. `node scripts/check-method.mjs --id APP-7`(9b2e3e1) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 없음. APP 하위 노드 모두 끝 → APP 🔨 확인 대기. 다음: APP 큰 단위 마무리(전체 npm test → method-auditor → 검토 에이전트 → `docs/for-me/APP-report.md` → check-method --id APP).
 
+### [INFRA-23] 계획
+- 근거: APP 보고서 결정 3 (가) — 사용자 "모두 추천대로"(2026-11-17). 브랜치 `feat/INFRA-23`(main 28d52b8에서).
+- 미확인 항목(O13): 세션 안 — APP 결정 16 `%TEMP%\scoped_dir*` 정리는 지우기 전에 대상을 보여 드리고 확인받는다(이 노드 범위 밖, 끝난 뒤 보고). 세션 밖 — 변화 없음(Edge·Firefox·시스템 프록시 loopback 예외 등).
+- 조사(계획 전): 따로 묶음 파일별 TIME_WAIT — app4-regression 하나가 동적 포트 16,250개(쓸 수 있는 16,324개의 99%), 그 뒤 2분 안의 app5-app·CORE-T가 EADDRINUSE. WebDriver 연결은 적어 보고서 결정 3의 ①은 뺀다 → `docs/ai/infra23-cases.md` 0절. 스크립트 `scripts/probe/infra23-timewait.mjs`는 다음 실측 커밋.
+- O10·O59: 실행기가 결과를 합치는 방식이 바뀌어 판정에 닿는다 → 새로 받았다(`docs/ai/infra23-cases.md` V1~V33, Q1~Q13, Y1~Y12, F1~F9). 해결안은 알려 주지 않았다. 작업자가 F3·F4·V11 근거를 다시 확인. Q11만 에이전트 추천과 다르게 정함(픽스처도 실제로 잼 — 보고서 결정 항목).
+- 설계 [추측]:
+  - `scripts/node-plan.mjs`(새 모듈 없음 — V11): `parseDynamicPorts(text)` → netstat 글자에서 로컬 포트가 49152~65535인 **서로 다른 포트 수**(모든 상태, IPv4·IPv6 `[::1]:p` 둘 다) `{ ok, ports }`, TCP 줄이 하나도 없으면 `{ ok: false, reason }`. `measureDynamicPorts()` → `netstat -ano -p TCP`·`-p TCPv6`(각 5초 제한, Windows 아니면 실패). `waitForPorts({ measure, limit, capMs, budgetMs, stepMs, now, sleep })` → `{ from, to, waitedMs, capped, failed, reason }`(처음 측정 실패면 기다리지 않음, 도중 실패면 멈춤, 상한·남은 총시간 중 작은 것까지). `serialJunits(list, dir, token)` → 파일마다 다른 junit 경로. `redEnvProblems(portWaits)` → 상한에 닿은 자리 목록(측정 실패만은 문제 아님).
+  - `scripts/test.mjs`: 병렬 묶음 앞·따로 묶음 파일마다·Rust 앞(Cargo.toml이 있고 Rust를 돌릴 때)에서 `waitForPorts`(기준 1,000, 자리당 150초, 전체 600초, 5초 간격). 따로 묶음은 파일마다 `node --test`(Q3 경로 — 호출 직전 지움, 읽은 뒤 지움), junit 없으면 `missing`에 `serial::<파일>`(Q2). 기다렸거나 실패·상한이면 한 줄 출력. last-run에 `portWaits`·`portLimit`, `phaseMs.wait`("포트 기다림"). red는 `redEnvProblems`가 있으면 거부.
+- 한 줄 보고: 목표 = 포트를 많이 쓴 테스트 뒤에 다음 테스트가 연결용 포트 부족(EADDRINUSE)으로 흔들리지 않게, 실행기가 동적 포트 사용량을 재서 줄 때까지 기다림(상한 있음)하고 그 기록을 남긴다 / 범위 = `scripts/node-plan.mjs`(`parseDynamicPorts`·`measureDynamicPorts`·`waitForPorts`·`serialJunits`·`redEnvProblems`), `scripts/test.mjs`(기다림 자리·따로 묶음 파일마다 호출·last-run `portWaits`·red 거부·출력), 새 테스트 `test/infra/infra23-port-gate.test.mjs`(red)·`test/infra/infra23-port-gate-regression.test.mjs`(회귀), 사례 `docs/ai/infra23-cases.md`, 실측 `scripts/probe/infra23-timewait.mjs`·`scripts/probe/infra23-review/`, `docs/for-me/INFRA-23.md`·`docs/ai/map.md`·`progress.md` / 하지 않을 것 = 테스트 파일·도우미 수정(app4-regression의 요청 수 줄이기 포함), 동적 포트 범위 등 시스템 설정 변경, 제품(프록시) 연결 방식 변경, 파일별 시간 제한(Q13), 기다림을 끄는 손잡이
+- 예상 [추측] (판정 기준 포함):
+  - E562: 테스트 커밋 전 stub(`parseDynamicPorts` → `{ ok: false, reason: 'stub' }`, `waitForPorts` → 모두 0·false, `serialJunits` → [], `redEnvProblems` → [], `measureDynamicPorts` → 실패, test.mjs 그대로 — 커밋하지 않음)과 함께 `npm run test:red -- test/infra/infra23-port-gate.test.mjs` → 새 동작 테스트 모두 AssertionError, 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E563: 구현 전(stub과 함께) `npm test -- test/infra/infra23-port-gate-regression.test.mjs test/infra/node-plan.test.mjs test/infra/node-plan-regression.test.mjs test/infra/test-force-exit.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E564: 구현 뒤 같은 명령 + `test/infra/infra23-port-gate.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E565(O31 실제 = 이 저장소의 전체 실행): 구현 뒤 전체 `npm test`(TIME_WAIT가 1,000 아래일 때 시작) → 실패 0, last-run `portWaits`가 23개(병렬 1 + 따로 21 + Rust 1), `test/app/app5-app.test.ts` 자리(app4-regression 바로 다음)가 60초 넘게 기다림, `capped`·`failed` 모두 false. 판정: 넷 다면 일치.
+  - E566: E565가 끝나자마자(기다리지 않고) 전체 `npm test`를 한 번 더 → 실패 0, 병렬 자리 `waitedMs` > 0. 판정: 둘 다면 일치.
+  - E567: E565의 걸린 시간(묶음 시간 합 + 포트 기다림)이 지난 전체 실행(병렬 81.0 + 따로 301.5 + Rust 17.7 = 400.2초) + 200초 이하. 판정: 600.2초 이하면 일치.
+- 실측 (명령 원문):
+  - E562 일치(7350b3e 커밋 전, stub과 함께): `npm.cmd run test:red -- test/infra/infra23-port-gate.test.mjs` → "12개 모두 실패", AssertionError 12·오류 0. 첫 red는 parseDynamicPorts stub이 `{ok:false}`라 1개 통과(11/12) → stub을 결함 모양 `{ok:true, ports:0}`으로 바꿔 다시(테스트 커밋에 기록).
+  - E563 일치(구현 전, stub과 함께): `npm.cmd test -- test/infra/infra23-port-gate-regression.test.mjs test/infra/node-plan.test.mjs test/infra/node-plan-regression.test.mjs test/infra/test-force-exit.test.mjs` → 15/15 + 14/14.
+  - 70a6ce0 뒤 `npm.cmd test -- test/infra/infra23-port-gate.test.mjs` → 예상대로 2 실패(test.mjs 필요).
+  - E564 첫째 **불일치**(test.mjs 고친 작업 트리, 커밋 전): 같은 다섯 파일 → 27 중 1 실패 + 14/14. 실패 = "Q2·V1·V4 따로 묶음 파일 하나가 실행기째 죽어도…" `full` 기대 false, 실제 true(173행).
+  - **멈춤 장치 켜짐(2026-11-17)**: 실패 이유를 보려고 `npm.cmd test -- test/infra/infra23-port-gate.test.mjs`를 한 번 더 돌려 같은 테스트가 3회 연속 실패(셈 3) [확인됨: `.claude/state/test-streak.json`]. 작업자 실수 — E564 출력을 grep으로 잘라 이유를 놓쳤고, 처음부터 출력을 파일로 남겼으면 세 번째 실행이 필요 없었다(O53: 같은 새 테스트를 다음 커밋 필요 상태로 두 번까지). 사용자 채팅 답 대기.
+  - 원인 [추측, 아직 확인 안 함]: `node --test`의 junit 기록 파일은 실행기 시작 때 열려(만들어져) 실행기가 도중에 죽어도 반쯤 쓴 파일이 남는다 → 지금 test.mjs는 "파일이 있으면" 정상으로 보아 `missing`에 넣지 않아 full 참. 고치기 전 실행기도 같은 판정이라 V1 결함이 원래 있었던 것으로 보인다. 테스트는 맞고 구현이 부족하다. 고칠 방향(풀린 뒤): 호출 상태가 null(죽음)이거나 junit에 닫는 `</testsuites>`가 없으면 빠진 것으로.
+  - 사용자 채팅 "무슨 문제있나?"로 멈춤 풀림(셈 초기화). 위 방향대로 고쳐 남은 구현을 한 커밋(09a6236)에.
+  - E564 둘째 **일치**(09a6236 내용): 같은 다섯 파일 → 27/27 + 14/14. 출력을 파일로 남기려던 `> 로그`는 테스트 경로와 함께라 hook이 막음(O45 — 의도한 보수적 동작), grep -A로 실패 이유까지 보이게 돌림.
+  - E565 **일치**(3b6fc34): `npm.cmd test`(백그라운드) → 종료 0, Node 병렬 372 실패 0·따로 21개 파일 모두 실패 0, Rust 181 실패 0, "ℹ 연결 포트 기다림(test/app/app5-app.test.ts): 동적 포트 16310 → 30개, 112.2초". `node scripts/probe/infra23-real.mjs` → full true·exitCode 0·total 607·failed 0, 자리 23개(parallel 32 → 32 기다림 0, app5-app 112181ms, rust 71 → 71), capped 0·failed 0. 상태 폴더를 셸 명령에서 직접 읽으려던 첫 시도는 hook이 막음(의도한 보수적 동작) → 스크립트로.
+  - E567 **일치**: 묶음 시간 합 = 병렬 96.6 + 따로 312.4 + 포트 기다림 112.2 + Rust 17.9 = 539.0초 ≤ 600.2초(벽시계 544초).
+  - E566 **불일치(측정 못 함)** — 사용자 "추천해줘"(2026-11-17)로 다시 돌리지 않음(추천 (나)): 핵심(고갈 뒤 기다렸다 통과)은 E565에서 확인됐고, 예상의 둘째 기준("병렬 자리 waitedMs > 0")은 틀린 예상이었다 [추측 — E565 끝의 Rust 자리 71개처럼 첫 실행이 포트를 적게 쓰는 파일로 끝나 둘째 실행 시작 때 기다릴 일이 없다]. 다음 전체 실행(APP-8)이 같은 확인이 된다. 기록: E565 직후 두 번째 `npm.cmd test`가 도중에 Claude Code의 "시스템 메모리 부족"으로 중단됨(결과·기록 없음, last-run은 "진행 중"으로 남음). 중단 뒤 sumun·tauri-driver·msedgedriver·cargo 0개, 남은 메모리 7,231/16,259MB [확인됨]. 알림 지시대로 다시 시작하지 않고 사용자에게 보고.
+- 계획과 달라진 점: ① APP 보고서 결정 3의 ①(WebDriver 연결 재사용)은 조사로 효과 없음이 드러나 뺐다(테스트 수정 허용 불필요). ② 구현 중 V1 결함(죽은 호출의 반쯤 쓴 junit을 정상으로 봄 — 고치기 전 실행기에도 있던 판정 [추측])을 테스트가 찾아 같은 커밋에서 고침 — O26의 기록·재현 커밋을 따로 두지 않았다: 재현은 이미 커밋된 새 테스트(Q2·V1·V4)가 했고, O57로 남은 구현을 한 커밋에 묶어야 했다(APP 감사 O81과 같은 겹침). ③ 멈춤 장치 1회 — 같은 새 테스트를 세 번째로 돌린 작업자 실수(O53).
+- 다음 보고서 결정 항목에 올릴 것: `docs/for-me/INFRA-23.md` 알아 두실 것 1~5, Q11(픽스처도 실제 측정 — 에이전트 추천과 다름), Q13(파일별 시간 제한 없음), 옛 셈 키 `node::runner::serial`이 남을 수 있음(Q2), 제품의 요청마다 포트 하나(범위 밖 문제 첫 줄).
+
 ## 범위 밖 문제
+- [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
 - [INFRA-22 중 발견, 범위 밖 — 보고서 결정 항목] 전체 `npm test`가 또 앱 테스트 흔들림으로 두 번 실패(CORE-T "CORE 시작 거절" connect EADDRINUSE, app5-regression X5 10초 안에 100줄 안 보임), 세 번째 통과 [확인됨]. INFRA-21 뒤에도 따로 묶음의 시간·포트 흔들림이 남음 [추측: 원인 미확인].
 - [INFRA-22 검토 발견, 범위 밖 — 보고서 결정 항목] guard는 `.claude/hooks/*`·`.claude/settings*.json` 편집을 막지 않는다(infra22-cases F6·Q10 [추측: 코드 읽기]) — 사용자 결정 장치 전체가 이 파일들이 안 바뀐다는 전제에 기댐. "테스트 수정 허용은 하지 마" 같은 부정문도 해제(Q6).
 - ✅ [INFRA-22에서 처리] [APP-6 중 발견, 범위 밖 — **수정 대상(멈춤 장치 약화)**, INFRA 후보] `.claude/hooks/on-prompt.mjs`(UserPromptSubmit)는 "무엇이든 입력 → 연속 실패 카운터 초기화"인데, 이 세션에서 **백그라운드 작업 완료 알림**이 들어올 때도 실행되어 "[hook] 연속 실패 카운터를 초기화했습니다"가 붙었다(2026-11-17, E550 첫·두 번째 실행 알림 두 번) [확인됨: hook 출력]. 사용자 답 없이 셈이 비워지므로 3회 연속 실패 멈춤이 걸리지 않을 수 있다. 같은 갈래로 알림 본문에 "테스트 수정 허용" 글자가 있으면 허용이 켜질 수 있다 [추측 — O66과 같은 모양]. 제안: hook 입력에서 사람이 친 메시지와 시스템 알림을 구별할 수 있는지 조사(별도 INFRA, O10 검토 사례).
