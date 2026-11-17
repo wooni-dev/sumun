@@ -342,6 +342,12 @@ impl FlowLog {
     }
 
     /// [CORE-5d] 지금까지 상한 때문에 지운 줄 수(N14)
+    /// [WID-2] 켠 뒤 기록한 총수(트레이 건수, 결정 WJ5 (나)). id는 1부터 늘어나므로 마지막 id와 같다 —
+    /// 멈춘 동안은 더하지 않고, 보관 상한으로 지워도 줄지 않으며, CONNECT는 시작 때 한 번만 센다.
+    pub fn recorded(&self) -> u64 {
+        self.lock().last_id
+    }
+
     pub fn evicted(&self) -> u64 {
         self.lock().evicted
     }

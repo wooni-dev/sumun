@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17(여섯 번째 세션): **[WID-2] 시작** — 브랜치 `feat/WID-2`(main 38793e7에서). 사용자 "이어서 해". 트레이(기록 멈춤·재개·건수·창 열기·종료), main 닫기 = 숨김. 두 번째 실행(WD20·WJ8)은 기존 테스트 W11과 충돌해 새 노드 WID-2b로 뗌. 계획은 아래 "[WID-2] 계획".
+  - **[WID-2] 끝** — E586·E587·E589 일치, E588 첫 실행 일치(640개 실패 0, WID 대기 3). 다음: 병합 → check-method → WID-2b(한 번만 실행 — 테스트 수정 허용 필요) 또는 WID-3(위젯 창 틀).
 - 2026-11-17(여섯 번째 세션): **[WID-1] 시작** — 브랜치 `feat/WID-1`(main 52c89e8에서). 사용자 "이어서 해". main 창 안 이동이 요청 머리를 내보내지 않게(WebView2 요청 가로채기). 계획은 아래 "[WID-1] 계획".
   - **[WID-1] 끝** — E581~E583·E585 일치, E584 둘째 일치(첫째 범위 안 결함 C30 → 수정). 전체 634개 실패 0, WID 대기 3(위젯 창). 다음: 병합 → check-method → WID-2(트레이).
 - **세션 종료(2026-11-17, 다섯 번째)**. 사용자: "다음 세션에서 이어서 할게". 지금 브랜치 `main` = 이 기록 커밋(WID-T 병합 뒤 기록 8300b19 다음). 작업 트리 깨끗. GitHub push는 107825e까지(사용자가 요청할 때만).
@@ -1178,6 +1180,40 @@
   - E585 일치(6304fb9): `node scripts/probe/wid-review/nav.mjs direct` → 31가지 모두 목적지 요청 머리 0(전에는 8가지), 연결만 열림 6가지(location.href 2·assign 2·iframe 1·preconnect 1·wid-nav.localhost 2·tauri.localhost:D 2 — WJ1 (가) 기록만), 같은 출처 이동 됨, 창 출처 그대로·page 1. `node scripts/probe/wid-review/nav.mjs proxy` → 목적지 연결 0·머리 0(모든 방식), 같은 출처 이동 됨, 앱 A 기록 중 목적지 줄 `[]`. 끝난 뒤 정리 확인 통과.
 - 계획과 달라진 점: 범위 안 결함 1건(O26 — `eprintln!`이 C30 규칙 위반, 기록 040e3c0·수정 6304fb9, 재현은 기존 테스트 O82). 테스트 도우미 `test/wid/_nav.mjs`를 계획 범위에 적지 않았다(테스트 커밋에 포함). 302 사례는 첫 요청(302를 주는 곳)이 막혀 다른 곳까지 가지 않음.
 - [WID-1] 완료: b15318d..3858dc2, 병합 ff1fb61. `node scripts/check-method.mjs --id WID-1`(ff1fb61) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. WID 보고서 결정 항목에 모을 것: `docs/for-me/WID-1.md` 1~5(연결만 열림, 창마다 차단, Windows 전용 compile_error, 차단 실패 시 종료). 다음: **WID-2**(트레이 — WD17~WD23).
+
+### [WID-2] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17). 사례 `docs/ai/wid-cases.md` 6절 배정 WD17(트레이↔main)·WD18·WD19·WD21(트레이)·WD22·WD23, WE7·WE8·WE9·WE11, 결정 WJ4 (가)·WJ5 (나)·WJ6 (나)·WJ7 (가)·WJ13 (가)(실측 때 (나) 한 번).
+- **재배정(O28 — WID 보고서 결정 항목)**: WD20·WJ8(두 번째 실행 = 한 번만 실행)은 새 노드 **WID-2b**로. 이유: 같은 포트 두 번째 실행을 막으면 기존 테스트 `test/core/core1-app.test.ts` W11("두 번째 실행은 꺼짐, 첫 번째는 계속")의 기대가 바뀐다 — 테스트 수정(사용자 허용)이 필요하고, 실행 사이 신호 통로(뮤텍스·이벤트 이름)는 새 입력 경로라 사례를 새로 받아야 한다(O59). 트레이 본체는 허용 없이 먼저 끝낸다.
+- O59: WD17~WD19·WD21~WD23은 트레이 툴팁·메뉴·창 닫기를 대상으로 만든 사례이고 이 노드에 배정됐다. 이 노드가 만드는 트레이 메뉴(입력)·툴팁(출력)은 그 사례가 다룬 바로 그 공격면이고, 그 밖의 새 입력·권한·외부 출력은 만들지 않는다(창 명령·capability 그대로) [추측] → 사례를 다시 받지 않는다.
+- 미확인 항목(O13): 변화 없음 — Mac·Edge/Firefox(세션 밖), APP 결정 16 `%TEMP%\scoped_dir*` 정리(사용자 확인 대기), 기계 검사 후보 O63·O67·O77(INFRA).
+- 설계 [추측]:
+  - 새 `src/core/tray.rs`(Tauri 없음): `tooltip(on, paused, count) -> String`("sumun · 기록 중 · 1,234건" / "sumun · 기록 멈춤 · N건" / "sumun · 꺼짐" — 고정 문구와 숫자만, WJ4 (가)), `group(n)`(세 자리 쉼표, 축약 없음 — WE11), `pause_label(paused)`("기록 멈춤" / "기록 다시 시작" — WJ7 (가)), `Action`·`action_of(id)`("pause"·"show"·"quit", 그 밖 None), `toggle_pause(&FlowLog) -> bool`, `Display{on,paused,count}`·`changed(prev, now)`(바뀐 때만 갱신), `TICK_MS = 500`(WD21 — 갱신은 초당 2번 이하, 기록마다 갱신하지 않음).
+  - `src/core/flow.rs`: `FlowLog::recorded() -> u64` = 켠 뒤 기록한 총수(멈춤 중 +0, CONNECT는 시작 때 한 번, 보관 상한으로 지워도 줄지 않음 — WJ5 (나)).
+  - `src/app.rs`: 트레이(아이콘 = 앱 아이콘, 툴팁, 메뉴 "기록 멈춤"·"창 열기"·"종료", 왼쪽 클릭 = main 보이기 — WE7), 메뉴는 `action_of`로만 처리(WJ13 (가) — 같은 길을 Rust 테스트로), 500ms 타이머 스레드가 `paused()`·`recorded()`를 읽어 바뀐 때만 툴팁·메뉴 글자를 바꿈, main 창 `CloseRequested` → 닫지 않고 숨김(WJ6 (나)), "종료" → `app.exit(0)`.
+  - `Cargo.toml`: tauri 기능 `tray-icon`(tray-icon 0.25.1·muda 0.20.0 — cargo 캐시에 있음 [확인됨: ls registry]).
+- 테스트 [추측]:
+  - 새 `test/wid/wid2_tray.rs`(새 동작, Rust): 툴팁·쉼표·메뉴 글자 표, `action_of` 표(모르는 id None), `toggle_pause` 두 번, `recorded`(평문 3건 +3, 멈춤 중 +0, CONNECT start+set_result +1, 보관 상한 2줄에서 5건 → len 2·recorded 5), `changed`(같으면 None).
+  - 새 `test/wid/wid2-app.test.ts`(새 동작, 실제 앱 직접 실행 + user32): 이 프로세스의 트레이 창(클래스 `tray_icon_app`) 1개(WE7 전제) → main에 WM_CLOSE → 3초 뒤 main 안 보임·프로세스 살아 있음·프록시 포트 connected·curl -x 200이 숨은 main 기록에 줄로 남음(WD22 ② 숨김이지 몰래 종료 아님) → 트레이 창에 왼쪽 클릭 알림(tray-icon 콜백 메시지 6002, WM_LBUTTONUP) → main 다시 보임(WE7). 긍정 전제: 닫기 전 main 보임·포트 connected.
+  - 새 `test/wid/wid2-static.test.ts`(새 동작, WD19·WD21): `src/` 안 툴팁 설정(`.tooltip(`·`set_tooltip(`)이 1개 이상이고 모두 인자가 `tray::tooltip(`, 메뉴 글자(`MenuItem::with_id(`·`set_text(`)는 글자 그대로 또는 `tray::pause_label(`, `set_tooltip(` 부름은 1곳(타이머)뿐.
+  - 회귀 파일 없음 — 기존 WID-1·APP·CORE 테스트가 회귀(창 명령 다섯 개 그대로 WE9 — app 테스트들).
+- 한 줄 보고: 목표 = 트레이로 기록 멈춤·재개·건수·창 열기·종료, main 닫기 = 트레이로 숨김 / 범위 =
+  - 새 `src/core/tray.rs`(`tooltip`·`group`·`pause_label`·`action_of`·`toggle_pause`·`changed`), `src/core/mod.rs`, `src/core/flow.rs` `recorded()`, `src/app.rs` `run()`(트레이·타이머·닫기 처리), `Cargo.toml`(tauri `tray-icon`)·`Cargo.lock`
+  - 새 `test/wid/wid2_tray.rs`, `test/wid/wid2-app.test.ts`, `test/wid/wid2-static.test.ts`, 새 `scripts/probe/wid2/`(실제 트레이 실측)
+  - `docs/ai/purpose-tree.md`(WID-2 ✅, WID-2b 새 줄), `docs/ai/map.md`, `docs/for-me/WID-2.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 한 번만 실행(WID-2b), 위젯(WID-3·4), 트레이 아이콘 모양 바꾸기, 창 명령·capability 변경, 시작 프로그램 등록(PKG), 기존 테스트 수정
+- 예상 [추측] (판정 기준 포함):
+  - E586: stub(`tray.rs` 함수는 빈 글자·None·false, `recorded()`는 0, 트레이·닫기 처리 없음)에서 `npm run test:red -- test/wid/wid2_tray.rs test/wid/wid2-app.test.ts test/wid/wid2-static.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E587: 구현 뒤 `npm test -- test/wid/wid2_tray.rs test/wid/wid2-app.test.ts test/wid/wid2-static.test.ts test/wid/wid1-static.test.ts test/wid/wid1-static-regression.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E588: 구현 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 한 번** 종료 코드 0, 실패 0, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
+  - E589(O31, 실제 클라이언트 — WJ13 (나) 한 번): 새 `node scripts/probe/wid2/tray-real.mjs` — 실제 sumun을 켜고 UI Automation으로 알림 영역(필요하면 숨긴 아이콘 펼치기)의 sumun 단추 이름(툴팁)을 읽는다: 시작 "sumun · 기록 중 · 0건" → curl 2건 뒤 2초 안에 "· 2건" → 트레이 메뉴 "기록 멈춤"을 UI Automation으로 누름 → main 상태 글자 "기록 멈춤"·툴팁 "기록 멈춤" 2초 안 → 멈춤 중 curl 뒤 건수 그대로 → "기록 다시 시작" → "종료" → 5초 안에 sumun.exe(이 PID) 0·127.0.0.1:P·[::1]:P 연결 거절. 판정: 모두면 일치.
+  - E590 [탐색]: 같은 스크립트에서 새 아이콘이 숨긴 아이콘 영역에 들어가는지, `taskkill /PID`(강제 아님) 뒤 프로세스·트레이 창이 어떻게 되는지.
+- 실측 (명령 원문):
+  - E586 일치(812ccdb 커밋 전, stub): `npm.cmd run test:red -- test/wid/wid2_tray.rs test/wid/wid2-app.test.ts test/wid/wid2-static.test.ts` → 6개 모두 실패, Rust 단언 4·그 밖 패닉 0, Node 단언 2("툴팁 설정이 있음(0개)", "이 프로세스의 트레이 창 1개")·오류 0. 테스트 구조 수정(실행 전) 세 가지는 812ccdb 메시지(O48).
+  - E587 일치(e33ba74): `npm.cmd test -- test/wid/wid2_tray.rs test/wid/wid2-app.test.ts test/wid/wid2-static.test.ts test/wid/wid1-static.test.ts test/wid/wid1-static-regression.test.ts` → Node 6·Rust 4 실패 0.
+  - E589 일치(9cf2647 판본, 실제 마우스·키보드): `node scripts/probe/wid2/tray-real.mjs` → "결과: 모두 OK" — 시작 툴팁 `sumun · 기록 중 · 0건`, curl 2건 뒤 942ms에 `· 2건`, 실제 오른쪽 클릭 + 메뉴 첫 항목 → main "기록 멈춤"·툴팁 `기록 멈춤 · 2건`, 멈춤 중 curl 중계됨·건수 그대로, "기록 다시 시작" → `기록 중`, WM_CLOSE → 숨김·프로세스 그대로, 실제 왼쪽 클릭 → 다시 보임, "종료" → 77ms에 프로세스 0·127.0.0.1·[::1] ECONNREFUSED. **스크립트를 고치기 전 판본 4e37e21로 4번 실행 — 모두 스크립트 결함(작업 표시줄 창 단추를 잡음, ps1 한글 주석 구문 오류, 출력 인코딩, 숨은 아이콘 위치 클릭, visibilityState, 메뉴 항목이 UIA에 안 보임) — 바꾼 내용은 9cf2647 메시지(O76)**. `node scripts/probe/wid2/menu-debug.mjs` → 오른쪽 클릭 뒤 `#32768 |  | pid <sumun> | `(항목 0).
+  - E590 [탐색](같은 실행): 새 아이콘은 숨긴 아이콘 영역(overflow), 종료 뒤 알림 영역 sumun 단추 없음. 강제 아닌 `taskkill /PID` 4초 뒤 `{"alive":true,"port":"connected","tray":{…"sumun · 기록 중 · 0건"},"visible":false}` — 숨기만 하고 트레이에 남음. 숨긴 아이콘의 UIA 이름이 `sumun · 기록 중 · 0건 sumun · 기록 중 · 2건`처럼 첫 툴팁 뒤에 지금 툴팁이 붙어 읽힘 [확인됨: UIA] — 실제 마우스 툴팁 표시는 미확인.
+  - E588 일치(9cf2647, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 6,894MB, 프로세스 0개. `npm.cmd test`(백그라운드) → 종료 코드 0, last-run at 2026-11-17T13:30:58.265Z·full true·total 640·failed 0·exemptFailed 3, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(셋 다 위젯 창), Rust 187개 실패 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 101.8초 · 따로 596.4초 · 포트 기다림 110.0초 · Rust 29.5초.
+- 계획과 달라진 점: 실측 스크립트 결함 6가지를 고쳐 다시 잼(O76 — 9cf2647). 실측 보조 `scripts/probe/wid2/menu-debug.mjs` 더함. 메뉴는 실제 마우스 대신 실제 키보드로 고름(항목이 UIA에 안 보임).
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.

@@ -12,6 +12,7 @@ pub mod origin;
 pub mod port;
 pub mod relay;
 pub mod retention;
+pub mod tray;
 pub mod tunnel;
 pub mod view;
 pub mod webnav;

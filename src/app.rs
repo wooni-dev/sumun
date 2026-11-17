@@ -115,10 +115,13 @@ pub fn run() {
         },
     };
 
+    // [WID-2] 트레이가 같은 기록을 본다(멈춤·건수)
+    let tray_log = log.clone();
+    let on = state.starts_with("켜짐");
     tauri::Builder::default()
         .manage(AppState { log, state, remote_debug })
         .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
-        .setup(|app| {
+        .setup(move |app| {
             // 두 겹: on_navigation은 창이 바깥 페이지로 바뀌지 않게, block_outside_requests는 요청 머리가 나가지 않게(WID-1 WD1)
             let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("sumun")
@@ -126,6 +129,15 @@ pub fn run() {
                 .on_navigation(own_page)
                 .build()?;
             crate::app_nav::block_outside_requests(&main)?;
+            // [WID-2] main 닫기 = 트레이로 숨김(WJ6 (나)) — 프록시·기록은 그대로, 트레이가 상태·건수를 보이고 "종료"로 끝낸다(WD22 ②)
+            let hide = main.clone();
+            main.on_window_event(move |e| {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                    api.prevent_close();
+                    let _ = hide.hide();
+                }
+            });
+            crate::app_tray::install(app, tray_log.clone(), on)?;
             Ok(())
         })
         .run(tauri::generate_context!())
