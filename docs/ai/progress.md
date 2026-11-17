@@ -921,6 +921,13 @@
   - E548: 구현 뒤 `npm test -- test/app/private_net.rs test/app/private_net_relay.rs test/app/private_net_regression.rs test/app/app6-app.test.ts test/core/allow.rs test/core/allow_relay.rs test/core/rebind.rs` → 실패 0. 판정: 실패 0이면 일치.
   - E549(O31 실제 클라이언트): `node scripts/probe/app6-chrome.mjs` — 이번 빌드 앱(임시 LOCALAPPDATA의 settings `allow: ["lvh.me"]`)과 헤드리스 Chrome(`<-loopback>`): ① 공개 이름 페이지 `http://lvh.me:A/`의 fetch no-cors 127.0.0.1:B — 기본 Referer·no-referrer 둘 다 B 0건, 기록 `private-net` 2줄 ② `http://localhost:A/` 페이지의 같은 요청 → B 1건 ③ 주소창 `http://127.0.0.1:B/typed` → 1건 ④ curl `-x` → 1건. 판정: 넷 다면 일치.
   - E550: 구현 뒤 `npm test`(전체, 백그라운드) → 실패 0, 종료 0, "큰 단위 대기(todo) APP: 3개, 그중 실패 1개"(APP-T 보호 흐름이 통과로 바뀜 — 남는 것은 APP-7). 판정: 둘 다면 일치.
+- 실측 (명령 원문):
+  - E547 일치(구현 전, stub): `npm.cmd test -- test/app/private_net_regression.rs` → Rust 4/4.
+  - E546 일치(21c3a11 커밋 전, stub): `npm.cmd run test:red -- test/app/private_net.rs test/app/private_net_relay.rs test/app/app6-app.test.ts` → "16개 모두 실패", Rust 단언 15·그 밖 패닉 0, Node AssertionError 1, 오류 0. 출력 확인용으로 같은 red를 한 번 더(red는 셈을 바꾸지 않음).
+  - E548 일치(5e3c654 내용, 첫 실행): `npm.cmd test -- test/app/private_net.rs test/app/private_net_relay.rs test/app/private_net_regression.rs test/app/app6-app.test.ts test/core/allow.rs test/core/allow_relay.rs test/core/rebind.rs` → Node 1/1, Rust 47개 실패 0.
+  - E549 일치(7497fd7): `node scripts/probe/app6-chrome.mjs` → "결과: 모두 OK"(lvh.me 페이지 fetch 기본·no-referrer 모두 B 0건·창 private-net 2줄, localhost 페이지·주소창·curl 각 1건).
+  - E550 첫 실행 **불일치**(7497fd7, 백그라운드): `npm.cmd test` → 종료 1, Node 384(병렬 331 + 따로 53) 중 실패 1 — `test/app/app2-regression.test.ts` "X14·X13 정적 … ui에 /https?:\/\// 없음". Rust 181개 실패 0. "큰 단위 대기(todo) APP: 3개, 그중 실패 1개"(APP-T 보호 흐름 통과 — 예상대로).
+  - **범위 안 결함(O26) [확인됨]**: 5e3c654의 `ui/main.js` `PRIVATE_NET_HINT`에 예시로 넣은 `https://example.com` 글자가 X14 정적 검사(화면 코드에 바깥 주소 글자 없음)에 걸림. 재현 테스트는 기존 회귀 테스트가 이미 잡아 따로 만들지 않는다. 고칠 방법: 예시 URL을 빼고 "스킴·호스트·포트"로 적는다. 실패가 남은 채 돌린 횟수(O57): app2-regression 1회.
 
 ## 범위 밖 문제
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
