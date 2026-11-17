@@ -5,6 +5,7 @@
 
 ## 현재
 - 2026-11-17: **[APP] 큰 단위 보고서** — `docs/for-me/APP-report.md`. 전체 `npm test` 593개 실패 0·대기 0(다른 일이 없을 때 — 바로 앞 실행은 X20 EADDRINUSE 1개, 끝난 뒤 TIME_WAIT 11,323개), 검토 에이전트 일치 25 / 일부 일치 1 / 불일치 0 / 확인 못함 0(scripts/review/app/ — 0ca8e20), 감사 기록 method-feedback.md(O79~O84), 경로별 실제 클라이언트 9개 OK(scripts/probe/app-report.mjs — 0ca8e20). 새로 답이 필요한 결정 1★(숨은 문자 57개 빈틈 → APP-8)·2★(창 이동 요청 1개 누출 → CSP·이동 차단)·3★(테스트 흔들림 — 연결용 포트 고갈 후보 → INFRA)·4★(O78~O84 승인, O62~O77 반영). 사용자 답 대기.
+  - 보고서 뒤 `node scripts/check-method.mjs --id APP`(2730381) → 큰 단위 규칙 6개 모두 ✅(sub-nodes — ⚠ 허용됨 APP-2·APP-5 test-unchanged, merge-records, big-unit-test, big-unit-report, big-unit-review, big-unit-todo 전체·실패 0·APP 대기 0).
 - **세션 종료(2026-11-17, 세 번째)**. 사용자: "다음 세션에서 돌려"(전체 npm test 다시 실행은 다음 세션에서). 지금 브랜치 `feat/APP-7`(이 기록 커밋까지), main = 60ba206(INFRA-22 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [INFRA-22] 자동 턴은 사용자 결정 안 함(병합 5df19b3), E555 확인·임시 실측 hook 제거. [APP-7] 계획 1fdd699·테스트 d1d0e9b·구현 380a806(E557~E560 일치).
   - **다음 세션 첫 일: APP-7 마무리** — ① 전체 `npm test`(백그라운드, E561 — 첫째는 app5-app X20 WebDriver 세션 환경 실패, 둘째는 메모리 부족으로 Claude Code가 멈춤) ② 일치하면 작업 트리의 **커밋 안 한 문서 초안**(`docs/for-me/APP-7.md` 새 파일, `docs/ai/map.md`, `docs/ai/purpose-tree.md` — APP-7 ✅·APP-T 대기 0·APP "🔨 확인 대기")과 progress.md 실측 줄을 `[APP-7] 문서` 커밋 ③ 병합·check-method·병합 뒤 기록 ④ APP 큰 단위 마무리(전체 테스트 → method-auditor → 목표 문서·코드만 보는 검토 에이전트 → `docs/for-me/APP-report.md` → `check-method --id APP`).
