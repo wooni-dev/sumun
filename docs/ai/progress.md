@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[INFRA-21] 시작** — 브랜치 `feat/INFRA-21`(main 5ace905에서). 사용자 "이어서 해". APP-5(`feat/APP-5`, 구현·테스트 끝)는 전체 `npm test`가 무거운 앱 테스트의 병렬 부하로 불안정해 멈춰 둠 — 실행기를 먼저 고친다. 계획은 아래 "[INFRA-21] 계획".
+  - **[INFRA-21] 끝** — E541·E542·E544 일치, E543 불일치(따로 묶음 17개 — 이 PR의 테스트 파일이 글자로 걸림, 피해는 시간뿐). 전체 540개 실패 0 두 번 연속, 약 6분. 다음: APP-5 마무리(E540 다시).
 - **세션 종료(2026-11-17)**. 사용자: "다음 세션에서 이어서 할게". 지금 브랜치 `feat/APP-5`(이 기록 커밋까지), main = 5ace905(APP-4 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것(main 병합): [INFRA-19] 대기 파일 ui/ 인정(b3d9f3c), [APP-3] 필터(2f44626), [APP-4] 지운 줄 맞추기(633fb5b).
   - **APP-5 상태**: 구현·테스트 커밋 끝(62c31d4~f66af6b, 테스트 수정 허용 f66af6b 포함). 작업 트리에 **커밋 안 한 문서 초안**: `docs/for-me/APP-5.md`(새 파일), `docs/ai/map.md`, `docs/ai/purpose-tree.md`(APP-5 ✅ — 병합 전이라 아직 커밋하지 않음). 남은 것: E540(전체 실패 0) → 문서 커밋 → 병합 → check-method → 병합 뒤 기록.
@@ -870,6 +872,32 @@
   - E540 두 번째(f66af6b): `npm.cmd test` → 521개 중 실패 1 — APP-4 회귀 X19 "긴 작업 최대 55ms ≤ 0 + 50ms". APP-5 테스트는 모두 통과. `npm.cmd test -- test/app/app4-regression.test.ts` → 1/1.
   - E540 세 번째(f66af6b): `npm.cmd test` → 실패 4 — X19 `fetch failed … connect EADDRINUSE 127.0.0.1:<포트>`(임시 포트 고갈), X16 "남은 줄 상세 본문" 5초 초과, X5 "100줄" 10초 초과, CORE-T "CORE 흐름". APP-T 대기 줄도 "로컬 출처 요청 /allowed가 B에 닿음" 15초 초과. **불일치**.
   - **흐름을 막는 범위 밖 문제 — 멈추고 보고(2026-11-17, O8)**: APP-4의 무거운 테스트(X19 연결 20,000개, X16 1MiB×2×300건)가 다른 테스트와 병렬로 돌며 포트 고갈·시간 초과를 일으킨다 [확인됨: EADDRINUSE; 나머지 원인은 추측]. 전체 `npm test`가 안정적으로 실패 0이 되지 않아 APP-5를 병합하지 않고 둔다(브랜치 `feat/APP-5`, 문서 초안은 작업 트리). 제안: 새 INFRA 노드로 실행기(`scripts/test.mjs`)가 무거운 테스트 파일을 병렬 묶음이 끝난 뒤 따로(직렬로) 돌리게 한다 — 실행기 변경이라 O10 검토 사례가 필요.
+
+### [INFRA-21] 계획
+- 근거: APP-5 E540(브랜치 `feat/APP-5` cfdf0bf의 progress.md) — 전체 `npm test`가 무거운 앱 테스트의 병렬 부하로 안정적으로 실패 0이 되지 않아 APP-5를 병합하지 못함(흐름을 막는 범위 밖 문제, O8). 사용자 "이어서 해"(2026-11-17) + 지난 세션의 추천(새 INFRA로 실행기를 고친 뒤 APP-5 마무리) — 지속 승인으로 추천대로.
+- 미확인 항목(O13): 변화 없음.
+- O10·O59: 실행기(멈춤 장치가 기대는 결과 수집) 변경이라 새로 받았다 → `docs/ai/infra21-cases.md`(V1~V15, Y1~Y15, Q1~Q8). 해결안은 알려 주지 않았다. Q1만 에이전트 추천과 다르게 정함(사례 문서 3절 — 보고서 결정 항목).
+- APP-5 보관: `feat/APP-5`의 커밋 안 한 문서 초안은 `git stash`(stash@{0} "APP-5 문서 초안 …")에 두었다. INFRA-21 병합 뒤 `feat/APP-5`에서 main을 병합하고 되살린다.
+- 설계 [추측]:
+  - 새 `scripts/node-plan.mjs`(순수 함수): `isSerial(text)` — 테스트 파일 내용에 앱 도우미(`…/_app.mjs`·`…/_direct.mjs`) import가 있으면 참(Q1). `planNodeRuns({ args, all, read })` — 인자 없으면 `all`(기존 glob 집합) 전체, 있으면 인자마다 정규화(역슬래시·`./`·절대 경로 → 저장소 기준 `/`, 대소문자 무시로 `all`과 대조해 `all`의 표기로) 또는 glob(`path.posix.matchesGlob`, 대소문자 무시)로 펼침. 아무것도 안 맞거나 `all` 밖이면 `problems`(V9·V13·Q7), `--`로 시작하면 `problems`(V15). 결과 `{ parallel, serial, problems }`(파일마다 한 번, 정렬). `runnerFailures(problems, missingJunit)` → 고정 키 실패(`node::targets`, `node::runner`) (V7·Q5). `redMissing(files, results)` → 결과가 없는 지정 파일(V8). `mergeStatus(statuses)` → 0이 아니거나 null이 하나라도 있으면 1(V6).
+  - `scripts/test.mjs`: 시작 때 last-run에 `{ running: true, full: false }`(V11·Q6). `all = fs.globSync(기존 두 glob)`, 묶음마다 junit 따로(`junit.xml`·`junit-serial.xml`, 실행 전 지움 — V1·V2), 빈 묶음은 호출 안 함(V3), 따로 묶음은 `nodeTestArgs(junit, ['--test-concurrency=1', ...files])`(V10·Q3). junit 없으면 바로 끝내지 않고 고정 키 실패(V7). `full` = 인자 없음 + 문제 0 + 두 묶음 junit 있음 + Rust(V5). red: 지정 파일마다 결과 1개 이상(V8), 고정 키 실패가 있으면 red 실패. 출력에 "따로 실행(하나씩): n개" 줄과 묶음별 시간.
+  - 진입점·hook·`nodeTestArgs`는 그대로(V12·Y11).
+- 한 줄 보고: 목표 = 앱을 띄우는 테스트 파일은 병렬 묶음이 끝난 뒤 하나씩 돌려 전체 `npm test`를 안정시키되, 셈·멈춤·red·대기·last-run·종료 코드의 의미는 지킨다 / 범위 = 새 `scripts/node-plan.mjs`(`isSerial`·`planNodeRuns`·`runnerFailures`·`redMissing`·`mergeStatus`), `scripts/test.mjs`(묶음 둘·junit 둘·시작 기록·red 파일별 확인), 새 테스트 `test/infra/node-plan.test.mjs`(red)·`test/infra/node-plan-regression.test.mjs`(회귀 — Y), `scripts/probe/infra21-review/`(실측 커밋), `docs/ai/infra21-cases.md`, `docs/for-me/INFRA-21.md`·`docs/ai/map.md`·`progress.md` / 하지 않을 것 = hook·settings.json·CLAUDE.md 변경, 파일별 시간 상한·"전체는 백그라운드" 지침(Q4 — 보고서 결정 항목), Rust 묶음(Q8), 테스트 안 `process.exit(0)`(F4), 테스트 파일 수정
+- 예상 [추측] (판정 기준 포함):
+  - E541: 테스트 커밋 전 stub(함수가 빈 값 — `isSerial` false, `planNodeRuns` 빈 묶음·문제 없음, 나머지 빈 배열·0)과 함께 `npm run test:red -- test/infra/node-plan.test.mjs` → 새 동작 테스트 모두 AssertionError, 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E542: 구현 뒤 `npm test -- test/infra/node-plan.test.mjs test/infra/node-plan-regression.test.mjs test/infra/test-force-exit.test.mjs test/infra/streak.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E543(O31 — 실제 클라이언트 = `npm test` 그 자체): 구현 뒤 전체 `npm test`(백그라운드) → 종료 코드 0, 실패 0, "따로 실행(하나씩): 16개" 줄, junit 두 개의 파일 집합 합 = `fs.globSync` 50개·겹침 0(`node scripts/probe/infra21-real.mjs`가 junit을 읽어 확인). 판정: 넷 다면 일치.
+  - E544: E543 바로 다음 전체 `npm test` 한 번 더 → 실패 0. 판정: 실패 0이면 일치(2회 연속 안정).
+  - E545 [탐색]: 전체 실행 시간(병렬 묶음·따로 묶음·Rust 각각).
+- 실측 (명령 원문):
+  - E541 일치(6a80d73 커밋 전, stub과 함께): `npm.cmd run test:red -- test/infra/node-plan.test.mjs` → "14개 모두 실패", AssertionError 14·오류 0. `npm.cmd test -- test/infra/node-plan-regression.test.mjs` → 10/10(구현 전).
+  - E542 일치(c87fe74 내용, 새 테스트 첫 실행): `npm.cmd test -- test/infra/node-plan.test.mjs test/infra/node-plan-regression.test.mjs test/infra/test-force-exit.test.mjs test/infra/streak.test.mjs` → 병렬 16·따로 14, 실패 0.
+  - E543 **불일치**(7d8f46e, 기준 넷 중 하나): `npm.cmd test`(백그라운드) → 종료 0, Node 379(병렬 331 + 따로 48, todo 3 — APP 대기 3·그중 실패 2) + Rust 161 = 540, 실패 0. `node scripts/probe/infra21-real.mjs` → junit 두 개, 합 = glob 52개, 겹침 0, 따로 묶음 = isSerial — 그러나 "따로 실행(하나씩): **17개**"(예상 16). 원인 [확인됨]: `test/infra/node-plan.test.mjs`가 테스트 자료 글자로 앱 도우미 import를 담아 isSerial에 걸림. 피해는 시간(약 4초)뿐이라 고치지 않음 → 보고서 결정 항목.
+  - E544 일치(7d8f46e): `npm.cmd test` 다시 → 540개 실패 0, 종료 0, full true. probe "모두 OK".
+  - E545 [탐색]: 첫째 병렬 100.8초·따로 275.9초·Rust 23.0초, 둘째 98.1초·232.2초·16.7초.
+- 계획과 달라진 점: E543 기준의 "16개"가 17개(위). 구현 1 커밋(a189a9a)의 검증은 "실행 불가"(도우미가 작업 트리의 test.mjs를 복사).
+- 다음: 병합 → check-method → 병합 뒤 기록 → `feat/APP-5`에서 main 병합·stash 되살림 → E540 다시.
+- [INFRA-21] 완료: 054ba06..d201573, 병합 ab3943f. `node scripts/check-method.mjs --id INFRA-21`(ab3943f) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-5 마무리.
 
 ## 범위 밖 문제
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
