@@ -3,6 +3,7 @@
 
 mod app;
 mod app_nav;
+mod app_tray;
 
 fn main() {
     app::run();

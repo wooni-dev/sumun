@@ -24,7 +24,8 @@ name = "sumun_tests"
 path = "target/sumun-tests/harness.rs"
 
 [dependencies]
-tauri = { version = "=2.12.5", features = [] }
+# [WID-2] 트레이(tray-icon 0.25.1·muda 0.20.0 — cargo 캐시에 있음)
+tauri = { version = "=2.12.5", features = ["tray-icon"] }
 httparse = "=1.10.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
