@@ -970,6 +970,7 @@
   - E555 [탐색]: 아직 사용자 메시지 없음 — 세션 밖 조건(사용자 다음 메시지 때 `.claude/state/infra22-probe.jsonl`에 기록, 그 뒤 settings.local.json 임시 hook 제거).
 - 계획과 달라진 점: E556이 세 번째에 일치(첫째·둘째는 hook과 무관한 앱 테스트 흔들림 — 범위 밖 문제에 기록). E554 전에 W6 오탐으로 켜진 허용(04:47:42Z 만료)은 쓰지 않았다.
 - 다음: 병합 → check-method → 병합 뒤 기록 → APP-7.
+- [INFRA-22] 완료: fb9ca5d..54f8dd3, 병합 5df19b3. `node scripts/check-method.mjs --id INFRA-22`(5df19b3) → ✅ 10개, ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-7.
 
 ## 범위 밖 문제
 - [INFRA-22 중 발견, 범위 밖 — 보고서 결정 항목] 전체 `npm test`가 또 앱 테스트 흔들림으로 두 번 실패(CORE-T "CORE 시작 거절" connect EADDRINUSE, app5-regression X5 10초 안에 100줄 안 보임), 세 번째 통과 [확인됨]. INFRA-21 뒤에도 따로 묶음의 시간·포트 흔들림이 남음 [추측: 원인 미확인].
