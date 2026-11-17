@@ -37,6 +37,9 @@ brotli-decompressor = "=6.3.1"
 # [CORE-4] 이 PC 인터페이스 주소(결정 L4) — GetAdaptersAddresses. 이미 Cargo.lock에 있는 판
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock"] }
+# [WID-1] 창 안 바깥 요청 차단(WebView2 WebResourceRequested). wry·tauri가 쓰는 판 그대로(이미 Cargo.lock에 있음)
+webview2-com = "=0.39.1"
+windows = { version = "=0.62.2", features = ["Win32_Foundation"] }
 
 [build-dependencies]
 tauri-build = { version = "=2.7.4", features = [] }

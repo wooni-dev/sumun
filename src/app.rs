@@ -119,11 +119,13 @@ pub fn run() {
         .manage(AppState { log, state, remote_debug })
         .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
         .setup(|app| {
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            // 두 겹: on_navigation은 창이 바깥 페이지로 바뀌지 않게, block_outside_requests는 요청 머리가 나가지 않게(WID-1 WD1)
+            let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("sumun")
                 .inner_size(900.0, 600.0)
                 .on_navigation(own_page)
                 .build()?;
+            crate::app_nav::block_outside_requests(&main)?;
             Ok(())
         })
         .run(tauri::generate_context!())
