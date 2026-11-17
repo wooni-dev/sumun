@@ -16,7 +16,7 @@ const BR_BOMB = Buffer.from('z///fwAkAOKxQHLv//n//w+ABEAcFoDu/T////8BkACIwwLQvf/
 const CUT_SRC = Buffer.from(Array.from({ length: 20000 }, (_, i) => `line-${i} cut-mark-app2\n`).join(''));
 const CUT = zlib.gzipSync(CUT_SRC).subarray(0, 20000);
 const BIG = Buffer.from('a'.repeat(1024 * 1024 - 16) + 'END-MARK-APP2-XX');
-const HIDDEN = Buffer.from('a‮b-hidden-app2').toString('latin1');
+const HIDDEN = Buffer.from('a\u202Eb-hidden-app2').toString('latin1');
 
 // 0바이트 256MiB gzip(메모리에 256MiB를 만들지 않는다)
 async function gzipZeros(mib) {
@@ -159,7 +159,7 @@ test('X13·Z5·Z6·Y12: 복사는 클릭 때만 — URL·헤더(숨은 문자 �
     await waitFor(async () => (await q(app, 'button[data-action="copy"][data-copy="resp-headers"]')) != null, 5000, '헤더 복사 버튼');
     await app.click('button[data-action="copy"][data-copy="resp-headers"]');
     await waitFor(async () => (await q(app, '[data-copy-state]'))?.includes('숨은 문자 1개'), 5000, '"숨은 문자 1개" 알림');
-    assert.equal(getClip().toLowerCase().includes('x-hidden: a‮b-hidden-app2'), true, '헤더는 원래 글자(U+202E 그대로)');
+    assert.equal(getClip().toLowerCase().includes('x-hidden: a\u202Eb-hidden-app2'), true, '헤더는 원래 글자(U+202E 그대로)');
 
     await open(app, '/big');
     await waitFor(async () => (await q(app, 'button[data-action="copy"][data-copy="resp-body"]')) != null, 5000, '본문 복사 버튼');
