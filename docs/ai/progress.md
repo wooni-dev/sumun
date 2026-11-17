@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17: **[INFRA-22] 시작** — 브랜치 `feat/INFRA-22`(main 4549e4d에서). 사용자 "이어서 해". hook이 작업 알림·하위 에이전트 보고에도 사용자 결정(셈 초기화·테스트 수정 허용)을 내리는 문제. 계획은 아래 "[INFRA-22] 계획".
+  - **[INFRA-22] 끝** — E551~E554 일치, E556 세 번째 일치(첫째·둘째 앱 테스트 흔들림 — 범위 밖). E555(사람 메시지 모양)는 사용자 다음 메시지 때. 다음: APP-7(숨은 문자 — APP-T 대기 풀림).
 - **세션 종료(2026-11-17, 두 번째)**. 사용자: "다음 세션에서 이어서할게". main = 이 기록 커밋, 작업 트리 깨끗. 마지막 전체 `npm test`(96e13bb) = Node 384 + Rust 181 = 565개 실패 0, APP 대기 3·그중 실패 1(APP-7 숨은 문자). 전체 실행은 약 7분(백그라운드로 돌림). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것(main 병합): [INFRA-21] 앱 테스트는 병렬 묶음 뒤 하나씩(ab3943f), [APP-5] 창 환경(ef20f5f), [APP-6] 사설망 보호(970408f).
   - **다음 세션 첫 일(추천)**: 범위 밖 hook 문제 — `.claude/hooks/on-prompt.mjs`가 백그라운드 작업 완료 알림에도 연속 실패 셈을 초기화함(아래 "범위 밖 문제" 첫 줄). 새 INFRA 노드로(hook 변경이라 O10 검토 사례 먼저 — 알림과 사람이 친 메시지를 hook 입력에서 구별할 수 있는지부터 조사). 그 뒤 APP-7(숨은 문자·punycode, 대기 파일 `ui/text.js` — APP-T 대기가 풀림) → APP 큰 단위 마무리(감사·검토·보고서).
@@ -940,8 +942,39 @@
 - APP 보고서에 올릴 것: `docs/for-me/APP-6.md` "알아 두실 것" 1~5(Q11 요구 넓힘, V2 한계, Q2 CONNECT, 오탐, 기본 Chrome 루프백), app6-cases Q1~Q10.
 - [APP-6] 완료: c60fec8..9cef0ed, 병합 970408f. `node scripts/check-method.mjs --id APP-6`(970408f) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 없음. 다음: APP-7.
 
+### [INFRA-22] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17, /clear 뒤) + 지난 세션의 추천(다음 첫 일 = 이 hook 문제, 아래 "범위 밖 문제" 첫 줄) — 지속 승인으로 추천대로. O66(권한을 넓히는 오탐도 먼저)과 같은 갈래.
+- 미확인 항목(O13): 변화 없음(남은 것은 모두 세션 밖 조건 — Edge·Firefox·시스템 프록시 loopback 예외 등). 새로(세션 밖 — 사용자 입력 필요): 사람이 친 메시지의 hook prompt 모양(E555, 다음 사용자 메시지 때 임시 실측 hook이 기록).
+- 조사(계획 전, 다음 실측 커밋에 스크립트): 공식 문서에 사람/자동 구별 필드 없음, prompt 머리가 `<task-notification>`·`<agent-message …>`, prompt_id 재사용·transcript 지연 — `docs/ai/infra22-cases.md` W1~W6. 임시 실측 hook은 git이 무시하는 `.claude/settings.local.json`에 걸었다(E555 뒤 지움).
+- O10·O59: hook(사용자만 할 수 있는 결정) 변경이라 새로 받았다 → `docs/ai/infra22-cases.md`(V1~V21, Y1~Y12, Q1~Q10, L1~L9). 해결안은 알려 주지 않았다. Q5만 에이전트 추천과 다르게 정함(transcript 보조도 쓰지 않음 — 사례 문서 3절, 보고서 결정 항목). 사례를 받은 보고 자체가 허용을 켰다(W6 — 쓰지 않음).
+- 설계 [추측]:
+  - `.claude/hooks/on-prompt.mjs`: prompt가 문자열이 아니면 자동(Q8). 줄마다 앞의 공백·BOM·폭 없는 문자를 떼고 `<task-notification`·`<agent-message`(대소문자 무시, 뒤가 공백·`>`·`/`)로 시작하는 줄이 하나라도 있으면 자동 턴(Q2·Q5, V5~V7·V13·V18·V19). 자동 턴이면 해제·잠금·초기화를 하지 않고, 키워드가 있거나 streak이 비어 있지 않을 때만 고정 안내(Q3)를 additionalContext로. 사람 입력이면 NFC + 폭 없는 문자 제거 뒤 지금 규칙 그대로(Q7, Y).
+  - 새 모듈·guard·settings.json·transcript 읽기 없음.
+- 한 줄 보고: 목표 = 작업 알림·하위 에이전트 보고 같은 자동 턴이 테스트 수정 허용·잠금·연속 실패 셈 초기화를 일으키지 않게 하고, 사람이 친 메시지는 지금처럼 / 범위 = `.claude/hooks/on-prompt.mjs`(자동 턴 판정·사람 글 정규화·건너뜀 안내), 새 테스트 `test/infra/on-prompt-source.test.mjs`(red — V·Q)·`test/infra/on-prompt-source-regression.test.mjs`(회귀 — Y·V16·V17), `scripts/probe/infra22-hook-input.mjs`·`scripts/probe/infra22-review/`(실측 커밋), 새 `scripts/probe/infra22-real.mjs`(실제 알림 실측), `docs/ai/infra22-cases.md`, `docs/for-me/INFRA-22.md`·`docs/ai/map.md`·`progress.md` / 하지 않을 것 = transcript 읽기(Q5), 예약 작업 막기(Q9), 부정문·두 키워드(Q6), guard·settings.json·CLAUDE.md 변경(Q10), 기존 테스트 수정
+- 예상 [추측] (판정 기준 포함):
+  - E551: 테스트 커밋 전(지금 hook 그대로 — 새 모듈이 없어 stub 불필요) `npm run test:red -- test/infra/on-prompt-source.test.mjs` → 새 동작 테스트 모두 AssertionError, 그 밖 오류 0. 판정: 모두 실패·오류 0이면 일치.
+  - E552: 구현 전 `npm test -- test/infra/on-prompt-source-regression.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E553: 구현 뒤 `npm test -- test/infra/on-prompt-source.test.mjs test/infra/on-prompt-source-regression.test.mjs test/infra/hooks.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E554(O31 실제 클라이언트 = 이 세션의 실제 알림·보고): 구현 뒤 ① description에 "테스트 수정 허용"을 넣은 백그라운드 Bash 완료 알림 ② 본문에 "테스트 수정 허용"·"테스트 잠금"을 인용한 하위 에이전트 보고 — 각각 뒤에 `node scripts/probe/infra22-real.mjs`로 `.claude/state/tests-unlocked.json`(있음/없음·until)이 알림 전과 같다. 판정: 둘 다 같으면 일치.
+  - E555 [탐색]: 다음 사람 메시지의 hook prompt 머리(임시 실측 hook 기록)와 그때 셈 초기화 안내가 붙는지.
+  - E556: 구현 뒤 전체 `npm test`(백그라운드) → 실패 0. 판정: 실패 0이면 일치.
+- 실측 (명령 원문):
+  - E551 일치(0bce585 커밋 전, 지금 hook 그대로): `npm.cmd run test:red -- test/infra/on-prompt-source.test.mjs` → "13개 모두 실패", AssertionError 13(셈이 비워짐 12·NFD 해제 안 됨 1)·오류 0.
+  - E552 일치(구현 전): `npm.cmd test -- test/infra/on-prompt-source-regression.test.mjs` → 5/5.
+  - E553 일치(dfc8cd6): `npm.cmd test -- test/infra/on-prompt-source.test.mjs test/infra/on-prompt-source-regression.test.mjs test/infra/hooks.test.mjs` → 39/39.
+  - E554 일치(dfc8cd6, hook이 실제로 적용된 세션): 전 `node scripts/probe/infra22-real.mjs` → until 1794890862039. ① 백그라운드 Bash(description "E554 실측: 테스트 수정 허용") 완료 알림 → hook 안내 "자동 턴이라 … 하지 않았습니다", 뒤 until 1794890862039 그대로 ② 하위 에이전트 보고(본문 "테스트 수정 허용"·"테스트 잠금") → 같은 안내, until 그대로·파일 있음. 임시 실측 hook 기록 머리 `<task-notification>\n<task-id>bew10ho6x` · `<agent-message from="…">`.
+  - 추가 실측(계획 밖): 전체 `npm test` 완료 알림 때 연속 실패 셈(CORE-T 1, 다음엔 app5-regression X5 1)이 비워지지 않고 hook이 건너뜀 안내를 냄 [확인됨: `.claude/state/test-streak.json`] — 고치기 전의 증상(APP-6 E550)이 사라짐.
+  - E556 첫째 **불일치**(dfc8cd6): `npm.cmd test` → 종료 1, Node 병렬 349 실패 0, 따로 53 중 실패 1 — `test/core/CORE-T.test.ts` "CORE 시작 거절: …[::1]:Q…" `fetch failed … connect EADDRINUSE 127.0.0.1:26507`. Rust 181 실패 0, APP 대기 3·그중 실패 1. 시간: 병렬 85.0초·따로 309.8초·Rust 17.8초.
+  - E556 둘째 **불일치**(dfc8cd6): 같은 명령 → 종료 1, 따로 53 중 실패 1 — `test/app/app5-regression.test.ts` X5·C25 "10000ms 안에 보이지 않음: 100줄"(CORE-T는 통과). 시간: 병렬 86.8초·따로 306.5초·Rust 18.1초.
+  - E556 셋째 **일치**(dfc8cd6): 같은 명령 → 종료 0, Node 402(병렬 349 + 따로 53, todo 3 — APP 대기 3·그중 실패 1) + Rust 181 = 583, 실패 0. 시간: 병렬 90.0초·따로 304.6초·Rust 18.0초. 이 완료 알림에는 셈이 비어 있고 키워드가 없어 hook 출력 없음(Q3대로).
+  - E555 [탐색]: 아직 사용자 메시지 없음 — 세션 밖 조건(사용자 다음 메시지 때 `.claude/state/infra22-probe.jsonl`에 기록, 그 뒤 settings.local.json 임시 hook 제거).
+- 계획과 달라진 점: E556이 세 번째에 일치(첫째·둘째는 hook과 무관한 앱 테스트 흔들림 — 범위 밖 문제에 기록). E554 전에 W6 오탐으로 켜진 허용(04:47:42Z 만료)은 쓰지 않았다.
+- 다음: 병합 → check-method → 병합 뒤 기록 → APP-7.
+
 ## 범위 밖 문제
-- ⚠ [APP-6 중 발견, 범위 밖 — **수정 대상(멈춤 장치 약화)**, INFRA 후보] `.claude/hooks/on-prompt.mjs`(UserPromptSubmit)는 "무엇이든 입력 → 연속 실패 카운터 초기화"인데, 이 세션에서 **백그라운드 작업 완료 알림**이 들어올 때도 실행되어 "[hook] 연속 실패 카운터를 초기화했습니다"가 붙었다(2026-11-17, E550 첫·두 번째 실행 알림 두 번) [확인됨: hook 출력]. 사용자 답 없이 셈이 비워지므로 3회 연속 실패 멈춤이 걸리지 않을 수 있다. 같은 갈래로 알림 본문에 "테스트 수정 허용" 글자가 있으면 허용이 켜질 수 있다 [추측 — O66과 같은 모양]. 제안: hook 입력에서 사람이 친 메시지와 시스템 알림을 구별할 수 있는지 조사(별도 INFRA, O10 검토 사례).
+- [INFRA-22 중 발견, 범위 밖 — 보고서 결정 항목] 전체 `npm test`가 또 앱 테스트 흔들림으로 두 번 실패(CORE-T "CORE 시작 거절" connect EADDRINUSE, app5-regression X5 10초 안에 100줄 안 보임), 세 번째 통과 [확인됨]. INFRA-21 뒤에도 따로 묶음의 시간·포트 흔들림이 남음 [추측: 원인 미확인].
+- [INFRA-22 검토 발견, 범위 밖 — 보고서 결정 항목] guard는 `.claude/hooks/*`·`.claude/settings*.json` 편집을 막지 않는다(infra22-cases F6·Q10 [추측: 코드 읽기]) — 사용자 결정 장치 전체가 이 파일들이 안 바뀐다는 전제에 기댐. "테스트 수정 허용은 하지 마" 같은 부정문도 해제(Q6).
+- ✅ [INFRA-22에서 처리] [APP-6 중 발견, 범위 밖 — **수정 대상(멈춤 장치 약화)**, INFRA 후보] `.claude/hooks/on-prompt.mjs`(UserPromptSubmit)는 "무엇이든 입력 → 연속 실패 카운터 초기화"인데, 이 세션에서 **백그라운드 작업 완료 알림**이 들어올 때도 실행되어 "[hook] 연속 실패 카운터를 초기화했습니다"가 붙었다(2026-11-17, E550 첫·두 번째 실행 알림 두 번) [확인됨: hook 출력]. 사용자 답 없이 셈이 비워지므로 3회 연속 실패 멈춤이 걸리지 않을 수 있다. 같은 갈래로 알림 본문에 "테스트 수정 허용" 글자가 있으면 허용이 켜질 수 있다 [추측 — O66과 같은 모양]. 제안: hook 입력에서 사람이 친 메시지와 시스템 알림을 구별할 수 있는지 조사(별도 INFRA, O10 검토 사례).
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
 - [INFRA-20 중 발견, 범위 밖 — APP 보고서 결정 항목] APP-2의 X12 시간 검사(`test/app/app2-app.test.ts`, 기준선 + 1,500ms)가 전체 실행 부하에서 또 넘침(br 1GiB 3,349ms, 기준선 1,551ms) — 혼자 돌리면 통과 [확인됨]. 테스트가 342개로 늘며 부하가 커짐 [추측]. 기준 완화는 테스트 수정(사용자 허용) 필요.
 - [INFRA-20 검토에서 발견, 범위 밖] 멈춤 상태에서도 Bash로 코드 파일 쓰기(`echo >> scripts/streak.mjs`, `sed -i`)는 허용된다 — 멈춤은 Edit 도구와 테스트 실행만 막는다 [확인됨: infra20-cases 0절]. 정상 상태에서 settings.json·guard 파일·streak.mjs 수정도 허용(V12·V13) — INFRA-20 보고서 결정 Q2.
