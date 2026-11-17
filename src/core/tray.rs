@@ -13,6 +13,8 @@ pub enum Action {
     TogglePause,
     Show,
     Quit,
+    /// [WID-3] 위젯 보이기/숨기기(WN2 — 작업 표시줄 단추가 없는 위젯을 되돌리는 길)
+    ToggleWidget,
 }
 
 /// 트레이에 보이는 상태
@@ -56,6 +58,7 @@ pub fn action_of(id: &str) -> Option<Action> {
         "pause" => Some(Action::TogglePause),
         "show" => Some(Action::Show),
         "quit" => Some(Action::Quit),
+        "widget" => Some(Action::ToggleWidget),
         _ => None,
     }
 }
