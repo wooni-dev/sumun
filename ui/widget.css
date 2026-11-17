@@ -1,0 +1,14 @@
+/* [WID-3] 위젯 창 틀. 인라인 스타일은 CSP가 막으므로 이 파일에만 둔다(wid3-cases WK9) */
+html, body { height: 100%; }
+body { margin: 0; font: 12px/1.4 system-ui, sans-serif; background: #fff; color: #111; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #bbb; box-sizing: border-box; }
+/* 끌어서 옮기는 띠: WebView2의 비클라이언트 영역(app-region) — 창 명령 권한 없이 옮겨진다(WN1 (가)) */
+.bar { app-region: drag; -webkit-app-region: drag; padding: 4px 8px; background: #f2f2f2; border-bottom: 1px solid #ddd; cursor: move; user-select: none; }
+/* 원격 디버깅 경고(WK6): 줄바꿈해 잘리지 않게, 줄 목록보다 위 */
+[data-widget-warning] { margin: 0; padding: 4px 8px; background: #fff3cd; color: #5c3c00; font-size: 12px; white-space: normal; overflow-wrap: anywhere; border-bottom: 1px solid #e0c97a; }
+[data-widget-warning][hidden] { display: none; }
+[data-widget-body] { flex: 1; min-height: 0; overflow: hidden; }
+@media (prefers-color-scheme: dark) {
+  body { background: #1b1b1b; color: #eee; border-color: #444; }
+  .bar { background: #262626; border-color: #333; }
+  [data-widget-warning] { background: #4a3b10; color: #ffe8a3; border-color: #6b5718; }
+}

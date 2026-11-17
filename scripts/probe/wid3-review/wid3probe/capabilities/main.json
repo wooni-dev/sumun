@@ -1,0 +1,6 @@
+{
+  "identifier": "main-window",
+  "description": "실험: main 창만 ping·secret(sumun의 flow_detail 자리)",
+  "windows": ["main"],
+  "permissions": ["allow-ping", "allow-secret"]
+}

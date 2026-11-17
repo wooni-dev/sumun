@@ -1,0 +1,15 @@
+# [WID-3 검토] 실험용 최소 Tauri 앱: main + widget(늘 위·앞 창 안 됨·작업 표시줄 없음·테두리 없음) 두 창. sumun과 같은 tauri 판.
+# Cargo.lock은 scripts/probe/wid-review/widprobe/Cargo.lock 복사(오프라인 빌드).
+[package]
+name = "wid3probe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+tauri = { version = "=2.12.5", features = ["tray-icon"] }
+
+[build-dependencies]
+tauri-build = { version = "=2.7.4", features = [] }

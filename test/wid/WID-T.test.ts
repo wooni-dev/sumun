@@ -19,6 +19,7 @@ const WAIT = { todo: !existsSync(path.join(ROOT, P)) && `대기: ${P}` };
 const x = (port) => `http://127.0.0.1:${port}`;
 
 // 프로세스의 보이는 최상위 창 제목 목록. close를 주면 그 제목의 창에 WM_CLOSE(닫기 버튼과 같음)
+// 출력은 UTF-8로 — 그대로 두면 한글 제목("sumun 위젯")이 깨진다(WID-3 테스트 수정(사용자 허용), test/wid/_win.mjs와 같은 결함)
 const PS = `param([int]$ProcId, [string]$Close = '')
 Add-Type @'
 using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
@@ -32,6 +33,7 @@ public static class WidT {
   public static List<IntPtr> Of(uint want) { var r = new List<IntPtr>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == want && IsWindowVisible(h)) r.Add(h); return true; }, IntPtr.Zero); return r; }
 }
 '@
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $out = @()
 foreach ($h in [WidT]::Of([uint32]$ProcId)) {
   $sb = New-Object System.Text.StringBuilder 256; [void][WidT]::GetWindowText($h, $sb, 256); $t = $sb.ToString()

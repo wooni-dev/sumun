@@ -1,0 +1,6 @@
+{
+  "identifier": "widget-window",
+  "description": "실험: widget 창은 ping + 창 옮기기·숨기기·닫기 권한(위젯에 '닫기'·드래그를 넣을 때 흔히 더하는 것). 이 권한이 다른 창(main)에도 닿는지 본다",
+  "windows": ["widget"],
+  "permissions": ["allow-ping", "core:window:allow-start-dragging", "core:window:allow-hide", "core:window:allow-close"]
+}

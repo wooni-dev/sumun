@@ -62,7 +62,7 @@
  │   ├ [WID-1] main 창 안 이동 차단(요청 내용이 웹뷰 밖으로 안 나감), 창 만들기마다 이동 처리기·요청 차단 정적 검사(APP 보고서 결정 2)   ✅  (WD1·WD2·WD4·WD5·WD7) → test/wid/wid1-*.test.ts, wid1_own_request.rs
  │   ├ [WID-2] 트레이: 기록 멈춤·재개, 건수, main 닫기 = 숨김·트레이 종료   ✅  (WD17·WD18·WD19·WD21·WD22·WD23) → test/wid/wid2-*.test.ts, wid2_tray.rs
 │   ├ [WID-2b] 한 번만 실행(같은 포트 두 번째 실행 → 첫 번째 창을 앞으로, WJ8 (가)) — 기존 W11 테스트 기대 변경(사용자 허용 필요)·실행 사이 신호 통로 사례 새로 받기   ⬜  (WD20 — WID-2에서 재배정, WID 보고서 결정 항목)
- │   ├ [WID-3] 위젯 창 틀: 늘 위·앞 창 안 됨, 위젯 권한(proxy_state·flows_since·paused·set_paused), 이동 처리기, 원격 디버깅 경고, 저장소   ⬜  (WD3·WD6·WD8·WD9·WD10·WD24·WD25)
+ │   ├ [WID-3] 위젯 창 틀: 늘 위·앞 창 안 됨, 위젯 권한(proxy_state·flows_since·paused·set_paused), 이동 처리기, 원격 디버깅 경고, 저장소, 닫기 = 숨김·트레이 "위젯 보이기/숨기기"   ✅  (WD3·WD6·WD8·WD9·WD10·WD24·WD25, 새 사례 docs/ai/wid3-cases.md WK1~WK12) → test/wid/wid3-*.test.ts, wid3_widget.rs
  │   └ [WID-4] 위젯 표시: 최근 줄(메서드·호스트·상태)·건수·멈춤 버튼, 표식·숨은 문자·긴 호스트·동형 도메인, 줄 상한   ⬜  (WD11~WD16)  대기 파일 ui/widget.js
  │         (WID-T·WID-1~4: 2026-11-17 Claude가 나눔 — 검토 에이전트 배정 제안대로, 사용자 지속 승인 "추천대로". 창 이동 차단은 APP 보고서 결정 2의 PKG 후보에서 WID-1로 재배정 — WID 보고서 결정 항목)
  ├ [PKG] 설치 — 왜: 설치형으로 쓰기. Windows 설치 파일·시작 메뉴·제거, 시스템 프록시를 켜 둔 채    ⬜  의존: APP, WID
