@@ -9,6 +9,8 @@ header .filter input { width: 11em; font: inherit; padding: 1px 4px; }
 main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex: 1; min-height: 0; }
 #flows { overflow: auto; }
 #flows li { cursor: pointer; }
+/* [APP-8] 목록 줄·상세 첫 줄은 받은 순서 그대로 왼쪽부터(히브리어·아랍어가 뒤의 상태·주소 글자를 끌어가 재배치하지 않게). 그 단어는 거꾸로 보인다 */
+#flows li, [data-detail] p.line { unicode-bidi: bidi-override; direction: ltr; }
 #flows li.selected { background: #e8f0fe; }
 [data-detail] { overflow: auto; padding: 8px 12px; border-left: 1px solid #ddd; }
 [data-detail] h3 { margin: 12px 0 4px; font-size: 13px; }
