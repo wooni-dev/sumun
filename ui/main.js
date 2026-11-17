@@ -60,7 +60,12 @@ function draw(f) {
     rows.set(f.id, li);
     list.append(li);
   }
-  li.textContent = text(f);
+  // [APP-7] 숨은 문자는 ⟨U+XXXX⟩로, 호스트는 punycode·유니코드 꼬리표와 섞인 문자 경고(ui/text.js — X7·X8)
+  const line = text(f) + hostNote(f.url);
+  li.textContent = visible(line);
+  const hidden = hiddenCount(line);
+  if (hidden) li.dataset.hidden = String(hidden);
+  else delete li.dataset.hidden;
   // [APP-5] 리바인딩으로 막힌 줄: 왜 막혔고 어떻게 허용하는지 고정 안내(X20, Z15 — 글자만, 링크·버튼 없음)
   if (f.error === 'rebind') li.append(el('span', REBIND_HINT, { class: 'hint', 'data-rebind-hint': '' }));
   // [APP-6] 다른 사이트에서 이 PC·내부망 주소로 보낸 요청: 고정 안내(Q8 — 출처 글자는 기록에도 화면에도 없음, 링크·버튼 없음)
@@ -127,14 +132,14 @@ function el(tag, txt, attrs = {}) {
 
 // ---------- [APP-2] 복사: 클릭할 때만 navigator.clipboard.writeText(Z6 — 새 권한 없음). 복사하는 글자는 원래 글자(Z5),
 // 바이너리는 16진 글자. 숨은 문자(app-cases X7의 문자 집합)가 있으면 개수를 알린다. 링크·열기·명령줄 복사는 만들지 않는다(X14·Z18)
-const HIDDEN = /[\u202A-\u202E\u2066-\u2069\u200E\u200F\u061C\u200B-\u200D\u2060\uFEFF\u00AD\u3164\u115F\u1160\uFFA0\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]|\uDB40[\uDC00-\uDC7F]/g;
+// [APP-7] 개수는 화면 표시와 같은 함수(ui/text.js hiddenCount — 탭·줄바꿈·CR은 셈에서 뺌)
 let copyStateEl = null;
 
 function copyButton(kind, getText) {
   const b = el('button', '복사', { type: 'button', 'data-action': 'copy', 'data-copy': kind });
   b.addEventListener('click', async () => {
     const t = getText();
-    const hidden = (t.match(HIDDEN) ?? []).length;
+    const hidden = hiddenCount(t, true);
     try {
       await navigator.clipboard.writeText(t);
       if (copyStateEl) copyStateEl.textContent = `복사함 (${t.length}자)` + (hidden ? ` · 숨은 문자 ${hidden}개 포함` : '');
@@ -154,7 +159,7 @@ function headersBlock(title, side, hs) {
   frag.append(h3);
   const dl = el('dl');
   for (const h of hs) {
-    dl.append(el('dt', h.name), el('dd', headerText(bytesOf(h.value_b64))));
+    dl.append(el('dt', visible(h.name)), el('dd', visible(headerText(bytesOf(h.value_b64)))));
   }
   frag.append(dl);
   return frag;
@@ -166,8 +171,9 @@ function bytesPre(bytes, attrs) {
   const s = readable(bytes);
   const mode = s != null ? 'text' : 'hex';
   const pre = el('pre', null, { ...attrs, 'data-mode': mode });
-  const full = () => (mode === 'text' ? s : hex(bytes, bytes.length));
-  pre.textContent = mode === 'text' ? s.slice(0, TEXT_FIRST) : hex(bytes, HEX_FIRST);
+  // [APP-7] 글자 보기는 숨은 문자를 표시로(탭·줄바꿈은 그대로). 복사는 원래 글자(bodyText)
+  const full = () => (mode === 'text' ? visible(s, true) : hex(bytes, bytes.length));
+  pre.textContent = mode === 'text' ? visible(s.slice(0, TEXT_FIRST), true) : hex(bytes, HEX_FIRST);
   frag.append(pre);
   if ((mode === 'text' && s.length > TEXT_FIRST) || (mode === 'hex' && bytes.length > HEX_FIRST)) {
     const more = el('button', '더 보기', { type: 'button', 'data-action': 'more' });
@@ -236,7 +242,7 @@ async function loadDetail() {
   detailEl.replaceChildren();
   const f = flowsById.get(id);
   if (f) {
-    detailEl.append(el('p', text(f)));
+    detailEl.append(el('p', visible(text(f) + hostNote(f.url))));
     const urlLine = el('p', null, { class: 'tools' });
     urlLine.append(copyButton('url', () => f.url));
     detailEl.append(urlLine);
