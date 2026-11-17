@@ -1,6 +1,7 @@
 // [WID-3] user32로 한 프로세스의 최상위 창(숨은 창 포함)을 읽는다: 제목·클래스·보임·최소화·사각형(물리 픽셀)·확장 스타일·캡처 친화도·
 // 클라이언트 원점·그 창이 있는 모니터의 작업 영역, 그리고 지금 앞 창. close를 주면 그 제목의 보이는 창에 WM_CLOSE(닫기 단추와 같음).
 // 실제 마우스·키 입력은 보내지 않는다. 좌표가 배율로 바뀌지 않게 PowerShell을 DPI 인식으로 둔다. ps1은 ASCII만(+ BOM).
+// 출력은 UTF-8로 — 그대로 두면 콘솔 코드 페이지로 나가 한글 제목("sumun 위젯")이 깨진다 [확인됨: WID-3 테스트 수정(사용자 허용)].
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -32,6 +33,7 @@ public static class Wid3 {
   public static List<IntPtr> Of(uint want) { var r = new List<IntPtr>(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == want) r.Add(h); return true; }, IntPtr.Zero); return r; }
 }
 '@
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 [void][Wid3]::SetProcessDPIAware()
 $out = @()
 foreach ($h in [Wid3]::Of([uint32]$ProcId)) {
