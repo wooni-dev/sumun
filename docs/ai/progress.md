@@ -1072,6 +1072,7 @@
   - 테스트 수정(사용자 허용) 6ac8b7b 허용 — 사용자 채팅 "테스트 수정 허용"(2026-11-17, 다섯 번째 세션). `test/app/app2-app.test.ts` 19·162행의 U+202E 글자 2개 → 이스케이프 표기(백슬래시 u202E). 값·기대값 그대로(O68 — O44의 구현 전 실패 확인은 해당 없음). 명령: `node <작업 임시 폴더>/app8-escape.cjs test/app/app2-app.test.ts` → before 2 after 0 escapes 2. 커밋 제목에는 메시지 파일을 Write로 쓸 때 표기가 실제 U+202E 글자로 바뀌어 들어감(내용 영향 없음, docs/for-me/APP-8.md 5).
   - E571 일치: `npm.cmd test -- test/app/app8-source.test.mjs test/app/app2-app.test.ts` → 1/1 + 3/3, 실패 0.
   - E573 일치: 시작 전 남은 메모리 7,210/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개(`Get-CimInstance Win32_OperatingSystem`). `npm.cmd test`(백그라운드, 6ac8b7b + 문서 편집 중) → exit 0, Node 434개 실패 0·todo 0, Rust 181개 실패 0, 묶음 시간 병렬 99.5초 · 따로 295.3초 · 포트 기다림 112.2초 · Rust 17.6초. APP 대기 0.
+- [APP-8] 완료: 65619ad..92dc909, 병합 1d011b6. `node scripts/check-method.mjs --id APP-8`(1d011b6) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 없음. APP 큰 단위 ✅(보고서 승인 28d52b8). 다음: `[RULE]` 방식 반영 O62~O84 → PKG 첫 단위.
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
