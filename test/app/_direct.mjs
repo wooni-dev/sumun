@@ -23,7 +23,7 @@ export async function launchDirect(exe, { extraArgs = '' } = {}) {
     await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   } catch (e) {
     kill(true);
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
     throw e;
   }
   let seq = 0;
@@ -46,7 +46,8 @@ export async function launchDirect(exe, { extraArgs = '' } = {}) {
       kill(true);
       await waitFor(async () => (await connectResult('127.0.0.1', D)) !== 'connected' && (await connectResult('127.0.0.1', port)) !== 'connected', 30000, `디버깅 포트 ${D}·프록시 포트 ${port} 닫힘`);
       await sleep(1000);
-      if (!keepDir) rmSync(dir, { recursive: true, force: true });
+      // [APP-5] 테스트 수정(사용자 허용): 병렬 부하에서 웹뷰가 폴더를 잠시 잡고 있어 EPERM — Windows EBUSY·EPERM 재시도
+      if (!keepDir) rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
       return dir;
     },
   };

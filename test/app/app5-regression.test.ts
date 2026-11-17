@@ -134,6 +134,7 @@ test('X6·C29: 표식 URL·헤더·본문(평문·gzip)을 상세로 보고 필�
     assert.ok(h[ctl].length > 0, `긍정 전제: localStorage 대조 표식이 웹뷰 폴더에서 잡힘(${dir})`);
     assert.deepEqual(h[mark], [], '기록 표식(URL·Cookie·헤더·본문·필터)은 웹뷰 폴더에 없음');
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    // [APP-5] 테스트 수정(사용자 허용): 병렬 부하에서 EPERM — Windows EBUSY·EPERM 재시도
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
   }
 });
