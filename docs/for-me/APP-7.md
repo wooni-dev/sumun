@@ -39,7 +39,7 @@
 5. 테스트의 가짜 도메인은 `.invalid`를 썼습니다(테스트가 바깥으로 이름 조회·연결을 하지 않게).
 
 ## 먼저 볼 코드
-- `ui/text.js:7` — hiddenCp: 숨은 문자로 보는 코드포인트 목록(app-cases X7)
+- `ui/text.js:7` — hiddenCp: 코드포인트가 숨은 문자인지 판정하는 함수(app-cases X7 집합)
 - `ui/text.js:40` — visible: 숨은 문자를 ⟨U+XXXX⟩로 바꾼 글자
 - `ui/text.js:118` — punyDecode: xn-- 해독, 되돌려 같을 때만 글자
 - `ui/text.js:144` — hostNote: 줄 끝 꼬리표와 섞인 문자 경고
