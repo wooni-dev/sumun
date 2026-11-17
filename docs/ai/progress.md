@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-17(여섯 번째 세션): **[WID-1] 시작** — 브랜치 `feat/WID-1`(main 52c89e8에서). 사용자 "이어서 해". main 창 안 이동이 요청 머리를 내보내지 않게(WebView2 요청 가로채기). 계획은 아래 "[WID-1] 계획".
+  - **[WID-1] 끝** — E581~E583·E585 일치, E584 둘째 일치(첫째 범위 안 결함 C30 → 수정). 전체 634개 실패 0, WID 대기 3(위젯 창). 다음: 병합 → check-method → WID-2(트레이).
 - **세션 종료(2026-11-17, 다섯 번째)**. 사용자: "다음 세션에서 이어서 할게". 지금 브랜치 `main` = 이 기록 커밋(WID-T 병합 뒤 기록 8300b19 다음). 작업 트리 깨끗. GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [APP-8] 마무리(테스트 수정 허용 6ac8b7b, 병합 1d011b6) → **APP ✅**, [INFRA-24] O62~O84 반영(`[RULE]` a879077, check-method O64, 병합 63b6b9c), **[WID] 큰 단위 시작** — 사례 `docs/ai/wid-cases.md`(WD1~WD25·WE1~WE11·WJ1~WJ13 추천대로), [WID-T] 큰 단위 테스트(병합 4ba1332, 대기 3·대기 파일 ui/widget.js).
   - **다음 세션 첫 일: [WID-1] main 창 안 이동 차단** — 배정 WD1·WD2·WD4·WD5·WD7, WE2·WE3·WE4, 결정 WJ1 (가)(요청 내용이 하나도 안 나가게, 연결만 열리는 것은 기록만). 사례가 이미 이 노드에 배정됐고 새 공격면 없음(O59 — 계획 커밋에 적기). 핵심 사실: Tauri `on_navigation`(WebView2 NavigationStarting `SetCancel`)은 요청 머리가 나간 뒤 취소라 효과 없음 [확인됨: nav.mjs] — 더 앞 단계(웹뷰 요청 가로채기 WebResourceRequested, CSP `form-action`·`navigate-to` 등) 조사 필요 [추측]. 창 만들기 수 = 이동 처리기 수 정적 검사도 여기서 시작(WD3).
@@ -1131,6 +1133,50 @@
   - E579 일치(ccdb725, 첫 번째 실행 — 2번 중 1번째): 시작 전 남은 메모리 6,774/16,259MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → 종료 코드 0, last-run at 2026-11-17T11:05:35.779Z·full true·total 624·failed 0·exemptFailed 3, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개", Rust 181개 실패 0. 환경 실패 0·단언 실패 0. 묶음 시간 병렬 96.1초 · 따로 462.2초 · 포트 기다림 110.4초 · Rust 23.7초.
 - 계획과 달라진 점: 없음(테스트 구조 수정 두 가지는 커밋 전 — ccdb725 메시지).
 - [WID-T] 완료: 0eecc0f..7e45a6a, 병합 4ba1332. `node scripts/check-method.mjs --id WID-T`(4ba1332) → ✅ 11개, ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. 다음: **WID-1**(main 창 안 이동 차단 — WD1·WD2·WD4·WD5·WD7, WJ1).
+
+### [WID-1] 계획
+- 근거: 사용자 "이어서 해"(2026-11-17), 세션 종료 기록의 다음 일. 사례 `docs/ai/wid-cases.md` 6절 배정 WD1·WD2·WD4·WD5(main)·WD7(main), WE2·WE3·WE4, 결정 WJ1 (가)(요청 **내용**이 웹뷰 밖으로 하나도 안 나가게, 연결만 열리는 것은 기록만). WD3의 정적 검사(창 만들기 수 = 처리기 수)도 여기서 시작(사례 6절 권고).
+- O59: 이 사례들은 이미 WID-1에 배정됐다(wid-cases 6절). 이 노드가 만드는 것은 main 창 하나의 요청 가로채기(웹뷰 안의 요청을 **막는** 쪽)로 새 입력 경로·새 권한·새 외부 출력이 없다 [추측] → 사례를 다시 받지 않고 그대로 쓴다.
+- 미확인 항목(O13): 변화 없음 — Mac·Edge/Firefox(세션 밖), APP 결정 16 `%TEMP%\scoped_dir*` 정리(사용자 확인 대기), 남은 기계 검사 후보 O63·O67·O77(INFRA, 이 단위 범위 밖).
+- 설계 [추측]:
+  - 원인: Tauri `on_navigation` = WebView2 `NavigationStarting`의 `SetCancel` — 취소돼도 요청 머리가 이미 목적지에 닿는다 [확인됨: nav.mjs]. 그래서 **요청 단계**에서 막는다: WebView2 `WebResourceRequested`에 거르개 `*`(모든 자원 종류·모든 요청 출처 — `ICoreWebView2_22`, 없으면 옛 API)를 걸고, 앱 자신의 주소가 아니면 네트워크 대신 빈 403 응답을 준다(`SetResponse`). wry의 사용자 지정 프로토콜 처리기(`http://tauri.localhost/*`)는 자기 주소가 아니면 아무것도 하지 않아 함께 둘 수 있다 [확인됨: wry 0.57.2 `src/webview2/mod.rs` attach_custom_protocol_handler].
+  - 새 `src/core/webnav.rs`(Tauri 없음, 테스트 가능): `own_request(uri: &str) -> bool` — `http://tauri.localhost/`·`http://ipc.localhost/`로 **시작하는 글자 그대로**만 참(웹뷰가 넘기는 주소는 정규화돼 있다 [추측] — 사용자 정보 `http://tauri.localhost@…`, 포트 `:D`, 끝 점, 대문자 스킴 변형은 모두 거짓).
+  - 새 `src/app_nav.rs`(Windows 전용, `cfg(windows)`): `block_outside_requests(&WebviewWindow)` — `with_webview`로 웹뷰를 얻어 위 처리기를 건다. 실패하면 창을 열지 않는다(차단 없이 창이 뜨지 않게).
+  - `src/app.rs`: main 창 `build()` 뒤 `block_outside_requests`를 부른다. `on_navigation(own_page)`은 그대로(창이 바깥 페이지로 바뀌지 않게 — 두 겹).
+  - `Cargo.toml`: Windows 의존에 `webview2-com = "=0.39.1"`, `windows = "=0.62.2"`(이미 Cargo.lock에 있는 판 — wry가 씀, 새 내려받기 없음 [추측: 오프라인 빌드로 확인]).
+  - `src/core/mod.rs`: `pub mod webnav`.
+  - CSP는 바꾸지 않는다(WD5 회귀 — tauri.conf `csp` 그대로). 연결만 열리는 preconnect·iframe 등은 막지 못할 수 있다 → WJ1 (가)대로 기록만.
+- 테스트 [추측]:
+  - 새 `test/wid/wid1_own_request.rs`(새 동작, Rust): 바깥 주소 표(WD1의 변형 — `HTTP://`, 사용자 정보, `tauri.localhost.:D`, `tauri.localhost:D`, `127.0.0.1`, `*.localhost`, `file:`, `data:`, `ws:` 등)와 자기 주소 표(`http://tauri.localhost/index.html?x`, `http://ipc.localhost/…`)를 한 표에 섞어 `assert_eq!`(상수 stub이 어느 쪽으로도 통과하지 않게).
+  - 새 `test/wid/wid1-app.test.ts`(새 동작, 실제 앱 직접 실행·CDP): 원시 TCP 목적지(연결·요청 머리 따로 셈) — WD1 방식(`location.href`·`assign`·`replace`, `a.click`, CDP 실제 마우스 클릭·Ctrl 클릭·가운데 클릭, `a download`, form GET·POST·`requestSubmit`, meta refresh, `*.localhost` 이름, `HTTP://`, `//127.0.0.1:D/`, `http:127.0.0.1:D`, 주소 안 탭, 사용자 정보, `tauri.localhost.:D`, 302로 다른 곳) 뒤 **요청 머리 0**·창 출처 `http://tauri.localhost`·page 대상 수 그대로. 웹뷰가 sumun을 프록시로 쓰는 경우(두 번째 앱)도 머리 0·첫 앱 목록에 목적지 줄 0. 긍정 전제: 같은 실행의 node fetch 1, 같은 출처 이동은 됨.
+  - 새 `test/wid/wid1-app-regression.test.ts`(회귀 — 지금도 통과해야 함, red 대상 아님): WD4 새 창 셋(`window.open`·`a target=_blank`·form `target=_blank`) 머리 0·page 수 그대로, WD5 CSP가 막는 요청(sendBeacon·fetch·XHR·EventSource·WebSocket·img·stylesheet·prefetch·audio·object·CSS url·Worker) 머리 0, WE2 같은 출처 이동(`?x`·`#조각`·reload)·멈춤 버튼·필터, WE4 IPC(`proxy_state`)·앱 자산, WE3 curl `-x`로 127.0.0.1 개발 서버·`*.localhost` 요청이 기록됨, WD7 CDP `Page.navigate` 바깥 뒤 창 출처 그대로. WD2 연결 수는 기록만(assertion 없음).
+  - 새 `test/wid/wid1-static.test.ts`(새 동작): `src/` 안 창 만들기(`WebviewWindowBuilder::new`·`WebviewBuilder::new`) 수 = `block_outside_requests(` 부름 수 ≥ 1.
+  - 새 `test/wid/wid1-static-regression.test.ts`(회귀): 창 만들기 수 = `.on_navigation(` 수, tauri.conf `app.windows` = `[]`, `csp` = 지금 값, capabilities에 `remote` 없음, `ui/` 파일에 `http(s)://` 없음(`ipc.localhost` 제외).
+- 한 줄 보고: 목표 = main 창의 바깥 이동·요청이 요청 머리를 하나도 내보내지 않게(WD1, WJ1 (가)), 창 만들기마다 차단 정적 검사(WD3 시작) / 범위 =
+  - 새 `src/core/webnav.rs` `own_request()`, `src/core/mod.rs`(mod), 새 `src/app_nav.rs` `block_outside_requests()`, `src/app.rs` `run()`(main 창에 차단), `src/main.rs`(mod 선언 필요하면), `Cargo.toml`(webview2-com·windows)
+  - 새 `test/wid/wid1_own_request.rs`, `test/wid/wid1-app.test.ts`, `test/wid/wid1-app-regression.test.ts`, `test/wid/wid1-static.test.ts`, `test/wid/wid1-static-regression.test.ts`
+  - 새 `scripts/probe/wid1/`(구현 전 가로채기 실험 — 실측 커밋)
+  - `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/WID-1.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 위젯 창(WID-3), CSP 변경, preconnect 등 연결만 열리는 것 막기(WJ1 (가) 기록만), 웹뷰가 시스템 프록시를 쓰지 않게(PKG), 기존 테스트 수정, 시스템 프록시·인증서·레지스트리 변경, 바깥 인터넷
+- 예상 [추측] (판정 기준 포함):
+  - E580 [탐색]: 구현 전 실험 앱(`scripts/probe/wid1/`, sumun과 같은 tauri 판 + WebResourceRequested 403 처리기 켜기·끄기)에서 WD1 머리가 닿던 8가지의 목적지 요청 머리 수와 같은 출처 이동·IPC가 되는지.
+  - E581: stub(`own_request`는 언제나 `true`, `block_outside_requests`는 아무것도 하지 않음 — 부름도 없음)에서 `npm run test:red -- test/wid/wid1_own_request.rs test/wid/wid1-app.test.ts test/wid/wid1-static.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E582: 구현 전(같은 stub) `npm test -- test/wid/wid1-app-regression.test.ts test/wid/wid1-static-regression.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E583: 구현 뒤 `npm test -- test/wid/wid1_own_request.rs test/wid/wid1-app.test.ts test/wid/wid1-app-regression.test.ts test/wid/wid1-static.test.ts test/wid/wid1-static-regression.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E584: 구현 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 한 번** 종료 코드 0, 실패 0, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(위젯이 아직 없음 — WID-T (2)는 main 부분을 지나 위젯에서 실패) (O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
+  - E585(O31, 실제 클라이언트): 구현 뒤 `node scripts/probe/wid-review/nav.mjs direct`와 `… proxy` → 요청 머리가 닿는 방식 0개(전에는 8개), 같은 출처 이동은 됨, proxy 모드의 앱 A 기록에 목적지 줄 0. 연결만 열림 수는 기록만. 판정: 머리 0·같은 출처 이동 됨·A 기록 0이면 일치.
+- 실측 (명령 원문):
+  - E580 [탐색](6eda810 — 실측 커밋 메시지에 자세히): `node scripts/probe/wid1/block.mjs "$LOCALAPPDATA/Temp/sumun-wid1-probe/target/debug/blockprobe.exe" noblock` → 머리가 닿는 방식 8가지. 같은 명령 `block` → 모두 머리 0, 연결만 열림 6가지(머리 0), 같은 출처 이동·IPC 됨. 웹뷰가 `http://tauri.localhost@127.0.0.1:D/…`를 그대로 넘김.
+  - E581 일치(3311c7c 커밋 전, stub): `npm.cmd run test:red -- test/wid/wid1_own_request.rs test/wid/wid1-app.test.ts test/wid/wid1-static.test.ts` → 5개 모두 실패(Rust 단언 2, Node 단언 3), 오류 0. 앱 실패 이유는 출력이 잘려 `npm.cmd run test:red -- test/wid/wid1-app.test.ts`로 다시 봄 — WD1 머리가 닿은 방식 14개, 프록시 머리 4개.
+  - E582 일치(같은 stub): `npm.cmd test -- test/wid/wid1-app-regression.test.ts test/wid/wid1-static-regression.test.ts` → 5/5. 진단 WD2 preconnect·iframe 연결 1·머리 0.
+  - E583 일치(a6985a3): `npm.cmd test -- test/wid/wid1_own_request.rs test/wid/wid1-app.test.ts test/wid/wid1-app-regression.test.ts test/wid/wid1-static.test.ts test/wid/wid1-static-regression.test.ts` → Node 8 + Rust 2, 실패 0.
+  - E584 첫 번째 실행(2번 중 1번째, a6985a3): 시작 전 남은 메모리 6,821MB, sumun·tauri-driver·msedgedriver·cargo 0개. `npm.cmd test`(백그라운드) → 종료 코드 1, last-run at 2026-11-17T12:20:45.212Z·full true·total 634·failed 1·exemptFailed 3, WID 대기 3·그중 실패 3, Rust 183개 중 실패 1. 실패 이름은 출력 필터(`head -60`)에서 잘려 Rust만 다시 실행: `npm.cmd test -- $(ls test/*/*.rs | grep -v "/_")` → `d_core::defense_regression::product_source_has_no_print_or_debug_macros` FAIL — `panicked at test/core/defense_regression.rs:240:13: assertion failed: !src.contains(m)`, 183개 중 182 통과. **단언 실패 1(환경 실패 0) — 범위 안 결함(O26)**.
+    - 결함: `src/app_nav.rs`가 차단을 못 달 때 `eprintln!`으로 고정 문구를 찍는다. 기존 규칙 C30(제품 코드에 `println!`·`eprintln!`·`print!(`·`eprint!(`·`dbg!(` 없음 — 기록 내용이 stdout·stderr로 새는 길을 막음)에 걸린다. 내용은 고정 문구라 새는 것은 없지만 규칙 위반이다 [확인됨: 위 실행].
+    - 고칠 방법: `src/core/guard.rs`와 같이 `std::io::stderr().write_all(고정 바이트)`로 바꾼다. 재현 테스트는 새로 쓰지 않고 기존 `test/core/defense_regression.rs`(위 명령과 출력이 결함 코드 a6985a3에서 실패한 기록 — O82)로 대신한다.
+    - 수정 6304fb9: `npm.cmd test -- test/core/defense_regression.rs test/wid/wid1_own_request.rs test/wid/wid1-static.test.ts test/wid/wid1-app.test.ts` → Rust 10·Node 3 실패 0.
+  - E584 **일치**(두 번째 실행 — 2번 중 2번째, 6304fb9): 시작 전 남은 메모리 6,742MB, 프로세스 0개. `npm.cmd test`(백그라운드) → 종료 코드 0, last-run at 2026-11-17T12:37:27.800Z·full true·total 634·failed 0·exemptFailed 3, "큰 단위 대기(todo) WID: 3개, 그중 실패 3개"(셋 다 "widget 창(page 대상)" — WID-T (2)는 이제 main 이동 부분을 지나 위젯에서 멈춤), Rust 183개 실패 0. 환경 실패 0·단언 실패 0. 첫 실행의 실패는 원인(결함 → 수정)과 그 테스트의 단독 통과가 위에 있음(O65). 묶음 시간 병렬 124.9초 · 따로 538.8초 · 포트 기다림 107.4초 · Rust 18.1초.
+  - E585 일치(6304fb9): `node scripts/probe/wid-review/nav.mjs direct` → 31가지 모두 목적지 요청 머리 0(전에는 8가지), 연결만 열림 6가지(location.href 2·assign 2·iframe 1·preconnect 1·wid-nav.localhost 2·tauri.localhost:D 2 — WJ1 (가) 기록만), 같은 출처 이동 됨, 창 출처 그대로·page 1. `node scripts/probe/wid-review/nav.mjs proxy` → 목적지 연결 0·머리 0(모든 방식), 같은 출처 이동 됨, 앱 A 기록 중 목적지 줄 `[]`. 끝난 뒤 정리 확인 통과.
+- 계획과 달라진 점: 범위 안 결함 1건(O26 — `eprintln!`이 C30 규칙 위반, 기록 040e3c0·수정 6304fb9, 재현은 기존 테스트 O82). 테스트 도우미 `test/wid/_nav.mjs`를 계획 범위에 적지 않았다(테스트 커밋에 포함). 302 사례는 첫 요청(302를 주는 곳)이 막혀 다른 곳까지 가지 않음.
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.

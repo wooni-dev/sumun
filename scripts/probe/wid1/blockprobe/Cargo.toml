@@ -1,0 +1,16 @@
+# [WID-1 실측] 실험용 최소 Tauri 앱: main 창 하나 + (--block일 때) WebView2 WebResourceRequested로 바깥 요청에 403. sumun과 같은 tauri 판.
+[package]
+name = "blockprobe"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+tauri = { version = "=2.12.5", features = [] }
+webview2-com = "=0.39.1"
+windows = { version = "=0.62.2", features = ["Win32_Foundation"] }
+
+[build-dependencies]
+tauri-build = { version = "=2.7.4", features = [] }

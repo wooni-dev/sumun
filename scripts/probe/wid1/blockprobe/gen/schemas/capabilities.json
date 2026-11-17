@@ -1,0 +1,1 @@
+{"main-window":{"identifier":"main-window","description":"실험: main 창만 ping·secret","local":true,"windows":["main"],"permissions":["allow-ping","allow-secret"]}}
