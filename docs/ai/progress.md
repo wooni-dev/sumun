@@ -1003,6 +1003,7 @@
   - E560 일치: 위 실행의 `app7-app.test.ts` "X7·X8 실제 앱" 통과(7.5초) — 상태 글자 x ≥ URL 끝 x, `data-hidden=1`, 상세 헤더 `hdr⟨U+202E⟩mark`·본문 `body⟨U+202E⟩mark`, `xn--pple-43d.invalid` 줄에 `аpple.invalid`·섞인 문자, 유니코드 원문 줄에 `xn--pple-43d.invalid`, 평범한 줄 꼬리표 0.
   - E561 첫째 **불일치**(380a806): `npm.cmd test` → Node 병렬 358 실패 0, 따로 54 중 실패 1 — `test/app/app5-app.test.ts` X20 `WebDriver POST /session … session not created … unable to connect to renderer`(앱을 켜기 전 환경 실패, 단언 실패 아님 — APP-6 E550 둘째와 같은 모양). todo 0(APP 대기 0). Rust 181 실패 0. 시간: 병렬 105.1초·따로 321.2초·Rust 17.5초. 연속 실패 셈 X20 1은 완료 알림 뒤에도 남음(INFRA-22 동작).
   - E561 둘째: 실행 도중 Claude Code가 "시스템 메모리 부족"으로 멈춤(결과 없음). 멈춘 뒤 남은 sumun·tauri-driver·msedgedriver 0, 남은 메모리 16,259MB 중 6,390MB [확인됨: Get-Process·Win32_OperatingSystem]. 규칙(알림 지시)에 따라 다시 시작하지 않고 사용자에게 보고.
+  - E561 셋째 **일치**(e9558fa, 사용자 "돌려" 2026-11-17): 시작 전 남은 메모리 6,550MB·남은 앱 프로세스 0 [확인됨]. `npm.cmd test` → 종료 0, Node 병렬 358(실패 0, todo 0)·따로 54(실패 0, todo 0), Rust 181 실패 0, "큰 단위 대기(todo)" 줄 없음(APP 대기 0), "인정되지 않은" 줄 없음 [확인됨]. 시간: 병렬 89.3초·따로 317.5초·Rust 17.8초.
 
 ## 범위 밖 문제
 - [INFRA-22 중 발견, 범위 밖 — 보고서 결정 항목] 전체 `npm test`가 또 앱 테스트 흔들림으로 두 번 실패(CORE-T "CORE 시작 거절" connect EADDRINUSE, app5-regression X5 10초 안에 100줄 안 보임), 세 번째 통과 [확인됨]. INFRA-21 뒤에도 따로 묶음의 시간·포트 흔들림이 남음 [추측: 원인 미확인].
