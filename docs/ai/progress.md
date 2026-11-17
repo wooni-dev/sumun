@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-18(여덟 번째 세션): **[WID-4] 시작** — 브랜치 `feat/WID-4`(main 9bb6265에서). 사용자 "이어서 해"(그 앞의 "테스트 수정 허용"은 쓸 곳이 없어 쓰지 않음 — O78, 30분 뒤 스스로 꺼짐). 위젯 표시: 최근 8줄·건수·멈춤 단추, 기록 글자 안전. 배정 사례 그대로 씀(O59 — 새 공격면 없음 판단, 계획에 이유). 계획은 아래 "[WID-4] 계획".
 - **세션 종료(2026-11-18, 일곱 번째 세션)**. 사용자: "다음 추천은 다음 세션에서 진행할게". 지금 브랜치 `main` = 이 기록 커밋(WID-3 병합 뒤 기록 d20488c 다음). 작업 트리 깨끗. GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [WID-3] 위젯 창 틀(병합 3f28711) — 테스트 수정(사용자 허용) 5427854·7dc9251, 범위 안 결함 1건(O26 499104c).
   - **다음 세션 첫 일(추천): [WID-4] 위젯 표시** — 최근 줄(메서드·호스트·상태)·건수·멈춤 단추, 대기 파일 `ui/widget.js`(WID-T 대기 2개가 풀림). 배정 WD11~WD16·WD17(위젯)·WD21(위젯), WE1, WJ2·WJ11, wid3-cases WK13·WN5. 위젯 화면은 이미 `ui/widget.html`·`widget-frame.js`(경고)·`[data-widget-body]` 자리가 있음. 새 출력(기록 글자를 늘 위 창에)이라 O59 판단을 계획에 적기.
@@ -1285,6 +1286,37 @@
   - 추가 실측(계획 밖 — O26 수정 뒤 최종 코드로 전체): 시작 전 남은 메모리 7,108MB·프로세스 0. `npm.cmd test`(499104c) → 종료 코드 0, last-run at 2026-11-17T23:41:21.579Z·full true·total 653·failed 0·exemptFailed 2, Rust 190 실패 0, "큰 단위 대기(todo) WID: 3개, 그중 실패 2개". 환경 실패 0·단언 실패 0. 묶음 시간 병렬 88.8초·따로 478.1초·포트 기다림 112.5초·Rust 17.4초.
 - [WID-3] 완료: 6e2de8e..1a18c32, 병합 3f28711. `node scripts/check-method.mjs --id WID-3`(3f28711) → ✅ 10개(plan-first·test-first·test-commits-test-only·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ⚠ 허용됨 test-unchanged(5427854), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. `--id WID-T`의 test-unchanged → ⚠ 허용됨 7dc9251. WID 보고서 결정 항목에 모을 것: `docs/for-me/WID-3.md` 1~7(O26 수정, 테스트 수정 허용 2건, 기존 테스트가 위젯에 붙을 위험·첫 전체 실행의 app6 WebDriver 끊김, WID-T 개선 제안, 위치 저장 안 함, Alt+Tab, 키 입력 사고), wid3-cases WN1~WN6. 다음: WID-4(위젯 표시 — WID-T 대기 2개가 풀림) 또는 WID-2b(한 번만 실행 — 허용 필요).
 - 계획과 달라진 점: ① 테스트 도우미 결함(한글 제목 인코딩) → 사용자 "테스트 수정 허용"으로 `_win.mjs`(5427854)·같은 모양 `WID-T.test.ts`(7dc9251) 수정 ② 범위 안 결함 1건(O26 — 트레이로 다시 보이면 위젯이 앞 창, 기록 3bae9e3·재현 39efbf6·수정 499104c), `Cargo.toml` 기능 추가와 새 재현 테스트 파일은 계획 범위에 없던 것 ③ WK8은 구현 전에도 통과해 회귀 파일로(O48) ④ E593 불일치(대기 실패 수 예상이 틀림) ⑤ 실측 스크립트 세 번 고침(main 클릭 뺌 84fa0e5, 트레이 재시도 2339108, trayclick.ps1 c1883f6 — O76) ⑥ 실측 보조 `scripts/probe/wid3/menu.ps1`·`trayclick.ps1` 더함.
+
+### [WID-4] 계획
+- 근거: 사용자 "이어서 해"(2026-11-18), 세션 종료 기록의 다음 일(추천 WID-4). 배정: `docs/ai/wid-cases.md` 6절 WD11·WD12·WD13·WD14·WD15·WD16·WD17(위젯 쪽)·WD21(위젯 쪽), WE1, 결정 WJ2 (가)·WJ5 (나)·WJ11 (가). `docs/ai/wid3-cases.md` WK13·WN5 (가)(검사는 WID-4로 미룸).
+- **O59: 사례를 새로 받지 않는다** — 위 사례는 큰 단위 시작 때 이미 이 노드에 배정됐다. 이 노드가 만드는 것: ① 새 입력 경로 없음 — 위젯이 받는 것은 WID-3에서 연 `flows_since`·`paused`·`set_paused` 그대로(WN5 (가)) ② 새 권한 없음 — `capabilities/widget.json` 그대로, 새 앱 명령 없음 ③ 새 외부 출력 — 기록 글자를 위젯 화면에 그리는 것인데, WD11~WD16이 큰 단위 검토 때 **바로 이 출력**(위젯 줄의 표식·숨은 문자·긴 호스트·동형 도메인·쿼리·쌓임)을 대상으로 만든 사례다 [추측: 사례 문구 "위젯의 URL·호스트·메서드·상태"]. 그래서 이미 받은 사례 범위 안의 출력으로 본다.
+- 미확인 항목(O13): 변화 없음 — Mac·Edge/Firefox(세션 밖), APP 결정 16 `%TEMP%\scoped_dir*` 정리(사용자 확인 대기), 기계 검사 후보 O63·O67·O77(INFRA). 세션 밖(사용자만 확인 가능, 답 대기): 검토 에이전트 실험의 키 입력 `aabbccdd`가 Chrome에 들어갔는지, WID-3 실측 중 화면 (1340,892) 오른쪽 클릭 1번.
+- 결정(사용자 지속 승인 "추천대로" — WID 보고서 결정 항목에 올림):
+  - W4a 국제 이름(xn--): 위젯 줄에는 해독한 유니코드 이름(예 `한국.kr`)을 보이고(WE1 "유니코드로 읽힘"), 해독한 이름이면 중립 표시 `IDN`을 붙인다. 섞인 문자면 경고 `⚠ 섞인 문자`(WD14). 전부 키릴 같은 한 문자 체계 가짜는 main처럼 경고 못 함 — main은 xn-- 원문을 함께 보이지만 위젯은 좁아서 원문 대신 `IDN` 표시로 알린다 [추측: 다른 선택지 = 원문 xn--만(WE1 어김), 둘 다(좁음)].
+  - W4b CONNECT 대상(호스트:포트, 스킴 없음)은 사용자 정보(`@` 앞)만 빼고 그대로 보인다 — 경로·쿼리가 없는 형식이고, 표식 글자를 그대로 보여야 한다(WD11 긍정 전제). 평문 URL은 스킴·`@` 앞·경로·쿼리·조각을 빼고 `호스트:포트`만(WJ2 (가)).
+  - W4c 위젯 줄 수 = 최근 8줄(새 줄이 맨 위), 갱신 0.5초마다(WD16·WD21). 건수 = 받은 줄의 가장 큰 id(코어 `recorded()`와 같음 — id는 저장할 때만 1씩 늘어남, WJ5 (나)). 새 명령 없이.
+- 설계 [추측]:
+  - 새 `ui/widget.js`(일반 스크립트, `text.js` 다음에 읽힘): 순수 함수 `widgetHost(url)`(W4b), `widgetLine(f)` → `{method, host, result, warn, idn}`(모두 `visible()`을 거친 글자 — X7 범주), `keepRecent(store, flows, n)`(id 기준 최근 n개만 줄 글자로 둠 — URL 원문을 남기지 않음, WK13), `groupCount(n)`. DOM 부분은 `document`가 있을 때만: 0.5초마다 `paused` + `flows_since({after})`(500줄 꽉 차면 바로 이어 받기), 바뀐 때만 `[data-widget-rows]`를 `replaceChildren`(textContent만 — innerHTML 없음), `[data-widget-count]` = `N건`(세 자리 쉼표), `button[data-action="pause"]` = 코어가 돌려준 상태로만 글자("기록 멈춤"/"기록 다시 시작"). `invoke`는 늘 `window.__TAURI_INTERNALS__.invoke`(frame과 같음).
+  - 줄 모양: `li[data-widget-flow]` 안에 `[data-part="method"]`·`[data-part="host"]`(안쪽 span, 넘치면 앞을 자르고 끝을 남김 — 오른쪽 맞춤·`overflow:hidden`, 넘치면 `data-cut`과 앞에 `…` — WJ11 (가))·`[data-part="result"]`(상태 숫자 또는 오류 코드, 줄지 않음)·`[data-widget-warn]`·`[data-widget-idn]`. 줄 전체 `unicode-bidi: bidi-override; direction: ltr`(main과 같음), `white-space: nowrap`.
+  - `ui/widget.html`: `[data-widget-body]` 안에 건수·멈춤 단추 줄과 `ol[data-widget-rows]`, 스크립트 `text.js` → `widget-frame.js` → `widget.js`(인라인 없음 — WK9). `ui/widget.css`: 줄·잘림 표시.
+  - Rust·capability·CSP 변경 없음.
+- 테스트 [추측]:
+  - 새 `test/wid/wid4-text.test.mjs`(새 동작, vm으로 text.js + widget.js): WJ2·W4b `widgetHost` 표(평문 쿼리·경로·조각·사용자 정보 `user:pw@`·`accounts.google.com@evil.test` → 진짜 호스트, CONNECT 그대로, IPv6 `[::1]:p`), 줄 글자에 쿼리 표식 0, 숨은 문자(U+202E·U+2028·U+3164) → 표시(WD12), WD14·WE1 경고(`xn--pple-43d.com`·`аpple.com` 경고, `apple.com`·`한국.kr`(xn--3e0b707e) 경고 0·`한국` 보임·`IDN`, 이모지 ZWJ 그대로), DNS 길이 넘음 경고, WD16 `keepRecent` 2,000줄 → 8개(가장 큰 id), 같은 id 갱신(CONNECT 결과), 작은 옛 id는 들이지 않음, 건수 쉼표.
+  - 새 `test/wid/wid4-static.test.ts`(새 동작): 위젯 화면 스크립트 순서 text.js → widget.js, `[data-widget-count]`·`button[data-action="pause"]`·`[data-widget-rows]`가 html에 있음, widget.js에 HTML 해석 API(`innerHTML`·`outerHTML`·`insertAdjacentHTML`·`document.write`·`eval`·`Function(`·`setAttribute(`·`.href`·`.src`) 0, 부르는 명령 ⊆ 위젯 넷(긍정 전제: `flows_since`·`set_paused`를 부름).
+  - 새 `test/wid/wid4-app.test.ts`(새 동작, 실제 앱 직접 실행 + CDP, 실제 키·마우스 없음): ① WD11·WD12·WD13·WD14·WE1 — 표식 CONNECT 대상 셋(`<img src=x onerror=…>`·`"><svg onload=…>`·`</li><script>…`) → 위젯 실행 요소 0·멈춤 false·전역 표식 없음(긍정 전제: 글자 그대로), 숨은 문자 호스트 → 표시·Range x좌표 계속 늘어남·결과 칸이 호스트 오른쪽·줄 높이 = 한 줄, 긴 호스트 → 끝 두 꼬리표가 위젯 너비 안에 보임·`data-cut`(긍정 전제: 짧은 호스트는 잘림 0·호스트 전체 보임), 동형 도메인 경고·`apple.com`·`한국.kr` 경고 0·이모지 ZWJ 그대로 ② WD15·WD16·WD21 — curl 평문 `user:pw@…/secret-path?token=…` → 위젯 DOM 글자·속성 전부(outerHTML)에 표식·경로·비밀번호 0, 호스트는 보임(긍정 전제: main에는 쿼리까지), 요청 2,000건(약 400건/초) 동안 위젯 본문 변경 콜백(MutationObserver) 초당 3번 이하(긍정 전제 > 0 — O43 결정적 대리 지표), 끝난 뒤 `[data-widget-flow]` ≤ 8·건수 = 코어 건수(main 줄 수와 같음)·웹뷰 힙(GC 뒤) 기준선 +20MiB 이하, 다른 호스트 요청 하나가 1초 안에 맨 위 ③ WD17 — 시작 직후 위젯 단추 = 코어 `paused`, main 멈춤 → 1초 안에 위젯 단추 "기록 다시 시작", 위젯 멈춤 → main 상태 "기록 멈춤", 멈춘 동안 curl → 위젯 건수·줄 그대로, 재개 → 1초 안에 +1, 위젯·main 단추를 번갈아 20번 빠르게 → 1초 뒤 세 곳 = 코어 `paused`.
+  - 회귀 파일 없음 — WID-3 정적·앱 테스트(WK9·WK12 인라인·저장소 금지 포함)와 WID-T가 회귀.
+- 한 줄 보고: 목표 = 위젯에 최근 8줄(메서드·호스트·결과)·건수·멈춤 단추, 기록 글자는 안전하게(표식·숨은 문자·긴 호스트 끝 남김·동형 경고·쿼리 숨김) / 범위 =
+  - 새 `ui/widget.js`(`widgetHost`·`widgetLine`·`keepRecent`·`groupCount`·화면 갱신), `ui/widget.html`(본문 자리·스크립트 순서), `ui/widget.css`(줄·잘림)
+  - 새 `test/wid/wid4-text.test.mjs`, `test/wid/wid4-static.test.ts`, `test/wid/wid4-app.test.ts`
+  - 새 `scripts/probe/wid4/real.mjs`(실제 클라이언트 실측)
+  - `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/WID-4.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = Rust·capability·CSP·새 명령, 기존 테스트 수정, 한 번만 실행(WID-2b), 위치·줄 수 설정, 실제 키 입력을 보내는 실측
+- 예상 [추측] (판정 기준 포함):
+  - E596: stub(`ui/widget.js`에 빈 함수만 — `widgetHost`·`widgetLine` null, `keepRecent` false·아무것도 안 함, `groupCount` 빈 글자, DOM 코드 없음, html·css 그대로)에서 `npm run test:red -- test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E597: 구현 뒤 `npm test -- test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts test/wid/WID-T.test.ts test/wid/wid3-static.test.ts test/wid/wid3-static-regression.test.ts test/wid/wid3-app.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E598: 구현 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 한 번** 종료 코드 0, 실패 0, WID-T 3개가 대기가 아닌 실제 검사로 통과(WID 대기 0) (O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
+  - E599(O31, 실제 클라이언트): 새 `node scripts/probe/wid4/real.mjs` — 실제 sumun을 켜고 실제 curl로 평문 `…/secret-path?token=WID4REAL`·CONNECT 하나 → 2초 안에 위젯에 두 줄(호스트 보임, 표식·경로 0), 건수 2, 앞 창이 이번 sumun main일 때만 위젯 멈춤 단추를 **실제 마우스로 클릭**(키 입력 없음) → 코어 `paused` 참·main 상태 "기록 멈춤"·앞 창 그대로, 다시 클릭 → 재개. 판정: 모두면 일치.
+  - E600 [탐색]: 같은 스크립트에서 curl 끝 → 위젯 줄이 보일 때까지 시간(ms), 위젯 웹뷰 힙 스냅샷(GC 뒤)에 쿼리 표식 글자가 남는 개수(WK13 — 받은 응답이 메모리에 남는지), 위젯 화면 캡처 한 장(사용자 문서용).
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
