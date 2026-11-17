@@ -4,6 +4,12 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-17)**. 사용자: "다음 세션에서 이어서 할게". 지금 브랜치 `feat/APP-5`(이 기록 커밋까지), main = 5ace905(APP-4 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것(main 병합): [INFRA-19] 대기 파일 ui/ 인정(b3d9f3c), [APP-3] 필터(2f44626), [APP-4] 지운 줄 맞추기(633fb5b).
+  - **APP-5 상태**: 구현·테스트 커밋 끝(62c31d4~f66af6b, 테스트 수정 허용 f66af6b 포함). 작업 트리에 **커밋 안 한 문서 초안**: `docs/for-me/APP-5.md`(새 파일), `docs/ai/map.md`, `docs/ai/purpose-tree.md`(APP-5 ✅ — 병합 전이라 아직 커밋하지 않음). 남은 것: E540(전체 실패 0) → 문서 커밋 → 병합 → check-method → 병합 뒤 기록.
+  - **다음 세션 첫 일(추천, 사용자 답 대기)**: 아래 "[APP-5] 계획" 끝의 흐름을 막는 문제 — 새 INFRA 노드로 `scripts/test.mjs`가 무거운 테스트 파일(app4-app·app4-regression 등)을 병렬 묶음 뒤 직렬로 돌리게(O10 검토 사례 필요). 그 뒤 APP-5 마무리 → APP-6 → APP-7 → APP 큰 단위.
+    - INFRA 노드는 main에서 새 브랜치로 — 그 전에 `feat/APP-5`의 작업 트리 초안을 커밋하거나 보관해야 브랜치를 옮길 수 있다(초안 커밋은 `[APP-5] 문서`가 아니라 E540 뒤에).
+  - APP 보고서 결정 항목에 모을 것(추가): `docs/for-me/APP-3.md` 1~5, `APP-4.md` 1~5, `APP-5.md`(초안) 1~5, 범위 밖 CORE-T 흔들림·무거운 테스트 병렬 부하.
 - 2026-11-17: **[APP-5] 시작** — 브랜치 `feat/APP-5`(main 5ace905에서). 사용자 "이어서 해". 계획은 아래 "[APP-5] 계획".
 - 2026-11-17: **[APP-4] 시작** — 브랜치 `feat/APP-4`(main 2f3dab7에서). 사용자 "이어서 해". 계획은 아래 "[APP-4] 계획".
   - **[APP-4] 끝** — E532·E534 일치, E535 세 번째 실행에서 일치(첫째 X19 52ms → 범위 안 결함 수정, 둘째 CORE-T 흔들림 — 범위 밖). 전체 516개 실패 0. 다음: APP-5(창 환경).
@@ -852,6 +858,18 @@
   - E538: 구현 전 `npm test -- test/app/app5-regression.test.ts` → 통과(X5 외부 요청 0, X6 저장소 표식 0). 판정: 실패 0이면 일치.
   - E539: 구현 뒤 `npm test -- test/app/webview_env.rs test/app/app5-app.test.ts test/app/app5-regression.test.ts` → 실패 0. 판정: 실패 0이면 일치.
   - E540: 구현 뒤 `npm test`(전체) → 실패 0, 종료 코드 0, "인정되지 않은" 줄 없음. 판정: 모두면 일치(흔들림으로 실패하면 따로 실행 결과와 함께 기록).
+- 실측 (명령 원문, 지금까지):
+  - 실측 2a68dd9: `node scripts/probe/app5-env.mjs` → 직접 켠 앱은 `WEBVIEW2_USER_DATA_FOLDER`(임시 폴더)를 따름(EBWebView 생김), CDP page 있음.
+  - E536 일치(c812705 커밋 전, stub과 함께): `npm.cmd run test:red -- test/app/webview_env.rs test/app/app5-app.test.ts` → "3개 모두 실패", Node AssertionError 2·Rust 단언 1·그 밖 패닉 0·오류 0. 테스트 구조 수정 1회(O48 — 판정 테스트 둘을 하나로, 기대값 그대로).
+  - E538 일치(구현 전): `npm.cmd test -- test/app/app5-regression.test.ts` → 2/2.
+  - E539 일치(6a6bbc3 내용): `npm.cmd test -- test/app/webview_env.rs test/app/app5-app.test.ts test/app/app5-regression.test.ts` → Node 4/4, Rust 1개 실패 0(첫 실행, O57 횟수 0).
+  - E537 [탐색](12a7b46): `node scripts/probe/app5-driver.mjs` → 드라이버로 켠 앱 상태 글자에도 "⚠ 원격 디버깅이 켜져 있음(…)" — 드라이버도 이 환경 변수로 넘김.
+  - E540 첫 실행 **불일치**(12a7b46): `npm.cmd test` → Node 359 + Rust 162 = 521, 실패 3 — `test/app/app5-app.test.ts` X4, `test/app/app5-regression.test.ts` X5·X6 모두 `Error: EPERM, Permission denied: \\?\C:\Users\…\Temp\sumun-direct-…`(테스트 도우미 `test/app/_direct.mjs` close의 `rmSync`, X6은 테스트 끝의 `rmSync`). 단언 실패는 0. 원인 [추측]: 병렬 부하에서 웹뷰 프로세스(msedgewebview2)가 강제 종료 뒤에도 잠시 폴더 파일을 잡고 있음. 따로 실행(E539)에서는 통과.
+  - **테스트 결함 — 멈추고 사용자에게 보고(2026-11-17)**: 고칠 곳은 커밋된 테스트 파일 둘(`test/app/_direct.mjs` close의 `rmSync`, `test/app/app5-regression.test.ts` X6 끝의 `rmSync`). 제안: `rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 })`(Node의 Windows EBUSY·EPERM 재시도 옵션) — 기대값·검사는 바꾸지 않는다. "테스트 수정 허용"이 필요하다. 허용 전에는 app5 테스트 파일을 다시 돌리지 않는다(O57 — 실패가 남은 채 돌린 횟수: app5-app 0회, app5-regression 0회, 전체 1회).
+  - 사용자 "테스트 수정 허용"(2026-11-17) → f66af6b(허용). 고친 테스트가 구현 전 코드에서 여전히 실패함을 확인(커밋 메시지).
+  - E540 두 번째(f66af6b): `npm.cmd test` → 521개 중 실패 1 — APP-4 회귀 X19 "긴 작업 최대 55ms ≤ 0 + 50ms". APP-5 테스트는 모두 통과. `npm.cmd test -- test/app/app4-regression.test.ts` → 1/1.
+  - E540 세 번째(f66af6b): `npm.cmd test` → 실패 4 — X19 `fetch failed … connect EADDRINUSE 127.0.0.1:<포트>`(임시 포트 고갈), X16 "남은 줄 상세 본문" 5초 초과, X5 "100줄" 10초 초과, CORE-T "CORE 흐름". APP-T 대기 줄도 "로컬 출처 요청 /allowed가 B에 닿음" 15초 초과. **불일치**.
+  - **흐름을 막는 범위 밖 문제 — 멈추고 보고(2026-11-17, O8)**: APP-4의 무거운 테스트(X19 연결 20,000개, X16 1MiB×2×300건)가 다른 테스트와 병렬로 돌며 포트 고갈·시간 초과를 일으킨다 [확인됨: EADDRINUSE; 나머지 원인은 추측]. 전체 `npm test`가 안정적으로 실패 0이 되지 않아 APP-5를 병합하지 않고 둔다(브랜치 `feat/APP-5`, 문서 초안은 작업 트리). 제안: 새 INFRA 노드로 실행기(`scripts/test.mjs`)가 무거운 테스트 파일을 병렬 묶음이 끝난 뒤 따로(직렬로) 돌리게 한다 — 실행기 변경이라 O10 검토 사례가 필요.
 
 ## 범위 밖 문제
 - [APP-4 중 발견, 범위 밖 — APP 보고서 결정 항목] 전체 `npm test`에서 `test/core/CORE-T.test.ts` "CORE 보호"가 한 번 실패(9d518cd, 메시지 못 봄), 따로·다음 전체 실행에서는 통과 [확인됨]. 새 APP-4 테스트(요청 20,000개·1MiB×2×300건)가 병렬 부하를 키웠을 수 있음 [추측]. 테스트를 직렬로 돌리거나 무거운 테스트를 따로 묶는 것은 실행기 변경(INFRA)이라 보고만.
