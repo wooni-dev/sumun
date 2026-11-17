@@ -17,6 +17,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const runPs = (file, args) => spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', file, ...args], { encoding: 'utf8' }).stdout.trim();
 const win3 = (...a) => runPs(path.join(HERE, '..', 'wid3-review', 'win3.ps1'), a);
 const tray = (...a) => { try { return JSON.parse(runPs(path.join(HERE, '..', 'wid2', 'tray.ps1'), a)); } catch { return {}; } };
+// 숨겨진 아이콘 창은 0.9초(tray.ps1 기다림)보다 늦게 열릴 수 있다 [확인됨: 84fa0e5 판본 첫 실행 found:false] — 못 찾으면 1.5초 뒤 한 번 더(이미 열린 창에서 찾음)
+const trayClick = async (button) => { let r = tray('-Do', 'click', '-Button', button); if (r.found !== true) { await sleep(1500); r = { ...tray('-Do', 'click', '-Button', button), retried: true }; } return r; };
 const menu = (pid, index) => { try { return JSON.parse(runPs(path.join(HERE, 'menu.ps1'), ['-ProcId', String(pid), '-Index', String(index)])); } catch { return {}; } };
 const alive = (pid) => spawnSync('tasklist.exe', ['/FI', `PID eq ${pid}`, '/NH'], { encoding: 'utf8' }).stdout.includes(String(pid));
 const results = [];
@@ -55,7 +57,7 @@ try {
   let hid = false;
   try { await waitFor(async () => byTitle(wins(pid), 'sumun 위젯')?.visible === false, 5000, '위젯 숨김'); hid = true; } catch {}
   check('위젯 WM_CLOSE → 숨김, 프로세스 그대로', hid && alive(pid), { hid, alive: alive(pid) });
-  const c1 = tray('-Do', 'click', '-Button', 'right');
+  const c1 = await trayClick('right');
   check('트레이 실제 오른쪽 클릭', c1.found === true, c1);
   const k1 = menu(pid, 2);
   check('메뉴 셋째 "위젯 보이기/숨기기"(이번 sumun 메뉴일 때만 키)', k1.menu === true, k1);
@@ -66,7 +68,8 @@ try {
   w = byTitle(i, 'sumun 위젯');
   check('위젯 다시 보임, 앞 창이 위젯 아님', shown && i.fg !== w.hwnd, { shown, fg: i.fg, widget: w?.hwnd, fgTitle: i.wins.find((x) => x.hwnd === i.fg)?.title ?? '(다른 프로그램)' });
   // ④ 트레이 "종료"(넷째) → 5초 안에 프로세스 0·포트 닫힘
-  tray('-Do', 'click', '-Button', 'right');
+  const c2 = await trayClick('right');
+  check('트레이 실제 오른쪽 클릭(종료용)', c2.found === true, c2);
   const k2 = menu(pid, 3);
   check('메뉴 넷째 "종료"', k2.menu === true, k2);
   const t0 = Date.now();
