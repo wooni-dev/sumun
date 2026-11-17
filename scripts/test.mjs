@@ -11,6 +11,7 @@ import path from 'node:path';
 import { parseJunit, updateStreak, stopped, STOP_AFTER, bigUnitExempt, bigUnitsFromTree, bigTodoSummary, waitFilesFromTree, bigTodoRejected, exitWithRejected } from './streak.mjs';
 import { runRust, combineRun, redCheck, classifyFailure } from './rust-tests.mjs';
 import { nodeTestArgs } from './node-test-args.mjs';
+import { NODE_GLOBS, planNodeRuns, runnerFailures, redMissing, mergeStatus, isFull } from './node-plan.mjs';
 
 const projectDir = path.resolve(import.meta.dirname, '..');
 const stateDir = path.join(projectDir, '.claude', 'state');
@@ -25,30 +26,53 @@ const rsArgs = files.filter((f) => f.endsWith('.rs')).map((f) => path.relative(p
 const nodeFiles = files.filter((f) => !f.endsWith('.rs'));
 const runNode = files.length === 0 || nodeFiles.length > 0;
 const runRustTests = files.length === 0 || rsArgs.length > 0;
-// Node 24의 node --test는 폴더 인자를 파일로 취급한다 [확인됨] → glob으로 지정
-const targets = files.length ? nodeFiles : ['test/**/*.test.ts', 'test/**/*.test.mjs'];
+const targets = files.length ? nodeFiles : NODE_GLOBS;
+const lastRunPath = path.join(stateDir, 'last-run.json');
 
 fs.mkdirSync(stateDir, { recursive: true });
-fs.rmSync(junitPath, { force: true });
+// [INFRA-21] 도중에 죽어도 옛 성공 기록(full true)이 남지 않게, 시작할 때 "진행 중"을 먼저 쓴다(V11·Q6)
+fs.writeFileSync(lastRunPath, JSON.stringify({ at: new Date().toISOString(), mode: red ? 'red' : 'normal', running: true, full: false, targets: [...targets, ...rsArgs] }, null, 2));
 
-let run = { status: 0 };
-let nodeResults = [];
+// [INFRA-21] 대상을 실행기가 실제 파일로 펼친다(V4·V9·Q7). 앱을 띄우는 파일(앱 도우미 import)은 병렬 묶음이 끝난 뒤
+// 하나씩(--test-concurrency=1) 돈다(Q1~Q3). 묶음마다 junit을 따로 받고(V1), 실행 전에 지우며(V2), 빈 묶음은 부르지 않는다(V3).
+// junit이 없으면 바로 끝내지 않고 고정 키 실패로 센다(V7·Q5). 모든 호출은 nodeTestArgs를 거친다(V10)
+const statuses = [];
+const missing = [];
+const phaseMs = {};
+let plan = { parallel: [], serial: [], problems: [] };
+const nodeResults = [];
 if (runNode) {
-  run = spawnSync(
-    process.execPath,
-    nodeTestArgs(junitPath, targets),
-    { cwd: projectDir, stdio: 'inherit' },
-  );
-  if (!fs.existsSync(junitPath)) {
-    console.error('\n⛔ junit 결과가 없습니다. 테스트 실행기 자체가 실패했습니다.');
-    process.exit(run.status ?? 1);
+  const all = fs.globSync(NODE_GLOBS, { cwd: projectDir }).map((f) => f.replaceAll('\\', '/')).sort();
+  plan = planNodeRuns({ args: nodeFiles, all, read: (f) => fs.readFileSync(path.join(projectDir, f), 'utf8'), root: projectDir });
+  for (const p of plan.problems) console.error(`⛔ ${p}`);
+  if (plan.serial.length) console.log(`ℹ 따로 실행(하나씩): ${plan.serial.length}개 — 병렬 묶음 ${plan.parallel.length}개가 끝난 뒤`);
+  const phases = [
+    { name: 'parallel', junit: junitPath, list: plan.parallel, extra: [] },
+    { name: 'serial', junit: path.join(stateDir, 'junit-serial.xml'), list: plan.serial, extra: ['--test-concurrency=1'] },
+  ];
+  for (const ph of phases) {
+    fs.rmSync(ph.junit, { force: true });
+    if (!ph.list.length) continue;
+    const t0 = Date.now();
+    const r = spawnSync(process.execPath, nodeTestArgs(ph.junit, [...ph.extra, ...ph.list]), { cwd: projectDir, stdio: 'inherit' });
+    phaseMs[ph.name] = Date.now() - t0;
+    statuses.push(r.status);
+    if (!fs.existsSync(ph.junit)) {
+      console.error(`\n⛔ ${ph.name} 묶음의 junit 결과가 없습니다. node --test 자체가 실패했습니다(node::runner::${ph.name}로 셉니다).`);
+      missing.push(ph.name);
+      continue;
+    }
+    nodeResults.push(...parseJunit(fs.readFileSync(ph.junit, 'utf8'), projectDir));
   }
-  nodeResults = parseJunit(fs.readFileSync(junitPath, 'utf8'), projectDir);
+  nodeResults.push(...runnerFailures({ problems: plan.problems, missing }));
 }
+const nodeExit = mergeStatus(statuses) || (plan.problems.length || missing.length ? 1 : 0);
 
 // [INFRA-17] Rust 테스트: Cargo.toml이나 test/ 아래 .rs가 있을 때만 해당. 해당되는데 못 돌면 고정 키 실패(R1·R3·R4)
+const rustT0 = Date.now();
 const rust = runRustTests ? runRust({ projectDir, only: rsArgs.length ? rsArgs : null }) : { applicable: false, ran: false, results: [] };
-const combined = combineRun({ nodeExit: run.status, nodeResults, rust });
+if (runRustTests) phaseMs.rust = Date.now() - rustT0;
+const combined = combineRun({ nodeExit, nodeResults, rust });
 const results = combined.results;
 
 // [INFRA-9] 큰 단위 테스트의 대기(todo) 실패는 연속 실패에서 뺀다. 판정 근거(목적 나무, 파일 존재, -T 파일 내용)는 이 실행기가 직접 읽는다
@@ -73,11 +97,12 @@ const rejected = bigTodoRejected(results, bigCtx);
 const exitCode = exitWithRejected(combined.exitCode, rejected);
 
 fs.writeFileSync(
-  path.join(stateDir, 'last-run.json'),
+  lastRunPath,
   JSON.stringify(
     // full = 대상 인자 없이 전체를 실행했는가. 큰 단위가 끝날 때 check-method가 이 기록으로 "대기 0"을 확인한다(사례 23)
     // [INFRA-17] full은 Rust가 해당될 때 실제로 돌았을 때만 참(R3). exitCode는 Node·Rust를 합친 값(R14)
-    { at: new Date().toISOString(), mode: red ? 'red' : 'normal', targets: [...targets, ...rsArgs], full: files.length === 0 && (!combined.rust.applicable || combined.rust.ran), exitCode, total: results.length, failed: failedCount, exemptFailed, bigTodo, bigTodoRejected: rejected, rust: combined.rust },
+    // [INFRA-21] full은 대상 문제·junit 빠진 묶음이 없을 때만(V5). phaseMs = 묶음별 걸린 시간
+    { at: new Date().toISOString(), mode: red ? 'red' : 'normal', targets: [...targets, ...rsArgs], full: isFull({ argsGiven: files.length > 0, problems: plan.problems, missing, rust: combined.rust }), exitCode, total: results.length, failed: failedCount, exemptFailed, bigTodo, bigTodoRejected: rejected, rust: combined.rust, serial: plan.serial.length, phaseMs },
     null,
     2,
   ),
@@ -111,6 +136,13 @@ if (red) {
   // Node 쪽: 지정한 Node 파일의 테스트가 모두 실패해야 한다(기존 규칙)
   if (runNode) {
     const passed = nodeResults.filter((r) => !r.failed);
+    // [INFRA-21] 대상 문제·junit 빠진 묶음의 고정 키 "실패"는 red 성공이 아니다. 지정한 파일마다 결과가 있어야 한다(V8)
+    const absent = redMissing([...plan.parallel, ...plan.serial], nodeResults);
+    if (plan.problems.length || missing.length || absent.length) {
+      console.error('\n⛔ [red] 실행되지 않은 대상이 있습니다:');
+      for (const p of [...plan.problems, ...missing.map((m) => `${m} 묶음 junit 없음`), ...absent.map((f) => `${f}: 결과 없음`)]) console.error(`   - ${p}`);
+      bad = true;
+    }
     if (nodeResults.length === 0) {
       console.error('\n⛔ [red] 실행된 Node 테스트가 없습니다.');
       bad = true;
@@ -147,5 +179,6 @@ if (hit.length) {
   console.error(`\n⛔ 같은 테스트가 ${STOP_AFTER}회 연속 실패했습니다. 멈추고 사용자에게 보고하세요 (코드 수정과 테스트 재실행은 hook이 막습니다):`);
   for (const [key, n] of hit) console.error(`   - ${key} (${n}회)`);
 }
+if (Object.keys(phaseMs).length) console.log(`ℹ 묶음 시간: ${Object.entries(phaseMs).map(([k, v]) => `${{ parallel: '병렬', serial: '따로', rust: 'Rust' }[k]} ${(v / 1000).toFixed(1)}초`).join(' · ')}`);
 if (combined.rust.applicable) console.log(`ℹ Rust 테스트: ${combined.rust.ran ? `${combined.rust.total}개, 실패 ${combined.rust.failed}개` : `실행 못 함 — ${combined.rust.reason}`}`);
 process.exit(exitCode);
