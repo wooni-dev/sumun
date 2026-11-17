@@ -4,6 +4,11 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-17, 세 번째)**. 사용자: "다음 세션에서 돌려"(전체 npm test 다시 실행은 다음 세션에서). 지금 브랜치 `feat/APP-7`(이 기록 커밋까지), main = 60ba206(INFRA-22 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: [INFRA-22] 자동 턴은 사용자 결정 안 함(병합 5df19b3), E555 확인·임시 실측 hook 제거. [APP-7] 계획 1fdd699·테스트 d1d0e9b·구현 380a806(E557~E560 일치).
+  - **다음 세션 첫 일: APP-7 마무리** — ① 전체 `npm test`(백그라운드, E561 — 첫째는 app5-app X20 WebDriver 세션 환경 실패, 둘째는 메모리 부족으로 Claude Code가 멈춤) ② 일치하면 작업 트리의 **커밋 안 한 문서 초안**(`docs/for-me/APP-7.md` 새 파일, `docs/ai/map.md`, `docs/ai/purpose-tree.md` — APP-7 ✅·APP-T 대기 0·APP "🔨 확인 대기")과 progress.md 실측 줄을 `[APP-7] 문서` 커밋 ③ 병합·check-method·병합 뒤 기록 ④ APP 큰 단위 마무리(전체 테스트 → method-auditor → 목표 문서·코드만 보는 검토 에이전트 → `docs/for-me/APP-report.md` → `check-method --id APP`).
+  - 사용자 답 대기: `%TEMP%\scoped_dir*`(WebDriver 웹뷰 폴더) 지우기 — 메모리·흔들림 원인 후보 [추측]. 남은 메모리 6,390/16,259MB(멈춘 직후).
+  - APP 보고서 결정 항목에 모을 것(추가): `docs/for-me/APP-7.md` 1~5, `INFRA-22.md` 1~6, infra22-cases Q1~Q10, 범위 밖 앱 테스트 흔들림(EADDRINUSE·10초 초과·WebDriver 세션).
 - 2026-11-17: **[APP-7] 시작** — 브랜치 `feat/APP-7`(main 60ba206에서). 사용자 "이어서 해". 숨은 문자·punycode 표시(`ui/text.js` — APP-T 대기가 풀림). 계획은 아래 "[APP-7] 계획".
 - 2026-11-17: **[INFRA-22] 시작** — 브랜치 `feat/INFRA-22`(main 4549e4d에서). 사용자 "이어서 해". hook이 작업 알림·하위 에이전트 보고에도 사용자 결정(셈 초기화·테스트 수정 허용)을 내리는 문제. 계획은 아래 "[INFRA-22] 계획".
   - **[INFRA-22] 끝** — E551~E554 일치, E556 세 번째 일치(첫째·둘째 앱 테스트 흔들림 — 범위 밖). E555는 APP-7 계획에 기록(사람 메시지는 평문, 임시 hook 지움). 다음: APP-7(숨은 문자 — APP-T 대기 풀림).
@@ -991,6 +996,13 @@
   - E559: 구현 뒤 `npm test -- test/app/app7-text.test.mjs test/app/app7-regression.test.mjs test/app/app7-app.test.ts test/app/APP-T.test.ts test/app/app1-app.test.ts test/app/app2-app.test.ts test/app/app2-regression.test.ts` → 실패 0, 출력에 "큰 단위 대기(todo) APP" 줄 없음(대기 0). 판정: 둘 다면 일치.
   - E560(O31 실제 클라이언트): E559의 `app7-app.test.ts`가 이번 빌드 앱 창을 WebDriver로 띄우고 원시 TCP·curl 요청을 보낸 결과 — U+202E 경로 줄의 상태 글자 x좌표가 URL 끝보다 오른쪽, `xn--pple-43d.com` 줄에 `аpple.com`·섞인 문자 경고, Unicode `аpple.com` 줄에 punycode, 숨은 문자 헤더 값이 상세에 표시로. 판정: 테스트 통과면 일치.
   - E561: 구현 뒤 전체 `npm test`(백그라운드) → 실패 0, APP 대기 0. 판정: 둘 다면 일치.
+- 실측 (명령 원문):
+  - E557 일치(d1d0e9b 커밋 전, stub과 함께): `npm.cmd run test:red -- test/app/app7-text.test.mjs test/app/app7-app.test.ts` → "8개 모두 실패", AssertionError 8·오류 0. 앱 테스트는 줄 `GET http://127.0.0.1:38641/a‮gnp.exe 200 …`(U+202E 그대로)에서 "줄에 보이는 표시" 실패.
+  - E558 일치(구현 전, stub과 함께): `npm.cmd test -- test/app/app7-regression.test.mjs` → 2/2.
+  - E559 일치(380a806 내용): `npm.cmd test -- test/app/app7-text.test.mjs test/app/app7-regression.test.mjs test/app/app7-app.test.ts test/app/APP-T.test.ts test/app/app1-app.test.ts test/app/app2-app.test.ts test/app/app2-regression.test.ts` → 병렬 9/9 + 따로 12/12, todo 0(APP-T "흐름"·"표시"·"보호" 모두 실제로 통과).
+  - E560 일치: 위 실행의 `app7-app.test.ts` "X7·X8 실제 앱" 통과(7.5초) — 상태 글자 x ≥ URL 끝 x, `data-hidden=1`, 상세 헤더 `hdr⟨U+202E⟩mark`·본문 `body⟨U+202E⟩mark`, `xn--pple-43d.invalid` 줄에 `аpple.invalid`·섞인 문자, 유니코드 원문 줄에 `xn--pple-43d.invalid`, 평범한 줄 꼬리표 0.
+  - E561 첫째 **불일치**(380a806): `npm.cmd test` → Node 병렬 358 실패 0, 따로 54 중 실패 1 — `test/app/app5-app.test.ts` X20 `WebDriver POST /session … session not created … unable to connect to renderer`(앱을 켜기 전 환경 실패, 단언 실패 아님 — APP-6 E550 둘째와 같은 모양). todo 0(APP 대기 0). Rust 181 실패 0. 시간: 병렬 105.1초·따로 321.2초·Rust 17.5초. 연속 실패 셈 X20 1은 완료 알림 뒤에도 남음(INFRA-22 동작).
+  - E561 둘째: 실행 도중 Claude Code가 "시스템 메모리 부족"으로 멈춤(결과 없음). 멈춘 뒤 남은 sumun·tauri-driver·msedgedriver 0, 남은 메모리 16,259MB 중 6,390MB [확인됨: Get-Process·Win32_OperatingSystem]. 규칙(알림 지시)에 따라 다시 시작하지 않고 사용자에게 보고.
 
 ## 범위 밖 문제
 - [INFRA-22 중 발견, 범위 밖 — 보고서 결정 항목] 전체 `npm test`가 또 앱 테스트 흔들림으로 두 번 실패(CORE-T "CORE 시작 거절" connect EADDRINUSE, app5-regression X5 10초 안에 100줄 안 보임), 세 번째 통과 [확인됨]. INFRA-21 뒤에도 따로 묶음의 시간·포트 흔들림이 남음 [추측: 원인 미확인].
