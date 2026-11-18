@@ -1446,8 +1446,17 @@
   - E615: 구현 뒤 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0·WID 대기 0(O79 — 환경·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
   - E616(O31 실제 클라이언트): 새 `node scripts/probe/wid5/real.mjs` — 실제 curl로 프록시 주소에 바로 `http://127.0.0.1:P/login?password=WID5MARK1`(origin-form), `--request-target "//h.example/p?password=WID5MARK2"`, 평문 `-x`로 `http://u:pa%3Fss@127.0.0.1:D/…?WID5MARK3`, 원시 TCP `CONNECT h.example/p?secret=WID5MARK4:443` → 위젯 DOM 글자·속성에 `WID5MARK` 0, `password`·`secret` 0, 위젯 줄 4개 이상(긍정 전제). 판정: 셋 다면 일치.
   - E617 [탐색]: 구현 뒤 `node scripts/review/wid/widget-review.mjs`의 "새어 보임" 줄 수.
+- 실측 (명령 원문):
+  - E613 일치(36faf8f 커밋 전, 지금 코드 — stub 없음): `npm.cmd run test:red -- test/wid/wid5-text.test.mjs` → "[red] 5개 모두 실패", AssertionError 5·오류 0.
+  - E614 일치(7b37e46 내용): `npm.cmd test -- test/wid/wid5-text.test.mjs test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts test/wid/WID-T.test.ts` → 15/15 + 3/3 + 3/3, todo 0.
+  - 실측 스크립트 커밋 b59951c(O55).
+  - E615 첫째(1/2, 7b37e46): `npm.cmd test` → 종료 1, 702개(Rust 193) 중 실패 1 — `test/app/app8-app.test.ts:56` "결정 1 실제 앱" **단언 실패** "상태 글자 x(12)가 히브리어 오른쪽 끝 x(257.6) 이상: \"GET http://127.0.0.1:39118/a8/שלום \"" — 줄 글자에 상태 칸이 아직 없음(결과가 그려지기 전에 잼 [추측]). WID-5는 `ui/widget.js`만 바꿈(main 창 무관). 단독 `npm.cmd test -- test/app/app8-app.test.ts` → 1/1.
+  - E615 둘째(2/2, 같은 커밋) **일치**: `npm.cmd test` → 종료 0, 702개(Node 509·Rust 193) 실패 0, WID 대기 0, last-run at 2026-11-18T11:59:34.178Z(환경 실패 0·단언 실패 0 — 앞 실패는 원인 기록·단독 통과 있음, O65).
+  - E616 일치(b59951c 스크립트, 7b37e46 코드): `node scripts/probe/wid5/real.mjs` → 응답 ① curl 400 ② curl 400 ③④ 400, 위젯 줄 4개 `CONNECT(잘못된 대상)IDNbad-request`·`GET(주소 해석 못 함)IDNbad-request`·`GET(경로만)IDNbad-request`×2, 위젯 문서 전체에 WID5MARK·password·secret 0. "결과: 모두 OK".
+  - **O26 결함(범위 안)**: 위 줄에 `IDN` 표시가 붙음 — 고정 글자에 한글이 있어 `widgetLine`의 국제 이름 판정(ASCII 밖 보이는 글자)이 참이 됨 [확인됨: E616 출력]. 고정 글자는 이름이 아니므로 IDN·섞인 문자·긴 이름 표시 없이 그대로 보여야 한다. 순서: 이 기록 → 재현 테스트(red) → 수정(O26·O81).
 
 ## 범위 밖 문제
+- [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 흔들림 1번째] `test/wid/wid2b-app.test.ts:27·30` "WP11…"이 줄 **개수**만 기다린 뒤(`rows(m)).length === 2`) 줄 글자를 `rows0`로 저장해, 둘째 요청의 결과가 아직 그려지지 않은 글자를 잡을 수 있다 → 나중 비교 "줄 그대로" 실패(2026-11-18 전체 실행 1회) [확인됨: 출력, 원인은 추측]. 같은 모양(O74): 같은 파일 57행(`length === 5` — 뒤에 줄 글자 비교가 있는지 확인 필요). 고치려면 "줄마다 상태 칸이 찬 뒤 저장"으로 — 테스트 수정(사용자 허용). 두 번째 기록되면 O65 작은 단위.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 1번째] `test/wid/wid4-app.test.ts:280` "WID-4 쿼리·쌓임·갱신"이 "위젯 건수(= c0 + 응답 받은 수) = main 줄 수"를 보는데, 부하로 응답을 못 받은 요청(2000 중 20)도 main에는 기록되어 1982 !== 2002(2026-11-18) [확인됨: 출력, 원인은 추측]. 비교 기준을 "main 줄 수 = 위젯 건수"(둘 다 기록 기준)로 바꾸는 테스트 수정(사용자 허용) 후보. 같은 모양(O74): 같은 파일 279행 waitFor도 `c0 + answered` 기준.
 - [INFRA-25 검토에서 발견, 범위 밖 — 보고서 결정 항목, infra25-cases.md X1~X5] 글자 판정으로 못 막는 사용자 결정 위조 길: B2 예약·깨우기 prompt를 Claude가 `테스트 수정 허용` 그대로 만들기, **B3 Claude가 화면 조작(computer-use)·브라우저 확장으로 자기 세션 입력창에 직접 입력(치명 — 이 세션에 도구가 노출돼 있음, 실측 안 함)** [추측]. 다음 INFRA 후보(permissions deny 또는 guard). B1 `[Artifact comment sent to Claude]` 같은 모르는 자동 턴 머리는 해제는 새 규칙으로 막히나 셈 초기화는 일어남.
