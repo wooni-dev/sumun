@@ -148,7 +148,8 @@ test('연속 실패 2회까지는 차단하지 않는다', () => {
 // --- 사용자 입력 hook ---
 
 test('사용자가 "테스트 수정 허용"이라고 쓰면 30분 해제 상태를 만든다', () => {
-  run('on-prompt.mjs', { hook_event_name: 'UserPromptSubmit', prompt: '이유 확인했어. 테스트 수정 허용' });
+  // [INFRA-25] 허용은 메시지 전체가 명령일 때만(R1·R8) — 입력을 단독 명령으로
+  run('on-prompt.mjs', { hook_event_name: 'UserPromptSubmit', prompt: '테스트 수정 허용' });
   const s = JSON.parse(fs.readFileSync(path.join(stateDir, 'tests-unlocked.json'), 'utf8'));
   const remain = s.until - Date.now();
   assert.ok(remain > 29 * 60_000 && remain <= 30 * 60_000, `남은 시간: ${remain}ms`);

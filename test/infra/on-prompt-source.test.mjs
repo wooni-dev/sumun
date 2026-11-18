@@ -122,7 +122,8 @@ test('V19: 여는 태그의 대소문자 변형도 자동 턴으로 본다', () 
 });
 
 test('V20: 사람 입력의 NFD 한글·폭 없는 공백 사이 키워드도 해제한다(Q7)', () => {
-  for (const prompt of [`이유 확인했어. ${UNLOCK}`.normalize('NFD'), `테스트${ZWSP}수정 허용`]) {
+  // [INFRA-25] 허용은 메시지 전체가 명령일 때만(R1·R8) — NFD 판도 단독 명령으로
+  for (const prompt of [UNLOCK.normalize('NFD'), `테스트${ZWSP}수정 허용`]) {
     fs.rmSync(stateDir, { recursive: true, force: true });
     const ctx = run({ prompt });
     assert.equal(fs.existsSync(unlockPath), true, `해제되어야 함: ${JSON.stringify(prompt)}`);
