@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-18(아홉 번째 세션): **WID 큰 단위 마무리** — ① 전체 `npm.cmd test`(main 1149763) → 종료 0, 697개(Node 504·Rust 193) 실패 0, WID 대기 0, last-run at 2026-11-18T08:57:20.381Z ② method-auditor("WID"만) → 기계 검사 ✅ 4·❌ 2(보고서 전 — 예상된 것), 경미 2·위반 의심 1(O79 app6-app X15 두 번)·❓ 2, 관찰 O85~O91 → `docs/method-feedback.md` ③ 새 컨텍스트 검토 에이전트(목표 문서·코드만) → 일치 5 / 부분 1(WID-4 — 위젯에 스킴 없는 주소의 경로·쿼리가 보임, 작업자 재실행으로 확인) / 불일치 0, 스크립트 b52b9d1 ④ `docs/for-me/WID-report.md`(결정 1~19, 새 답 필요 1·2·3·4) ⑤ check-method --id WID는 다음 커밋. 실측: `node scripts/probe/wid4/real.mjs` NG 1(실제 클릭 순간 앞 창 0 — 화면 잠김 추측), `node scripts/probe/wid-review/nav.mjs direct` 요청 머리 0, `node scripts/probe/wid2b/real.mjs` 모두 OK.
 - 2026-11-18(아홉 번째 세션): **[INFRA-25] 끝** — 91ffc88..97c94f2, 병합 c8af6d7. `node scripts/check-method.mjs --id INFRA-25`(c8af6d7) → ✅ 10개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated), ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 기록 커밋 뒤 ✅), ❌ 없음 [확인됨]. 고친 기존 테스트의 원래 노드(INFRA-22·INFRA-1 등)는 그 노드 검사에서 "⚠ 허용됨"으로 보일 것 [추측: O40]. 다음: WID 큰 단위 마무리. WID 보고서에 올릴 것(추가): `docs/for-me/INFRA-25.md` 알아 두실 것 1~5(B2·B3 치명 길, E610 흔들림 두 건), E612 사용자 답.
 - 2026-11-18(아홉 번째 세션): **[INFRA-25] 시작** — 브랜치 `feat/INFRA-25`(main d8e6769에서). 사용자 "추천 순서대로 해줘"(hook 오탐 INFRA → WID 큰 단위 마무리). 허용을 넓히는 hook 오탐(O66·O74). 사례 `docs/ai/infra25-cases.md`(H·N·B·R·Z·X — 추천대로). 계획은 아래 "[INFRA-25] 계획".
 - 2026-11-18(아홉 번째 세션): 사용자 "다음 작업 확인" → "테스트 수정 허용". **[WID-2b] 끝** — 허용 c832852(W11), 실측 276c255, 문서 040c618, 병합 c955148. 병합 뒤 `node scripts/check-method.mjs --id WID-2b` → 11개 ✅(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨]. 고친 W11의 원래 노드(CORE-1)는 `--id CORE-1`에서 "⚠ 허용됨"으로 보일 것 [추측: O40].
@@ -1386,7 +1387,7 @@
   - E603 일치(첫 실행 — 2번 중 1번째): `npm.cmd test` → 종료 코드 0, `.claude/state/last-run.json` at 2026-11-18T05:53:27.479Z full true·total 680(Node 487·Rust 193)·failed 0·bigTodo {}(WID 대기 0). 환경 실패 0·단언 실패 0.
   - E604 일치(276c255 커밋 뒤 실행): `node scripts/probe/wid2b/real.mjs` → 종료 코드 0 "결과: 모두 OK" — 첫 번째(PID 15900, 인자 없음 = 8080) main 숨김 → `explorer.exe <sumun.exe>` → 1273ms에 main 보임, 3초 뒤 sumun.exe는 [15900]뿐, 트레이 창 1, 8080 주인 그대로.
   - E605 [탐색]: 두 번째 실행 → main 보임 1273ms. 앞 창은 첫 번째 main이 **아님**(fg 1443254 ≠ main 8980056). 스크립트가 사람 입력 없이 탐색기를 불러 두 번째 프로세스에 앞 창 권한이 없었고, 그래서 `AllowSetForegroundWindow`로 넘길 권한도 없었다 [추측: Windows 앞 창 규칙]. 사람이 실제로 두 번 누르면 다를 수 있다 — 사람 실측은 WID 보고서 결정 항목.
-- 계획과 달라진 점: O44 확인을 작업 트리 되돌리기 대신 임시 worktree로 함(권한 분류기 거부). 범위 안 결함 0.
+- 계획과 달라진 점: O44 확인을 작업 트리 되돌리기 대신 임시 worktree로 함(권한 분류기 거부). 범위 안 결함 0. 계획 범위에 없던 파일(WID 감사에서 지적, O5 — 테스트 커밋 7e81c99 메시지에만 있었음): 회귀 `test/wid/wid2b-app-regression.test.ts`·`test/wid/wid2b-static-regression.test.ts`(구현 전에도 통과하는 시험을 나눔 — O9·O15), 도우미 `test/wid/_single.mjs`.
 
 ### [INFRA-25] 계획
 - 근거: 사용자 "추천 순서대로 해줘"(2026-11-18) — WID-2b 끝 보고의 추천 1(hook 오탐 INFRA를 WID 큰 단위 마무리 전에, O66·O74). 범위 밖 문제의 "[WID-2b 세션 종료 때 추가]" 줄과 INFRA-22 Q6·V21.
