@@ -56,12 +56,12 @@
  │   └ [APP-8] 숨은 문자를 유니코드 범주(Cf·Zl·Zp·Cc)로 넓힘, 긴 xn-- 꼬리표 생략, 줄 방향 격리, 화면 코드·테스트 소스 숨은 문자 정적 검사(APP 보고서 결정 1·11)   ✅  → ui/text.js, ui/main.js, ui/style.css
  │         (APP-T·APP-1~7: 2026-11-16 Claude가 나눔 — 사용자 지속 승인 "추천대로". 검토 에이전트는 X15를 CORE 새 노드로 제안, CORE가 ✅라 APP-6으로)
  │         (APP-8: APP 보고서 결정 1 (가) — 2026-11-17 사용자 "모두 추천대로". APP는 APP-8 뒤 ✅ — APP-8 끝(2026-11-17)으로 ✅)
- ├ [WID] 위젯 — 왜: 늘 켜 두고 흘끗 보기. 트레이 아이콘(켜기·끄기·건수) + 늘 위에 떠 있는 작은 창     🔨  의존: APP  (사례·결정 docs/ai/wid-cases.md, 2026-11-17)
+ ├ [WID] 위젯 — 왜: 늘 켜 두고 흘끗 보기. 트레이 아이콘(켜기·끄기·건수) + 늘 위에 떠 있는 작은 창     🔨 확인 대기  의존: APP  (사례·결정 docs/ai/wid-cases.md, 2026-11-17)
  │   ├ [WID-T] 큰 단위 테스트: APP-T 흐름 행동(평문·CONNECT·기록 멈춤·상세·필터)을 다시 한 뒤 → 위젯에 줄·건수(쿼리 숨김) / 위젯에서 멈춤 → main·위젯 그대로 /
  │   │          main·위젯의 바깥 이동은 목적지에 요청 0 / 위젯은 상세 명령 거부 / 표식·숨은 문자 위젯 줄 / main 닫기 → 숨김(프록시·위젯 그대로)   ✅ 대기 0(WID-4 뒤 3개 실제 검사 통과 — "WID 표시·닫기" 실행 요소 검사 범위는 테스트 수정(사용자 허용) bf57511)  → test/wid/WID-T.test.ts
  │   ├ [WID-1] main 창 안 이동 차단(요청 내용이 웹뷰 밖으로 안 나감), 창 만들기마다 이동 처리기·요청 차단 정적 검사(APP 보고서 결정 2)   ✅  (WD1·WD2·WD4·WD5·WD7) → test/wid/wid1-*.test.ts, wid1_own_request.rs
  │   ├ [WID-2] 트레이: 기록 멈춤·재개, 건수, main 닫기 = 숨김·트레이 종료   ✅  (WD17·WD18·WD19·WD21·WD22·WD23) → test/wid/wid2-*.test.ts, wid2_tray.rs
-│   ├ [WID-2b] 한 번만 실행(같은 포트 두 번째 실행 → 첫 번째 창을 앞으로, WJ8 (가)) — 기존 W11 테스트 기대 변경(사용자 허용 필요)·실행 사이 신호 통로 사례 새로 받기   ⬜  (WD20 — WID-2에서 재배정, WID 보고서 결정 항목)
+│   ├ [WID-2b] 한 번만 실행(같은 포트 두 번째 실행 → 첫 번째 창을 앞으로, WJ8 (가)) — 포트 주인이 같은 sumun일 때만 내용 없는 Local 이벤트로 알리고 창 없이 끝남(W11 기대 변경 — 테스트 수정(사용자 허용) c832852)   ✅  (WD20 — WID-2에서 재배정, 새 사례 docs/ai/wid2b-cases.md WP1~WP16·WQ1~WQ10·WR1~WR7) → test/wid/wid2b*.test.ts, wid2b_single.rs
  │   ├ [WID-3] 위젯 창 틀: 늘 위·앞 창 안 됨, 위젯 권한(proxy_state·flows_since·paused·set_paused), 이동 처리기, 원격 디버깅 경고, 저장소, 닫기 = 숨김·트레이 "위젯 보이기/숨기기"   ✅  (WD3·WD6·WD8·WD9·WD10·WD24·WD25, 새 사례 docs/ai/wid3-cases.md WK1~WK12) → test/wid/wid3-*.test.ts, wid3_widget.rs
  │   └ [WID-4] 위젯 표시: 최근 줄(메서드·호스트·상태)·건수·멈춤 버튼, 표식·숨은 문자·긴 호스트·동형 도메인, 줄 상한   ✅  (WD11~WD16·WD17·WD21 위젯 쪽, WE1, WK13 — 결정 W4a~W4c) → test/wid/wid4-*.test.*  대기 파일 ui/widget.js
  │         (WID-T·WID-1~4: 2026-11-17 Claude가 나눔 — 검토 에이전트 배정 제안대로, 사용자 지속 승인 "추천대로". 창 이동 차단은 APP 보고서 결정 2의 PKG 후보에서 WID-1로 재배정 — WID 보고서 결정 항목)
