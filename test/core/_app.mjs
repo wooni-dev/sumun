@@ -117,6 +117,14 @@ export async function launchApp(exe, portArg) {
     const s = await wd('POST', '/session',{ capabilities: { alwaysMatch: { browserName: 'wry', 'tauri:options': { application: exe, args: [`--port=${portArg}`] } } } });
     sid = s.sessionId;
     mine = newOwnPids(before, portArg);
+    // [WID-6] 창이 둘(main·위젯)이라 세션이 위젯 창에 붙을 수 있다 — 주소가 widget.html이 아닌 창으로 전환한다(WID 보고서 결정 13)
+    await waitFor(async () => {
+      for (const h of await wd('GET', `/session/${sid}/window/handles`)) {
+        await wd('POST', `/session/${sid}/window`, { handle: h });
+        if (!String(await wd('GET', `/session/${sid}/url`)).includes('widget.html')) return true;
+      }
+      return false;
+    }, 10000, 'main 창(widget.html이 아닌 창)으로 전환');
   } catch (e) {
     driver.kill();
     throw e;

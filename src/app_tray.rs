@@ -14,7 +14,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager, Runtime};
 
 /// on = 프록시가 켜졌는가(꺼짐이면 멈춤 메뉴를 쓰지 않는다)
-pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool) -> tauri::Result<()> {
+/// [WID-6] port = 잡은 포트(툴팁에 보임 — 결정 15). 잘못된 인자·사용 중이면 None
+pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool, port: Option<u16>) -> tauri::Result<()> {
     let pause = MenuItem::with_id(app, "pause", tray::pause_label(false), on, None::<&str>)?;
     let show = MenuItem::with_id(app, "show", "창 열기", true, None::<&str>)?;
     // [WID-3] 위젯은 작업 표시줄 단추가 없어 닫으면(숨김) 여기로만 되돌린다(WN2 (가)). 글자는 고정(WD19)
@@ -24,7 +25,7 @@ pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool) -> 
     let first = Display { on, paused: log.paused(), count: log.recorded() };
     let menu_log = log.clone();
     let mut b = TrayIconBuilder::with_id("sumun")
-        .tooltip(tray::tooltip(first.on, first.paused, first.count))
+        .tooltip(tray::tooltip_at(port, first.on, first.paused, first.count))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, ev| match tray::action_of(ev.id().as_ref()) {
@@ -53,7 +54,7 @@ pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool) -> 
             std::thread::sleep(Duration::from_millis(tray::TICK_MS));
             let now = Display { on, paused: log.paused(), count: log.recorded() };
             if let Some(d) = tray::changed(prev, now) {
-                let _ = t.set_tooltip(Some(tray::tooltip(d.on, d.paused, d.count)));
+                let _ = t.set_tooltip(Some(tray::tooltip_at(port, d.on, d.paused, d.count)));
                 let _ = pause.set_text(tray::pause_label(d.paused));
                 prev = Some(d);
             }

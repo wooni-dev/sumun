@@ -4,6 +4,12 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **2026-11-18(열 번째 세션): [WID-6] 문서까지** — 사용자 "다음 작업 파악" → "진행해" → "테스트 수정 허용". 허용 d8c7513·5dfcb7f·83be7a7, 구현 83bb4e3·cd71b7c, 실측 1f05d0e·3b4358c, E618~E623 모두 일치(아래 "[WID-6] 계획" 실측). 다음: 병합 → check-method → 병합 뒤 기록 → INFRA(결정 3 도구 막기 + O85~O91). WID는 이 문서 커밋에서 ✅(보고서 승인 조건 "WID-5·WID-6 뒤").
+- 2026-11-18(아홉 번째 세션) 세션 종료. 사용자: "다음 세션에서 진행할게". 그때 브랜치 `feat/WID-6`, main = 0eb0337(WID-5 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: [WID-2b] 마무리(허용 c832852, 병합 c955148), [INFRA-25] hook 허용은 메시지 전체가 명령일 때만(허용 5924808, 병합 c8af6d7), WID 큰 단위 마무리(전체 697개 실패 0, 감사, 검토, `docs/for-me/WID-report.md`, 승인 5cd43e3 — WID-5·WID-6 뒤 ✅), [WID-5] 위젯 호스트 칸(병합 3c16d82, O26 결함 1건).
+  - **다음 세션 첫 일: WID-6 이어서** — 계획 c84c536·새 테스트 13667fe까지 커밋. ① stub 다시 두기(`src/core/tray.rs`에 `tooltip_at` — 13667fe 메시지대로, 세션 끝에 지움) ② 사용자 채팅 "테스트 수정 허용"(단독으로) → 기존 테스트 다섯 곳 수정(계획 ①은 따로 커밋 — O72), E620(O68) ③ 구현(`tray.rs` `tooltip_at`·`app_tray.rs` `install` 포트·`app.rs` 포트 전달) → E621 ④ E622 전체 ⑤ 실측 스크립트 `scripts/probe/wid6/real.mjs`(UIA 읽기만) `[WID-6] 실측` 커밋 → E623 ⑥ 문서·병합·check-method·병합 뒤 기록 ⑦ WID ✅(보고서 머리·목적 나무) ⑧ INFRA(결정 3 도구 막기 + O85~O91 반영).
+  - 실측 기록(WID-6): E618 일치 — stub에서 `npm.cmd run test:red -- test/wid/wid6_tray.rs` → 2개 단언 실패·오류 0. E619 일치 — `npm.cmd test -- test/wid/wid6-widget-dom-regression.test.ts` → 1/1(구조 수정 1회 — 13667fe 메시지).
+  - 사용자 답 대기: INFRA-25 E612(화면 한 줄이 보였는지), WID 결정 18(실측 시각 화면 잠김), 결정 19 ①② (`aabbccdd`·(1340,892)), 결정 19 ③ `%TEMP%\scoped_dir*` 정리(대상 보여 드린 뒤), 결정 10 사람이 직접 두 번 눌러 확인.
 - 2026-11-18(아홉 번째 세션): **[WID-5] 끝** — 67517cc..a5c860e, 병합 3c16d82. `node scripts/check-method.mjs --id WID-5`(3c16d82) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨]. 다음: WID-6(테스트만 + 툴팁 포트 — 사용자 채팅 "테스트 수정 허용" 필요, 새 테스트 커밋 뒤에).
 - 2026-11-18(아홉 번째 세션): **WID 보고서 승인** — 사용자 "모두 추천대로" → 결정 1~19 (가). 목적 나무에 WID-5·WID-6 ⬜(WID는 두 단위 뒤 ✅), O85~O91 승인(반영 대기 — method-feedback.md). 다음: WID-5(위젯 호스트 칸·툴팁 포트) → WID-6(테스트만, "테스트 수정 허용" 필요) → INFRA(도구 막기 + O85~O91). 답 없음: E612, 결정 18, 결정 19 ①②.
 - 2026-11-18(아홉 번째 세션): **WID 큰 단위 마무리** — ① 전체 `npm.cmd test`(main 1149763) → 종료 0, 697개(Node 504·Rust 193) 실패 0, WID 대기 0, last-run at 2026-11-18T08:57:20.381Z ② method-auditor("WID"만) → 기계 검사 ✅ 4·❌ 2(보고서 전 — 예상된 것), 경미 2·위반 의심 1(O79 app6-app X15 두 번)·❓ 2, 관찰 O85~O91 → `docs/method-feedback.md` ③ 새 컨텍스트 검토 에이전트(목표 문서·코드만) → 일치 5 / 부분 1(WID-4 — 위젯에 스킴 없는 주소의 경로·쿼리가 보임, 작업자 재실행으로 확인) / 불일치 0, 스크립트 b52b9d1 ④ `docs/for-me/WID-report.md`(결정 1~19, 새 답 필요 1·2·3·4) ⑤ check-method --id WID는 다음 커밋. 실측: `node scripts/probe/wid4/real.mjs` NG 1(실제 클릭 순간 앞 창 0 — 화면 잠김 추측), `node scripts/probe/wid-review/nav.mjs direct` 요청 머리 0, `node scripts/probe/wid2b/real.mjs` 모두 OK.
@@ -1458,6 +1464,37 @@
   - O26 기록 d57767e → 재현 0b5b33a(`npm.cmd run test:red -- test/wid/wid5-placeholder.test.mjs` → 1개 AssertionError "IDN 표시 없음", 오류 0) → 수정 7c52f01(`npm.cmd test -- test/wid/wid5-placeholder.test.mjs test/wid/wid5-text.test.mjs test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts test/wid/WID-T.test.ts` → 16/16 + 3/3 + 3/3, `node scripts/probe/wid5/real.mjs` 다시 → IDN 없는 줄 4개·표식 0·모두 OK).
   - E617 [탐색](7c52f01): `node scripts/review/wid/widget-review.mjs` → "새어 보임"·"쿼리/경로 보임" 0줄(구현 전 A 5 + B 3). B의 `<details ontoggle>`·`<input onfocus>` CONNECT 줄은 글자로만(실행 요소 0·on* 0·paused false — 결정 6은 WID-6).
 - 계획과 달라진 점: 범위 안 결함 1건(O26 — 고정 글자에 IDN 표시), 새 재현 테스트 파일 `test/wid/wid5-placeholder.test.mjs`. 전체 `npm test`(E615)는 O26 수정 전 코드 기준 — 수정 뒤에는 위젯 관련 묶음만 돌림(전체는 WID-6 뒤 큰 단위 확인 때).
+
+### [WID-6] 계획
+- 근거: WID 보고서 결정 2·6·13 (가) + 결정 15(WID-5에서 재배정, O28) — 사용자 "모두 추천대로"(2026-11-18). 브랜치 `feat/WID-6`(main 0eb0337에서).
+- O59: 툴팁 포트는 고정 문구 + 숫자(포트)라 기록 글자가 들어가지 않는다(WD19 규칙 안 — 새 입력 경로·권한 없음). 결정 6 검사 넓히기는 검토 에이전트 권고 그대로. 테스트 흔들림 수정은 보안 동작이 아니다 → 새로 받지 않는다.
+- 미확인 항목(O13): 변화 없음 — 세션 밖(Mac·Edge/Firefox, E605 사람 두 번 누르기, INFRA-25 E612·결정 18·19 ①② 답 대기, 결정 19 ③ 정리 전 대상 보여 드리기).
+- 설계 [추측]:
+  - `src/core/tray.rs`: 새 `tooltip_at(port: Option<u16>, on, paused, count)` = `sumun :<port> · 기록 중 · N건`(꺼짐 `sumun :<port> · 꺼짐`), port None이면 `tooltip(…)`과 같음. 기존 `tooltip`은 그대로(기존 wid2_tray.rs 그대로).
+  - `src/app_tray.rs`: `install(app, log, on, port)` — 툴팁 두 곳을 `tray::tooltip_at(port, …)`로. `src/app.rs`: bind한 포트를 넘김(잘못된 인자·사용 중이면 None).
+  - 새 회귀(결정 6): 위젯 문서 모든 요소의 `on*` 속성 0, 줄 목록 안 li·span 밖 요소 0 — `ontoggle`·`onfocus`·`<object>` 표식 CONNECT 포함(지금 구현도 통과해야 함 — 회귀 파일).
+  - 기존 테스트 수정(사용자 허용 — 새 테스트 커밋 뒤, 30분 안, O78. 목적마다 커밋, 보안 검사 변경은 따로 — O72):
+    - ① `test/wid/wid2-static.test.ts` WD19 `okTip`에 `tray::tooltip_at(` 허용(보안 정적 검사를 넓힘 — 다음 보고서 결정 항목, O61) — 따로 커밋
+    - ② `test/wid/wid2b-app.test.ts:27` 줄 2개 **그리고 줄마다 결과 칸(` 200 `)**이 찬 뒤 저장, ③ `test/app/app8-app.test.ts:47` 히브리어 줄에 ` 200`이 찬 뒤 잼, ④ `test/wid/wid4-app.test.ts:279` 기다림 조건을 "위젯 건수 = main 줄 수"(둘 다 기록 기준)로 + 위젯 건수 ≥ c0 + 응답 받은 수 — 단언 "위젯 건수 = main 줄 수"는 그대로, ⑤ `test/core/_app.mjs` launchApp이 WebDriver 창 손잡이 중 주소가 `widget.html`이 아닌 창으로 전환(결정 13) — ②~⑤는 기대값 그대로(O68)
+  - `test/app/app6-app.test.ts` X15는 원인 미확인이라 이번에 고치지 않음(다음 보고서 결정 항목).
+- 한 줄 보고: 목표 = 흔들리는 앱 테스트 셋을 결과가 그려진 뒤 보도록, 트레이 툴팁에 포트, 위젯 실행 요소 검사 넓힘 / 범위 = `src/core/tray.rs`(`tooltip_at`), `src/app_tray.rs`(`install` 포트), `src/app.rs`(포트 전달), 새 `test/wid/wid6_tray.rs`(red), 새 `test/wid/wid6-widget-dom-regression.test.ts`(회귀), 수정 `test/wid/wid2-static.test.ts`·`test/wid/wid2b-app.test.ts`·`test/wid/wid4-app.test.ts`·`test/app/app8-app.test.ts`·`test/core/_app.mjs`, 새 `scripts/probe/wid6/real.mjs`(실제 트레이 툴팁 읽기 — UIA, 마우스 없음), `docs/for-me/WID-6.md`·`docs/ai/map.md`·`purpose-tree.md`(WID-6 ✅·WID ✅ 승인 반영)·`progress.md` / 하지 않을 것 = app6-app X15 수정, 툴팁 밖 트레이 동작·메뉴, 제품 화면 변경
+- 예상 [추측] (판정 기준 포함):
+  - E618: stub(`tooltip_at`이 `tooltip(on, paused, count)` 그대로 — 포트 무시, 커밋하지 않음)에서 `npm run test:red -- test/wid/wid6_tray.rs` → 새 Rust 테스트 모두 단언 실패, 그 밖 패닉·오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E619: 구현 전 `npm test -- test/wid/wid6-widget-dom-regression.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E620: 기존 테스트 ①~⑤ 수정 뒤 구현 전(stub과 함께) `npm test -- test/wid/wid2-static.test.ts test/wid/wid2b-app.test.ts test/wid/wid4-app.test.ts test/app/app8-app.test.ts test/core/core1-app.test.ts` → 실패 0(O68 — 수정 전과 같은 결과: 수정 전에도 이 코드에서 통과). 판정: 실패 0이면 일치.
+  - E621: 구현 뒤 `npm test -- test/wid/wid6_tray.rs test/wid/wid2_tray.rs test/wid/wid2-static.test.ts test/wid/wid2-app.test.ts test/wid/wid6-widget-dom-regression.test.ts test/wid/WID-T.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E622: 구현 뒤 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0·WID 대기 0(O79). 판정: 2번 안에 한 번이면 일치.
+  - E623(O31 실제 클라이언트 = Windows 알림 영역): 새 `node scripts/probe/wid6/real.mjs` — sumun `--port=P`를 켜고 `scripts/probe/wid2/tray.ps1 -Do read`(UIA 읽기만)로 아이콘 이름에 `:P`와 `기록 중 · 0건`이 함께 있음, curl 한 번 뒤 2초 안에 `· 1건`. 판정: 둘 다면 일치.
+- 실측 (명령 원문):
+  - E618 일치(테스트 커밋 전, stub): `npm.cmd run test:red -- test/wid/wid6_tray.rs` → 2개 단언 실패(assert_eq 1·assert_ne 1)·오류 0.
+  - E619 일치(구현 전): `npm.cmd test -- test/wid/wid6-widget-dom-regression.test.ts` → 1/1(구조 수정 1회 — 13667fe 메시지).
+  - **테스트 수정 허용 d8c7513·5dfcb7f·83be7a7 — 허용**: 사용자 채팅 원문 "테스트 수정 허용"(2026-11-18, 열 번째 세션). d8c7513 = WD19 보안 정적 검사가 `tray::tooltip_at(`도 허용(보안 검사 넓힘 — 따로 커밋 O72, 다음 보고서 결정 항목 O61), 5dfcb7f = 흔들림 셋(wid2b-app·app8-app 결과 칸 ` 200`이 찬 뒤, wid4-app 위젯 건수 = main 줄 수), 83be7a7 = `_app.mjs` launchApp이 widget.html이 아닌 창으로 전환. 확인 코드 상태: 13667fe + 13667fe 메시지의 stub(O73).
+  - E620 일치(허용 수정 뒤, 구현 전 stub과 함께): `npm.cmd test -- test/wid/wid2-static.test.ts test/wid/wid2b-app.test.ts test/wid/wid4-app.test.ts test/app/app8-app.test.ts test/core/core1-app.test.ts` → tests 15 / fail 0, 종료 0(last-run 2026-11-18T12:54:51.423Z) — 수정 전과 같은 결과(O68).
+  - E621 일치(cd71b7c 내용): `npm.cmd test -- test/wid/wid6_tray.rs test/wid/wid2_tray.rs test/wid/wid2-static.test.ts test/wid/wid2-app.test.ts test/wid/wid6-widget-dom-regression.test.ts test/wid/WID-T.test.ts` → 12개(Node 6·Rust 6) 실패 0, 종료 0(last-run 2026-11-18T13:00:19.798Z).
+  - E622 일치(첫 실행, cd71b7c + 실측 커밋 1f05d0e): `npm.cmd test`(백그라운드) → 706개(Node 511·Rust 195) 실패 0, 종료 0, 큰 단위 대기 0(last-run 2026-11-18T13:19:31.311Z, full true).
+  - E623 일치(두 번째 실행): 첫 실행 `node scripts/probe/wid6/real.mjs`(1f05d0e 판본) → NG 2, `{"found":false}` — 화면 잠김 아님(LogonUI 없음), 새 아이콘이 숨긴 아이콘 영역에 있는데 `tray.ps1 -Do read`는 펼친 창이 있을 때만 그 안을 봄(WID-2 E590과 같은 자리). 마우스 없이 ^를 UIA 패턴으로 펼쳐 읽고 닫는 `scripts/probe/wid6/overflow-read.ps1`로 바꿈(3b4358c — diff 요지·이유는 커밋 메시지, O76). 다시 `node scripts/probe/wid6/real.mjs` → 종료 0 "결과: 모두 OK": 시작 이름 `sumun :27470 · 기록 중 · 0건`(overflow, invoke로 펼침·닫음), curl 200 뒤 1667ms에 이름 `sumun :27470 · 기록 중 · 0건 sumun :27470 · 기록 중 · 1건`(첫 툴팁 뒤에 지금 툴팁이 붙어 읽히는 UIA 표기 — E590과 같음, 실제 마우스 툴팁 표시는 미확인).
+- 계획과 달라진 점: E623의 읽기 도구(`wid2/tray.ps1 -Do read` → `wid6/overflow-read.ps1` — UIA 패턴으로 ^를 펼침. 마우스·키보드는 쓰지 않음). 범위 안 결함 없음. app6-app X15는 계획대로 고치지 않음(다음 보고서 결정 항목).
+- hook 막힘(문서 작업 중, 허용 30분이 지난 뒤): 문서 세 개를 `node -e` 한 명령으로 고치려 했더니 명령 글자에 `test/wid/…` 경로와 파일 쓰기가 함께 있어 "커밋된 테스트 파일 수정"으로 막힘 — **의도한 보수적 동작**(O45와 같은 모양). Edit 도구로 바꿈.
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
