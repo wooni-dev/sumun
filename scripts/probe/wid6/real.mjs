@@ -1,6 +1,6 @@
 // [WID-6 실측] 실제 sumun 트레이 툴팁에 포트가 보이는지 실제 Windows 알림 영역에서 읽는다(E623 — O31, WID 보고서 결정 15).
 // 실행: node scripts/probe/wid6/real.mjs   (다른 sumun이 켜져 있지 않을 때 — 알림 영역에서 'sumun' 이름으로 찾는다)
-// UIA 읽기만 한다(scripts/probe/wid2/tray.ps1 -Do read). 마우스·키보드를 쓰지 않는다. 목적지는 127.0.0.1 node http, 바깥 인터넷 없음.
+// UIA로 읽는다(scripts/probe/wid6/overflow-read.ps1 — 숨긴 아이콘이면 ^를 UIA 패턴으로 펼쳤다 닫음). 마우스·키보드를 쓰지 않는다. 목적지는 127.0.0.1 node http, 바깥 인터넷 없음.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import http from 'node:http';
@@ -9,10 +9,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, freePort, waitFor, sleep, curl } from '../../../test/core/_app.mjs';
 
-const PS1 = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'wid2', 'tray.ps1');
+// 1f05d0e 판본은 wid2/tray.ps1 -Do read를 썼는데, 아이콘이 숨긴 아이콘 영역(^ 안)에 있으면 펼친 창이 없어 found:false였다(첫 실행).
+// 그래서 마우스 없이 UIA 패턴으로 ^를 펼쳐 읽고 다시 닫는 overflow-read.ps1을 쓴다. 이름은 마지막(가장 새) sumun 아이콘.
+const PS1 = path.join(path.dirname(fileURLToPath(import.meta.url)), 'overflow-read.ps1');
 const read = () => {
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS1, '-Do', 'read'], { encoding: 'utf8' });
-  try { return JSON.parse(r.stdout.trim()); } catch { return { raw: r.stdout.trim(), err: r.stderr.trim().slice(0, 300) }; }
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', PS1], { encoding: 'utf8' });
+  try { const j = JSON.parse(r.stdout.trim()); const h = [].concat(j.hits ?? []); return { ...j, name: h.length ? h[h.length - 1].name : null }; } catch { return { raw: r.stdout.trim(), err: r.stderr.trim().slice(0, 300) }; }
 };
 const results = [];
 const check = (name, ok, detail) => { results.push(ok); console.log(`${ok ? 'OK ' : 'NG '} ${name}\t${JSON.stringify(detail)}`); };
