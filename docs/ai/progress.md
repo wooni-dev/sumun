@@ -1430,7 +1430,36 @@
   - E612 [탐색]: 사용자 화면에 `systemMessage` 한 줄이 보였는지 — 사용자 답 대기(다음 메시지에서 기록).
   - 추가 실측(계획 밖): 둘째 실행 뒤 `node scripts/probe/infra25-real.mjs` → 허용 파일 until 07:35:44Z(만료)·prompt null(구현 전 hook이 쓴 사용자 허용 — 출처 필드 없음, 기대대로), 기록 파일 없음(구현 뒤 사람 메시지 아직 없음).
 
+### [WID-5] 계획
+- 근거: WID 보고서 결정 1 (가) — 사용자 "모두 추천대로"(2026-11-18). 브랜치 `feat/WID-5`(main 5cd43e3에서).
+- 재배정(O28 — 다음 보고서 결정 항목): 결정 15(트레이 툴팁에 포트)는 `test/wid/wid2_tray.rs`(tooltip 인자)·`test/wid/wid2-static.test.ts`(툴팁 인자는 `tray::tooltip(…)`만)를 고쳐야 해서, 테스트 수정 허용을 받는 WID-6으로 옮김(목적 나무).
+- O59: 사례는 WID 큰 단위 검토 에이전트의 발견(결정 1, `scripts/review/wid/widget-review.mjs` A·B 입력)이고 보고서 결정으로 이 노드에 배정됐다. 이 노드는 이미 있는 기록 글자를 위젯에 그리는 방식만 바꾼다(새 입력 경로·권한·외부 출력 없음) → 새로 받지 않는다.
+- 미확인 항목(O13): 변화 없음 — 세션 밖(Mac·Edge/Firefox, E605 사람 두 번 누르기, INFRA-25 E612·결정 18·19 ①② 사용자 답 대기, 결정 19 ③ 정리 전 대상 보여 드리기).
+- 설계 [추측]: `widgetHost(url)`
+  - 스킴 + 슬래시 하나 이상(`http://`·`http:/`)이면: 스킴 뒤 첫 `/` 앞까지를 authority로, 그 안의 `?`·`#` 앞을 호스트 후보로. `?`·`#` 뒤(같은 authority 안)에 `@`가 있으면(사용자 정보 속 `?` 또는 쿼리 속 `@` — 어느 쪽이든 호스트가 애매) 고정 글자 `(주소 해석 못 함)`. 아니면 후보의 마지막 `@` 뒤.
+  - `/`로 시작(origin-form `/login?…`, `//h/p?…`)이면 고정 글자 `(경로만)`.
+  - 그 밖(CONNECT 대상)은 `?`·`#`가 있으면 고정 글자 `(잘못된 대상)`, 아니면 지금처럼 마지막 `@` 뒤 그대로(`<svg/onload=x>:443`은 그대로 — 기존 WJ2 기대).
+- 한 줄 보고: 목표 = 위젯 호스트 칸에 경로·쿼리·비밀번호가 보이지 않게(스킴 없는 주소·`http:/`·경로 붙은 CONNECT 대상·사용자 정보 속 `?`) / 범위 = `ui/widget.js` `widgetHost`, 새 `test/wid/wid5-text.test.mjs`(red), 새 `scripts/probe/wid5/real.mjs`(실제 curl), `docs/for-me/WID-5.md`·`docs/ai/map.md`·`purpose-tree.md`·`progress.md` / 하지 않을 것 = 툴팁 포트(WID-6), 코어 기록 방식, main 창 표시, 기존 테스트 수정
+- 예상 [추측] (판정 기준 포함):
+  - E613: 구현 전(지금 코드 — 함수가 이미 있어 stub 없음) `npm run test:red -- test/wid/wid5-text.test.mjs` → 새 동작 테스트 모두 AssertionError, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E614: 구현 뒤 `npm test -- test/wid/wid5-text.test.mjs test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts test/wid/WID-T.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E615: 구현 뒤 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0·WID 대기 0(O79 — 환경·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+  - E616(O31 실제 클라이언트): 새 `node scripts/probe/wid5/real.mjs` — 실제 curl로 프록시 주소에 바로 `http://127.0.0.1:P/login?password=WID5MARK1`(origin-form), `--request-target "//h.example/p?password=WID5MARK2"`, 평문 `-x`로 `http://u:pa%3Fss@127.0.0.1:D/…?WID5MARK3`, 원시 TCP `CONNECT h.example/p?secret=WID5MARK4:443` → 위젯 DOM 글자·속성에 `WID5MARK` 0, `password`·`secret` 0, 위젯 줄 4개 이상(긍정 전제). 판정: 셋 다면 일치.
+  - E617 [탐색]: 구현 뒤 `node scripts/review/wid/widget-review.mjs`의 "새어 보임" 줄 수.
+- 실측 (명령 원문):
+  - E613 일치(36faf8f 커밋 전, 지금 코드 — stub 없음): `npm.cmd run test:red -- test/wid/wid5-text.test.mjs` → "[red] 5개 모두 실패", AssertionError 5·오류 0.
+  - E614 일치(7b37e46 내용): `npm.cmd test -- test/wid/wid5-text.test.mjs test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts test/wid/WID-T.test.ts` → 15/15 + 3/3 + 3/3, todo 0.
+  - 실측 스크립트 커밋 b59951c(O55).
+  - E615 첫째(1/2, 7b37e46): `npm.cmd test` → 종료 1, 702개(Rust 193) 중 실패 1 — `test/app/app8-app.test.ts:56` "결정 1 실제 앱" **단언 실패** "상태 글자 x(12)가 히브리어 오른쪽 끝 x(257.6) 이상: \"GET http://127.0.0.1:39118/a8/שלום \"" — 줄 글자에 상태 칸이 아직 없음(결과가 그려지기 전에 잼 [추측]). WID-5는 `ui/widget.js`만 바꿈(main 창 무관). 단독 `npm.cmd test -- test/app/app8-app.test.ts` → 1/1.
+  - E615 둘째(2/2, 같은 커밋) **일치**: `npm.cmd test` → 종료 0, 702개(Node 509·Rust 193) 실패 0, WID 대기 0, last-run at 2026-11-18T11:59:34.178Z(환경 실패 0·단언 실패 0 — 앞 실패는 원인 기록·단독 통과 있음, O65).
+  - E616 일치(b59951c 스크립트, 7b37e46 코드): `node scripts/probe/wid5/real.mjs` → 응답 ① curl 400 ② curl 400 ③④ 400, 위젯 줄 4개 `CONNECT(잘못된 대상)IDNbad-request`·`GET(주소 해석 못 함)IDNbad-request`·`GET(경로만)IDNbad-request`×2, 위젯 문서 전체에 WID5MARK·password·secret 0. "결과: 모두 OK".
+  - **O26 결함(범위 안)**: 위 줄에 `IDN` 표시가 붙음 — 고정 글자에 한글이 있어 `widgetLine`의 국제 이름 판정(ASCII 밖 보이는 글자)이 참이 됨 [확인됨: E616 출력]. 고정 글자는 이름이 아니므로 IDN·섞인 문자·긴 이름 표시 없이 그대로 보여야 한다. 순서: 이 기록 → 재현 테스트(red) → 수정(O26·O81).
+  - O26 기록 d57767e → 재현 0b5b33a(`npm.cmd run test:red -- test/wid/wid5-placeholder.test.mjs` → 1개 AssertionError "IDN 표시 없음", 오류 0) → 수정 7c52f01(`npm.cmd test -- test/wid/wid5-placeholder.test.mjs test/wid/wid5-text.test.mjs test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts test/wid/WID-T.test.ts` → 16/16 + 3/3 + 3/3, `node scripts/probe/wid5/real.mjs` 다시 → IDN 없는 줄 4개·표식 0·모두 OK).
+  - E617 [탐색](7c52f01): `node scripts/review/wid/widget-review.mjs` → "새어 보임"·"쿼리/경로 보임" 0줄(구현 전 A 5 + B 3). B의 `<details ontoggle>`·`<input onfocus>` CONNECT 줄은 글자로만(실행 요소 0·on* 0·paused false — 결정 6은 WID-6).
+- 계획과 달라진 점: 범위 안 결함 1건(O26 — 고정 글자에 IDN 표시), 새 재현 테스트 파일 `test/wid/wid5-placeholder.test.mjs`. 전체 `npm test`(E615)는 O26 수정 전 코드 기준 — 수정 뒤에는 위젯 관련 묶음만 돌림(전체는 WID-6 뒤 큰 단위 확인 때).
+
 ## 범위 밖 문제
+- [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 흔들림 1번째] `test/wid/wid2b-app.test.ts:27·30` "WP11…"이 줄 **개수**만 기다린 뒤(`rows(m)).length === 2`) 줄 글자를 `rows0`로 저장해, 둘째 요청의 결과가 아직 그려지지 않은 글자를 잡을 수 있다 → 나중 비교 "줄 그대로" 실패(2026-11-18 전체 실행 1회) [확인됨: 출력, 원인은 추측]. 같은 모양(O74): 같은 파일 57행(`length === 5` — 뒤에 줄 글자 비교가 있는지 확인 필요). 고치려면 "줄마다 상태 칸이 찬 뒤 저장"으로 — 테스트 수정(사용자 허용). 두 번째 기록되면 O65 작은 단위.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 1번째] `test/wid/wid4-app.test.ts:280` "WID-4 쿼리·쌓임·갱신"이 "위젯 건수(= c0 + 응답 받은 수) = main 줄 수"를 보는데, 부하로 응답을 못 받은 요청(2000 중 20)도 main에는 기록되어 1982 !== 2002(2026-11-18) [확인됨: 출력, 원인은 추측]. 비교 기준을 "main 줄 수 = 위젯 건수"(둘 다 기록 기준)로 바꾸는 테스트 수정(사용자 허용) 후보. 같은 모양(O74): 같은 파일 279행 waitFor도 `c0 + answered` 기준.
 - [INFRA-25 검토에서 발견, 범위 밖 — 보고서 결정 항목, infra25-cases.md X1~X5] 글자 판정으로 못 막는 사용자 결정 위조 길: B2 예약·깨우기 prompt를 Claude가 `테스트 수정 허용` 그대로 만들기, **B3 Claude가 화면 조작(computer-use)·브라우저 확장으로 자기 세션 입력창에 직접 입력(치명 — 이 세션에 도구가 노출돼 있음, 실측 안 함)** [추측]. 다음 INFRA 후보(permissions deny 또는 guard). B1 `[Artifact comment sent to Claude]` 같은 모르는 자동 턴 머리는 해제는 새 규칙으로 막히나 셈 초기화는 일어남.
