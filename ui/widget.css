@@ -6,9 +6,28 @@ body { margin: 0; font: 12px/1.4 system-ui, sans-serif; background: #fff; color:
 /* 원격 디버깅 경고(WK6): 줄바꿈해 잘리지 않게, 줄 목록보다 위 */
 [data-widget-warning] { margin: 0; padding: 4px 8px; background: #fff3cd; color: #5c3c00; font-size: 12px; white-space: normal; overflow-wrap: anywhere; border-bottom: 1px solid #e0c97a; }
 [data-widget-warning][hidden] { display: none; }
-[data-widget-body] { flex: 1; min-height: 0; overflow: hidden; }
+[data-widget-body] { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+/* [WID-4] 건수·기록 멈춤 단추 줄 */
+.line { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 8px; border-bottom: 1px solid #eee; }
+[data-widget-count] { font-weight: 600; font-variant-numeric: tabular-nums; }
+.line button { font: inherit; padding: 1px 8px; }
+/* [WID-4] 최근 줄: 한 줄씩(줄바꿈 없음), 글자 방향은 왼쪽→오른쪽 고정(main과 같음 — 숨은 문자 표시와 함께 WD12) */
+[data-widget-rows] { list-style: none; margin: 0; padding: 0; overflow: hidden; flex: 1; min-height: 0; }
+[data-widget-flow] { display: flex; align-items: baseline; gap: 6px; padding: 1px 8px; white-space: nowrap; unicode-bidi: bidi-override; direction: ltr; border-bottom: 1px solid #f2f2f2; }
+[data-widget-flow] > span { unicode-bidi: bidi-override; direction: ltr; }
+[data-part="method"] { flex: none; font-weight: 600; }
+[data-part="result"] { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+/* 호스트 칸: 넘치면 앞을 자르고 끝(등록 도메인)을 남긴다(WJ11 (가)) — 안쪽 글자를 오른쪽에 붙이고 넘친 왼쪽은 숨김 */
+[data-part="host"] { flex: 1 1 auto; min-width: 0; overflow: hidden; display: flex; justify-content: flex-end; position: relative; }
+[data-part="host"] > span { flex: none; white-space: pre; }
+[data-part="host"][data-cut]::before { content: "…"; position: absolute; left: 0; top: 0; bottom: 0; padding-right: 2px; background: inherit; background-color: #fff; z-index: 1; }
+.badge { flex: none; font-size: 10px; padding: 0 3px; border: 1px solid #999; border-radius: 3px; color: #444; }
+.badge.warn { border-color: #c0392b; color: #fff; background: #c0392b; font-weight: 600; }
 @media (prefers-color-scheme: dark) {
   body { background: #1b1b1b; color: #eee; border-color: #444; }
   .bar { background: #262626; border-color: #333; }
   [data-widget-warning] { background: #4a3b10; color: #ffe8a3; border-color: #6b5718; }
+  .line, [data-widget-flow] { border-color: #333; }
+  [data-part="host"][data-cut]::before { background-color: #1b1b1b; }
+  .badge { border-color: #777; color: #ccc; }
 }
