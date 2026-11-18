@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-18(여덟 번째 세션): **[WID-2b] 시작** — 브랜치 `feat/WID-2b`(main dc5f2da에서). 사용자 "이어서 해". 같은 포트 두 번째 실행 = 첫 번째 main 보이기. 새 입력 경로라 검토 에이전트에게 사례를 새로 받음(`docs/ai/wid2b-cases.md` WP1~WP16·WQ1~WQ10·WR1~WR7 — 추천대로). 계획은 아래 "[WID-2b] 계획".
 - 2026-11-18(여덟 번째 세션): **[WID-4] 시작** — 브랜치 `feat/WID-4`(main 9bb6265에서). 사용자 "이어서 해"(그 앞의 "테스트 수정 허용"은 쓸 곳이 없어 쓰지 않음 — O78, 30분 뒤 스스로 꺼짐). 위젯 표시: 최근 8줄·건수·멈춤 단추, 기록 글자 안전. 배정 사례 그대로 씀(O59 — 새 공격면 없음 판단, 계획에 이유). 계획은 아래 "[WID-4] 계획".
   - 테스트 결함 둘 → 사용자 "테스트 수정 허용"(2026-11-18) → 11fe939·bf57511.
   - **[WID-4] 끝** — E596~E599 일치(E598 첫 실행 666개 실패 0, WID-T 대기 0), E600 탐색. 다음: 병합 → check-method → WID-2b(한 번만 실행 — 테스트 수정 허용 필요) → WID 큰 단위 마무리.
@@ -1335,6 +1336,34 @@
   - E600 [탐색](같은 실행): curl 끝 → 위젯 줄 218ms, 위젯 힙 스냅샷(GC 뒤) 2.8MB 중 표식 "WID4REAL" 0번, 캡처 `docs/for-me/WID-4-widget.png`(원격 디버깅 경고 줄 때문에 줄 자리가 줄어듦 — 문서 알아 두실 것 4).
 - [WID-4] 완료: 37d3de5..62057b3, 병합 63028c8. `node scripts/check-method.mjs --id WID-4`(63028c8) → ✅ 10개(plan-first·test-first·test-commits-test-only·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ⚠ 허용됨 test-unchanged(11fe939), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 없음. `--id WID-T`의 test-unchanged → ⚠ 허용됨 7dc9251·bf57511. WID 보고서 결정 항목에 모을 것: `docs/for-me/WID-4.md` 알아 두실 것 1~6(테스트 수정 2건 — bf57511은 O61 보안 검사 범위, W4a 국제 이름·전부 키릴 가짜 한계, 경고 줄 때 보이는 줄 수, 복사 때 빈칸 없음, WD21 대리 지표). 다음: WID-2b(한 번만 실행 — 새 테스트 커밋 뒤 테스트 수정 허용 필요, 실행 사이 신호 통로 사례 새로 받기) → WID 큰 단위 마무리.
 - 계획과 달라진 점: ① 테스트 결함 둘 → 사용자 "테스트 수정 허용"으로 11fe939(wid4-app 구조)·bf57511(WID-T 실행 요소 검사 범위 — O61) ② 구현 중 고친 것 둘(명령 이름 감싸기 → 글자 그대로, 숨은 문자만 있는 이름의 IDN 표시) — 구현 커밋 5fc7360에 묶음 ③ 사용자 문서에 위젯 캡처 PNG 더함(`docs/for-me/WID-4-widget.png`).
+
+### [WID-2b] 계획
+- 근거: 사용자 "이어서 해"(2026-11-18), WID-4 끝 보고의 다음 일(추천 WID-2b). 큰 단위 사례 WD20·결정 WJ8 (가)(WID-2에서 재배정 — O28).
+- **O59: 사례를 새로 받았다** — 실행 사이 신호 통로는 새 입력 경로다. 별도 컨텍스트 검토 에이전트 → `docs/ai/wid2b-cases.md`(WP1~WP16, 오탐 WQ1~WQ10, 결정 WR1~WR7 — 모두 추천 (가), 사용자 지속 승인). 해결안은 알려 주지 않았다. 핵심 주장(WP1 — tao `set_focus`의 가짜 Alt)은 작업자가 소스로 다시 확인했다(사례 문서 0절). 실험 스크립트 `scripts/probe/wid2b-review/`는 다음 `[WID-2b] 실측` 커밋(O55).
+- 미확인 항목(O13): 변화 없음 — Mac·Edge/Firefox(세션 밖), APP 결정 16 `%TEMP%\scoped_dir*` 정리(사용자 확인 대기), 기계 검사 후보 O63·O67·O77(INFRA), 사용자만 확인 가능한 것(키 입력 `aabbccdd`, (1340,892) 오른쪽 클릭) 답 대기.
+- 재배정(O28 — WID 보고서 결정 항목): WP13 ①②는 PKG·수동, WP13 ③·WP1 실행 관찰은 정적 검사로 대신(사례 문서 0절). 트레이 길의 같은 가짜 Alt(사례 §7)는 범위 밖.
+- 설계 [추측]:
+  - 새 `src/core/single.rs`(OS 호출 없음 — 판정만): `signal_name(port)` = `Local\sumun-show-<port>`(WR1·WR2 — 포트마다, `Global\` 아님), `first_pid(v4_owner, v6_owner, is_sumun)` = 127.0.0.1:P·[::1]:P의 주인이 **같은 PID**이고 그 PID가 sumun일 때만 그 PID(WP4·WP15 — 하나라도 남이면 None), `same_exe(a, b)` = 실행 파일 경로 비교(`\\?\` 앞머리 뺌, 대소문자 무시, `/`·`\` 같게).
+  - 새 `src/app_single.rs`(Windows 호출): ① 첫 번째 — bind 성공 직후(Tauri 전) `CreateEventW(기본 보안, 자동 리셋, 이름)`; 실패하거나 남이 다른 종류로 잡은 이름이면 신호 없이 그대로 실행(WP3 — 이름으로 시작을 거부하지 않음). setup에서 기다림 스레드: 신호마다 main 스레드에서 `show`·`unminimize`·보통 `SetForegroundWindow`(tao `set_focus` 안 씀 — WP1·WR7), main만(WR5), 위젯·기록·멈춤 그대로(WP11). 이벤트에서 데이터를 읽지 않음(WP2). ② 두 번째 — bind가 `InUse`면 `GetExtendedTcpTable`(IPv4·IPv6 듣기 표)로 주인 PID → `QueryFullProcessImageNameW`로 경로 → `same_exe`(자기 `current_exe`)면 `OpenEventW(EVENT_MODIFY_STATE)` → `AllowSetForegroundWindow(첫 번째 PID)` → `SetEvent` → 종료 코드 0, **Tauri를 띄우기 전에**(WP12 — 창·트레이·웹뷰 0). 이벤트를 못 열면 100ms마다 5초까지 다시(WP9 — 첫 번째가 막 bind한 순간), 그래도 못 하면 stderr 고정 문구·종료 코드 2(WR4). 주인이 sumun이 아니면 지금 그대로 "꺼짐(포트 P를 다른 프로그램이 쓰고 있음)" 창(WR3). 포트 값이 잘못되면 지금 그대로(WR6·WP8).
+  - `src/app.rs` `run()`: 포트 해석·bind 다음에 위 판정, 첫 번째면 이벤트 만들기, setup에서 기다림 스레드. `src/main.rs`: `mod app_single`. `src/core/mod.rs`: `pub mod single`. `Cargo.toml`: windows-sys 기능 `Win32_System_Threading`·`Win32_Security`(같은 0.61.2 — 새 크레이트 없음, Cargo.lock 그대로).
+  - 트레이 `show_main`(set_focus)은 그대로(범위 밖 §7).
+- 테스트 [추측]:
+  - 새 `test/wid/wid2b_single.rs`(Rust): `signal_name` 표(포트 숫자만·`Local\` 앞머리·`Global\` 아님), `first_pid` 표(같은 PID·sumun → Some, 다른 PID·한쪽 없음·sumun 아님 → None), `same_exe` 표(대소문자·`\\?\`·`/` 같음, 다른 파일·다른 폴더 다름).
+  - 새 `test/wid/wid2b-static.test.ts`: WP1·WR7 신호 길(`app_single.rs`)에 `set_focus`·`SendInput`·`keybd_event` 0, 두 번째 길에 `AllowSetForegroundWindow`(긍정 전제: `SetEvent`·`OpenEventW`·`CreateEventW`가 있음), WP2·WP5·WP6·WP13 `ReadFile`·`WM_COPYDATA`·`CreateNamedPipe`·`TcpListener`·`Global\`·`ChangeWindowMessageFilter` 0, 프록시 길(`src/core/relay.rs`·`http1.rs`·`tunnel.rs`)이 `single`을 부르지 않음, WP14 `std::fs::write`·`File::create`·레지스트리 0, WP16 stderr에 쓰는 글자가 고정 바이트(`format!` 0), `run()`에서 두 번째 판정이 `tauri::Builder`보다 앞.
+  - 새 `test/wid/wid2b-app.test.ts`(실제 앱 직접 실행 + CDP + PowerShell 도우미, 실제 키·마우스 없음): ① WP11·WP12·WR5·WQ6·WP16·WP5 — 첫 번째 기록 2줄 + 멈춤 + main 문서 표식 + main 숨김 → 창 감시기(50ms) 켠 채 같은 포트 두 번째(표식 인자·새 웹뷰 폴더) → 5초 안에 종료 코드 0, 감시기에 두 번째 PID 창 0(긍정 전제: 첫 번째 창은 잡힘), 두 번째 웹뷰 폴더 비었거나 없음, stderr 표식 0, 첫 번째 main 보임·멈춤 그대로·줄·표식·대상 id 같음·위젯 보임 그대로, 첫 번째 듣는 주소 = 127.0.0.1:P·[::1]:P뿐, 재개 뒤 127.0.0.1·localhost·[::1]로 중계 ② WP3·WP14·WQ5 — 이름을 뮤텍스(다른 종류)로 먼저 잡고 빈 포트로 켬 → "켜짐"·두 주소 주인 = 켠 PID, 이어 이벤트로 먼저 잡은 경우도, 강제 종료 뒤 같은 포트 다시 켜기 → "켜짐"(긍정 전제: 선점 객체 있음) ③ WP4·WP15 — node가 두 주소(그리고 127.0.0.1만)를 잡고 이름도 이벤트로 잡은 채 켬 → "꺼짐(포트 P를 다른 프로그램이 쓰고 있음)"·5초 뒤 살아 있음, 127.0.0.1만이면 [::1]:P 거절 ④ WP7·WP8·WQ7 — 첫 번째(P1, main 숨김) 중 `--port=P2` → 둘 다 살아 있음·P2 주인 = 새 PID, `--port=0`·`--port=abc` → 그 프로세스 "꺼짐(포트 값이 잘못됨)"·첫 번째 main 숨김 그대로(긍정 전제: 이어 `--port=P1` → main 보임) ⑤ WP9 — 같은 포트로 3개를 0ms·300ms 간격(각 1회) → 15초 뒤 그 포트 sumun 정확히 1개(살아 있고 두 주소 주인), 트레이 창 1 ⑥ WP10 — 첫 번째를 디버거로 멈춘 채 두 번째 → 5초 안에 끝남, 풀어 준 뒤 첫 번째 정상 / 강제 종료 직후(0ms·500ms) 다시 켬 → 10초 뒤 정확히 1개 "켜짐".
+  - **기존 테스트 수정(사용자 허용 필요 — O78: 새 테스트 커밋 뒤 허용, 30분 안)**: `test/core/core1-app.test.ts` W11 — 두 번째를 `launchApp`(WebDriver)으로 켜 "꺼짐"을 기다리는 대신 spawn으로 켜고 5초 안에 종료 코드 0, 나머지 단언(첫 번째 세 주소 중계·끝난 뒤 두 주소 거절)은 그대로(WQ6).
+- 한 줄 보고: 목표 = 같은 포트 두 번째 실행은 진짜 sumun이 포트 주인일 때만 그 main을 보이게 알리고 창 없이 끝남(이름 선점·가짜 첫 번째·가짜 Alt 없음) / 범위 =
+  - 새 `src/core/single.rs`(`signal_name`·`first_pid`·`same_exe`), `src/core/mod.rs`, 새 `src/app_single.rs`(이벤트 만들기·기다림·주인 PID·알리기), `src/app.rs`(`run()` 판정·기다림 스레드), `src/main.rs`(mod), `Cargo.toml`(windows-sys 기능 둘)
+  - 새 `test/wid/wid2b_single.rs`, `test/wid/wid2b-static.test.ts`, `test/wid/wid2b-app.test.ts`, `test/core/core1-app.test.ts` W11(허용 뒤)
+  - `scripts/probe/wid2b-review/`(에이전트 실험), 새 `scripts/probe/wid2b/real.mjs`(실제 클라이언트)
+  - `docs/ai/wid2b-cases.md`, `docs/ai/purpose-tree.md`, `docs/ai/map.md`, `docs/for-me/WID-2b.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 트레이 `show_main`의 `set_focus` 바꾸기(§7 — 보고서), 다른 포트 트레이 구별(툴팁 포트), 다른 사용자 계정 시험(WP13 ①②), 시작 프로그램·설치(PKG), 실제 키 입력
+- 예상 [추측] (판정 기준 포함):
+  - E601: stub(`single.rs` 함수는 빈 글자·None·false, `app_single.rs` 없음·`run()` 그대로)에서 `npm run test:red -- test/wid/wid2b_single.rs test/wid/wid2b-static.test.ts test/wid/wid2b-app.test.ts` → 새 동작 테스트 모두 assertion 실패(Rust는 패닉 실패), 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E602: 구현·W11 수정 뒤 `npm test -- test/wid/wid2b_single.rs test/wid/wid2b-static.test.ts test/wid/wid2b-app.test.ts test/core/core1-app.test.ts test/wid/wid2-app.test.ts test/wid/wid2_tray.rs test/wid/WID-T.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E603: 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0·WID 대기 0(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
+  - E604(O31, 실제 클라이언트): 새 `node scripts/probe/wid2b/real.mjs` — 인자 없이(기본 포트 8080 — 비어 있을 때만) sumun을 켜고 main을 숨긴 뒤, **탐색기(`explorer.exe <sumun.exe>`)로 두 번째를 실행** → 3초 안에 첫 번째 main 보임, 두 번째 프로세스 끝남, sumun.exe 1개·트레이 창 1개. 판정: 셋 다면 일치.
+  - E605 [탐색]: 같은 실측에서 두 번째 실행 → main 보임까지 ms, 그 뒤 앞 창이 첫 번째 main인지(WQ1 — 탐색기가 넘긴 앞 창 권한이 이어지는지).
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
