@@ -43,13 +43,17 @@ function widgetUnicode(authority) {
 // 한 기록 → 위젯 줄 글자(모두 숨은 문자 표시를 거친 글자). warn: 섞인 문자·긴 이름 경고, idn: 국제 이름 표시(경고 아님)
 function widgetLine(f) {
   const authority = widgetHost(f.url);
+  const result = f.status != null ? String(f.status) : f.error != null ? String(f.error) : '…';
+  // [WID-5] 고정 글자는 이름이 아니다 — IDN·섞인 문자·긴 이름 표시 없이 그대로(O26 결함: 한글 고정 글자에 IDN이 붙음)
+  if (authority === WIDGET_PATH_ONLY || authority === WIDGET_UNCLEAR || authority === WIDGET_BAD_TARGET) {
+    return { method: visible(f.method ?? ''), host: authority, result: visible(result), warn: '', idn: false };
+  }
   const note = hostNote(authority);
   const warn = note.includes('섞인 문자') ? '⚠ 섞인 문자' : note.includes('DNS 길이') ? '⚠ 긴 이름' : '';
   const shown = warn === '⚠ 긴 이름' ? authority : widgetUnicode(authority);
   // 국제 이름 표시는 ASCII 밖의 보이는 글자가 있을 때만(숨은 문자만 있는 이름은 표시 대상이 아니다 — 숨은 문자는 ⟨U+XXXX⟩로 따로 보임)
   const host = hostOf(shown);
   const idn = Array.from(host).some((c) => c.codePointAt(0) > 127 && !hiddenCp(c.codePointAt(0), false));
-  const result = f.status != null ? String(f.status) : f.error != null ? String(f.error) : '…';
   return { method: visible(f.method ?? ''), host: visible(shown), result: visible(result), warn, idn };
 }
 
