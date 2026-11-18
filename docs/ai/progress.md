@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-18(열 번째 세션): **[WID-6] 끝** — c84c536..489e258, 병합 a23fc69. `node scripts/check-method.mjs --id WID-6`(a23fc69) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅), ❌ 0 [확인됨]. 고친 기존 테스트의 원래 노드(WID-2·WID-2b·WID-4·APP-8·CORE-1)는 그 노드 검사에서 "⚠ 허용됨"으로 보일 것 [추측: O40]. **WID ✅**. 다음: INFRA(WID 보고서 결정 3 — 화면 조작·브라우저 확장·예약 도구로 허용 글자를 넣는 길 막기, 사례 먼저 O10 + O85~O91 반영), 그 뒤 결정 5(트레이 길 가짜 Alt) 작은 단위.
 - **2026-11-18(열 번째 세션): [WID-6] 문서까지** — 사용자 "다음 작업 파악" → "진행해" → "테스트 수정 허용". 허용 d8c7513·5dfcb7f·83be7a7, 구현 83bb4e3·cd71b7c, 실측 1f05d0e·3b4358c, E618~E623 모두 일치(아래 "[WID-6] 계획" 실측). 다음: 병합 → check-method → 병합 뒤 기록 → INFRA(결정 3 도구 막기 + O85~O91). WID는 이 문서 커밋에서 ✅(보고서 승인 조건 "WID-5·WID-6 뒤").
 - 2026-11-18(아홉 번째 세션) 세션 종료. 사용자: "다음 세션에서 진행할게". 그때 브랜치 `feat/WID-6`, main = 0eb0337(WID-5 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [WID-2b] 마무리(허용 c832852, 병합 c955148), [INFRA-25] hook 허용은 메시지 전체가 명령일 때만(허용 5924808, 병합 c8af6d7), WID 큰 단위 마무리(전체 697개 실패 0, 감사, 검토, `docs/for-me/WID-report.md`, 승인 5cd43e3 — WID-5·WID-6 뒤 ✅), [WID-5] 위젯 호스트 칸(병합 3c16d82, O26 결함 1건).
