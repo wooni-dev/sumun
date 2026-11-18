@@ -8,11 +8,26 @@
 var WIDGET_ROWS = 8;
 var WIDGET_TICK_MS = 500;
 
-// 평문 URL(스킴://…)은 호스트:포트만 — 사용자 정보(@ 앞)·경로·쿼리·조각을 뺀다. CONNECT 대상(스킴 없음)은 사용자 정보만 빼고 그대로(W4b)
+// 평문 URL(스킴:/… 또는 스킴://…)은 호스트:포트만 — 사용자 정보(@ 앞)·경로·쿼리·조각을 뺀다. CONNECT 대상(스킴 없음)은 사용자 정보만 빼고 그대로(W4b)
+// [WID-5] 코어는 거절한 요청도 받은 대상 글자 그대로 기록한다 — 경로·쿼리가 보일 수 있는 모양은 고정 글자로(WID 보고서 결정 1):
+//  - /로 시작(프록시에 바로 보낸 요청 /login?…, //h/p?…) → "(경로만)"
+//  - authority 안 ?·# 뒤에 @(사용자 정보 속 ? 또는 쿼리 속 @ — 호스트가 애매) → "(주소 해석 못 함)"
+//  - CONNECT 대상에 ?·# → "(잘못된 대상)"
+var WIDGET_PATH_ONLY = '(경로만)';
+var WIDGET_UNCLEAR = '(주소 해석 못 함)';
+var WIDGET_BAD_TARGET = '(잘못된 대상)';
 function widgetHost(url) {
-  let s = String(url ?? '');
-  const m = /^[a-z][a-z0-9+.-]*:\/\//i.exec(s);
-  if (m) s = s.slice(m[0].length).split(/[/?#]/)[0];
+  const s = String(url ?? '');
+  const m = /^[a-z][a-z0-9+.-]*:\/+/i.exec(s);
+  if (m) {
+    const authority = s.slice(m[0].length).split('/')[0];
+    const cut = authority.search(/[?#]/);
+    const head = cut < 0 ? authority : authority.slice(0, cut);
+    if (cut >= 0 && authority.slice(cut).includes('@')) return WIDGET_UNCLEAR;
+    return head.slice(head.lastIndexOf('@') + 1);
+  }
+  if (s.startsWith('/')) return WIDGET_PATH_ONLY;
+  if (/[?#]/.test(s)) return WIDGET_BAD_TARGET;
   return s.slice(s.lastIndexOf('@') + 1);
 }
 
