@@ -3,6 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { build, launchApp, freePort, waitFor, sleep, connectResult, curl, rawServer, ok } from './_app.mjs';
 
 const ON = '켜짐';
@@ -193,18 +197,26 @@ test('W8: 한 주소를 남이 잡았으면 어느 순간에도 켜짐이 아니
   }
 });
 
-test('W11: 같은 포트의 두 번째 실행은 꺼짐, 첫 번째는 계속 두 주소로 중계·기록', async () => {
+// [WID-2b] 두 번째 실행은 창 없이 첫 번째에 알리고 끝난다(WJ8 (가), WQ6) — WebDriver 세션이 생기지 않으므로 spawn으로 켠다
+test('W11: 같은 포트의 두 번째 실행은 5초 안에 종료 코드 0으로 끝남, 첫 번째는 계속 두 주소로 중계·기록', async () => {
   const exe = build();
   const d = await rawServer('127.0.0.1', await freePort(), () => ok('dest-ok'));
   const port = await freePort();
   const first = await launchApp(exe, String(port));
   try {
     await waitFor(async () => (await first.state())?.includes(ON), 10000, `첫 번째 ${ON}`);
-    const second = await launchApp(exe, String(port));
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'sumun-w11-'));
+    const second = spawn(exe, [`--port=${port}`], { env: { ...process.env, WEBVIEW2_USER_DATA_FOLDER: dir }, stdio: 'ignore' });
+    const exited = new Promise((r) => second.on('exit', (code) => r(code)));
     try {
-      await waitFor(async () => (await second.state())?.includes(OFF), 10000, `두 번째 ${OFF}`);
+      const code = await Promise.race([exited, sleep(5000).then(() => 'timeout')]);
+      assert.equal(code, 0, '두 번째는 5초 안에 종료 코드 0');
     } finally {
-      await second.close();
+      if (second.exitCode === null && second.signalCode === null) {
+        spawnSync('taskkill.exe', ['/PID', String(second.pid), '/T', '/F'], { stdio: 'ignore' });
+        await Promise.race([exited, sleep(10000)]);
+      }
+      rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
     }
     for (const via of [`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]) {
       const r = await curl(['-x', `http://${via}`, `http://127.0.0.1:${d.port}/after-second-${via.length}`]);
