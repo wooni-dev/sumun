@@ -4,6 +4,9 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-18(아홉 번째 세션): 사용자 "다음 작업 확인" → "테스트 수정 허용". **[WID-2b] 끝** — 허용 c832852(W11), 실측 276c255, 문서 040c618, 병합 c955148. 병합 뒤 `node scripts/check-method.mjs --id WID-2b` → 11개 ✅(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨]. 고친 W11의 원래 노드(CORE-1)는 `--id CORE-1`에서 "⚠ 허용됨"으로 보일 것 [추측: O40].
+  - WID 하위 노드 모두 끝 → **WID 🔨 확인 대기**(O37). 다음: (추천) hook 오탐 INFRA(허용을 넓히는 오탐 — O66·O74, WID 큰 단위를 끝내기 전) → WID 큰 단위 마무리(전체 npm test → method-auditor → 목표 문서·코드만 보는 검토 에이전트 → `docs/for-me/WID-report.md` → `check-method --id WID`).
+  - WID 보고서에 올릴 것(추가): `docs/for-me/WID-2b.md` 1~6(앞 창이 되지 않음 — 사람 두 번 누르기 실측 부탁, 트레이 길 set_focus §7, 테스트 수정 허용 c832852, 포트별 트레이 구별, WP13 재배정, 업데이트 때 경로 판정).
 - **세션 종료(2026-11-18, 여덟 번째 세션)**. 사용자: "다음 세셜에서 테스트 수정 허용할게". 지금 브랜치 `feat/WID-2b`(이 기록 커밋까지), main = dc5f2da(WID-4 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [WID-4] 위젯 표시(병합 63028c8 — 테스트 수정(사용자 허용) 11fe939·bf57511), [WID-2b] 계획 7ab0c81·에이전트 실험 b628750·테스트 7e81c99·구현 f62b3f2(새 테스트 11·회귀 3 통과).
   - **다음 세션 첫 일: WID-2b 마무리** — ① 사용자 채팅 "테스트 수정 허용" → `test/core/core1-app.test.ts` W11 수정(두 번째를 spawn으로, 5초 안 종료 코드 0, 나머지 단언 그대로 — 아래 "[WID-2b] 계획" 실측 끝 줄), O44: 구현 전 코드(7e81c99 + 그 메시지의 stub)에서 고친 W11이 여전히 실패하는지 ② E602 묶음 ③ E603 전체 npm test ④ 실측 스크립트 `scripts/probe/wid2b/real.mjs`(E604·E605 — 탐색기로 두 번째 실행, 기본 포트 8080이 비어 있을 때만) 작성·`[WID-2b] 실측` 커밋·실행 ⑤ 문서(`docs/for-me/WID-2b.md`, map, 목적 나무 WID-2b ✅·WID "🔨 확인 대기") ⑥ 병합·check-method·병합 뒤 기록 ⑦ WID 큰 단위 마무리(전체 테스트 → method-auditor → 목표 문서·코드만 보는 검토 에이전트 → `docs/for-me/WID-report.md` → `check-method --id WID`).
