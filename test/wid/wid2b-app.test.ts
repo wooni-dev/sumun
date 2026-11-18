@@ -24,7 +24,8 @@ test('WP11·WP12·WP16·WP5·WQ6: 같은 포트 두 번째는 창 없이 끝나�
     await waitFor(async () => String((await state(m)) ?? '').includes('켜짐'), 20000, '첫 번째 켜짐');
     await waitFor(async () => byTitle(wins(first.pid), 'sumun 위젯')?.visible === true, 10000, '위젯 보임');
     for (const p of ['/a', '/b']) assert.equal((await curl(['-x', x(port), `http://127.0.0.1:${d.port}${p}`])).code, '200');
-    await waitFor(async () => (await rows(m)).length === 2, 5000, '첫 번째 줄 2');
+    // [WID-6] 줄 개수만이 아니라 줄마다 결과 칸(200)이 그려진 뒤 저장한다 — 둘째 줄이 그리는 중인 글자를 rows0로 잡으면 "줄 그대로"가 흔들린다
+    await waitFor(async () => { const r = await rows(m); return r.length === 2 && r.every((t) => String(t).includes(' 200')); }, 5000, '첫 번째 줄 2(결과 칸 200까지)');
     assert.equal(await m.ev('window.__TAURI_INTERNALS__.invoke("set_paused", { paused: true })'), true, '기록 멈춤');
     await m.ev('window.__wp11 = 1');
     const rows0 = await rows(m);

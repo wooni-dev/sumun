@@ -276,8 +276,10 @@ test('WID-4 쿼리·쌓임·갱신: 위젯에 쿼리·경로·비밀번호 0(WD1
     assert.ok(answered >= 1900, `긍정 전제: 대부분 응답받음(${answered}/2000)`);
     assert.ok(calls > 0, `긍정 전제: 부하 중 위젯 본문이 바뀜(${calls})`);
     assert.ok(calls / secs <= 3, `위젯 본문 변경 콜백 초당 3번 이하: ${calls}번 / ${secs.toFixed(1)}초`);
-    await waitFor(async () => (await count(app)) === c0 + answered, 3000, `위젯 건수 = ${c0} + ${answered}`);
-    assert.equal((await mainRows(app)).length, c0 + answered, '위젯 건수 = main 줄 수');
+    // [WID-6] 응답을 못 받은 요청도 기록되므로 비교 기준은 "main 줄 수"(둘 다 기록 기준). 응답 받은 수는 아래 한계로만 본다
+    let seen = null;
+    await waitFor(async () => { const c = await count(app); const r = (await mainRows(app)).length; seen = [c, r]; return c === r && c >= c0 + answered; }, 3000, `위젯 건수 = main 줄 수, ≥ ${c0} + ${answered}`);
+    assert.equal(seen[0], seen[1], '위젯 건수 = main 줄 수');
     const n = await app.w.ev('document.querySelectorAll("[data-widget-flow]").length');
     assert.ok(n >= 1 && n <= 8, `위젯 줄 ≤ 8: ${n}`);
     await app.w.send('HeapProfiler.collectGarbage');

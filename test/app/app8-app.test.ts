@@ -45,7 +45,8 @@ test('결정 1 실제 앱: U+2062 표시, 히브리어 뒤 상태 글자 자리 
     assert.equal(await app.script('const e = [...document.querySelectorAll("[data-flow]")].find((x) => x.textContent.includes("/c") && x.textContent.includes("d 200")); return e ? e.dataset.hidden : null;'), '1');
 
     // 줄 방향: 히브리어 단어 뒤의 상태 "200"이 그 단어 오른쪽 끝보다 오른쪽(받은 순서 그대로)
-    await waitFor(async () => (await line(HEB)) != null, 5000, '히브리어 경로 줄');
+    // [WID-6] 줄이 생긴 것만이 아니라 상태 칸(200)이 그려진 뒤 위치를 잰다
+    await waitFor(async () => String((await line(HEB)) ?? '').includes(' 200'), 5000, '히브리어 경로 줄(상태 칸 200까지)');
     const xs = await app.script(`
       const heb = ${JSON.stringify(HEB)};
       const e = [...document.querySelectorAll('[data-flow]')].find((x) => x.textContent.includes(heb));
