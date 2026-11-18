@@ -1459,6 +1459,27 @@
   - E617 [탐색](7c52f01): `node scripts/review/wid/widget-review.mjs` → "새어 보임"·"쿼리/경로 보임" 0줄(구현 전 A 5 + B 3). B의 `<details ontoggle>`·`<input onfocus>` CONNECT 줄은 글자로만(실행 요소 0·on* 0·paused false — 결정 6은 WID-6).
 - 계획과 달라진 점: 범위 안 결함 1건(O26 — 고정 글자에 IDN 표시), 새 재현 테스트 파일 `test/wid/wid5-placeholder.test.mjs`. 전체 `npm test`(E615)는 O26 수정 전 코드 기준 — 수정 뒤에는 위젯 관련 묶음만 돌림(전체는 WID-6 뒤 큰 단위 확인 때).
 
+### [WID-6] 계획
+- 근거: WID 보고서 결정 2·6·13 (가) + 결정 15(WID-5에서 재배정, O28) — 사용자 "모두 추천대로"(2026-11-18). 브랜치 `feat/WID-6`(main 0eb0337에서).
+- O59: 툴팁 포트는 고정 문구 + 숫자(포트)라 기록 글자가 들어가지 않는다(WD19 규칙 안 — 새 입력 경로·권한 없음). 결정 6 검사 넓히기는 검토 에이전트 권고 그대로. 테스트 흔들림 수정은 보안 동작이 아니다 → 새로 받지 않는다.
+- 미확인 항목(O13): 변화 없음 — 세션 밖(Mac·Edge/Firefox, E605 사람 두 번 누르기, INFRA-25 E612·결정 18·19 ①② 답 대기, 결정 19 ③ 정리 전 대상 보여 드리기).
+- 설계 [추측]:
+  - `src/core/tray.rs`: 새 `tooltip_at(port: Option<u16>, on, paused, count)` = `sumun :<port> · 기록 중 · N건`(꺼짐 `sumun :<port> · 꺼짐`), port None이면 `tooltip(…)`과 같음. 기존 `tooltip`은 그대로(기존 wid2_tray.rs 그대로).
+  - `src/app_tray.rs`: `install(app, log, on, port)` — 툴팁 두 곳을 `tray::tooltip_at(port, …)`로. `src/app.rs`: bind한 포트를 넘김(잘못된 인자·사용 중이면 None).
+  - 새 회귀(결정 6): 위젯 문서 모든 요소의 `on*` 속성 0, 줄 목록 안 li·span 밖 요소 0 — `ontoggle`·`onfocus`·`<object>` 표식 CONNECT 포함(지금 구현도 통과해야 함 — 회귀 파일).
+  - 기존 테스트 수정(사용자 허용 — 새 테스트 커밋 뒤, 30분 안, O78. 목적마다 커밋, 보안 검사 변경은 따로 — O72):
+    - ① `test/wid/wid2-static.test.ts` WD19 `okTip`에 `tray::tooltip_at(` 허용(보안 정적 검사를 넓힘 — 다음 보고서 결정 항목, O61) — 따로 커밋
+    - ② `test/wid/wid2b-app.test.ts:27` 줄 2개 **그리고 줄마다 결과 칸(` 200 `)**이 찬 뒤 저장, ③ `test/app/app8-app.test.ts:47` 히브리어 줄에 ` 200`이 찬 뒤 잼, ④ `test/wid/wid4-app.test.ts:279` 기다림 조건을 "위젯 건수 = main 줄 수"(둘 다 기록 기준)로 + 위젯 건수 ≥ c0 + 응답 받은 수 — 단언 "위젯 건수 = main 줄 수"는 그대로, ⑤ `test/core/_app.mjs` launchApp이 WebDriver 창 손잡이 중 주소가 `widget.html`이 아닌 창으로 전환(결정 13) — ②~⑤는 기대값 그대로(O68)
+  - `test/app/app6-app.test.ts` X15는 원인 미확인이라 이번에 고치지 않음(다음 보고서 결정 항목).
+- 한 줄 보고: 목표 = 흔들리는 앱 테스트 셋을 결과가 그려진 뒤 보도록, 트레이 툴팁에 포트, 위젯 실행 요소 검사 넓힘 / 범위 = `src/core/tray.rs`(`tooltip_at`), `src/app_tray.rs`(`install` 포트), `src/app.rs`(포트 전달), 새 `test/wid/wid6_tray.rs`(red), 새 `test/wid/wid6-widget-dom-regression.test.ts`(회귀), 수정 `test/wid/wid2-static.test.ts`·`test/wid/wid2b-app.test.ts`·`test/wid/wid4-app.test.ts`·`test/app/app8-app.test.ts`·`test/core/_app.mjs`, 새 `scripts/probe/wid6/real.mjs`(실제 트레이 툴팁 읽기 — UIA, 마우스 없음), `docs/for-me/WID-6.md`·`docs/ai/map.md`·`purpose-tree.md`(WID-6 ✅·WID ✅ 승인 반영)·`progress.md` / 하지 않을 것 = app6-app X15 수정, 툴팁 밖 트레이 동작·메뉴, 제품 화면 변경
+- 예상 [추측] (판정 기준 포함):
+  - E618: stub(`tooltip_at`이 `tooltip(on, paused, count)` 그대로 — 포트 무시, 커밋하지 않음)에서 `npm run test:red -- test/wid/wid6_tray.rs` → 새 Rust 테스트 모두 단언 실패, 그 밖 패닉·오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E619: 구현 전 `npm test -- test/wid/wid6-widget-dom-regression.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E620: 기존 테스트 ①~⑤ 수정 뒤 구현 전(stub과 함께) `npm test -- test/wid/wid2-static.test.ts test/wid/wid2b-app.test.ts test/wid/wid4-app.test.ts test/app/app8-app.test.ts test/core/core1-app.test.ts` → 실패 0(O68 — 수정 전과 같은 결과: 수정 전에도 이 코드에서 통과). 판정: 실패 0이면 일치.
+  - E621: 구현 뒤 `npm test -- test/wid/wid6_tray.rs test/wid/wid2_tray.rs test/wid/wid2-static.test.ts test/wid/wid2-app.test.ts test/wid/wid6-widget-dom-regression.test.ts test/wid/WID-T.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E622: 구현 뒤 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0·WID 대기 0(O79). 판정: 2번 안에 한 번이면 일치.
+  - E623(O31 실제 클라이언트 = Windows 알림 영역): 새 `node scripts/probe/wid6/real.mjs` — sumun `--port=P`를 켜고 `scripts/probe/wid2/tray.ps1 -Do read`(UIA 읽기만)로 아이콘 이름에 `:P`와 `기록 중 · 0건`이 함께 있음, curl 한 번 뒤 2초 안에 `· 1건`. 판정: 둘 다면 일치.
+
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 흔들림 1번째] `test/wid/wid2b-app.test.ts:27·30` "WP11…"이 줄 **개수**만 기다린 뒤(`rows(m)).length === 2`) 줄 글자를 `rows0`로 저장해, 둘째 요청의 결과가 아직 그려지지 않은 글자를 잡을 수 있다 → 나중 비교 "줄 그대로" 실패(2026-11-18 전체 실행 1회) [확인됨: 출력, 원인은 추측]. 같은 모양(O74): 같은 파일 57행(`length === 5` — 뒤에 줄 글자 비교가 있는지 확인 필요). 고치려면 "줄마다 상태 칸이 찬 뒤 저장"으로 — 테스트 수정(사용자 허용). 두 번째 기록되면 O65 작은 단위.
