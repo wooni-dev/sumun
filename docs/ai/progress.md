@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-18(아홉 번째 세션): **[INFRA-25] 시작** — 브랜치 `feat/INFRA-25`(main d8e6769에서). 사용자 "추천 순서대로 해줘"(hook 오탐 INFRA → WID 큰 단위 마무리). 허용을 넓히는 hook 오탐(O66·O74). 사례 `docs/ai/infra25-cases.md`(H·N·B·R·Z·X — 추천대로). 계획은 아래 "[INFRA-25] 계획".
 - 2026-11-18(아홉 번째 세션): 사용자 "다음 작업 확인" → "테스트 수정 허용". **[WID-2b] 끝** — 허용 c832852(W11), 실측 276c255, 문서 040c618, 병합 c955148. 병합 뒤 `node scripts/check-method.mjs --id WID-2b` → 11개 ✅(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨]. 고친 W11의 원래 노드(CORE-1)는 `--id CORE-1`에서 "⚠ 허용됨"으로 보일 것 [추측: O40].
   - WID 하위 노드 모두 끝 → **WID 🔨 확인 대기**(O37). 다음: (추천) hook 오탐 INFRA(허용을 넓히는 오탐 — O66·O74, WID 큰 단위를 끝내기 전) → WID 큰 단위 마무리(전체 npm test → method-auditor → 목표 문서·코드만 보는 검토 에이전트 → `docs/for-me/WID-report.md` → `check-method --id WID`).
   - WID 보고서에 올릴 것(추가): `docs/for-me/WID-2b.md` 1~6(앞 창이 되지 않음 — 사람 두 번 누르기 실측 부탁, 트레이 길 set_focus §7, 테스트 수정 허용 c832852, 포트별 트레이 구별, WP13 재배정, 업데이트 때 경로 판정).
@@ -1386,7 +1387,50 @@
   - E605 [탐색]: 두 번째 실행 → main 보임 1273ms. 앞 창은 첫 번째 main이 **아님**(fg 1443254 ≠ main 8980056). 스크립트가 사람 입력 없이 탐색기를 불러 두 번째 프로세스에 앞 창 권한이 없었고, 그래서 `AllowSetForegroundWindow`로 넘길 권한도 없었다 [추측: Windows 앞 창 규칙]. 사람이 실제로 두 번 누르면 다를 수 있다 — 사람 실측은 WID 보고서 결정 항목.
 - 계획과 달라진 점: O44 확인을 작업 트리 되돌리기 대신 임시 worktree로 함(권한 분류기 거부). 범위 안 결함 0.
 
+### [INFRA-25] 계획
+- 근거: 사용자 "추천 순서대로 해줘"(2026-11-18) — WID-2b 끝 보고의 추천 1(hook 오탐 INFRA를 WID 큰 단위 마무리 전에, O66·O74). 범위 밖 문제의 "[WID-2b 세션 종료 때 추가]" 줄과 INFRA-22 Q6·V21.
+- 한 줄 보고: 목표 = "테스트 수정 허용"은 메시지 전체가 그 명령일 때만 허용(미래·부정·질문·인용·붙여 넣은 글에서는 켜지지 않음), "테스트 잠금"은 들어 있기만 해도 잠금(해제와 같은 메시지면 잠금이 이김), 키워드가 있는데 인정하지 않았을 때와 허용했을 때 사용자 화면에도 알림, 허용 출처(시각·원문·세션) 기록 / 범위 =
+  - `.claude/hooks/on-prompt.mjs`: 사람 입력 판정(명령 모양·잠금 우선·근접 사례 안내·`systemMessage`), 허용 파일 출처 필드, 새 기록 파일 `.claude/state/tests-unlock-log.jsonl`(허용·잠금·인정 안 한 근접 사례)
+  - 새 `test/infra/infra25-prompt.test.mjs`(red), 새 `test/infra/infra25-prompt-regression.test.mjs`(회귀)
+  - 테스트 수정(사용자 허용 필요): `test/infra/on-prompt-source-regression.test.mjs` Y8, `test/infra/hooks.test.mjs` 150행 테스트, `test/infra/on-prompt-source.test.mjs` V20 — 입력 `이유 확인했어. 테스트 수정 허용`을 단독 명령으로(기대값 그대로 — O68)
+  - `scripts/probe/infra25-review/`(에이전트 실험, 실측 커밋), 새 `scripts/probe/infra25-real.mjs`(실제 hook 뒤 상태·기록 읽기)
+  - `docs/ai/infra25-cases.md`, `docs/for-me/INFRA-25.md`, `docs/ai/map.md`, `docs/ai/progress.md`
+  - 하지 않을 것 = 연속 실패 셈 초기화 규칙(R11 — 사람 메시지면 무엇이든 그대로), 자동 턴 판정(INFRA-22) 변경, 예약 prompt·화면 조작 막기(B2·B3 — R10 범위 밖), guard·settings.json·CLAUDE.md 변경
+- O10·O59: hook(사용자만 할 수 있는 결정) 변경이라 별도 컨텍스트 검토 에이전트에게 새로 받았다 → `docs/ai/infra25-cases.md` H1~H25·N1~N24·B1~B12·R1~R11·Z1~Z7·X1~X5. 해결안은 알려 주지 않았다. 에이전트 주장 중 "기존 테스트가 문장 속 키워드 해제를 기대함"(F5)은 작업자가 파일을 읽어 다시 확인했다(regression:67 Y8, hooks.test.mjs:151, on-prompt-source.test.mjs:125 V20).
+- 결정(지속 승인 2026-11-15 "추천대로" — 끝의 보고서 결정 항목): R1 (가) 메시지 전체가 명령 하나, R2 (가) 글자 사이 `\s*`, R3 (나) 끝 `.`·`!`·`。` 하나만, R4 (나) 잠금은 포함이면 잠금·잠금 우선, R5 (다) Claude 안내 + `systemMessage`(사용자 화면 — 보이는지는 E612), R6 (가) 지금 정규화 + 앞뒤 공백 trim, R7 (다) 허용 파일 출처 필드 + 기록 파일, R8 (가) 기존 테스트 입력을 단독 명령으로(사용자 허용), R9 (가) 다시 명령하면 30분 새로, R10 (가) B1·B2·B3은 기록만, R11 (가) 셈 초기화 그대로.
+- 미확인 항목(O13): 변화 없음 — 세션 밖(Mac·Edge/Firefox, APP 결정 16 `%TEMP%\scoped_dir*` 정리 사용자 답 대기, 키 입력 `aabbccdd`·(1340,892) 사용자 답 대기, WID-2b E605 사람 두 번 누르기). 새로(세션 밖 — 사용자 입력 필요): E611·E612.
+- 설계 [추측]:
+  - 사람 입력 `text`(NFC·폭 없는 문자 제거)를 `trim` → 끝의 `.`·`!`·`。` 하나를 뗌 → `/^테스트\s*수정\s*허용$/`이면 해제 명령. `LOCK_RE`(포함)가 있으면 해제 명령보다 먼저 잠금.
+  - 해제: `{ until, at, prompt(앞 200자), session_id, prompt_id }`, 안내(Claude) + `systemMessage` "테스트 수정 30분 허용됨". 잠금: 파일 삭제 + `systemMessage`. 근접(키워드는 있으나 명령 아님): 상태 그대로, Claude 안내 "허용 아님 — 사용자에게 `테스트 수정 허용`만 보내 달라고" + `systemMessage`.
+  - 기록 파일: 해제·잠금·근접마다 한 줄 `{ at, kind, prompt(앞 200자), session_id, prompt_id }`. guard·commit-check는 `until`만 읽으므로 판정 그대로(F4).
+  - 출력 모양 `hookSpecificOutput.additionalContext`는 그대로(Z5), `systemMessage`는 최상위에 더함.
+- 순서(O78): 계획 → 실측(에이전트 스크립트) → 새 테스트 커밋 → **사용자 채팅 "테스트 수정 허용"**(지금 hook이 받는 단독 명령) → 기존 테스트 세 곳 수정 커밋(30분 안) → 구현 → 검증.
+- 예상 [추측] (판정 기준 포함):
+  - E606: 구현 전(지금 hook 그대로, stub 불필요) `npm run test:red -- test/infra/infra25-prompt.test.mjs` → 새 동작 테스트 모두 AssertionError, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E607: 구현 전 `npm test -- test/infra/infra25-prompt-regression.test.mjs test/infra/on-prompt-source.test.mjs test/infra/on-prompt-source-regression.test.mjs test/infra/hooks.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E608: 기존 테스트 세 곳 수정 뒤 구현 전 hook에서 같은 명령 → 실패 0(O68 — 수정 전과 같은 결과). 판정: 실패 0이면 일치.
+  - E609: 구현 뒤 `npm test -- test/infra/infra25-prompt.test.mjs` + E607의 네 파일 → 실패 0. 판정: 실패 0이면 일치.
+  - E610: 구현 뒤 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+  - E611(O31 실제 클라이언트 = 사용자의 실제 채팅, 세션 밖 조건): 구현 뒤 사용자가 `다음에 테스트 수정 허용할게`를 보내면 `node scripts/probe/infra25-real.mjs` → 허용 파일 없음(또는 전과 같은 until), 기록 파일 마지막 줄 kind 근접·원문 일치. 판정: 둘 다면 일치.
+  - E612 [탐색]: 그때 사용자 화면에 `systemMessage` 한 줄이 보였는지(사용자 답).
+- 실측 (명령 원문):
+  - E606 일치(403ba0c 커밋 전, 지금 hook — stub 없음): `npm.cmd run test:red -- test/infra/infra25-prompt.test.mjs` → "[red] 11개 모두 실패", AssertionError 11·오류 0. 실패 이유를 보려고 같은 명령을 두 번 돌림(셈 2 — O53 한도).
+  - E607 일치(구현 전): `npm.cmd test -- test/infra/infra25-prompt-regression.test.mjs test/infra/on-prompt-source.test.mjs test/infra/on-prompt-source-regression.test.mjs test/infra/hooks.test.mjs` → 45/45.
+  - **5924808 허용** — 사용자 채팅 원문 "테스트 수정 허용"(2026-11-18, 아홉 번째 세션 네 번째 메시지): 기존 hook 테스트 세 곳(on-prompt-source-regression Y8, hooks.test 150행, on-prompt-source V20)의 입력을 단독 명령으로. 기대값 그대로(O68).
+  - E608 일치(구현 전 hook, 403ba0c): `npm.cmd test -- test/infra/on-prompt-source.test.mjs test/infra/on-prompt-source-regression.test.mjs test/infra/hooks.test.mjs test/infra/infra25-prompt-regression.test.mjs` → 45/45(수정 전 E607과 같음).
+  - E609 일치(75ec5cd 내용): `node --check .claude/hooks/on-prompt.mjs`, `npm.cmd test -- test/infra/infra25-prompt.test.mjs test/infra/infra25-prompt-regression.test.mjs test/infra/on-prompt-source.test.mjs test/infra/on-prompt-source-regression.test.mjs test/infra/hooks.test.mjs` → 56/56.
+  - 실측 스크립트 커밋 979b225(`scripts/probe/infra25-real.mjs`, O55).
+  - E610 첫째(1/2, 75ec5cd): `npm.cmd test` → 종료 1, Node 504 중 실패 1·Rust 193 실패 0. 실패 = `test/wid/wid2b-app.test.ts` "WP11·WP12·…" **단언 실패** "줄 그대로" — 저장한 줄 `GET …/b  → … 요청 0B`(상태·응답 칸 빔), 나중 줄 `GET …/b 200 → … 응답 2B`. 원인 [추측: 출력]: 테스트가 줄 개수 2만 기다린 뒤 줄 글자를 저장해, `/b`의 결과가 그려지기 전 글자를 잡음 — WID-2b 테스트 구조의 시간 흔들림, INFRA-25와 무관. 단독 `npm.cmd test -- test/wid/wid2b-app.test.ts` → 4/4.
+  - E610 둘째(2/2, 같은 커밋): `npm.cmd test` → 종료 1, Node 504 중 실패 1·Rust 193 실패 0. 실패 = `test/wid/wid4-app.test.ts:280` "WID-4 쿼리·쌓임·갱신" **단언 실패** "위젯 건수 = main 줄 수" 1982 !== 2002. 원인 [추측: 숫자]: 부하로 2000건 중 1980건만 응답을 받았고(긍정 전제 ≥1900 통과), 응답 못 받은 20건도 main에는 기록됨 — 테스트가 "응답 받은 수 = 기록 수"로 가정. INFRA-25(hook만 바꿈)와 무관.
+  - **E610 불일치** — 정한 2번 안에 실패 0이 없음(환경 실패 0·단언 실패 2, 서로 다른 앱 테스트의 흔들림). O79에 따라 세 번째는 돌리지 않고 범위 밖 문제로 올림. INFRA-25가 바꾼 hook 테스트(Node 56개)는 두 번 모두 통과.
+  - E611 일치(구현 75ec5cd가 적용된 세션, 사용자 실제 채팅 "다음에 테스트 수정 허용할게" 2026-11-18T08:40:37Z): hook 안내 "…메시지 전체가 그 명령이 아니어서 테스트 수정을 허용하지 않았습니다…" + 셈 초기화. `node scripts/probe/infra25-real.mjs` → 허용 파일 until 07:35:44Z 그대로(active false), 기록 파일 마지막 줄 kind ignored·prompt "다음에 테스트 수정 허용할게"·prompt_id 787d2c27….
+  - E612 [탐색]: 사용자 화면에 `systemMessage` 한 줄이 보였는지 — 사용자 답 대기(다음 메시지에서 기록).
+  - 추가 실측(계획 밖): 둘째 실행 뒤 `node scripts/probe/infra25-real.mjs` → 허용 파일 until 07:35:44Z(만료)·prompt null(구현 전 hook이 쓴 사용자 허용 — 출처 필드 없음, 기대대로), 기록 파일 없음(구현 뒤 사람 메시지 아직 없음).
+
 ## 범위 밖 문제
+- [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 흔들림 1번째] `test/wid/wid2b-app.test.ts:27·30` "WP11…"이 줄 **개수**만 기다린 뒤(`rows(m)).length === 2`) 줄 글자를 `rows0`로 저장해, 둘째 요청의 결과가 아직 그려지지 않은 글자를 잡을 수 있다 → 나중 비교 "줄 그대로" 실패(2026-11-18 전체 실행 1회) [확인됨: 출력, 원인은 추측]. 같은 모양(O74): 같은 파일 57행(`length === 5` — 뒤에 줄 글자 비교가 있는지 확인 필요). 고치려면 "줄마다 상태 칸이 찬 뒤 저장"으로 — 테스트 수정(사용자 허용). 두 번째 기록되면 O65 작은 단위.
+- [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 1번째] `test/wid/wid4-app.test.ts:280` "WID-4 쿼리·쌓임·갱신"이 "위젯 건수(= c0 + 응답 받은 수) = main 줄 수"를 보는데, 부하로 응답을 못 받은 요청(2000 중 20)도 main에는 기록되어 1982 !== 2002(2026-11-18) [확인됨: 출력, 원인은 추측]. 비교 기준을 "main 줄 수 = 위젯 건수"(둘 다 기록 기준)로 바꾸는 테스트 수정(사용자 허용) 후보. 같은 모양(O74): 같은 파일 279행 waitFor도 `c0 + answered` 기준.
+- [INFRA-25 검토에서 발견, 범위 밖 — 보고서 결정 항목, infra25-cases.md X1~X5] 글자 판정으로 못 막는 사용자 결정 위조 길: B2 예약·깨우기 prompt를 Claude가 `테스트 수정 허용` 그대로 만들기, **B3 Claude가 화면 조작(computer-use)·브라우저 확장으로 자기 세션 입력창에 직접 입력(치명 — 이 세션에 도구가 노출돼 있음, 실측 안 함)** [추측]. 다음 INFRA 후보(permissions deny 또는 guard). B1 `[Artifact comment sent to Claude]` 같은 모르는 자동 턴 머리는 해제는 새 규칙으로 막히나 셈 초기화는 일어남.
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
 - [INFRA-22 중 발견, 범위 밖 — 보고서 결정 항목] 전체 `npm test`가 또 앱 테스트 흔들림으로 두 번 실패(CORE-T "CORE 시작 거절" connect EADDRINUSE, app5-regression X5 10초 안에 100줄 안 보임), 세 번째 통과 [확인됨]. INFRA-21 뒤에도 따로 묶음의 시간·포트 흔들림이 남음 [추측: 원인 미확인].
 - [INFRA-22 검토 발견, 범위 밖 — 보고서 결정 항목] guard는 `.claude/hooks/*`·`.claude/settings*.json` 편집을 막지 않는다(infra22-cases F6·Q10 [추측: 코드 읽기]) — 사용자 결정 장치 전체가 이 파일들이 안 바뀐다는 전제에 기댐. "테스트 수정 허용은 하지 마" 같은 부정문도 해제(Q6).

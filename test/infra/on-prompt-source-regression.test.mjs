@@ -64,7 +64,8 @@ test('Y7: 셈 파일이 없거나 비어 있으면 사람 입력에 아무것도
 test('Y8·Y10: 사람의 해제 입력은 만료된 해제를 새 30분으로 바꾸고 정해진 출력 모양을 낸다', () => {
   fs.mkdirSync(stateDir, { recursive: true });
   fs.writeFileSync(unlockPath, JSON.stringify({ until: Date.now() - 1 }));
-  const out = runRaw({ prompt: '이유 확인했어. 테스트 수정 허용' });
+  // [INFRA-25] 허용은 메시지 전체가 명령일 때만(R1·R8) — 입력을 단독 명령으로. 문장 속 키워드는 infra25-prompt.test.mjs가 "해제 안 함"을 본다
+  const out = runRaw({ prompt: '테스트 수정 허용' });
   assert.equal(out.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
   assert.match(out.hookSpecificOutput.additionalContext, /30분간 허용했습니다/);
   const remain = JSON.parse(fs.readFileSync(unlockPath, 'utf8')).until - Date.now();
