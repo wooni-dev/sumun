@@ -148,10 +148,13 @@ pub fn run() {
     // [WID-2b] 한 번만 실행(포트마다): 포트를 잡으면 신호 이벤트를 만들고, 못 잡았는데 주인이 sumun이면 그 main을 보이게 알리고 여기서 끝난다
     // (Tauri를 띄우기 전 — 창·트레이·웹뷰 없음, WP12). 주인이 sumun이 아니면 지금처럼 이유 창(WR3)
     let mut signal: Option<crate::app_single::Signal> = None;
+    // [WID-6] 잡은 포트만 트레이 툴팁에 보인다(결정 15)
+    let mut tray_port: Option<u16> = None;
     let state = match port::port_from_args(&args) {
         Err(_) => "꺼짐(포트 값이 잘못됨)".to_string(),
         Ok(p) => match listen::bind_both(p) {
             Ok(bound) => {
+                tray_port = Some(p);
                 signal = crate::app_single::create_signal(p);
                 relay::serve_full(bound, log.clone(), relay::Limits::default(), Net::system(), settings.allow());
                 format!("켜짐 127.0.0.1:{p} · {}", settings.status())
@@ -204,7 +207,7 @@ pub fn run() {
                     let _ = hide.hide();
                 }
             });
-            crate::app_tray::install(app, tray_log.clone(), on)?;
+            crate::app_tray::install(app, tray_log.clone(), on, tray_port)?;
             // [WID-2b] 같은 포트 두 번째 실행의 신호를 기다린다(main 보이기만 — WR5)
             if let Some(sig) = signal {
                 crate::app_single::watch_signal(sig, app.handle().clone());
