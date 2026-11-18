@@ -3,6 +3,7 @@
 
 mod app;
 mod app_nav;
+mod app_single;
 mod app_tray;
 
 fn main() {

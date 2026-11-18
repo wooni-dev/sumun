@@ -145,15 +145,24 @@ pub fn run() {
     // [APP-5] 웹뷰는 이 환경 변수의 인자를 그대로 받는다 — 원격 디버깅이 들어 있으면 경고(X4)
     let remote_debug = std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_some_and(|v| webview_env::remote_debugging(&v.to_string_lossy()));
     // 이유 문구에 입력 글자를 넣지 않는다(W10)
+    // [WID-2b] 한 번만 실행(포트마다): 포트를 잡으면 신호 이벤트를 만들고, 못 잡았는데 주인이 sumun이면 그 main을 보이게 알리고 여기서 끝난다
+    // (Tauri를 띄우기 전 — 창·트레이·웹뷰 없음, WP12). 주인이 sumun이 아니면 지금처럼 이유 창(WR3)
+    let mut signal: Option<crate::app_single::Signal> = None;
     let state = match port::port_from_args(&args) {
         Err(_) => "꺼짐(포트 값이 잘못됨)".to_string(),
         Ok(p) => match listen::bind_both(p) {
             Ok(bound) => {
+                signal = crate::app_single::create_signal(p);
                 relay::serve_full(bound, log.clone(), relay::Limits::default(), Net::system(), settings.allow());
                 format!("켜짐 127.0.0.1:{p} · {}", settings.status())
             }
             Err(listen::BindError::InvalidPort) => "꺼짐(포트 값이 잘못됨)".to_string(),
-            Err(listen::BindError::InUse(_)) => format!("꺼짐(포트 {p}를 다른 프로그램이 쓰고 있음)"),
+            Err(listen::BindError::InUse(_)) => {
+                if let Some(code) = crate::app_single::notify_first(p) {
+                    std::process::exit(code);
+                }
+                format!("꺼짐(포트 {p}를 다른 프로그램이 쓰고 있음)")
+            }
         },
     };
 
@@ -196,6 +205,10 @@ pub fn run() {
                 }
             });
             crate::app_tray::install(app, tray_log.clone(), on)?;
+            // [WID-2b] 같은 포트 두 번째 실행의 신호를 기다린다(main 보이기만 — WR5)
+            if let Some(sig) = signal {
+                crate::app_single::watch_signal(sig, app.handle().clone());
+            }
             Ok(())
         })
         .run(tauri::generate_context!())
