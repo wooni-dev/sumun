@@ -168,14 +168,11 @@ test('WID-4 글자: 표식은 실행되지 않고(WD11), 숨은 문자는 표시
     ];
     const LONG = `accounts.google.com.${'a'.repeat(40)}.${'b'.repeat(40)}.evil-example.test`;
     const HIDDEN = `a${RLO}gnp.exe${LS}x${HF}.test`;
-    const targets = [...EVIL.map((e) => `${e}:443`), `${HIDDEN}:443`, `${LONG}:443`, 'short.test:443', 'xn--pple-43d.test:443', `${CYR_A}pple.test:443`, 'apple.test:443', 'xn--3e0b707e.test:443', `${FAMILY}.test:443`];
-    for (const t of targets) await connect(app.port, t);
-    // 긍정 전제: main에 표식 줄이 있음(코어가 기록함)
-    await waitFor(async () => { const r = await mainRows(app); return EVIL.every((e) => r.some((t) => t.includes(e.slice(0, 12)))); }, 5000, '긍정 전제: main에 표식 줄 셋');
-    // 위젯 줄 수는 최근 8줄 — 표식 셋은 먼저 보냈으므로 이미 밀렸을 수 있어 따로 확인한다
-    await waitFor(async () => (await widgetRows(app)).length > 0, 3000, '위젯에 줄이 보임');
+    // 표식 셋을 하나씩 보내고 main(긍정 전제 — 코어가 기록함)·위젯에 보일 때까지 기다린다.
+    // .test 이름의 CONNECT는 DNS 확인으로 늦게 기록될 수 있어 main은 넉넉히 기다린다
     for (const e of EVIL) {
       await connect(app.port, `${e}:443`);
+      await waitFor(async () => (await mainRows(app)).some((t) => t.includes(e)), 10000, `긍정 전제: main에 표식 줄 ${e}`);
       await waitFor(async () => (await widgetRows(app)).some((t) => t.includes(e)), 3000, `위젯에 표식 글자 그대로: ${e}`);
     }
     await sleep(500);
@@ -190,9 +187,15 @@ test('WID-4 글자: 표식은 실행되지 않고(WD11), 숨은 문자는 표시
     assert.equal(exec.mark, null, '전역 표식 없음');
     assert.equal(await corePaused(app), false, '표식이 실행되지 않음(멈춤 false 그대로)');
 
-    // 다시 보내서 아래 줄들이 위젯 최근 8줄 안에 있게 한다
-    for (const t of [`${HIDDEN}:443`, `${LONG}:443`, 'short.test:443', 'xn--pple-43d.test:443', `${CYR_A}pple.test:443`, 'apple.test:443', 'xn--3e0b707e.test:443', `${FAMILY}.test:443`]) await connect(app.port, t);
-    await waitFor(async () => (await widgetRows(app)).some((t) => t.includes(FAMILY)), 3000, '위젯에 마지막 줄(이모지)');
+    // 표시 줄 여덟(위젯 최근 8줄과 같은 수)을 이번에 처음 보내고, 여덟 줄이 모두 위젯에 보일 때까지 기다린다
+    // (같은 글자의 옛 줄이 없어야 기다림이 이번 줄을 본다 — 이름 확인이 늦어도 20초까지)
+    const SHOW = [HIDDEN, LONG, 'short.test', 'xn--pple-43d.test', `${CYR_A}pple.test`, 'apple.test', 'xn--3e0b707e.test', `${FAMILY}.test`];
+    await Promise.all(SHOW.map((t) => connect(app.port, `${t}:443`)));
+    await waitFor(async () => {
+      const r = await widgetRows(app);
+      return ['gnp.exe', 'evil-example', 'short.test', `${HANGUK}.test`, FAMILY].every((m) => r.some((t) => t.includes(m)))
+        && r.filter((t) => t.includes(`${CYR_A}pple.test`)).length === 2 && r.some((t) => t.includes('apple.test') && !t.includes(CYR_A));
+    }, 20000, '위젯에 표시 줄 여덟');
 
     // WD12: 숨은 문자 → 표시, 원래 글자 없음, x좌표 계속 늘어남, 결과 칸이 호스트 오른쪽, 줄 높이 = 한 줄
     const h = await rowInfo(app, 'gnp.exe');
