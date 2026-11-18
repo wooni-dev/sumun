@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-18(아홉 번째 세션): **[INFRA-25] 끝** — 91ffc88..97c94f2, 병합 c8af6d7. `node scripts/check-method.mjs --id INFRA-25`(c8af6d7) → ✅ 10개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated), ➖ tree-updated(INFRA라 해당 없음)·merge-record(이 기록 커밋 뒤 ✅), ❌ 없음 [확인됨]. 고친 기존 테스트의 원래 노드(INFRA-22·INFRA-1 등)는 그 노드 검사에서 "⚠ 허용됨"으로 보일 것 [추측: O40]. 다음: WID 큰 단위 마무리. WID 보고서에 올릴 것(추가): `docs/for-me/INFRA-25.md` 알아 두실 것 1~5(B2·B3 치명 길, E610 흔들림 두 건), E612 사용자 답.
 - 2026-11-18(아홉 번째 세션): **[INFRA-25] 시작** — 브랜치 `feat/INFRA-25`(main d8e6769에서). 사용자 "추천 순서대로 해줘"(hook 오탐 INFRA → WID 큰 단위 마무리). 허용을 넓히는 hook 오탐(O66·O74). 사례 `docs/ai/infra25-cases.md`(H·N·B·R·Z·X — 추천대로). 계획은 아래 "[INFRA-25] 계획".
 - 2026-11-18(아홉 번째 세션): 사용자 "다음 작업 확인" → "테스트 수정 허용". **[WID-2b] 끝** — 허용 c832852(W11), 실측 276c255, 문서 040c618, 병합 c955148. 병합 뒤 `node scripts/check-method.mjs --id WID-2b` → 11개 ✅(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅) [확인됨]. 고친 W11의 원래 노드(CORE-1)는 `--id CORE-1`에서 "⚠ 허용됨"으로 보일 것 [추측: O40].
   - WID 하위 노드 모두 끝 → **WID 🔨 확인 대기**(O37). 다음: (추천) hook 오탐 INFRA(허용을 넓히는 오탐 — O66·O74, WID 큰 단위를 끝내기 전) → WID 큰 단위 마무리(전체 npm test → method-auditor → 목표 문서·코드만 보는 검토 에이전트 → `docs/for-me/WID-report.md` → `check-method --id WID`).
@@ -1442,7 +1443,7 @@
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
 - [INFRA-15 중 발견] Git Bash에서 `git commit -q -F "C:\Users\…\infra15-rule.txt"`가 규칙 C에 막혔다(같은 명령을 PowerShell로 실행하면 통과). 원인 미확인 — 따옴표 안 백슬래시를 Bash 쪽 파싱이 다르게 보는 것으로 [추측]. 의도한 보수적 동작인지 수정 대상(오탐)인지 아직 판단하지 않음 → INFRA 후보(PowerShell로 우회 가능해 흐름을 막지 않음).
 - ⚠ [수정 대상(오탐), INFRA 후보 — SEC 보고서 결정 4] 하위 에이전트 보고서 안의 "테스트 수정 허용" 글자로 UserPromptSubmit hook이 허용을 켠다(4회). 사용자 입력일 때만 켜야 한다(O66·O67 후보).
-  - [WID-2b 세션 종료 때 추가, 2026-11-18] 사람이 친 메시지라도 "다음 세셜에서 테스트 수정 허용할게"(미래·조건)에 허용이 켜졌다 — 글자 포함만 본다. 같은 모양(O74): 같은 hook의 "멈춤 풀기"·연속 실패 초기화도 메시지 내용과 무관하게 동작 [추측: hook 출력 "연속 실패 카운터를 초기화했습니다"]. 허용을 넓히는 오탐이라 WID 큰 단위를 끝내기 전에 INFRA로 처리하자고 보고(O66·O74). INFRA-22 검토의 Q6("…하지 마" 부정문도 해제)과 같은 갈래.
+  - ✅ [INFRA-25에서 처리 — 병합 c8af6d7] [WID-2b 세션 종료 때 추가, 2026-11-18] 사람이 친 메시지라도 "다음 세셜에서 테스트 수정 허용할게"(미래·조건)에 허용이 켜졌다 — 글자 포함만 본다. 같은 모양(O74): 같은 hook의 "멈춤 풀기"·연속 실패 초기화도 메시지 내용과 무관하게 동작 [추측: hook 출력 "연속 실패 카운터를 초기화했습니다"]. 허용을 넓히는 오탐이라 WID 큰 단위를 끝내기 전에 INFRA로 처리하자고 보고(O66·O74). INFRA-22 검토의 Q6("…하지 마" 부정문도 해제)과 같은 갈래.
 - ⚠ [INFRA-9 검토에서 발견] 테스트 코드가 `.claude/state/`(junit.xml, test-streak.json)에 직접 쓸 수 있다 — 멈춤 장치 무력화(infra9-cases.md 사례 12) [추측: 시험하지 않음]. `{ skip }`·`--test-skip-pattern`이 셈을 초기화(사례 13), 같은 이름 테스트가 셈을 섞음(사례 17).
 - ⚠ [규칙 B 한계, 의도적으로 남김] 상태 폴더 쓰기는 실행 전 패턴 검사만 한다(guard-bypass-cases.md 31, 36, 38). 최종 방어선은 PR 감사와 check-method.
 - [INFRA-16 때 볼 것] 방식 도구(scripts/test.mjs, streak.mjs, check-method big-unit-todo, hook의 테스트 경로 `test/`)는 Node 테스트 실행기(junit) 전제다. Rust 테스트(`cargo test`)의 위치·결과를 어떻게 넘길지 정해야 한다.
