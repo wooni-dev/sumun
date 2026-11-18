@@ -4,7 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- **세션 종료(2026-11-18, 아홉 번째 세션)**. 사용자: "다음 세션에서 진행할게". 지금 브랜치 `feat/WID-6`(이 기록 커밋까지), main = 0eb0337(WID-5 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
+- **2026-11-18(열 번째 세션): [WID-6] 문서까지** — 사용자 "다음 작업 파악" → "진행해" → "테스트 수정 허용". 허용 d8c7513·5dfcb7f·83be7a7, 구현 83bb4e3·cd71b7c, 실측 1f05d0e·3b4358c, E618~E623 모두 일치(아래 "[WID-6] 계획" 실측). 다음: 병합 → check-method → 병합 뒤 기록 → INFRA(결정 3 도구 막기 + O85~O91). WID는 이 문서 커밋에서 ✅(보고서 승인 조건 "WID-5·WID-6 뒤").
+- 2026-11-18(아홉 번째 세션) 세션 종료. 사용자: "다음 세션에서 진행할게". 그때 브랜치 `feat/WID-6`, main = 0eb0337(WID-5 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [WID-2b] 마무리(허용 c832852, 병합 c955148), [INFRA-25] hook 허용은 메시지 전체가 명령일 때만(허용 5924808, 병합 c8af6d7), WID 큰 단위 마무리(전체 697개 실패 0, 감사, 검토, `docs/for-me/WID-report.md`, 승인 5cd43e3 — WID-5·WID-6 뒤 ✅), [WID-5] 위젯 호스트 칸(병합 3c16d82, O26 결함 1건).
   - **다음 세션 첫 일: WID-6 이어서** — 계획 c84c536·새 테스트 13667fe까지 커밋. ① stub 다시 두기(`src/core/tray.rs`에 `tooltip_at` — 13667fe 메시지대로, 세션 끝에 지움) ② 사용자 채팅 "테스트 수정 허용"(단독으로) → 기존 테스트 다섯 곳 수정(계획 ①은 따로 커밋 — O72), E620(O68) ③ 구현(`tray.rs` `tooltip_at`·`app_tray.rs` `install` 포트·`app.rs` 포트 전달) → E621 ④ E622 전체 ⑤ 실측 스크립트 `scripts/probe/wid6/real.mjs`(UIA 읽기만) `[WID-6] 실측` 커밋 → E623 ⑥ 문서·병합·check-method·병합 뒤 기록 ⑦ WID ✅(보고서 머리·목적 나무) ⑧ INFRA(결정 3 도구 막기 + O85~O91 반영).
   - 실측 기록(WID-6): E618 일치 — stub에서 `npm.cmd run test:red -- test/wid/wid6_tray.rs` → 2개 단언 실패·오류 0. E619 일치 — `npm.cmd test -- test/wid/wid6-widget-dom-regression.test.ts` → 1/1(구조 수정 1회 — 13667fe 메시지).
@@ -1484,6 +1485,16 @@
   - E621: 구현 뒤 `npm test -- test/wid/wid6_tray.rs test/wid/wid2_tray.rs test/wid/wid2-static.test.ts test/wid/wid2-app.test.ts test/wid/wid6-widget-dom-regression.test.ts test/wid/WID-T.test.ts` → 실패 0. 판정: 실패 0이면 일치.
   - E622: 구현 뒤 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0·WID 대기 0(O79). 판정: 2번 안에 한 번이면 일치.
   - E623(O31 실제 클라이언트 = Windows 알림 영역): 새 `node scripts/probe/wid6/real.mjs` — sumun `--port=P`를 켜고 `scripts/probe/wid2/tray.ps1 -Do read`(UIA 읽기만)로 아이콘 이름에 `:P`와 `기록 중 · 0건`이 함께 있음, curl 한 번 뒤 2초 안에 `· 1건`. 판정: 둘 다면 일치.
+- 실측 (명령 원문):
+  - E618 일치(테스트 커밋 전, stub): `npm.cmd run test:red -- test/wid/wid6_tray.rs` → 2개 단언 실패(assert_eq 1·assert_ne 1)·오류 0.
+  - E619 일치(구현 전): `npm.cmd test -- test/wid/wid6-widget-dom-regression.test.ts` → 1/1(구조 수정 1회 — 13667fe 메시지).
+  - **테스트 수정 허용 d8c7513·5dfcb7f·83be7a7 — 허용**: 사용자 채팅 원문 "테스트 수정 허용"(2026-11-18, 열 번째 세션). d8c7513 = WD19 보안 정적 검사가 `tray::tooltip_at(`도 허용(보안 검사 넓힘 — 따로 커밋 O72, 다음 보고서 결정 항목 O61), 5dfcb7f = 흔들림 셋(wid2b-app·app8-app 결과 칸 ` 200`이 찬 뒤, wid4-app 위젯 건수 = main 줄 수), 83be7a7 = `_app.mjs` launchApp이 widget.html이 아닌 창으로 전환. 확인 코드 상태: 13667fe + 13667fe 메시지의 stub(O73).
+  - E620 일치(허용 수정 뒤, 구현 전 stub과 함께): `npm.cmd test -- test/wid/wid2-static.test.ts test/wid/wid2b-app.test.ts test/wid/wid4-app.test.ts test/app/app8-app.test.ts test/core/core1-app.test.ts` → tests 15 / fail 0, 종료 0(last-run 2026-11-18T12:54:51.423Z) — 수정 전과 같은 결과(O68).
+  - E621 일치(cd71b7c 내용): `npm.cmd test -- test/wid/wid6_tray.rs test/wid/wid2_tray.rs test/wid/wid2-static.test.ts test/wid/wid2-app.test.ts test/wid/wid6-widget-dom-regression.test.ts test/wid/WID-T.test.ts` → 12개(Node 6·Rust 6) 실패 0, 종료 0(last-run 2026-11-18T13:00:19.798Z).
+  - E622 일치(첫 실행, cd71b7c + 실측 커밋 1f05d0e): `npm.cmd test`(백그라운드) → 706개(Node 511·Rust 195) 실패 0, 종료 0, 큰 단위 대기 0(last-run 2026-11-18T13:19:31.311Z, full true).
+  - E623 일치(두 번째 실행): 첫 실행 `node scripts/probe/wid6/real.mjs`(1f05d0e 판본) → NG 2, `{"found":false}` — 화면 잠김 아님(LogonUI 없음), 새 아이콘이 숨긴 아이콘 영역에 있는데 `tray.ps1 -Do read`는 펼친 창이 있을 때만 그 안을 봄(WID-2 E590과 같은 자리). 마우스 없이 ^를 UIA 패턴으로 펼쳐 읽고 닫는 `scripts/probe/wid6/overflow-read.ps1`로 바꿈(3b4358c — diff 요지·이유는 커밋 메시지, O76). 다시 `node scripts/probe/wid6/real.mjs` → 종료 0 "결과: 모두 OK": 시작 이름 `sumun :27470 · 기록 중 · 0건`(overflow, invoke로 펼침·닫음), curl 200 뒤 1667ms에 이름 `sumun :27470 · 기록 중 · 0건 sumun :27470 · 기록 중 · 1건`(첫 툴팁 뒤에 지금 툴팁이 붙어 읽히는 UIA 표기 — E590과 같음, 실제 마우스 툴팁 표시는 미확인).
+- 계획과 달라진 점: E623의 읽기 도구(`wid2/tray.ps1 -Do read` → `wid6/overflow-read.ps1` — UIA 패턴으로 ^를 펼침. 마우스·키보드는 쓰지 않음). 범위 안 결함 없음. app6-app X15는 계획대로 고치지 않음(다음 보고서 결정 항목).
+- hook 막힘(문서 작업 중, 허용 30분이 지난 뒤): 문서 세 개를 `node -e` 한 명령으로 고치려 했더니 명령 글자에 `test/wid/…` 경로와 파일 쓰기가 함께 있어 "커밋된 테스트 파일 수정"으로 막힘 — **의도한 보수적 동작**(O45와 같은 모양). Edit 도구로 바꿈.
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
