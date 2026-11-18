@@ -5,6 +5,8 @@
 
 ## 현재
 - 2026-11-18(여덟 번째 세션): **[WID-4] 시작** — 브랜치 `feat/WID-4`(main 9bb6265에서). 사용자 "이어서 해"(그 앞의 "테스트 수정 허용"은 쓸 곳이 없어 쓰지 않음 — O78, 30분 뒤 스스로 꺼짐). 위젯 표시: 최근 8줄·건수·멈춤 단추, 기록 글자 안전. 배정 사례 그대로 씀(O59 — 새 공격면 없음 판단, 계획에 이유). 계획은 아래 "[WID-4] 계획".
+  - 테스트 결함 둘 → 사용자 "테스트 수정 허용"(2026-11-18) → 11fe939·bf57511.
+  - **[WID-4] 끝** — E596~E599 일치(E598 첫 실행 666개 실패 0, WID-T 대기 0), E600 탐색. 다음: 병합 → check-method → WID-2b(한 번만 실행 — 테스트 수정 허용 필요) → WID 큰 단위 마무리.
 - **세션 종료(2026-11-18, 일곱 번째 세션)**. 사용자: "다음 추천은 다음 세션에서 진행할게". 지금 브랜치 `main` = 이 기록 커밋(WID-3 병합 뒤 기록 d20488c 다음). 작업 트리 깨끗. GitHub push는 107825e까지(사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [WID-3] 위젯 창 틀(병합 3f28711) — 테스트 수정(사용자 허용) 5427854·7dc9251, 범위 안 결함 1건(O26 499104c).
   - **다음 세션 첫 일(추천): [WID-4] 위젯 표시** — 최근 줄(메서드·호스트·상태)·건수·멈춤 단추, 대기 파일 `ui/widget.js`(WID-T 대기 2개가 풀림). 배정 WD11~WD16·WD17(위젯)·WD21(위젯), WE1, WJ2·WJ11, wid3-cases WK13·WN5. 위젯 화면은 이미 `ui/widget.html`·`widget-frame.js`(경고)·`[data-widget-body]` 자리가 있음. 새 출력(기록 글자를 늘 위 창에)이라 O59 판단을 계획에 적기.
@@ -1317,6 +1319,21 @@
   - E598: 구현 뒤 전체 `npm test`(백그라운드, 시작 전 남은 메모리 확인) → **최대 2번 실행 중 한 번** 종료 코드 0, 실패 0, WID-T 3개가 대기가 아닌 실제 검사로 통과(WID 대기 0) (O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
   - E599(O31, 실제 클라이언트): 새 `node scripts/probe/wid4/real.mjs` — 실제 sumun을 켜고 실제 curl로 평문 `…/secret-path?token=WID4REAL`·CONNECT 하나 → 2초 안에 위젯에 두 줄(호스트 보임, 표식·경로 0), 건수 2, 앞 창이 이번 sumun main일 때만 위젯 멈춤 단추를 **실제 마우스로 클릭**(키 입력 없음) → 코어 `paused` 참·main 상태 "기록 멈춤"·앞 창 그대로, 다시 클릭 → 재개. 판정: 모두면 일치.
   - E600 [탐색]: 같은 스크립트에서 curl 끝 → 위젯 줄이 보일 때까지 시간(ms), 위젯 웹뷰 힙 스냅샷(GC 뒤)에 쿼리 표식 글자가 남는 개수(WK13 — 받은 응답이 메모리에 남는지), 위젯 화면 캡처 한 장(사용자 문서용).
+- 실측 (명령 원문):
+  - E596 일치(045ab36 커밋 전, stub): `npm.cmd run test:red -- test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts` → "[red] 13개 모두 실패" — 병렬 10개 junit 모두 ERR_ASSERTION, 앱 3개 waitFor AssertionError, 오류 0. 시작 전 남은 메모리 7,182MB.
+  - 구현 중 1(명령 이름 감싸기 판): `npm.cmd test -- test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid3-static.test.ts test/wid/wid3-static-regression.test.ts` → 16 중 15, wid4-static "WJ12·WN5" 실패(`글자가 아닌 명령 이름: ["invoke(c"]`) → 구현을 고침(부르는 곳마다 글자 그대로).
+  - 구현 중 2: `npm.cmd test -- test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts` → 글자·정적 10/10, 앱 3 중 2 통과·**1 실패** "WID-4 글자 … — 위젯에 숨은 문자 줄".
+  - **테스트 결함 둘 → 멈춤(사용자 "테스트 수정 허용" 대기, 2026-11-18)**:
+    - ① `test/wid/wid4-app.test.ts`(045ab36) 첫 테스트의 구조: 대상 11개를 한 번 보내고, 표식 셋을 다시 보낸 뒤, 표시 줄 여덟을 **다시** 보내고 `waitFor(이모지 줄)`로 기다린다. `.test` 이름의 CONNECT는 DNS 확인으로 늦게 기록되는데, 그 기다림이 **첫 번째로 보낸 같은 이모지 줄**을 보고 바로 통과해 다시 보낸 줄이 위젯에 오기 전에 검사했다 [확인됨: 저장소 밖 임시 진단 — 실행기 밖에서 같은 흐름을 돌리면 그 순간 위젯 줄이 표식 셋 + 첫 묶음 다섯이었다]. 구현은 숨은 문자 줄을 정상으로 그린다 [확인됨: 같은 임시 진단의 위젯 줄 글자]. 고칠 것(기대값 그대로 — O68): 첫 묶음을 없애고 표식 셋을 하나씩 보내 main(긍정 전제, 10초)·위젯에 보일 때까지 기다린 뒤, 표시 줄 여덟을 이번에 처음 보내고 여덟 줄이 모두 위젯에 보일 때까지(20초) 기다린다. 이 초안으로 실행기 밖에서 돌린 결과 앱 3개 모두 통과(인용하지 않음 — 허용 뒤 실제 테스트로 판정).
+    - ② `test/wid/WID-T.test.ts` 275행(WID-T 큰 단위 테스트, "WID 표시·닫기"): `document.querySelectorAll("img,svg,script,iframe,a[href],[onload],[onerror]").length === 0`은 **위젯 문서 전체**의 `script` 요소를 센다. `ui/widget.html`에는 WID-3부터 `<script src="widget-frame.js">`가 있어(지금은 text.js·widget.js도) 구현과 상관없이 늘 1 이상 → 실패. 고칠 것: 위젯 본문(`[data-widget-body]`) 안 실행 요소 0 + 문서 전체 이벤트 속성 0 + 문서의 스크립트는 같은 출처 파일(text.js·widget-frame.js·widget.js)뿐. 보안 assertion의 검사 범위를 바꾸는 것이라 O61 — WID 보고서 결정 항목에 올린다. 같은 모양(O74): `test/app/APP-T.test.ts:136`·`app1-app.test.ts:90`은 `[data-detail]` 안만 세서 해당 없음 [확인됨: grep "img,svg,script"].
+    - 같은 테스트를 실행기에서 다시 돌리지 않았다(wid4-app 첫 테스트는 red 1 + 실패 1 — 한 번 더 실패하면 멈춤 장치). 구현은 5fc7360으로 커밋(검증에 위 사정을 적음).
+  - 테스트 수정 11fe939 허용 — 사용자 메시지 원문 "테스트 수정 허용"(2026-11-18 채팅): `test/wid/wid4-app.test.ts` 첫 테스트 구조(위 ①, 기대값 그대로). O44: 045ab36 ui + 그 메시지의 stub에서 `npm.cmd run test:red -- test/wid/wid4-app.test.ts` → 3개 모두 AssertionError(main 긍정 전제 통과 뒤 위젯 단계).
+  - 테스트 수정 bf57511 허용 — 같은 허용(사용자 메시지 원문 "테스트 수정 허용", 2026-11-18), 목적별 별도 커밋(O72): `test/wid/WID-T.test.ts` "WID 표시·닫기" 실행 요소 검사 범위(위 ② — O61, WID 보고서 결정 항목). O44: 같은 stub에서 `npm.cmd test -- test/wid/WID-T.test.ts` → 3 중 1 통과(WID 보호)·2 AssertionError(고친 줄보다 앞 단계).
+  - E597 일치(bf57511): `npm.cmd test -- test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts test/wid/WID-T.test.ts test/wid/wid3-static.test.ts test/wid/wid3-static-regression.test.ts test/wid/wid3-app.test.ts` → 병렬 16/16, 따로 3/3·3/3·3/3, 실패 0, 따로 109.2초.
+  - E598 일치(bf57511, 1번 중 1번): 시작 전 남은 메모리 7,231MB·sumun 프로세스 0. `npm.cmd test` → 종료 코드 0, last-run at 2026-11-18T00:32:24.382Z·full true·total 666·failed 0·exemptFailed 0, Rust 190 실패 0, WID-T 3개 실제 검사로 통과("큰 단위 대기" 줄 없음 — 대기 0). 환경 실패 0·단언 실패 0. 묶음 시간 병렬 109.4초·따로 506.3초·포트 기다림 310.7초·Rust 19.7초.
+  - E599 일치(b84b0e2): `node scripts/probe/wid4/real.mjs "D:\secretary\sumun\docs\for-me\WID-4-widget.png"` → "결과: 모두 OK" — 실제 curl 평문 200·위젯 줄 218ms, curl CONNECT 200·위젯 `CONNECT localhost:포트 200`, 위젯 outerHTML에 표식·경로 0·건수 2, 멈춤 단추 자리(물리 1829,808)가 위젯 사각형(1416,684 502×313, 배율 1.5) 안 → 실제 마우스 클릭 → 코어 paused 참·main "기록 멈춤"·단추 "기록 다시 시작"·앞 창 그대로(1443254, 위젯 아님) → 다시 클릭 → 재개. 끝난 뒤 sumun.exe 0개.
+  - E600 [탐색](같은 실행): curl 끝 → 위젯 줄 218ms, 위젯 힙 스냅샷(GC 뒤) 2.8MB 중 표식 "WID4REAL" 0번, 캡처 `docs/for-me/WID-4-widget.png`(원격 디버깅 경고 줄 때문에 줄 자리가 줄어듦 — 문서 알아 두실 것 4).
+- 계획과 달라진 점: ① 테스트 결함 둘 → 사용자 "테스트 수정 허용"으로 11fe939(wid4-app 구조)·bf57511(WID-T 실행 요소 검사 범위 — O61) ② 구현 중 고친 것 둘(명령 이름 감싸기 → 글자 그대로, 숨은 문자만 있는 이름의 IDN 표시) — 구현 커밋 5fc7360에 묶음 ③ 사용자 문서에 위젯 캡처 PNG 더함(`docs/for-me/WID-4-widget.png`).
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
