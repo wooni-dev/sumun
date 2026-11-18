@@ -1454,6 +1454,9 @@
   - E615 둘째(2/2, 같은 커밋) **일치**: `npm.cmd test` → 종료 0, 702개(Node 509·Rust 193) 실패 0, WID 대기 0, last-run at 2026-11-18T11:59:34.178Z(환경 실패 0·단언 실패 0 — 앞 실패는 원인 기록·단독 통과 있음, O65).
   - E616 일치(b59951c 스크립트, 7b37e46 코드): `node scripts/probe/wid5/real.mjs` → 응답 ① curl 400 ② curl 400 ③④ 400, 위젯 줄 4개 `CONNECT(잘못된 대상)IDNbad-request`·`GET(주소 해석 못 함)IDNbad-request`·`GET(경로만)IDNbad-request`×2, 위젯 문서 전체에 WID5MARK·password·secret 0. "결과: 모두 OK".
   - **O26 결함(범위 안)**: 위 줄에 `IDN` 표시가 붙음 — 고정 글자에 한글이 있어 `widgetLine`의 국제 이름 판정(ASCII 밖 보이는 글자)이 참이 됨 [확인됨: E616 출력]. 고정 글자는 이름이 아니므로 IDN·섞인 문자·긴 이름 표시 없이 그대로 보여야 한다. 순서: 이 기록 → 재현 테스트(red) → 수정(O26·O81).
+  - O26 기록 d57767e → 재현 0b5b33a(`npm.cmd run test:red -- test/wid/wid5-placeholder.test.mjs` → 1개 AssertionError "IDN 표시 없음", 오류 0) → 수정 7c52f01(`npm.cmd test -- test/wid/wid5-placeholder.test.mjs test/wid/wid5-text.test.mjs test/wid/wid4-text.test.mjs test/wid/wid4-static.test.ts test/wid/wid4-app.test.ts test/wid/WID-T.test.ts` → 16/16 + 3/3 + 3/3, `node scripts/probe/wid5/real.mjs` 다시 → IDN 없는 줄 4개·표식 0·모두 OK).
+  - E617 [탐색](7c52f01): `node scripts/review/wid/widget-review.mjs` → "새어 보임"·"쿼리/경로 보임" 0줄(구현 전 A 5 + B 3). B의 `<details ontoggle>`·`<input onfocus>` CONNECT 줄은 글자로만(실행 요소 0·on* 0·paused false — 결정 6은 WID-6).
+- 계획과 달라진 점: 범위 안 결함 1건(O26 — 고정 글자에 IDN 표시), 새 재현 테스트 파일 `test/wid/wid5-placeholder.test.mjs`. 전체 `npm test`(E615)는 O26 수정 전 코드 기준 — 수정 뒤에는 위젯 관련 묶음만 돌림(전체는 WID-6 뒤 큰 단위 확인 때).
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
