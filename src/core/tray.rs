@@ -3,6 +3,7 @@
 //! - 툴팁·메뉴에는 기록 글자(호스트·URL)를 넣지 않는다: 숨은 문자 표시를 할 수 없고 128칸에서 잘린다(WD19).
 //! - 건수 = 앱을 켠 뒤 기록한 총수(`FlowLog::recorded`). 멈춤 중에는 늘지 않고, 보관 상한으로 지워도 줄지 않는다(WJ5 (나)).
 //! - 갱신은 `TICK_MS`마다 바뀐 때만(WD21 — 기록마다 갱신하지 않음).
+//! - [WID-6] 앱은 포트를 붙인 `tooltip_at`을 쓴다(결정 15). `tooltip`은 포트 없는 글자로 그대로 둔다.
 use crate::core::flow::FlowLog;
 
 /// 트레이 표시를 다시 볼 간격. 초당 2번 이하
@@ -32,6 +33,16 @@ pub fn tooltip(on: bool, paused: bool, count: u64) -> String {
     }
     let state = if paused { "기록 멈춤" } else { "기록 중" };
     format!("sumun · {state} · {}건", group(count))
+}
+
+/// [WID-6] 포트를 붙인 툴팁(WID 보고서 결정 15): "sumun :8080 · 기록 중 · N건" / "sumun :8080 · 꺼짐".
+/// 포트는 숫자뿐이라 기록 글자가 들어가지 않는다(WD19). 포트를 모르면(None) `tooltip`과 같다.
+pub fn tooltip_at(port: Option<u16>, on: bool, paused: bool, count: u64) -> String {
+    let base = tooltip(on, paused, count);
+    match port {
+        Some(p) => base.replacen("sumun", &format!("sumun :{p}"), 1),
+        None => base,
+    }
 }
 
 /// 세 자리마다 쉼표(축약하지 않는다 — WE11)
