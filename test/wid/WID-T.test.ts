@@ -272,7 +272,15 @@ test('WID 표시·닫기: 위젯 줄의 표식은 실행되지 않고 숨은 문
     await waitFor(async () => (await mainRows(m)).some((t) => t.includes('<svg')), 5000, '긍정 전제: main에 표식 줄');
     await waitFor(async () => (await widgetRows(w)).some((t) => t.includes('<svg')), 3000, '위젯에 표식 글자 그대로');
     await sleep(500);
-    assert.equal(await w.ev('document.querySelectorAll("img,svg,script,iframe,a[href],[onload],[onerror]").length'), 0, '위젯에 실행 요소 0');
+    // 위젯 문서에는 화면 자신의 스크립트 요소(widget.html)가 있으므로 문서 전체가 아니라: 기록 글자가 들어가는 본문 안 실행 요소 0,
+    // 문서 전체 이벤트 속성 0, 문서의 스크립트는 같은 출처 파일뿐(WID-4 테스트 수정(사용자 허용) — WID 보고서 결정 항목, O61)
+    const ex = JSON.parse(await w.ev(`JSON.stringify({
+      inBody: document.querySelector('[data-widget-body]')?.querySelectorAll('img,svg,script,iframe,a[href],[onload],[onerror]').length ?? -1,
+      handlers: document.querySelectorAll('[onload],[onerror]').length,
+      scripts: [...document.scripts].map((s) => s.getAttribute('src')) })`));
+    assert.equal(ex.inBody, 0, `위젯 본문에 실행 요소 0: ${JSON.stringify(ex)}`);
+    assert.equal(ex.handlers, 0, '위젯 문서에 이벤트 속성 0');
+    assert.deepEqual(ex.scripts.filter((s) => !['text.js', 'widget-frame.js', 'widget.js'].includes(s)), [], `위젯 문서의 스크립트는 같은 출처 파일뿐: ${JSON.stringify(ex.scripts)}`);
     assert.match(String(await invoke(m, 'paused')), /^ok:false/, '표식이 실행되지 않음(멈춤 false 그대로)');
     // 숨은 문자(WD12): 호스트의 U+202E는 위젯에서도 ⟨U+202E⟩
     await raw(app.port, Buffer.from(`CONNECT a\u202Egnp.exe:443 HTTP/1.1\r\nHost: x\r\n\r\n`, 'utf8'));
