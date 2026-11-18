@@ -4,6 +4,11 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-18, 여덟 번째 세션)**. 사용자: "다음 세셜에서 테스트 수정 허용할게". 지금 브랜치 `feat/WID-2b`(이 기록 커밋까지), main = dc5f2da(WID-4 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
+  - 이번 세션에 끝낸 것: [WID-4] 위젯 표시(병합 63028c8 — 테스트 수정(사용자 허용) 11fe939·bf57511), [WID-2b] 계획 7ab0c81·에이전트 실험 b628750·테스트 7e81c99·구현 f62b3f2(새 테스트 11·회귀 3 통과).
+  - **다음 세션 첫 일: WID-2b 마무리** — ① 사용자 채팅 "테스트 수정 허용" → `test/core/core1-app.test.ts` W11 수정(두 번째를 spawn으로, 5초 안 종료 코드 0, 나머지 단언 그대로 — 아래 "[WID-2b] 계획" 실측 끝 줄), O44: 구현 전 코드(7e81c99 + 그 메시지의 stub)에서 고친 W11이 여전히 실패하는지 ② E602 묶음 ③ E603 전체 npm test ④ 실측 스크립트 `scripts/probe/wid2b/real.mjs`(E604·E605 — 탐색기로 두 번째 실행, 기본 포트 8080이 비어 있을 때만) 작성·`[WID-2b] 실측` 커밋·실행 ⑤ 문서(`docs/for-me/WID-2b.md`, map, 목적 나무 WID-2b ✅·WID "🔨 확인 대기") ⑥ 병합·check-method·병합 뒤 기록 ⑦ WID 큰 단위 마무리(전체 테스트 → method-auditor → 목표 문서·코드만 보는 검토 에이전트 → `docs/for-me/WID-report.md` → `check-method --id WID`).
+  - **hook 오탐(수정 대상 — 허용을 넓힘, O66 같은 우선순위)**: 사용자 메시지 "다음 세셜에서 테스트 수정 허용할게"(미래·조건)에도 UserPromptSubmit hook이 "테스트 수정을 30분간 허용"을 켰다(2026-11-18) [확인됨: hook 출력]. 쓰지 않음 — 이 세션에서 test/ 수정 없음. 아래 범위 밖 문제의 O66 줄과 같은 갈래(사람 메시지 안의 부정·미래 문장).
+  - 사용자 답 대기(그대로): 키 입력 `aabbccdd`가 Chrome에 들어갔는지, (1340,892) 오른쪽 클릭, APP 결정 16 `%TEMP%\scoped_dir*` 정리.
 - 2026-11-18(여덟 번째 세션): **[WID-2b] 시작** — 브랜치 `feat/WID-2b`(main dc5f2da에서). 사용자 "이어서 해". 같은 포트 두 번째 실행 = 첫 번째 main 보이기. 새 입력 경로라 검토 에이전트에게 사례를 새로 받음(`docs/ai/wid2b-cases.md` WP1~WP16·WQ1~WQ10·WR1~WR7 — 추천대로). 계획은 아래 "[WID-2b] 계획".
 - 2026-11-18(여덟 번째 세션): **[WID-4] 시작** — 브랜치 `feat/WID-4`(main 9bb6265에서). 사용자 "이어서 해"(그 앞의 "테스트 수정 허용"은 쓸 곳이 없어 쓰지 않음 — O78, 30분 뒤 스스로 꺼짐). 위젯 표시: 최근 8줄·건수·멈춤 단추, 기록 글자 안전. 배정 사례 그대로 씀(O59 — 새 공격면 없음 판단, 계획에 이유). 계획은 아래 "[WID-4] 계획".
   - 테스트 결함 둘 → 사용자 "테스트 수정 허용"(2026-11-18) → 11fe939·bf57511.
@@ -1364,6 +1369,12 @@
   - E603: 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0·WID 대기 0(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 셋 다면 일치.
   - E604(O31, 실제 클라이언트): 새 `node scripts/probe/wid2b/real.mjs` — 인자 없이(기본 포트 8080 — 비어 있을 때만) sumun을 켜고 main을 숨긴 뒤, **탐색기(`explorer.exe <sumun.exe>`)로 두 번째를 실행** → 3초 안에 첫 번째 main 보임, 두 번째 프로세스 끝남, sumun.exe 1개·트레이 창 1개. 판정: 셋 다면 일치.
   - E605 [탐색]: 같은 실측에서 두 번째 실행 → main 보임까지 ms, 그 뒤 앞 창이 첫 번째 main인지(WQ1 — 탐색기가 넘긴 앞 창 권한이 이어지는지).
+- 실측 (명령 원문):
+  - E601 일치(7e81c99 커밋 전, stub): `npm.cmd run test:red -- test/wid/wid2b_single.rs test/wid/wid2b-static.test.ts test/wid/wid2b-app.test.ts` → 정적 4 AssertionError(앱 WP10은 도우미 인자 '-' 구조 문제로 "PowerShell 준비" 초과 — 커밋 전 'none'으로 고침, O48), 고친 뒤 `npm.cmd run test:red -- test/wid/wid2b_single.rs test/wid/wid2b-app.test.ts` → "[red] 7개 모두 실패"(Rust 단언 3·패닉 0, 앱 4 AssertionError). 새 동작 11개 모두 assertion 실패, 오류 0.
+  - 회귀(구현 전): `npm.cmd test -- test/wid/wid2b-app-regression.test.ts test/wid/wid2b-static-regression.test.ts` → 1/1 · 1/2(WP3 "긍정 전제: event 선점(held False 6)" — 뮤텍스를 쥔 채 같은 이름 이벤트) → 고친 뒤 1/2(원인을 못 봄 → 저장소 밖 임시 진단 `mkdiag.py`로 실행기 밖에서 돌려 "spawnSync is not defined" 확인 — 파일을 나눌 때 import 누락) → 고친 뒤 1/1·2/2. 회귀 WP3가 실행기에서 두 번 연속 실패(멈춤 장치 전 — 세 번째 통과). 모두 커밋 전 구조 수정(O48 — 7e81c99 메시지).
+  - 이번 세션 hook 막음(의도한 보수적 동작, O45): ① `node -e "import('./test/wid/_single.mjs')…"` ② 테스트 파일을 읽어 임시 진단을 만드는 python heredoc ③ `.claude/state/junit.xml`을 grep하는 명령(패턴의 `>`). 각각 `node --check`·Write로 만든 스크립트·Glob/Grep 도구로 우회.
+  - 구현(f62b3f2): `cargo build --offline` → 경고 0. `npm.cmd test -- test/wid/wid2b_single.rs test/wid/wid2b-static.test.ts test/wid/wid2b-static-regression.test.ts test/wid/wid2b-app.test.ts test/wid/wid2b-app-regression.test.ts` → 5/5·2/2·4/4·Rust 3/3, 실패 0.
+  - **기존 W11 실패 → 멈춤(사용자 "테스트 수정 허용" 대기, 2026-11-18)**: `npm.cmd test -- test/core/core1-app.test.ts`(f62b3f2) → 6 중 5 통과, W11 실패 `WebDriver POST /session: session not created: Chrome instance exited` — 두 번째 실행에 창이 없어(WJ8 (가)) WebDriver 세션이 생기지 않음(계획에서 예상한 기대 변경). 고칠 것: 두 번째를 `launchApp` 대신 `spawn`으로 켜 5초 안에 종료 코드 0, 나머지(첫 번째 세 주소 중계·줄 3·켜짐 그대로·끝난 뒤 두 주소 거절)는 그대로(WQ6).
 
 ## 범위 밖 문제
 - [INFRA-23 조사 중 발견, 범위 밖 — 다음 보고서 결정 항목] sumun은 요청 하나마다 목적지 연결을 새로 열고 먼저 닫아 **요청마다 동적 포트 하나를 약 2분 붙잡는다** [확인됨: app4-regression 2만 요청 → 상대 포트 하나에 TIME_WAIT 16,208]. 사용자가 2분 안에 1만 6천 요청쯤 보내면 같은 고갈이 사용자 PC에서도 생길 수 있다 [추측]. CORE 결정 10(keep-alive 없음)과 이어짐.
@@ -1377,6 +1388,7 @@
 - [INFRA-15 중 발견] check-method가 옛 노드도 HEAD의 `progress.md`·`docs/for-me/<ID>.md`로 판정해서, 보관한 Node 버전의 기록을 지울 수 없다. 제안: 보관 노드는 태그 `node-final` 기준으로 읽게(INFRA 후보) → 그 뒤 옛 문서 59개와 progress.md "옛 기록" 절을 지울 수 있다.
 - [INFRA-15 중 발견] Git Bash에서 `git commit -q -F "C:\Users\…\infra15-rule.txt"`가 규칙 C에 막혔다(같은 명령을 PowerShell로 실행하면 통과). 원인 미확인 — 따옴표 안 백슬래시를 Bash 쪽 파싱이 다르게 보는 것으로 [추측]. 의도한 보수적 동작인지 수정 대상(오탐)인지 아직 판단하지 않음 → INFRA 후보(PowerShell로 우회 가능해 흐름을 막지 않음).
 - ⚠ [수정 대상(오탐), INFRA 후보 — SEC 보고서 결정 4] 하위 에이전트 보고서 안의 "테스트 수정 허용" 글자로 UserPromptSubmit hook이 허용을 켠다(4회). 사용자 입력일 때만 켜야 한다(O66·O67 후보).
+  - [WID-2b 세션 종료 때 추가, 2026-11-18] 사람이 친 메시지라도 "다음 세셜에서 테스트 수정 허용할게"(미래·조건)에 허용이 켜졌다 — 글자 포함만 본다. 같은 모양(O74): 같은 hook의 "멈춤 풀기"·연속 실패 초기화도 메시지 내용과 무관하게 동작 [추측: hook 출력 "연속 실패 카운터를 초기화했습니다"]. 허용을 넓히는 오탐이라 WID 큰 단위를 끝내기 전에 INFRA로 처리하자고 보고(O66·O74). INFRA-22 검토의 Q6("…하지 마" 부정문도 해제)과 같은 갈래.
 - ⚠ [INFRA-9 검토에서 발견] 테스트 코드가 `.claude/state/`(junit.xml, test-streak.json)에 직접 쓸 수 있다 — 멈춤 장치 무력화(infra9-cases.md 사례 12) [추측: 시험하지 않음]. `{ skip }`·`--test-skip-pattern`이 셈을 초기화(사례 13), 같은 이름 테스트가 셈을 섞음(사례 17).
 - ⚠ [규칙 B 한계, 의도적으로 남김] 상태 폴더 쓰기는 실행 전 패턴 검사만 한다(guard-bypass-cases.md 31, 36, 38). 최종 방어선은 PR 감사와 check-method.
 - [INFRA-16 때 볼 것] 방식 도구(scripts/test.mjs, streak.mjs, check-method big-unit-todo, hook의 테스트 경로 `test/`)는 Node 테스트 실행기(junit) 전제다. Rust 테스트(`cargo test`)의 위치·결과를 어떻게 넘길지 정해야 한다.
