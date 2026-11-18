@@ -124,4 +124,4 @@
      줄: "GET/login?password=SECRET1bad-request"  ← 쿼리/경로 보임
      줄 목록 안 li·span 밖 요소 수: 0, 문서 전체 on* 속성 요소 수: 0, paused: false
    ```
-6. 보고서 뒤 `node scripts/check-method.mjs --id WID` 결과는 다음 커밋에 기록합니다(big-unit-todo 근거 시각이 실행 증거 1과 같은지 함께).
+6. 보고서 뒤 `node scripts/check-method.mjs --id WID`(c81b94e): sub-nodes ✅(⚠ 허용됨 WID-T·WID-3·WID-4), merge-records ✅, big-unit-test ✅, big-unit-report ✅, big-unit-review ✅, big-unit-todo ✅ — 근거 기록 시각 2026-11-18T08:57:20.381Z = 실행 증거 1과 같은 실행(O64).
