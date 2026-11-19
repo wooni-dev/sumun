@@ -2,8 +2,24 @@
   "permissions": {
     "allow": [
       "Read(//d/secretary/ai-research/**)"
+    ],
+    "deny": [
+      "mcp__claude-in-chrome__*",
+      "mcp__computer-use__*",
+      "mcp__remote-devices__*",
+      "mcp__Claude_Browser__*",
+      "enable__*",
+      "CronCreate",
+      "ScheduleWakeup",
+      "RemoteTrigger",
+      "Skill(loop)",
+      "Skill(schedule)"
     ]
   },
+  "env": {
+    "CLAUDE_CODE_DISABLE_CRON": "1"
+  },
+  "disableAllHooks": false,
   "hooks": {
     "PreToolUse": [
       {
