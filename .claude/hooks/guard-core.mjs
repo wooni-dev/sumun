@@ -99,6 +99,24 @@ function isCommittedTest(r) {
 const MSG_TEST =
   '커밋된 테스트 파일은 수정할 수 없습니다(개발 방식: 개발 중 테스트를 고쳐서 통과시키지 않는다). 테스트가 틀렸다고 판단되면 멈추고, 이유를 사용자에게 보고하세요. 사용자가 "테스트 수정 허용"이라고 입력하면 30분간 풀립니다.';
 const MSG_STATE = 'hook 상태 폴더(.claude/state/)는 프로그램과 사용자 입력으로만 바뀝니다. Claude는 직접 쓸 수 없습니다.';
+// [INFRA-26] 사용자만 내릴 수 있는 결정(테스트 수정 허용·멈춤 풀기)을 Claude가 만들어 낼 수 있는 명령. 글자 검사라 숨기기·스크립트 파일·다른 언어는 못 잡는다(L1·Y24·Y25 — INFRA-26b·보고서)
+const msgForge = (why) =>
+  `INFRA-26: ${why} — 사용자만 내릴 수 있는 결정(테스트 수정 허용·멈춤 풀기)을 Claude가 대신 만들 수 있는 길이라 막습니다(docs/ai/infra26-cases.md). 필요하면 사용자에게 직접 해 달라고 요청하세요.`;
+const HOOKS_PATH_RE = /\.claude[\\/]+hooks[\\/]/i;
+const RUNNER_RE = /(?:^|[\s;&|("'`])(?:node|nodejs|bun|deno)(?:\.exe)?(?=[\s"'`;&|)]|$)|\bimport\s*\(|\brequire\s*\(/i;
+const NODE_CHECK_RE = /(?:^|[\s;&|("'`])node(?:\.exe)?\s+--check\b/gi;
+const CLAUDE_CMD_RE = /(?:^|[;&|(\n])\s*(?:&\s*)?(?:npx(?:\.cmd)?\s+)?["']?(?:[^\s"';&|]*[\\/])?claude(?:\.exe|\.cmd)?["']?(?=\s|$|[;&|)])/i;
+const CLAUDE_PKG_RE = /CLAUDE_CODE_EXECPATH|@anthropic-ai[\\/]claude-code|claude[-_]agent[-_]sdk/i;
+const INJECT_RE =
+  /\b(?:SendKeys|SendWait|keybd_event|SendInput|mouse_event|WriteConsoleInput\w*|AttachConsole|pyautogui|pywinauto|robotjs|nut-tree|nut-js|AutoHotkey\w*|nircmd\w*|xdotool|ValuePattern)\b|\.ahk\b|(?:^|[\s;&|("'`\\/])(?:wscript|cscript)(?:\.exe)?(?=[\s"'`;&|)]|$)/i;
+const MESSAGING_RE = /CLAUDE_CODE_MESSAGING_(?:SOCKET|TOKEN)|cc-daemon|\b(?:pipe|control)\.key\b|\.claude[\\/]+daemon\b/i;
+function forgeProblem(c) {
+  if (HOOKS_PATH_RE.test(c) && RUNNER_RE.test(c.replace(NODE_CHECK_RE, ' '))) return 'hook 파일을 직접 실행하는 명령(Y26)';
+  if (CLAUDE_PKG_RE.test(c) || CLAUDE_CMD_RE.test(c)) return 'Claude를 새로 실행하는 명령(Y27·Y28)';
+  if (INJECT_RE.test(c)) return '키 입력·붙여 넣기·입력창 채우기 API를 쓰는 명령(Y17~Y21·Y23)';
+  if (MESSAGING_RE.test(c)) return '세션 메시징 소켓·daemon 파이프·키 파일을 쓰는 명령(Y22·Y29)';
+  return null;
+}
 const msgStreak = () =>
   `같은 테스트가 ${STOP_AFTER}회 연속 실패해서 멈춘 상태입니다: ${streakHit.map(([k, n]) => `${k}(${n}회)`).join(', ')}. ` +
   `코드 수정과 테스트 재실행은 막혀 있습니다. 시도한 것과 막힌 이유를 ${PROGRESS}에 기록하고 사용자에게 보고하세요. 사용자가 답하면 초기화됩니다.`;
@@ -117,6 +135,9 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
     .replace(/\d*>\s*(\/dev\/null|\$null|NUL)\b/gi, '');
   const writes = WRITE_RE.test(cleaned);
   if (writes && STATE_PATH_RE.test(cleaned)) deny(MSG_STATE);
+  // [INFRA-26] 사용자 결정을 대신 만드는 길(docs/ai/infra26-cases.md). 데이터(커밋 메시지·실행 안 되는 heredoc)를 뺀 글자로 본다(Z7)
+  const forge = forgeProblem(cleaned);
+  if (forge) deny(msgForge(forge));
   if (RUST_TEST_RE.test(cmd) || TEST_EXE_RE.test(cmd)) deny(MSG_RUST);
   if (streakHit.length && TEST_RUN_RE.test(cmd)) deny(msgStreak());
   if (writes && TEST_PATH_RE.test(cleaned) && !unlocked()) deny(MSG_TEST);
