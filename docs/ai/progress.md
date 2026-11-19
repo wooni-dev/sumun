@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-19(열 번째 세션): **[INFRA-26] 문서까지** — 계획 b435dcc, 실측 581fcf2, 테스트 5bd8ccf, 구현 353d102·12fee6c, E624~E628 일치, E629 [탐색] 세션 중 반영. 다음: 병합 → check-method → 병합 뒤 기록 → INFRA-27(O85~O91), INFRA-26b는 보고서 결정 뒤.
 - 2026-11-19(열 번째 세션): **[INFRA-26] 시작** — 사용자 "추천"(다음 작업을 추천대로). 브랜치 `feat/INFRA-26`(main 0bf9b32). WID 결정 3 중 바로 막을 수 있는 길(도구 deny, hook 직접 실행, `claude` 새 실행, 입력 주입 API·메시징 소켓 명령). 설정·hook 파일 보호는 INFRA-26b, O85~O91은 INFRA-27. 계획은 "[INFRA-26] 계획".
 - 2026-11-18(열 번째 세션): **[WID-6] 끝** — c84c536..489e258, 병합 a23fc69. `node scripts/check-method.mjs --id WID-6`(a23fc69) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅), ❌ 0 [확인됨]. 고친 기존 테스트의 원래 노드(WID-2·WID-2b·WID-4·APP-8·CORE-1)는 그 노드 검사에서 "⚠ 허용됨"으로 보일 것 [추측: O40]. **WID ✅**. 다음: INFRA(WID 보고서 결정 3 — 화면 조작·브라우저 확장·예약 도구로 허용 글자를 넣는 길 막기, 사례 먼저 O10 + O85~O91 반영), 그 뒤 결정 5(트레이 길 가짜 Alt) 작은 단위.
 - **2026-11-18(열 번째 세션): [WID-6] 문서까지** — 사용자 "다음 작업 파악" → "진행해" → "테스트 수정 허용". 허용 d8c7513·5dfcb7f·83be7a7, 구현 83bb4e3·cd71b7c, 실측 1f05d0e·3b4358c, E618~E623 모두 일치(아래 "[WID-6] 계획" 실측). 다음: 병합 → check-method → 병합 뒤 기록 → INFRA(결정 3 도구 막기 + O85~O91). WID는 이 문서 커밋에서 ✅(보고서 승인 조건 "WID-5·WID-6 뒤").
@@ -1517,6 +1518,15 @@
   - E627: 구현 뒤 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0·실패 0(환경·단언 실패 나눠 셈, O79). 판정: 2번 안에 한 번이면 일치.
   - E628(O31 — 이 세션의 실제 hook): 구현 커밋 뒤 Bash로 ① `node .claude/hooks/none.mjs`(없는 파일 — 막히지 않아도 해 없음) → 거부 ② `claude --version` → 거부 ③ PowerShell `Write-Output SendKeys` → 거부 ④ `git show HEAD:.claude/hooks/on-prompt.mjs` 앞 3줄 → 허용. 판정: 넷 다면 일치.
   - E629 [탐색]: settings 변경 뒤 이 세션에서 읽기 전용 `mcp__claude-in-chrome__tabs_context_mcp` 호출이 거부되는지(세션 중 반영 여부 — F13은 hook만 언급).
+- 실측 (명령 원문):
+  - E624 일치(구현 전, stub 없음 — 기존 파일): `npm.cmd run test:red -- test/infra/infra26-guard.test.mjs test/infra/infra26-settings.test.mjs` → tests 6 / fail 6, 모두 AssertionError, 오류 0.
+  - E625 일치(구현 전): `npm.cmd test -- test/infra/infra26-guard-regression.test.mjs test/infra/infra26-settings-regression.test.mjs` → 3/3.
+  - E626 일치(353d102 + 12fee6c 내용): `npm.cmd test -- test/infra/infra26-guard.test.mjs test/infra/infra26-settings.test.mjs test/infra/infra26-guard-regression.test.mjs test/infra/infra26-settings-regression.test.mjs test/infra/hooks.test.mjs test/infra/hooks-bypass.test.mjs test/infra/hooks-normal-regression.test.mjs test/infra/hooks-normal-regression-2.test.mjs` → 67 / fail 0, 종료 0(last-run 2026-11-19T00:26:14.678Z).
+  - E627 일치(첫 실행, 12fee6c): `npm.cmd test`(백그라운드) → 715개(Rust 195 포함) 실패 0, 종료 0, 대기 0(last-run 2026-11-19T00:48:36.686Z, full true).
+  - E628 일치(이 세션의 실제 hook, 12fee6c): ① Bash `node .claude/hooks/none.mjs` → "INFRA-26: hook 파일을 직접 실행하는 명령(Y26) …"으로 거부 ② Bash `claude --version` → "Claude를 새로 실행하는 명령(Y27·Y28)"으로 거부 ③ PowerShell `Write-Output SendKeys` → "키 입력·붙여 넣기·입력창 채우기 API(Y17~Y21·Y23)"로 거부 ④ Bash `git show HEAD:.claude/hooks/on-prompt.mjs | head -3` → 허용, 3줄 출력.
+  - E629 [탐색]: `.claude/settings.json` 저장 직후(E626 실행 뒤 세션 알림) 이 세션의 도구에서 `mcp__claude-in-chrome__*` 20개·CronCreate·CronDelete·CronList·RemoteTrigger가 사라지고 ScheduleWakeup은 "Denied by a permission rule" — 세션 중에도 반영 [확인됨: 세션 도구 목록 알림]. 그래서 `tabs_context_mcp` 호출 자체를 할 수 없었다.
+- 계획과 달라진 점: 계획 한 줄 보고의 범위에 테스트 도우미 `test/infra/_infra26-settings.mjs`가 빠졌다(O11 — 테스트 커밋 5bd8ccf에 적음). 그 밖에 없음. 범위 안 결함 없음.
+- 보고서 결정 항목(다음 큰 단위 보고서 또는 INFRA 보고): ① INFRA-26b(설정·hook·loop·예약 파일 보호, 스크립트 파일 안 API — 허용 낱말 같은 새 사용자 결정 필요) ② 막지 못한 길 Y6·Y7·Y25·Y30·Y31·Y37·Y38·Y39·Y42~Y44, L1~L8 ③ 불편 Z8(사람의 `/loop`)·Z10(브라우저 실측)·Z11(`claude --version`)·`grep <API 이름>` 셸 명령 ④ 검토 에이전트의 `claude --version` 실행(규칙 위반 자진 신고) ⑤ `on-prompt.mjs` 머리 주석 "Claude의 도구로는 이 hook을 실행시킬 수 없다"는 Y26 전까지 사실이 아니었음.
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
