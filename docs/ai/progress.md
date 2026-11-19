@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-19(열 번째 세션): **[INFRA-27] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-27`(main 7bf2253). `[RULE]` 69fba72(O85~O91 지침·.gitignore), check-method에 O88·O90. "흔들림 대장" 절 새로 만듦 — app6-app X15가 이미 둘째(O65 작은 단위 필요). 계획은 "[INFRA-27] 계획".
 - 2026-11-19(열 번째 세션): **[INFRA-26] 끝** — b435dcc..924fcbc, 병합 f23a46e. `node scripts/check-method.mjs --id INFRA-26`(f23a46e) → ✅ 10개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated), ➖ tree-updated(INFRA)·merge-record(이 기록 커밋 뒤 ✅), ❌ 0 [확인됨]. 관찰(결정 항목 추가): 병합 전 `git checkout main`(옛 settings.json) 순간 이 세션에 막았던 도구가 다시 나타났고 병합 뒤 다시 사라짐 [확인됨: 세션 알림] — 막는 설정이 **작업 트리의 파일**이라 옛 커밋을 checkout하면 풀린다(L3과 같은 갈래). 다음: INFRA-27(O85~O91), INFRA-26b는 보고서 결정 뒤.
 - 2026-11-19(열 번째 세션): **[INFRA-26] 문서까지** — 계획 b435dcc, 실측 581fcf2, 테스트 5bd8ccf, 구현 353d102·12fee6c, E624~E628 일치, E629 [탐색] 세션 중 반영. 다음: 병합 → check-method → 병합 뒤 기록 → INFRA-27(O85~O91), INFRA-26b는 보고서 결정 뒤.
 - 2026-11-19(열 번째 세션): **[INFRA-26] 시작** — 사용자 "추천"(다음 작업을 추천대로). 브랜치 `feat/INFRA-26`(main 0bf9b32). WID 결정 3 중 바로 막을 수 있는 길(도구 deny, hook 직접 실행, `claude` 새 실행, 입력 주입 API·메시징 소켓 명령). 설정·hook 파일 보호는 INFRA-26b, O85~O91은 INFRA-27. 계획은 "[INFRA-26] 계획".
@@ -1528,6 +1529,37 @@
   - E629 [탐색]: `.claude/settings.json` 저장 직후(E626 실행 뒤 세션 알림) 이 세션의 도구에서 `mcp__claude-in-chrome__*` 20개·CronCreate·CronDelete·CronList·RemoteTrigger가 사라지고 ScheduleWakeup은 "Denied by a permission rule" — 세션 중에도 반영 [확인됨: 세션 도구 목록 알림]. 그래서 `tabs_context_mcp` 호출 자체를 할 수 없었다.
 - 계획과 달라진 점: 계획 한 줄 보고의 범위에 테스트 도우미 `test/infra/_infra26-settings.mjs`가 빠졌다(O11 — 테스트 커밋 5bd8ccf에 적음). 그 밖에 없음. 범위 안 결함 없음.
 - 보고서 결정 항목(다음 큰 단위 보고서 또는 INFRA 보고): ① INFRA-26b(설정·hook·loop·예약 파일 보호, 스크립트 파일 안 API — 허용 낱말 같은 새 사용자 결정 필요) ② 막지 못한 길 Y6·Y7·Y25·Y30·Y31·Y37·Y38·Y39·Y42~Y44, L1~L8 ③ 불편 Z8(사람의 `/loop`)·Z10(브라우저 실측)·Z11(`claude --version`)·`grep <API 이름>` 셸 명령 ④ 검토 에이전트의 `claude --version` 실행(규칙 위반 자진 신고) ⑤ `on-prompt.mjs` 머리 주석 "Claude의 도구로는 이 hook을 실행시킬 수 없다"는 Y26 전까지 사실이 아니었음.
+
+### [INFRA-27] 계획
+- 근거: WID 보고서 결정 4 (가) — 사용자 "모두 추천대로"(2026-11-18), 2026-11-19 사용자 "진행해". 브랜치 `feat/INFRA-27`(main 7bf2253에서). 규칙 변경은 앞의 `[RULE]` 69fba72(O41 — CLAUDE.md O85·O86·O87·O88·O89·O90, .gitignore O91).
+- O10·O59: 방식 검사 도구(check-method)·지침 변경이고 hook·권한·인증서를 바꾸지 않으며 새 입력 경로·권한·외부 출력이 없다 → 검토 사례 받지 않음(INFRA-24 등 check-method 단위와 같음). 허용 기록 파일은 읽기만.
+- 미확인 항목(O13): 변화 없음 — INFRA-26 계획과 같음.
+- 설계 [추측]:
+  - `scripts/check-method.mjs` `checkCommits`: 새 인자 `unlockLog`(jsonl 줄 배열)·`unlockLogSince`(ms). touchers 중 허용 커밋(allowedFix)마다 커밋 시각(`time`, ms — CLI가 `%ct`로 채움)을 봄: since 전 → "허용 기록 도입 전", `unlock` 기록 뒤 30분 안이고 그 사이 `lock`이 없으면 "허용 기록 안(시각)", 아니면 "허용 기록 밖" → 하나라도 밖이면 test-unchanged = `'check'`(⚠ 확인 필요), 모두 안·도입 전이면 지금처럼 `'warn'`, detail에 커밋마다 대조 결과. `unlockLog`가 없으면(파일 없음) since 뒤 커밋은 "허용 기록 없음" → `'check'`.
+  - `UNLOCK_LOG_SINCE` = INFRA-25 병합 c8af6d7 시각(2026-11-18 17:41:14 +0900 = 1794991274000).
+  - `checkBigUnit`: 새 인자 `beforeReport`. 참이고 보고서가 없으면 big-unit-report·big-unit-review = ➖(null) "보고서 전(O90)". 보고서가 있으면 지금처럼 판정. CLI 옵션 `--before-report`.
+  - progress.md에 "흔들림 대장" 절(O89) — 이 계획 커밋에서 만든다(아래).
+  - 새 테스트(red): `test/infra/infra27-check-method.test.mjs`(O88 셋 — 안·밖·도입 전/없음, O90 하나). 회귀: `test/infra/infra27-check-method-regression.test.mjs`(새 인자 없이 부르면 지금과 같은 결과 — 허용 커밋만 있으면 warn, 보고서 없으면 ❌).
+- 한 줄 보고: 목표 = O85~O91 반영 / 범위 = `CLAUDE.md`·`.gitignore`(`[RULE]` 69fba72), `scripts/check-method.mjs`(`checkCommits` 허용 기록 대조·`UNLOCK_LOG_SINCE`, `checkBigUnit` `beforeReport`, CLI `--before-report`·`%ct`·로그 읽기), 새 `test/infra/infra27-check-method.test.mjs`(red)·`infra27-check-method-regression.test.mjs`(회귀), `docs/ai/progress.md`(흔들림 대장), `docs/method-feedback.md`(O85~O91 반영됨), `docs/for-me/INFRA-27.md`, `docs/ai/map.md` / 하지 않을 것 = 이미 커밋된 `scripts/probe/wid1/blockprobe/gen/` 4개 파일 지우기(결정 항목), INFRA-26b, 흔들림 테스트 고치기
+- 예상 [추측] (판정 기준 포함):
+  - E630: `git check-ignore -v scripts/probe/wid1/blockprobe/gen/new.json` → `.gitignore`의 `scripts/probe/**/gen/` 줄이 나옴, `git ls-files scripts/probe | grep -c /gen/` → 4 그대로. 판정: 둘 다면 일치.
+  - E631: 구현 전 `npm run test:red -- test/infra/infra27-check-method.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0(지금 함수는 새 인자를 무시). 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E632: 구현 전 `npm test -- test/infra/infra27-check-method-regression.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E633: 구현 뒤 `npm test -- test/infra/infra27-check-method.test.mjs test/infra/infra27-check-method-regression.test.mjs test/infra/check-method.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra10-regression.test.mjs test/infra/check-method-infra24.test.mjs test/infra/check-method-infra24-regression.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E634: 구현 뒤 전체 `npm test`(백그라운드) → 최대 2번 실행 중 한 번 종료 0·실패 0(O79). 판정: 2번 안에 한 번이면 일치.
+  - E635(O31 — 실제 CLI·실제 저장소·실제 허용 기록): `node scripts/check-method.mjs --id WID-2b` → test-unchanged ⚠ 허용됨, 근거에 5dfcb7f "허용 기록 안"(unlock 2026-11-18 21:48:50 뒤 6분 35초)과 c832852 "허용 기록 도입 전". 판정: 둘 다 있으면 일치.
+
+## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
+| 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
+|---|---|---|---|---|---|
+| `test/app/app6-app.test.ts` X15 | 2026-11-17, 2026-11-18 | 환경(WebDriver 세션 실패) | 2 | APP-6 E550, WID-3 E593 | **둘째 — O65 작은 단위 필요**(WID 보고서 결정 2 ①, 원인 미확인) |
+| `test/wid/wid2b-app.test.ts` WP11 "줄 그대로" | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
+| `test/wid/wid4-app.test.ts` "쿼리·쌓임·갱신" 건수 | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
+| `test/app/app8-app.test.ts` "결정 1 실제 앱" | 2026-11-18 | 단언 | 1 | WID-5 E615 | WID-6 5dfcb7f에서 고침 |
+| `test/core/CORE-T.test.ts` "CORE 시작 거절" | 2026-11-17 | 환경(EADDRINUSE) | 1 | INFRA-22 범위 밖 | 관찰 |
+| `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
+| `test/app/app5-regression.test.ts` X5 | 2026-11-17 | 단언(10초 안 100줄) | 1 | INFRA-22 범위 밖 | 관찰 |
+| `test/app/app2-app.test.ts` X12 | 2026-11-16 | 단언(시간, 기준선 +1,500ms) | 1 | INFRA-20 범위 밖 | 관찰 |
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
