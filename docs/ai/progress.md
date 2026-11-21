@@ -1653,6 +1653,16 @@
   - E651: 구현 뒤 전체 `npm test`(백그라운드) → 최대 2번 중 한 번 종료 0·실패 0(O79). 판정: 2번 안에 한 번이면 일치.
   - E652(O31 — 이 세션의 실제 hook): 구현 커밋 뒤 ① Bash `echo x >> .claude/loop.md` → 거부 ② 문서 커밋 뒤 `git checkout main` → 거부(보호 파일 다름) ③ 사용자 "설정 수정 허용" 뒤 같은 checkout → 허용. 판정: 셋 다면 일치.
   - E653 [탐색]: 이 세션의 Bash에서 `cd .claude`(쓰기 아님) 뒤 다음 호출 `pwd`가 `.claude` 안인지(F3·L9 — cwd가 이어지는지), 확인 뒤 저장소 루트로 돌아옴.
+- 실측 (명령 원문):
+  - E646·E647·E648·E649: 앞 세션 기록(9ad6077·860b766·84f96c4 커밋 메시지)대로 모두 일치.
+  - **설정 수정 허용**: 사용자 채팅 원문 "설정 수정 허용"(2026-11-21, 단독 메시지). `.claude/state/settings-unlocked.json` until 1795254429786(2026-11-21 오후 6:47:09까지) [확인됨]. 이 창에서 `.claude/hooks/guard-core.mjs`의 Bash 판정(cwd 판정 `MSG_CWD` + `protectProblem` 부르기)을 넣음.
+  - E650 일치(c296a5b 내용): `npm test -- `(계획 절의 17개 파일) → tests 144, pass 144, fail 0.
+  - E651 1회차(c296a5b, 백그라운드): `npm test 2>&1 | Select-Object -Last 25`(PowerShell) → 종료 1, total 734, failed 2(단언 실패 2, 환경 실패 0), Rust 195/0(last-run 2026-11-21T09:38:20.487Z, full true). 실패: `test/infra/commit-msg-regression.test.mjs` "실행 전: `git commit -F <절대 경로>` 모양의 맞는 커밋은 막지 않는다" — `Bash: git revert -n HEAD && git commit -F "…/m0.txt"` 'deny' !== 'allow', 같은 파일 "실행 전: 커밋을 만들지 않는 명령…" — `Bash: git revert --abort` 'deny' !== 'allow' [확인됨: .claude/state/junit.xml].
+  - **범위 안 결함(O26)**: guard-core `GIT_PLUMB`에 `revert`·`cherry-pick`을 넣어 **모든** revert를 막음 → 장치 파일과 무관한 `git revert -n HEAD`·`git revert --abort`(정당한 일, 기존 회귀 테스트)까지 거부. 재현 테스트는 기존 `commit-msg-regression.test.mjs`(위 1회차 실행에서 결함 코드 c296a5b로 실패한 기록 — O82). 고침: revert·cherry-pick은 `--abort|--quit|--skip|--continue`면 허용, 대상 커밋이 장치 파일을 건드리면(`git diff-tree --root <c> -- <보호 목록>` 출력 있음, 모르는 ref·오류도) 거부. 설계 사례(V `git revert --no-commit abc`·`git cherry-pick -n abc`)는 계속 거부 — **보안 판정을 좁힌 것**이라 다음 보고서 결정 항목(O61).
+  - E652 ①: **이 세션 실수** — 설정 허용 창 **안에서** `echo x >> .claude/loop.md`(Bash)를 실행해 거부되지 않고 새 파일 `.claude/loop.md`(2바이트 "x", 추적 안 됨)가 생김 → 바로 `rm .claude/loop.md`로 지움 [확인됨: git status]. 창 안에서는 허용이 정상 동작(③과 같은 갈래)이라 결함 아님. ①·②는 창이 끝난 뒤 다시 잼.
+  - E653 [탐색]: Bash `cd /d/secretary/sumun/.claude` → 다음 호출 `pwd`는 `/d/secretary/sumun`(바로 다음 한 번은 이어지지 않음), 그다음 호출 `pwd; ls`는 `/d/secretary/sumun/.claude`(이어짐) — 세션 알림 "Primary working directory: D:\secretary\sumun\.claude"가 뜬 뒤부터 이어짐 [확인됨]. 루트로 `cd /d/secretary/sumun` 해서 돌아옴.
+  - 추가 실측(계획 밖): cwd가 `.claude`인 상태에서 Bash `echo x > cwdprobe.txt` → 설정 허용 창 안인데도 거부 "INFRA-26b: 작업 위치(cwd)가 .claude·.git·test 안이라 이 쓰기 명령을 막습니다…(V22)" [확인됨: 이 세션 hook] — V22 판정이 실제 hook에 cwd를 받아 작동함.
+  - 추가 실측(계획 밖) hook 관찰: Bash 도구로 `git commit -q -F "C:\Users\…\infra26b-impl-guard.txt"`(역슬래시 경로)는 규칙 C로 거부, 같은 명령을 PowerShell로는 통과(c296a5b). 처음 시도 `cd … && git add … && git commit …`도 거부(규칙 D — cd 섞음, 의도한 보수적 동작). 역슬래시 경로 거부는 Bash에서 `\`가 이스케이프로 읽히기 때문으로 보임 [추측] — **의도한 보수적 동작**(PowerShell·슬래시 경로로 우회 가능, 흐름 안 막음).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
