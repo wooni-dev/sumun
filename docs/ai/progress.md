@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열두 번째 세션): **[PKG-5] 시작** — 결정 1(가). 브랜치 `feat/PKG-5`(main cd91bcc). 계획은 "[PKG-5] 계획". 문서까지: E683~E686 일치. 다음: 병합 → check-method → PKG-6.
 - 2026-11-22(열두 번째 세션): **PKG 보고서 답** — 사용자 "추천대로"(2026-11-22 채팅) → 결정 1~12 추천(가). 다음: PKG-5 → PKG-6 → PKG-7 → launchApp 폴더(테스트 수정 허용 필요) → O92~O96·INFRA-29 반영. PKG는 PKG-5~7 뒤 ✅.
 - 2026-11-22(열두 번째 세션): **[PKG] 끝내기 절차 1~4** — 보고서 `docs/for-me/PKG-report.md`(사용자 답 대기: 결정 1★ F1 시작 거부 우회·2★ F2 제거기 연결점 삭제·3★ 시스템 프록시 판정 보강, 나머지는 추천대로 구현됨). PKG는 "🔨 확인 대기" 그대로. check-method --id PKG 모두 ✅(bf09f56 뒤). 기록은 "[PKG] 끝내기". 브랜치 main, GitHub push 안 함.
 - 2026-11-22(열두 번째 세션): **[PKG-4] 끝** — ea74912..d2993fd, 병합 11ed50a. `node scripts/check-method.mjs --id PKG-4`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 0 [확인됨]. PKG 하위 노드 모두 끝 → PKG "🔨 확인 대기". 다음: PKG 끝내기 절차(전체 npm test → method-auditor `--before-report` → 검토 에이전트 → `docs/for-me/PKG-report.md` → check-method --id PKG).
@@ -1887,6 +1888,32 @@
 - 4 실행 증거(-T 경로별 실제 클라이언트, O52): `node scripts/probe/pkg1/refuse.mjs` → 다섯 모양 exitCode 3·약 15.1~15.4초·portOpened false·windows ["sumun"], 평범한 인자 portOpened true, "결과: 모두 OK · 남은 sumun 0". `node scripts/probe/pkg4/start.mjs` → real 켜짐·경고 없음·curl 200, held 꺼짐+경고, stale 켜짐+경고, "결과: 모두 OK". CONNECT는 1의 PKG-T 흐름(curl -p). 못 본 것: 트레이 종료 확인 창(E682)·제거기 경고 표시 → 결정 9.
 - 5 기계 검사: `node scripts/check-method.mjs --id PKG`(보고서 커밋 e1312c8 뒤) → big-unit-review ❌(제목 글자 "검토 에이전트(새 컨텍스트)의 확인" — 검사는 "검토 에이전트 확인"을 찾음) → bf09f56에서 글자 고침 → 다시 실행: sub-nodes·merge-records·big-unit-test·big-unit-report·big-unit-review·big-unit-todo 모두 ✅, 하위 노드 5개 × 12규칙 모두 ✅. big-unit-todo 근거 시각 2026-11-21T16:05:30.636Z = 1의 실행(O64) [확인됨].
 - 결정 항목 1~12는 보고서. 사용자 답 뒤: PKG-5(F1)·PKG-6(F2, 설치·제거 실측 함께)·PKG-7(F3 보강)·launchApp 폴더(테스트 수정 허용 필요) 순서 제안.
+
+### [PKG-5] 계획
+- 근거: 사용자 "추천대로"(2026-11-22) — PKG 보고서 결정 1(가). 검토 에이전트 발견 F1(높음, 재현 — 짝 없는 UTF-16 서로게이트를 섞은 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`로 릴리스 시작 거부 우회)·F8(낮음 — 정책 값이 64KB를 넘으면 "없음", HKLM에 값이 있으면 HKCU를 안 봄).
+- 한 줄 보고: 목표 = 읽을 수 없는 웹뷰 위험 설정 값은 위험으로 보고 릴리스 거부, 정책은 HKLM·HKCU(64·32비트 보기) 값을 모두 봄 / 범위 = `src/core/webview_env.rs`(새 `UNREADABLE`·`env_value`, `assess`가 UNREADABLE을 위험으로, `policy_value`가 모든 하이브 값을 이어 붙이고 크기를 먼저 물음), `src/app.rs`(`run`의 판정 호출을 `env_value(std::env::var_os(k))`로), 새 `test/pkg/pkg5_unreadable.rs`·`test/pkg/pkg5-static.test.ts`(red), 문서(`docs/for-me/PKG-5.md`·`docs/ai/map.md`·`docs/ai/progress.md`·`docs/ai/purpose-tree.md`) / 하지 않을 것 = 다른 위험 Chromium 인자 판정(결정 8 — 기록만), 정책 레지스트리 쓰기(L3), 기존 테스트 수정
+- 미확인 항목(O13): 변화 없음(세션 밖 — Mac·Edge/Firefox, 사용자 답 대기 INFRA-25 E612·WID 결정 10·18·19 ③).
+- O59: F1·F8은 검토 에이전트(새 컨텍스트, 해결안 모름)가 준 사례로 이 노드에 배정됨(보고서 결정 1). 이 노드는 기존 판정의 입력을 넓게 읽을 뿐 새 입력 경로·권한·외부 출력이 없다(경고·거부 글자는 그대로) [추측] — 사례를 새로 받지 않는다. O92(승인, 반영 전) 기준으로도 새 연결·확인 창이 없다.
+- 설계 [추측]:
+  - `UNREADABLE` = 고정 표식 글자. `env_value(Option<OsString>)` = 유니코드면 그 글자, 아니면 `UNREADABLE`(값은 되비추지 않음).
+  - `assess`: 원격 디버깅 = 인자 값(환경 변수·정책)이 `UNREADABLE`을 담거나 `remote_debugging`이 참. 스크립트 디버거·런타임 폴더·데이터 폴더는 지금처럼 "비어 있지 않음"이라 UNREADABLE도 그대로 참.
+  - `policy_value`: HKLM·HKCU × 64·32비트 보기에서 찾은 값을 모두 공백으로 이어 돌려줌(F8 ②). 값마다 크기를 먼저 묻고 1MiB 넘거나 읽기 실패(크기는 알았는데)면 `UNREADABLE`(F8 ①). 키·값이 없으면 지금처럼 없음(W8).
+  - `run`: `webview_env::assess(&|k| webview_env::env_value(std::env::var_os(k)), &webview_env::policy_value)`.
+- 새 테스트(red):
+  - `test/pkg/pkg5_unreadable.rs`: ① `env_value` — 서로게이트 섞인 값 → `Some(UNREADABLE)`, 보통 값 → 그대로, 없음 → None ② `assess` — `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`·정책 AdditionalBrowserArguments(다른 값과 이어 붙인 경우 포함)가 UNREADABLE이면 remote_debug·refuse, 같은 테스트 안 긍정 전제 반대쪽(`--enable-logging`이면 refuse 아님 — W1). 스크립트 디버거·런타임 폴더·데이터 폴더 UNREADABLE도 각각 참.
+  - `test/pkg/pkg5-static.test.ts`: `src/app.rs` 판정 호출이 `env_value(std::env::var_os(`이고 `std::env::var(k).ok()` 없음, `policy_value`가 첫 값에서 바로 돌려주지 않음(`return Some(` 없음).
+  - stub(커밋 안 함, 첫 구현 커밋에 — O62): `UNREADABLE` 상수, `env_value`(지금 동작 그대로 — 유니코드 아니면 None).
+- 예상 [추측] (판정 기준 포함):
+  - E683: 테스트 커밋 전(stub) `npm run test:red -- test/pkg/pkg5_unreadable.rs test/pkg/pkg5-static.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E684: 구현 뒤 `npm test -- test/pkg/pkg5_unreadable.rs test/pkg/pkg5-static.test.ts test/pkg/pkg1_webview_env.rs test/pkg/pkg1_webview_env_regression.rs test/pkg/pkg1-static.test.ts test/pkg/pkg2_paths.rs test/pkg/pkg2-static.test.ts test/app/webview_env.rs test/core/defense_regression.rs` → 실패 0. 판정: 0이면 일치.
+  - E685: 구현 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-5-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·PKG 대기 0(O79). 판정: 2번 안에 한 번이면 일치.
+  - E686(O31 실제 클라이언트 — 릴리스 exe 직접): 전체 실행(PKG-T가 릴리스를 다시 빌드) 뒤 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/pkg-report-review/surrogate-env.ps1 -Mode surrogate`와 `-Mode benign` → 둘 다 `exited=True`·`opened=[]`(benign도 읽을 수 없는 값이라 거부), `node scripts/probe/pkg1/refuse.mjs` → "결과: 모두 OK"(평범한 인자는 열림). 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - E683 일치(테스트 커밋 전, 첫 실행): `npm run test:red -- test/pkg/pkg5_unreadable.rs test/pkg/pkg5-static.test.ts` → "5개 모두 실패", Rust 단언 3·그 밖 0, Node AssertionError 2, 오류 0(da566c8 메시지).
+  - E684 일치: `npm test -- test/pkg/pkg5_unreadable.rs test/pkg/pkg5-static.test.ts test/pkg/pkg1_webview_env.rs test/pkg/pkg1_webview_env_regression.rs test/pkg/pkg1-static.test.ts test/pkg/pkg2_paths.rs test/pkg/pkg2-static.test.ts test/app/webview_env.rs test/core/defense_regression.rs` → total 24, failed 0, Rust 17/0(last-run 2026-11-21T18:29:41.935Z) — ef38f58 메시지.
+  - E685 일치(1번째): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-5-1.log"`(PowerShell, 백그라운드) → 종료 0, total 770, failed 0, bigTodo {}, Rust 211/0(last-run 2026-11-21T18:51:27.511Z, full true).
+  - E686 일치(전체 실행 뒤 — PKG-T가 다시 빌드한 target/release/sumun.exe): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/pkg-report-review/surrogate-env.ps1 -Mode surrogate` → `exited=True code= opened=[]`, `-Mode benign` → `exited=True code= opened=[]`, `-Mode plain` → `exited=True code= opened=[]`(code 칸이 빈 것은 스크립트의 종료 코드 읽기 — PKG-4 보고서 때도 같음). `node scripts/probe/pkg1/refuse.mjs` → 다섯 모양 exitCode 3·약 15.1~15.4초·portOpened false, 평범한 인자 portOpened true, "결과: 모두 OK · 남은 sumun 0" [확인됨].
+- 계획과 달라진 점: policy_value에 엄격한 UTF-16 변환을 더함(정책 값도 lossy면 F1과 같은 구멍 — 구현 중 발견, 범위 안이라 같은 커밋에서 처리, da9f065 메시지). 셸 heredoc이 역슬래시를 지운 편집을 커밋 전에 Edit 도구로 바로잡음. 범위 안 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |

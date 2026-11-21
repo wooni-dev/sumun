@@ -9,6 +9,15 @@
 /// [PKG-1] 디버그 빌드에서 스크립트 디버거·런타임 폴더도 이 경고를 쓴다(같은 종류 — 창을 남이 조종할 수 있음).
 pub const WARNING: &str = "⚠ 원격 디버깅이 켜져 있음(다른 프로그램이 기록을 읽고 버튼을 누를 수 있음)";
 
+/// [PKG-5] 읽을 수 없는 설정 값의 표식(PKG 보고서 F1·F8). 유니코드가 아닌 환경 변수 값, 너무 커서 못 읽은 정책 값은
+/// 검사할 수 없으므로 "있음"이고, 브라우저 인자라면 원격 디버깅으로 본다(릴리스 거부). 값은 되비추지 않는다
+pub const UNREADABLE: &str = "�sumun:읽을 수 없는 값";
+
+/// [PKG-5] 환경 변수 값(원래 바이트) → 판정에 넘길 글자. 유니코드면 그대로, 아니면 `UNREADABLE`(웹뷰는 그 값을 그대로 쓴다 — F1)
+pub fn env_value(v: Option<std::ffi::OsString>) -> Option<String> {
+    v.map(|o| o.into_string().unwrap_or_else(|_| UNREADABLE.to_string()))
+}
+
 /// [PKG-1] 정책 값 이름: 실행 파일 이름, 모든 프로그램(`*`), 앱 ID(AUMID — Tauri identifier로 [추측])
 pub const POLICY_NAMES: [&str; 3] = ["sumun.exe", "*", "dev.sumun.app"];
 
@@ -42,8 +51,9 @@ pub fn assess(env: &dyn Fn(&str) -> Option<String>, policy: &dyn Fn(&str, &str) 
     let set = |v: Option<String>| v.is_some_and(|s| !s.trim().is_empty());
     let pol = |key: &str| POLICY_NAMES.iter().filter_map(|n| policy(key, n)).filter(|s| !s.trim().is_empty()).collect::<Vec<_>>();
     Assessment {
-        remote_debug: env("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_some_and(|v| remote_debugging(&v))
-            || pol("AdditionalBrowserArguments").iter().any(|v| remote_debugging(v)),
+        // [PKG-5] 읽을 수 없는 인자 값은 검사할 수 없으니 원격 디버깅으로 본다(F1·F8)
+        remote_debug: env("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_some_and(|v| v.contains(UNREADABLE) || remote_debugging(&v))
+            || pol("AdditionalBrowserArguments").iter().any(|v| v.contains(UNREADABLE) || remote_debugging(v)),
         script_debugger: set(env("WEBVIEW2_PIPE_FOR_SCRIPT_DEBUGGER")) || set(env("WEBVIEW2_WAIT_FOR_SCRIPT_DEBUGGER")),
         browser_folder: set(env("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER")) || !pol("BrowserExecutableFolder").is_empty(),
         data_folder: set(env("WEBVIEW2_USER_DATA_FOLDER")) || !pol("UserDataFolder").is_empty(),
@@ -68,34 +78,54 @@ pub fn remote_debugging(args: &str) -> bool {
     })
 }
 
-/// [PKG-1] 정책 `HKLM|HKCU\SOFTWARE\Policies\Microsoft\Edge\WebView2\<key>`의 값 `<name>`(REG_SZ·REG_EXPAND_SZ).
-/// 64비트·32비트 보기 둘 다 본다. 키·값이 없으면 None(W8 — 일반 PC는 정책이 없다). 읽기만 한다.
+/// [PKG-1] 정책 `HKLM|HKCU\SOFTWARE\Policies\Microsoft\Edge\WebView2\<key>`의 값 `<name>`(REG_SZ·REG_EXPAND_SZ). 읽기만 한다.
+/// [PKG-5] HKLM·HKCU × 64·32비트 보기에서 찾은 값을 **모두** 공백으로 이어 돌려준다 — 한 곳의 무해한 값이 다른 곳의 값을 가리지 않게(F8).
+/// 값마다 크기를 먼저 묻고, 1MiB를 넘거나 크기는 알았는데 읽지 못하면 `UNREADABLE`. 어디에도 없으면 None(W8 — 일반 PC는 정책이 없다)
 #[cfg(windows)]
 pub fn policy_value(key: &str, name: &str) -> Option<String> {
     use windows_sys::Win32::System::Registry::{
         RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ, RRF_SUBKEY_WOW6432KEY, RRF_SUBKEY_WOW6464KEY,
     };
+    const MAX: u32 = 1024 * 1024;
     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let sub = wide(&["SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\", key].concat());
     let val = wide(name);
+    let mut found: Vec<String> = Vec::new();
     for root in [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER] {
         for view in [RRF_SUBKEY_WOW6464KEY, RRF_SUBKEY_WOW6432KEY] {
-            let mut buf = vec![0u16; 32768];
+            let flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | view;
+            let mut size: u32 = 0;
+            // SAFETY: 문자열은 NUL로 끝나고, 크기만 묻는다(버퍼 없음)
+            let r = unsafe { RegGetValueW(root, sub.as_ptr(), val.as_ptr(), flags, std::ptr::null_mut(), std::ptr::null_mut(), &mut size) };
+            if r != 0 {
+                continue; // 키·값 없음(또는 다른 형)
+            }
+            if size > MAX {
+                found.push(UNREADABLE.to_string());
+                continue;
+            }
+            let mut buf = vec![0u16; size as usize / 2 + 2];
             let mut len = (buf.len() * 2) as u32;
-            // SAFETY: 버퍼와 길이는 위에서 만든 것, 문자열은 NUL로 끝난다
-            let r = unsafe {
-                RegGetValueW(root, sub.as_ptr(), val.as_ptr(), RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | view, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut len)
-            };
-            if r == 0 {
-                let n = (len as usize / 2).min(buf.len());
-                let s = String::from_utf16_lossy(&buf[..n]).trim_end_matches('\0').to_string();
-                if !s.trim().is_empty() {
-                    return Some(s);
+            // SAFETY: 버퍼와 길이는 위에서 만든 것
+            let r = unsafe { RegGetValueW(root, sub.as_ptr(), val.as_ptr(), flags, std::ptr::null_mut(), buf.as_mut_ptr().cast(), &mut len) };
+            if r != 0 {
+                found.push(UNREADABLE.to_string()); // 크기를 물은 사이에 바뀜·커짐 — 검사할 수 없음
+                continue;
+            }
+            let n = (len as usize / 2).min(buf.len());
+            // 정책 값도 짝 없는 서로게이트를 담을 수 있다 — 바꿔 읽지 않고(lossy) 읽을 수 없음으로(F1과 같은 길)
+            match String::from_utf16(&buf[..n]) {
+                Ok(s) => {
+                    let s = s.trim_end_matches('\0').to_string();
+                    if !s.trim().is_empty() {
+                        found.push(s);
+                    }
                 }
+                Err(_) => found.push(UNREADABLE.to_string()),
             }
         }
     }
-    None
+    (!found.is_empty()).then(|| found.join(" "))
 }
 
 #[cfg(not(windows))]
