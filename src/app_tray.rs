@@ -4,10 +4,12 @@
 //! - 표시 갱신은 타이머 스레드 한 곳에서 `TICK_MS`마다, 바뀐 때만(WD21).
 //! - 왼쪽 클릭·"창 열기" = main 보이기(WE7), "종료" = 앱 끝(포트·웹뷰 함께, WD23).
 //! - [WID-3] "위젯 보이기/숨기기" = 위젯 창 보이기·숨기기(wid3-cases WK4·WK5, 결정 WN2 (가)).
+//! - [PKG-4] "종료" 때 시스템 프록시가 이 프로세스 포트를 가리키면 확인 창(예/아니오, 기본 아니오 — pkg-cases K17·W3).
 use std::sync::Arc;
 use std::time::Duration;
 
 use sumun::core::flow::FlowLog;
+use sumun::core::sysproxy;
 use sumun::core::tray::{self, Action, Display};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -35,7 +37,7 @@ pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool, por
                 }
             }
             Some(Action::Show) => show_main(app),
-            Some(Action::Quit) => app.exit(0),
+            Some(Action::Quit) => quit_app(app, port),
             Some(Action::ToggleWidget) => toggle_widget(app),
             None => {}
         })
@@ -61,6 +63,31 @@ pub fn install<R: Runtime>(app: &tauri::App<R>, log: Arc<FlowLog>, on: bool, por
         }
     });
     Ok(())
+}
+
+/// [PKG-4] 트레이 "종료": 지금 시스템 프록시를 다시 읽어 이 프로세스가 bind한 포트를 가리키면 확인 창을 보이고,
+/// "예"일 때만 끝낸다(K17). 다른 sumun의 포트·포트를 못 잡은 실행은 묻지 않는다(K32·W3). 설정은 바꾸지 않는다(D11 (가))
+fn quit_app<R: Runtime>(app: &AppHandle<R>, port: Option<u16>) {
+    if !sysproxy::exit_warning(&sysproxy::read(), port) || confirm_quit() {
+        app.exit(0);
+    }
+}
+
+/// 고정 글자 확인 창(sysproxy::EXIT_WARNING). 기본 단추는 "아니오"
+#[cfg(windows)]
+fn confirm_quit() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_TOPMOST, MB_YESNO};
+    let text: Vec<u16> = sysproxy::EXIT_WARNING.encode_utf16().chain(Some(0)).collect();
+    // SAFETY: NUL로 끝나는 고정 글자와 부모 창 없음
+    let r = unsafe {
+        MessageBoxW(None, windows::core::PCWSTR(text.as_ptr()), windows::core::w!("sumun"), MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2 | MB_SETFOREGROUND | MB_TOPMOST)
+    };
+    r == IDYES
+}
+
+#[cfg(not(windows))]
+fn confirm_quit() -> bool {
+    true
 }
 
 /// [WID-3] 위젯 보이기/숨기기. 위젯은 앞 창이 되지 않는다(WK3): set_focus를 부르지 않고, 보일 때도 활성화하지 않는다.
