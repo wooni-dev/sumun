@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-1] 끝** — 9c05eba..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-1`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음(추천): **INFRA-29**(app4-batch-regression X19 흔들림 둘째 — O89, 원인부터) → PKG-2.
 - 2026-11-21(열한 번째 세션): **[PKG-1] 문서까지** — E656~E660 일치, E661 원격 디버깅 거부 PKG-T 통과, O26 결함 1(eprintln!), X19 흔들림 둘째 → INFRA-29 제안. 다음: 병합 → check-method → 병합 뒤 기록.
 - 2026-11-21(열한 번째 세션): **[PKG-1] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-1`(main 9c36c90). 계획은 "[PKG-1] 계획".
 - 2026-11-21(열한 번째 세션): **[PKG-T] 끝** — 병합, check-method ✅ 11·❌ 0. 다음: PKG-1.
