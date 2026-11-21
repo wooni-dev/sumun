@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[INFRA-29] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-29`(main ae4a103). X19 흔들림 원인 실측. 계획은 "[INFRA-29] 계획".
 - 2026-11-21(열한 번째 세션): **[PKG-1] 끝** — 9c05eba..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-1`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음(추천): **INFRA-29**(app4-batch-regression X19 흔들림 둘째 — O89, 원인부터) → PKG-2.
 - 2026-11-21(열한 번째 세션): **[PKG-1] 문서까지** — E656~E660 일치, E661 원격 디버깅 거부 PKG-T 통과, O26 결함 1(eprintln!), X19 흔들림 둘째 → INFRA-29 제안. 다음: 병합 → check-method → 병합 뒤 기록.
 - 2026-11-21(열한 번째 세션): **[PKG-1] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-1`(main 9c36c90). 계획은 "[PKG-1] 계획".
@@ -1738,6 +1739,17 @@
   - E659 일치(2번 중 2번째, 결함 고침 뒤): `npm test 2>&1 | Select-String -NotMatch '^\s+at ' | Select-String -Pattern '✖|⚠|AssertionError|큰 단위|대기 중인데|FAIL|Rust 테스트|failed' | Select-Object -Last 40`(PowerShell, 백그라운드) → 종료 0, total 742, failed 0, PKG 대기 3·실패 2(대기 중 통과 1 = 원격 디버깅 거부), Rust 198/0(last-run 2026-11-21T12:46:08.827Z, full true). 1회차 실패 둘의 원인 기록(위 O26 결함·흔들림 대장 X19)과 단독 통과(defense_regression 14/0 묶음, X19는 PKG-T 때 단독 1/0)가 있음(O79).
   - E660 일치(전체 실행 뒤, 따로): `node scripts/probe/pkg1/refuse.mjs` → 한 줄표·빗금·따옴표·`--`·스크립트 디버거 모두 exitCode 3·약 15.0~15.5초·portOpened false·windows ["sumun"](안내 창), 평범한 인자 portOpened true(1.5초, windows ["sumun 위젯","sumun",""] — exitCode 1은 스크립트의 taskkill), "결과: 모두 OK · 남은 sumun 0" [확인됨].
 - 계획과 달라진 점: E658 첫 실행 예상 밖 2개(글자 계약), 범위 안 결함 1(eprintln! — C30), E659 1회차 흔들림 X19 둘째(INFRA-29 필요 — 범위 밖). 안내 창은 15초 뒤 저절로 닫히며 끝남(PKG-T 20초 계약 때문 — 보고서 결정 항목).
+
+### [INFRA-29] 계획
+- 근거: 사용자 "진행해"(2026-11-21). 흔들림 대장 `test/app/app4-batch-regression.test.ts` X19 대리 지표 둘째(PKG-T E655·PKG-1 E659) → O89·O65 작은 단위. 두 번 다 실패 메시지를 못 봤으므로 **원인부터**.
+- 한 줄 보고: 목표 = X19 대리 지표 흔들림 원인 실측 / 범위 = 새 `scripts/probe/infra29/batch.mjs`(테스트와 같은 흐름 + 콜백마다 추가·삭제 수를 따로 기록, CPU 부하 판/부하 없는 판), `docs/ai/progress.md`, `docs/for-me/INFRA-29.md` / 하지 않을 것 = 테스트 수정, 제품(ui/main.js) 수정 — 원인이 제품이면 다음 작은 단위.
+- 미확인 항목(O13): 변화 없음.
+- 가설 [추측]: `ui/main.js` `tick`은 500줄을 그린 뒤 같은 tick에서 `dropEvicted(st)`가 코어가 지운 id 범위(`evictedUpTo+1..n`)를 한꺼번에 지운다. 부하로 창이 코어보다 뒤처지면 n이 크게 뛰어, 콜백 하나에 "추가 500 + 삭제 500 넘음"이 생겨 1,000을 넘는다. 즉 테스트 흔들림이 아니라 **부하 때 제품의 큰 한 묶음**(X19가 막으려던 긴 작업).
+- 실측 설계: 테스트와 같은 11,000줄(32 동시)을 보내며 MutationObserver 콜백마다 (추가, 삭제)를 기록 → 최대 합, 그 콜백의 추가·삭제, 1,000 넘은 콜백 수. 부하 판은 CPU 코어 수만큼 바쁜 node 자식(busy loop)을 띄운 채.
+- 예상 (판정 기준 포함):
+  - E662: 부하 없는 판 `node scripts/probe/infra29/batch.mjs` → 최대 합 ≤ 1,000. 판정: ≤ 1,000이면 일치.
+  - E663: 부하 판 `node scripts/probe/infra29/batch.mjs --load` 를 **최대 3번** → 한 번이라도 최대 합 > 1,000이고 그 콜백의 삭제 > 500이면 가설 일치(원인 = dropEvicted 한꺼번에 지움). 3번 모두 ≤ 1,000이면 불일치(재현 못 함 — 원인 미상으로 기록).
+  - E664 [탐색]: 부하 판의 1,000 넘은 콜백 수·최대 삭제 수.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
