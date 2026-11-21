@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열 번째 세션): **[INFRA-28] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-28`(main 530de06). 흔들림 둘째 두 개(app6-app X15 = launchApp 세션 시작 실패, app4-regression X19 = 부하 때 긴 작업). 새 회귀(DOM 변경 묶음) 커밋 뒤 "테스트 수정 허용" 필요. 계획은 "[INFRA-28] 계획".
 - 2026-11-21(열 번째 세션): **[INFRA-27] 끝** — 69fba72..79eb61e, 병합 f3d9b8f. `node scripts/check-method.mjs --id INFRA-27`(f3d9b8f) → ✅ 10개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated), ➖ tree-updated(INFRA)·merge-record(이 기록 커밋 뒤 ✅), ❌ 0 [확인됨]. E634·E635 불일치는 기록대로. 다음(추천 순서): ① O65 작은 단위 — `app6-app` X15·`app4-regression` X19 흔들림 고치기(테스트 수정 허용 필요) ② WID 결정 5(트레이 길 가짜 Alt) ③ INFRA-26b(설정·hook 파일 보호 — 사용자 결정 먼저) ④ 결정 항목: `scripts/probe/wid1/blockprobe/gen/` 4개 파일 지우기.
 - 2026-11-21(열 번째 세션): **[INFRA-27] 문서까지** — 사용자 "다시 돌려". E630~E633 일치, **E634 불일치**(메모리 중단 1 + 시간 단언 2개 실패, 단독 통과 — 범위 밖), **E635 불일치**(예상이 틀림 — c832852는 WID-2b 대상 파일이 아님, 검사는 설계대로). 흔들림 대장에 app4-regression X19 둘째 → O65 작은 단위 둘(app6-app X15·app4-regression X19) 필요. 다음: 병합 → check-method → 병합 뒤 기록.
 - 2026-11-19(열 번째 세션): **[INFRA-27] 구현까지, E634 중단** — `[RULE]` 69fba72, 계획 24c55f2, 테스트 2bb97f7, 구현 b3aa520. E630~E633 일치. E634 첫 전체 `npm.cmd test`(백그라운드, b3aa520)가 **시스템 메모리 부족으로 Claude Code가 강제 종료**(작업 알림 "killed … system is running low on memory") — 테스트 결과 아님, 환경 실패로 셈(O79: 2번 중 1번 사용). 알림 안내대로 다시 돌리지 않고 사용자 답을 기다림. 남은 일: E634 다시(사용자 답 뒤), E635 CLI 실측, 문서(`docs/for-me/INFRA-27.md`·map·method-feedback 반영 줄 — method-feedback은 작업 트리에 고쳐 둠, 커밋 전), 병합.
@@ -1560,6 +1561,26 @@
   - E635 **불일치**(b3aa520, 실제 저장소·실제 허용 기록): `node scripts/check-method.mjs --id WID-2b` → test-unchanged ⚠ 허용됨, 근거 "허용 기록 대조(O88): 5dfcb7f 허용 기록 안" — 5dfcb7f는 맞음. c832852는 근거에 없음: c832852가 고친 파일(`test/core/core1-app.test.ts` W11)은 WID-2b 첫 테스트 커밋의 파일이 아니라 WID-2b의 test-unchanged 대상이 아님 — **예상이 틀림**(검사 동작은 설계대로) [확인됨: 출력].
   - 추가 실측(계획 밖): 같은 이유로 c832852의 "허용 기록 도입 전"은 `--id CORE-1`에서 보일 것 [추측: 실행 안 함].
 - 계획과 달라진 점: E634·E635 불일치(위). 범위 안 결함 없음.
+
+### [INFRA-28] 계획
+- 근거: 흔들림 대장 둘째 줄 두 개(O65·O89) — `test/app/app6-app.test.ts` X15, `test/app/app4-regression.test.ts` X19. 사용자 "진행해"(2026-11-21, INFRA-27 보고의 추천 1번). 브랜치 `feat/INFRA-28`(main 530de06에서).
+- O10·O59: 테스트·테스트 도우미만 바꾸고 hook·권한·제품 코드를 바꾸지 않는다 → 검토 사례 받지 않음.
+- 미확인 항목(O13): 변화 없음.
+- 원인 [확인됨: 기록·코드 / 추측 표시]:
+  - X19: 긴 작업(longtask) 최댓값을 조용할 때 잰 기준선(늘 0ms) + 50ms와 비교 — 병렬 전체 실행의 CPU 경쟁으로 tick 하나가 길어지면 실패(52·55·179ms 기록). 기준선이 같은 부하를 담지 못해 O43의 "기준선 대비"가 실제로는 절대 시간 검사 [추측: 부하 원인].
+  - X15: 단언 실패가 아니라 WebDriver 환경 실패 — ① `POST /session … session not created … unable to connect to renderer`(APP-6 E550, 같은 모양 app5-app X20 E561 — O74) ② 세션이 만들어진 뒤 `invalid session id … browser has closed the connection`(WID-3 E593, 시작 전 메모리 6.9GB). X15 테스트 자체가 아니라 `test/core/_app.mjs` launchApp을 쓰는 모든 앱 테스트의 문제 [추측: 메모리·웹뷰 시작 경쟁].
+- 설계 [추측]:
+  - 새 회귀 `test/app/app4-batch-regression.test.ts`(O43 결정적 대리 지표): 앱에 11,000줄을 보내는 동안 `#flows`의 MutationObserver가 한 번에 받은 추가+삭제 노드 수 최댓값 ≤ 1,000(tick 하나 = 최대 500줄 받기 + 상한 넘은 만큼 지우기), 긍정 전제 — 관찰 횟수 > 0·추가 노드 합 ≥ 10,000·코어가 지움. 지금 구현에서 통과해야 함(회귀).
+  - 기존 테스트 수정(사용자 허용 — 새 테스트 커밋 뒤, 30분 안, O78. 목적마다 커밋 O72):
+    - ① `app4-regression.test.ts` X19: 긴 작업 단언을 "≤ 기준선 + 50ms" → "≤ 기준선 + 1,000ms"(멈춤 수준만 잡는 안전망 — 주 검사는 새 회귀 파일로). **원래 기대값과 바꾼 이유**를 커밋에 적음(O36). 보안 검사 아님.
+    - ② `test/core/_app.mjs` launchApp: `POST /session`이 `session not created`로 실패하면 드라이버·이번에 뜬 sumun 프로세스를 정리하고 **한 번만** 다시 시도(새 포트). 단언·기대값 변경 없음(O68). 세션 뒤 끊김(②번 모양)은 고치지 않음 — 결정 항목.
+  - 한계: DOM 변경 수는 tick 안의 O(n) 스크립트 훑기를 잡지 못한다 → 결정 항목.
+- 한 줄 보고: 목표 = 두 번째로 흔들린 앱 테스트 둘을 부하에 흔들리지 않게 / 범위 = 새 `test/app/app4-batch-regression.test.ts`(회귀 — DOM 변경 묶음 ≤ 1,000), 수정 `test/app/app4-regression.test.ts`(X19 긴 작업 상한)·`test/core/_app.mjs`(launchApp 세션 시작 재시도 한 번), `docs/for-me/INFRA-28.md`·`docs/ai/progress.md`(흔들림 대장 상태) / 하지 않을 것 = 제품 코드(`ui/main.js` 등) 변경, 세션 뒤 끊김 고치기, infra25-prompt-regression(첫째) 고치기
+- 예상 [추측] (판정 기준 포함):
+  - E636: 새 회귀 `npm test -- test/app/app4-batch-regression.test.ts` → 실패 0, 그리고 출력 메시지에 최댓값 기록. 판정: 실패 0이면 일치.
+  - E637: 허용 수정 뒤 `npm test -- test/app/app4-regression.test.ts test/app/app4-batch-regression.test.ts test/app/app6-app.test.ts test/core/core1-app.test.ts` → 실패 0(①은 기대를 넓힘, ②는 O68 수정 전과 같은 결과). 판정: 실패 0이면 일치.
+  - E638: 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 0·실패 0(환경·단언 나눠 셈, O79). 판정: 2번 안에 한 번이면 일치.
+  - E639 [탐색]: E638 실행에서 새 회귀의 DOM 변경 묶음 최댓값과 X19 긴 작업 최댓값(junit·출력에서 읽을 수 있으면).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
