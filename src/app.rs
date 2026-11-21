@@ -135,15 +135,43 @@ fn open_widget<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<()
     Ok(())
 }
 
+// [PKG-1] 릴리스 시작 거부(K35): 콘솔이 없으니 고정 글자 안내 창을 보이고, 확인을 누르거나 15초가 지나면 종료 코드 3.
+// 환경 변수·레지스트리 값은 되비추지 않는다. 포트·창·트레이·웹뷰는 아직 아무것도 만들지 않은 때다(K34)
+fn refuse_release() -> ! {
+    eprintln!("sumun: 원격 디버깅 같은 창 조종 설정이 켜져 있어 시작하지 않습니다");
+    std::thread::spawn(|| {
+        std::thread::sleep(std::time::Duration::from_secs(15));
+        std::process::exit(3);
+    });
+    #[cfg(windows)]
+    // SAFETY: 고정 글자(w!)와 부모 창 없음
+    unsafe {
+        use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MB_TOPMOST};
+        MessageBoxW(
+            None,
+            windows::core::w!("원격 디버깅·스크립트 디버거·다른 웹뷰 런타임 같은 설정이 켜져 있어 sumun을 시작하지 않습니다.\n\n이 설정이 켜져 있으면 다른 프로그램이 sumun 창에 붙어 기록(쿠키·인증 헤더 포함)을 읽고 버튼을 누를 수 있습니다.\n환경 변수 WEBVIEW2_* 와 WebView2 정책을 확인하세요."),
+            windows::core::w!("sumun"),
+            MB_OK | MB_ICONWARNING | MB_SETFOREGROUND | MB_TOPMOST,
+        );
+    }
+    std::process::exit(3)
+}
+
 pub fn run() {
     // [CORE-2] 패닉 내용(헤더 값이 들 수 있음) 대신 고정 문구만 stderr로(C30)
     guard::install_panic_hook();
+    // [PKG-1] 웹뷰를 남이 조종하게 하는 설정(원격 디버깅·스크립트 디버거·런타임 폴더 — 환경 변수와 정책, K1~K7)은
+    // 설정·포트·bind·웹뷰보다 먼저 본다(K34). 릴리스는 시작 거부, 디버그는 경고만(W2, D12)
+    let risk = webview_env::assess(&|k| std::env::var(k).ok(), &webview_env::policy_value);
+    if !cfg!(debug_assertions) && risk.refuse() {
+        refuse_release();
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     let log = Arc::new(FlowLog::new());
     // [CORE-4b] 허용 이름 목록은 시작할 때 한 번만 읽는다(A23). 상태에는 고정 문구만(M13)
     let settings = Settings::load(std::env::var_os("LOCALAPPDATA"));
-    // [APP-5] 웹뷰는 이 환경 변수의 인자를 그대로 받는다 — 원격 디버깅이 들어 있으면 경고(X4)
-    let remote_debug = std::env::var_os("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").is_some_and(|v| webview_env::remote_debugging(&v.to_string_lossy()));
+    // [APP-5] 원격 디버깅이 켜져 있으면 경고(X4). [PKG-1] 같은 종류 셋을 함께(디버그 빌드에서만 여기까지 온다)
+    let remote_debug = risk.refuse();
     // 이유 문구에 입력 글자를 넣지 않는다(W10)
     // [WID-2b] 한 번만 실행(포트마다): 포트를 잡으면 신호 이벤트를 만들고, 못 잡았는데 주인이 sumun이면 그 main을 보이게 알리고 여기서 끝난다
     // (Tauri를 띄우기 전 — 창·트레이·웹뷰 없음, WP12). 주인이 sumun이 아니면 지금처럼 이유 창(WR3)
