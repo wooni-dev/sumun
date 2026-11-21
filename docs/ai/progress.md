@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-22(열두 번째 세션): **[PKG-7] 시작** — 결정 3(가). 브랜치 `feat/PKG-7`(main b804551). 계획은 "[PKG-7] 계획".
+- 2026-11-22(열두 번째 세션): **[PKG-7] 시작** — 결정 3(가). 브랜치 `feat/PKG-7`(main b804551). 계획은 "[PKG-7] 계획". **멈춤(사용자 답 대기)**: 기존 test/pkg/pkg4-app.test.ts W3 단언이 승인된 F4 동작과 충돌 — "테스트 수정 허용" 필요(제안 (가) 고정물을 다른 sumun으로, 기대 그대로).
 - 2026-11-22(열두 번째 세션): **[PKG-6] 끝** — d3622f2..2531b72, 병합 ce5d791. `node scripts/check-method.mjs --id PKG-6`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-7(시스템 프록시 판정 보강).
 - 2026-11-22(열두 번째 세션): **[PKG-6] 시작** — 결정 2(가). 브랜치 `feat/PKG-6`(main 12fe800). 계획은 "[PKG-6] 계획". 문서까지: E687~E691 일치(E691은 세 번째 실행 — 사용자가 체크박스). 다음: 병합 → check-method → PKG-7.
 - 2026-11-22(열두 번째 세션): **[PKG-5] 끝** — 72bef56..1fe1d17, 병합 e5d5be9. `node scripts/check-method.mjs --id PKG-5`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-6(제거기 연결점 삭제 — 뒤에 설치·제거 실측은 사용자 확인).
@@ -1973,6 +1973,12 @@
   - E693: 구현 뒤 `npm test -- test/pkg/pkg7_sysproxy.rs test/pkg/pkg7-static.test.ts test/pkg/pkg7-app.test.ts test/pkg/pkg4_sysproxy.rs test/pkg/pkg4-static.test.ts test/pkg/pkg4-app.test.ts test/wid/wid2b-static.test.ts test/wid/wid2b_single.rs test/core/defense_regression.rs` → 실패 0. 판정: 0이면 일치.
   - E694: 구현 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-7-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·PKG 대기 0(O79). 판정: 2번 안에 한 번이면 일치.
   - E695(O31 실제 클라이언트): `node scripts/probe/pkg7/foreign.mjs` → 디버그 exe를 직접 켜 ① 원시 TCP 서버가 [::1]:q만 들음 + 흉내 `localhost:q` → "sumun이 아닌" 경고(F5·F4 — 전에는 STALE 오진) ② 원시 서버가 127.0.0.1:q + 흉내 `http=127.0.0.1:9 https=127.0.0.1:q`(공백 구분) → 같은 경고(F6) ③ 다른 sumun이 q를 들음 → 시스템 프록시 경고 없음·curl `-x` 200. 판정: 셋 다면 일치.
+- 실측 (명령 원문):
+  - E692 일치(테스트 커밋 전, 첫 실행): `npm run test:red -- test/pkg/pkg7_sysproxy.rs test/pkg/pkg7-static.test.ts test/pkg/pkg7-app.test.ts` → "6개 모두 실패", Rust 단언 3·그 밖 0, Node AssertionError 3, 오류 0(cd03f14 메시지).
+  - E693 첫 실행(cec71ae 작업 트리): `npm test -- test/pkg/pkg7_sysproxy.rs test/pkg/pkg7-static.test.ts test/pkg/pkg7-app.test.ts test/pkg/pkg4_sysproxy.rs test/pkg/pkg4-static.test.ts test/pkg/pkg4-app.test.ts test/wid/wid2b-static.test.ts test/wid/wid2b_single.rs test/core/defense_regression.rs` → total 34, failed 1, Rust 22/0(last-run 2026-11-21T21:16:44.489Z). **예상 밖 실패 1**: 기존 `test/pkg/pkg4-app.test.ts` "K28·W3" 둘째 단언(67행) "남이 듣는 포트면 경고 없음(W3)" — 원시 TCP 서버(sumun 아님)가 127.0.0.1:q를 듣는 고정물에 이제 FOREIGN_WARNING이 붙음. 승인된 결정 3(F4 — 남의 프로그램이면 경고)과 기존 테스트의 기대가 정면 충돌. 이 고정물은 사례 W3("sumun 둘, 프록시가 남는 쪽 포트")를 원시 서버로 흉내 낸 것이었다.
+  - 같은 모양 찾기(O74): `Grep "시스템 프록시'\), false|includes\('시스템 프록시'\)" test·scripts` → 충돌은 pkg4-app 67행 하나. PKG-T 206행(꺼진 프록시 — 대상 없음)·146행(자동 감지만)은 그대로 통과 [추측: 코드].
+  - 구현 중 정리: bind 실패 때 HELD와 FOREIGN이 같은 포트로 겹치던 것을 고른 포트를 빼고 보게(055e519) — 뒤 실행 `npm test -- test/pkg/pkg7_sysproxy.rs test/pkg/pkg7-static.test.ts test/pkg/pkg7-app.test.ts test/pkg/pkg4-static.test.ts test/pkg/pkg1-static.test.ts` → 12/0(last-run 2026-11-21T21:19:23.916Z). pkg4-app은 다시 돌리지 않음(연속 실패 셈 — O53).
+  - **멈춤**: 테스트가 틀렸다고(바뀐 결정을 따르지 않음) 판단 → 고치지 않고 사용자에게 보고(CLAUDE.md "개발 중 테스트 수정 안 함"). 제안: (가) pkg4-app 둘째 단계의 고정물을 원시 서버 → **다른 sumun 실행**(사례 W3 그대로)으로, 기대("시스템 프록시" 없음)는 그대로 / (나) 단언을 "아무도 받지 않는(STALE) 없음"으로 좁힘(보안 assertion 좁힘 — O61·O86 필요). 추천 (가). 진단 근거는 위 실행 출력(스크립트 아님 — O87: 저장소에 남긴 진단 스크립트 없음, 근거는 명령 원문·출력).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
