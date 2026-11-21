@@ -76,9 +76,13 @@
  │   │          대기 파일 src/core/sysproxy.rs
  │   ├ [PKG-1] 웹뷰 위험 설정 판정 넓힘(`-`·`/`·따옴표, 정책 레지스트리, 스크립트 디버거, 런타임 폴더) + 릴리스 시작 거부(bind·웹뷰 전, 보이는 안내)   ✅  → src/core/webview_env.rs, src/app.rs  (K1~K7·K34·K35, W1·W2·W8, D4·D12)
  │   ├ [PKG-2] 데이터 경로 하나로: 웹뷰 폴더를 `%LOCALAPPDATA%\sumun\webview`로, 같은 폴더 둘째 실행 패닉 → 고정 안내   ✅  → src/core/allow.rs, src/core/webview_env.rs, src/app.rs  (F5·F6·K8·K9·K36, D5 바꿈)
- │   ├ [PKG-3] 설치 파일: NSIS 모든 사용자(Program Files)·되돌리기 거부·WebView2 내장·릴리스 exe 검사·시작 메뉴·제거(데이터 지움 기본 꺼짐)   ✅  → tauri.conf.json, installer/hooks.nsh  (K10~K16·K38, W9·W10, D1~D3·D6·D10)
- │   └ [PKG-4] 시스템 프록시 판정(WinINet 값·이진 값·정책 하이브·WinHTTP·PAC 주소) → 종료 때 경고·다음 시작 감지·포트를 남이 쥘 때 경고, 제거기 경고   ✅  → src/core/sysproxy.rs  (K17~K32·K30, W3~W7, D7~D9·D11)
+ │   ├ [PKG-3] 설치 파일: NSIS 모든 사용자(Program Files)·되돌리기 거부·WebView2 설치 도구 포함(PKG 결정 7 — 문구 고침)·릴리스 exe 검사·시작 메뉴·제거(데이터 지움 기본 꺼짐)   ✅  → tauri.conf.json, installer/hooks.nsh  (K10~K16·K38, W9·W10, D1~D3·D6·D10)
+ │   ├ [PKG-4] 시스템 프록시 판정(WinINet 값·이진 값·정책 하이브·WinHTTP·PAC 주소) → 종료 때 경고·다음 시작 감지·포트를 남이 쥘 때 경고, 제거기 경고   ✅  → src/core/sysproxy.rs  (K17~K32·K30, W3~W7, D7~D9·D11)
+ │   ├ [PKG-5] 읽을 수 없는 웹뷰 설정 값(깨진 유니코드 환경 변수·너무 큰 정책 값)은 위험으로 보고 릴리스 거부, 정책은 HKLM·HKCU 모두   ⬜  → src/core/webview_env.rs, src/app.rs  (PKG 보고서 F1·F8, 결정 1)
+ │   ├ [PKG-6] 제거기 데이터 삭제가 연결점을 따라가지 않음 + 설치·제거 실측(데이터 삭제를 고른 제거·제거기 경고 표시)   ⬜  → installer/hooks.nsh  (F2, 결정 2·9)
+ │   └ [PKG-7] 시스템 프록시 판정 보강: 남의 프로그램이 받는 다른 포트 경고(주인 확인)·::1 확인·공백 구분 목록·socks 기본 1080   ⬜  → src/core/sysproxy.rs, src/app.rs  (F4·F5·F6, 결정 3)
  │         (PKG-T·PKG-1~4: 2026-11-21 Claude가 나눔 — 사례 docs/ai/pkg-cases.md, 결정 D1~D12 추천대로(지속 승인, D5만 바꿈 — PKG 보고서 결정 항목). 창 이동 차단(결정 2)은 WID-1로 옮김)
+ │         (PKG-5~7: 2026-11-22 PKG 보고서 결정 1~3 — 사용자 "추천대로")
  ├ [MAC] Mac 지원 ⚠ — 왜: Mac에서도 같은 프로그램. 메뉴 막대, Mac 프록시 설정 경고, .dmg            ⬜  의존: PKG
  │        ⚠ 시험할 Mac이 있는지 미정(2026-11-13 "없음"으로 가정 — 만들기는 하되 실제 시험은 Mac이 생기면)
  └ [HTTPS] 내용 복호화 — 왜: 관심이 생기면 HTTPS 내용까지 보기. 참고: 태그 node-final의 TLS·SEC     ⏸ 보류

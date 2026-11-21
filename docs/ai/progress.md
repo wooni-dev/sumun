@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열두 번째 세션): **PKG 보고서 답** — 사용자 "추천대로"(2026-11-22 채팅) → 결정 1~12 추천(가). 다음: PKG-5 → PKG-6 → PKG-7 → launchApp 폴더(테스트 수정 허용 필요) → O92~O96·INFRA-29 반영. PKG는 PKG-5~7 뒤 ✅.
 - 2026-11-22(열두 번째 세션): **[PKG] 끝내기 절차 1~4** — 보고서 `docs/for-me/PKG-report.md`(사용자 답 대기: 결정 1★ F1 시작 거부 우회·2★ F2 제거기 연결점 삭제·3★ 시스템 프록시 판정 보강, 나머지는 추천대로 구현됨). PKG는 "🔨 확인 대기" 그대로. check-method --id PKG 모두 ✅(bf09f56 뒤). 기록은 "[PKG] 끝내기". 브랜치 main, GitHub push 안 함.
 - 2026-11-22(열두 번째 세션): **[PKG-4] 끝** — ea74912..d2993fd, 병합 11ed50a. `node scripts/check-method.mjs --id PKG-4`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 0 [확인됨]. PKG 하위 노드 모두 끝 → PKG "🔨 확인 대기". 다음: PKG 끝내기 절차(전체 npm test → method-auditor `--before-report` → 검토 에이전트 → `docs/for-me/PKG-report.md` → check-method --id PKG).
 - 2026-11-22(열두 번째 세션): **[PKG-4] 시작** — 사용자 "다음 작업 진행해". 브랜치 `feat/PKG-4`(main 0c105c8). 계획은 "[PKG-4] 계획". 실제 시스템 프록시를 바꾸는 실측·설치 실측은 하지 않음(사용자 확인 필요). 문서까지: E677~E681 일치, E682 미실측. 다음: 병합 → check-method → PKG 끝내기 절차.
