@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열두 번째 세션): **[PKG-6] 시작** — 결정 2(가). 브랜치 `feat/PKG-6`(main 12fe800). 계획은 "[PKG-6] 계획". 문서까지: E687~E691 일치(E691은 세 번째 실행 — 사용자가 체크박스). 다음: 병합 → check-method → PKG-7.
 - 2026-11-22(열두 번째 세션): **[PKG-5] 끝** — 72bef56..1fe1d17, 병합 e5d5be9. `node scripts/check-method.mjs --id PKG-5`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-6(제거기 연결점 삭제 — 뒤에 설치·제거 실측은 사용자 확인).
 - 2026-11-22(열두 번째 세션): **[PKG-5] 시작** — 결정 1(가). 브랜치 `feat/PKG-5`(main cd91bcc). 계획은 "[PKG-5] 계획". 문서까지: E683~E686 일치. 다음: 병합 → check-method → PKG-6.
 - 2026-11-22(열두 번째 세션): **PKG 보고서 답** — 사용자 "추천대로"(2026-11-22 채팅) → 결정 1~12 추천(가). 다음: PKG-5 → PKG-6 → PKG-7 → launchApp 폴더(테스트 수정 허용 필요) → O92~O96·INFRA-29 반영. PKG는 PKG-5~7 뒤 ✅.
@@ -1916,6 +1917,37 @@
   - E686 일치(전체 실행 뒤 — PKG-T가 다시 빌드한 target/release/sumun.exe): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/pkg-report-review/surrogate-env.ps1 -Mode surrogate` → `exited=True code= opened=[]`, `-Mode benign` → `exited=True code= opened=[]`, `-Mode plain` → `exited=True code= opened=[]`(code 칸이 빈 것은 스크립트의 종료 코드 읽기 — PKG-4 보고서 때도 같음). `node scripts/probe/pkg1/refuse.mjs` → 다섯 모양 exitCode 3·약 15.1~15.4초·portOpened false, 평범한 인자 portOpened true, "결과: 모두 OK · 남은 sumun 0" [확인됨].
 - 계획과 달라진 점: policy_value에 엄격한 UTF-16 변환을 더함(정책 값도 lossy면 F1과 같은 구멍 — 구현 중 발견, 범위 안이라 같은 커밋에서 처리, da9f065 메시지). 셸 heredoc이 역슬래시를 지운 편집을 커밋 전에 Edit 도구로 바로잡음. 범위 안 결함 없음.
 - [PKG-5] 완료: 72bef56..1fe1d17(문서 커밋), 병합 e5d5be9. check-method --id PKG-5(병합 직후) → ✅ 11개, ➖ merge-record(이 기록 커밋에서 ✅), ❌ 0 [확인됨].
+
+### [PKG-6] 계획
+- 근거: 사용자 "추천대로"(2026-11-22) — PKG 보고서 결정 2(가)·9 ②③. 검토 에이전트 발견 F2(중간, 재현 — NSIS `RMDir /r`이 연결점을 따라가 바깥 파일을 지움, 제거기는 관리자 권한).
+- 한 줄 보고: 목표 = 제거기의 "앱 데이터 삭제"가 연결점(junction·심볼릭 링크 폴더)을 따라가지 않음 — sumun 폴더와 Tauri 기본 삭제 대상(`$LOCALAPPDATA\dev.sumun.app`·`$APPDATA\dev.sumun.app`) 모두 / 범위 = `installer/hooks.nsh`(새 `SUMUN_SAFE_RMDIR_FUNC` 매크로로 `un.SumunSafeRmDir` 함수 — 폴더마다 GetFileAttributesW로 재분석 지점(0x400)이면 링크만 지우고 들어가지 않음; PREUNINSTALL에서 체크박스를 골랐고 업데이트가 아니면 세 폴더를 이 함수로 지운 뒤 `$DeleteAppDataCheckboxState`를 0으로 — Tauri 템플릿의 `RmDir /r` 두 줄과 우리 POSTUNINSTALL이 돌지 않게; POSTUNINSTALL의 `RMDir /r` → 재귀 없는 `RMDir`(빈 폴더만), Tauri가 체크박스 때 지우던 레지스트리 기록 키는 `$SumunWiped`일 때 POSTUNINSTALL에서), 새 `test/pkg/pkg6-static.test.ts`·`test/pkg/pkg6-nsis.test.ts`(red), `scripts/probe/pkg6/*`(실측), 문서(`docs/for-me/PKG-6.md`·`docs/ai/map.md`·`docs/ai/progress.md`·`docs/ai/purpose-tree.md`) / 하지 않을 것 = Tauri NSIS 템플릿 교체(`bundle.windows.nsis.template`), 기존 테스트 수정, 시스템 프록시 변경(사용자 확인 없이), 실제 설치·제거(사용자 확인 뒤 — E691)
+- 미확인 항목(O13): 변화 없음(세션 밖 — Mac·Edge/Firefox, 사용자 답 대기 INFRA-25 E612·WID 결정 10·18·19 ③).
+- O59: F2는 검토 에이전트(해결안 모름) 사례로 이 노드에 배정(결정 2). 새 입력 경로·외부 출력 없음 — 지우는 대상은 같은 세 폴더, 하는 일은 덜 지우는 쪽 [추측]. 사례를 새로 받지 않는다. 재귀 함수는 폴더 이름(파일 시스템에서 읽은 글자)을 경로로 쓰지만, 그 폴더 안에서만 내려간다.
+- 설계 [추측]:
+  - `un.SumunSafeRmDir`(스택으로 경로): `System::Call kernel32::GetFileAttributesW` → 실패(-1)이거나 0x400이면 `RMDir "경로"`(재귀 없음 — 연결점이면 링크만 지워짐, 대상은 그대로)로 끝. 아니면 FindFirst/FindNext로 `.`·`..` 빼고 하위 폴더는 자기 자신을 부르고 파일은 `Delete`(파일 심볼릭 링크는 링크만 지워짐), 끝에 `RMDir "경로"`.
+  - 매크로 `SUMUN_SAFE_RMDIR_FUNC prefix` — hooks.nsh가 `"un."`으로 한 번 넣음(제거기 함수는 이름이 `un.`으로 시작해야 함). 시험은 같은 매크로를 `""`로 넣어 설치기 쪽에서 임시 폴더로 부른다.
+  - Tauri 템플릿 `Section Uninstall`은 PREUNINSTALL → … → 체크박스면 `RmDir /r "$APPDATA\${BUNDLEID}"`·`"$LOCALAPPDATA\${BUNDLEID}"` → POSTUNINSTALL 순서다(`target/release/nsis/x64/installer.nsi:795·866~880·883` [확인됨]). 체크박스 값을 0으로 바꾸면 그 줄들을 건너뛴다.
+- 새 테스트(red):
+  - `test/pkg/pkg6-static.test.ts`: ① hooks.nsh에 `RMDir /r`·`RmDir /r` 없음 ② `SUMUN_SAFE_RMDIR_FUNC` 매크로가 GetFileAttributesW와 0x400을 보고, 재분석 지점이면 재귀 없는 RMDir ③ PREUNINSTALL: 체크박스·업데이트 조건 안에서 세 경로(`$LOCALAPPDATA\sumun`·`$LOCALAPPDATA\${BUNDLEID}`·`$APPDATA\${BUNDLEID}`)에 `un.SumunSafeRmDir`을 부른 **뒤** `StrCpy $DeleteAppDataCheckboxState 0`.
+  - `test/pkg/pkg6-nsis.test.ts`(makensis로 실제 컴파일·실행, 임시 폴더만): 매크로를 `""`로 넣은 작은 exe로 ① 지울 폴더 안의 `webview`가 바깥 폴더로 가는 연결점 ② 지울 폴더 자체가 연결점 → 두 경우 모두 바깥 canary 그대로, 긍정 전제: 지울 폴더 안의 보통 파일·하위 폴더는 지워짐(①), 지울 경로가 없어짐(①②).
+  - stub(커밋 안 함, 첫 구현 커밋에 — O62): 매크로가 지금 동작 그대로 `RMDir /r`인 함수만 만듦.
+- 예상 [추측] (판정 기준 포함):
+  - E687: 테스트 커밋 전(stub) `npm run test:red -- test/pkg/pkg6-static.test.ts test/pkg/pkg6-nsis.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E688: 구현 뒤 `npm test -- test/pkg/pkg6-static.test.ts test/pkg/pkg6-nsis.test.ts test/pkg/pkg3-config.test.ts test/pkg/pkg3-config-regression.test.ts test/pkg/pkg4-static.test.ts` → 실패 0. 판정: 0이면 일치.
+  - E689: 구현 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-6-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·PKG 대기 0(O79). 판정: 2번 안에 한 번이면 일치.
+  - E690: `cargo tauri build`(실제 Tauri 템플릿에 hooks.nsh가 들어간 설치 파일) → 종료 0, `target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` 생김, 생성된 `target\release\nsis\x64\installer.nsi`에 `RmDir /r` 두 줄(템플릿)은 그대로지만 그 앞 PREUNINSTALL이 체크박스를 0으로 바꿈. 판정: 빌드 종료 0·파일 있음이면 일치.
+  - E691(O31 실제 클라이언트, 사용자 확인 뒤 — UAC·화면에서 체크박스): `node scripts/probe/pkg6/uninstall-wipe.mjs` — 설치 → `%LOCALAPPDATA%\sumun\webview\probe-link`를 임시 바깥 폴더(canary)로 가는 연결점으로 → 사용자가 제거 화면에서 "앱 데이터 삭제"를 골라 제거 → `%LOCALAPPDATA%\sumun` 없음·canary 그대로·설치 폴더 없음. 판정: 셋 다면 일치. 사용자가 거절·부재면 "미실측(사용자 확인 대기)"으로 적고 PKG 보고서 결정 9를 열어 둠.
+- 실측 (명령 원문):
+  - E687 일치(테스트 커밋 전, 첫 실행): `npm run test:red -- test/pkg/pkg6-static.test.ts test/pkg/pkg6-nsis.test.ts` → "4개 모두 실패", AssertionError 4·오류 0(bc54c3c 메시지).
+  - E688 일치: `npm test -- test/pkg/pkg6-static.test.ts test/pkg/pkg6-nsis.test.ts test/pkg/pkg3-config.test.ts test/pkg/pkg3-config-regression.test.ts test/pkg/pkg4-static.test.ts` → total 12, failed 0(last-run 2026-11-21T19:00:52.100Z) — 23997be 메시지.
+  - E689 일치(1번째): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-6-1.log"`(PowerShell, 백그라운드) → 종료 0, total 774, failed 0, bigTodo {}, Rust 211/0(last-run 2026-11-21T19:23:02.480Z, full true).
+  - E690 일치: `cargo tauri build *> "$env:CLAUDE_JOB_DIR\tmp\pkg6-tauri-build.log"` → 종료 0, "Finished 1 bundle at: …\sumun_0.1.0_x64-setup.exe (3.64 MiB)".
+  - **사용자 확인**: AskUserQuestion 답 "지금 진행 (Recommended)"(2026-11-22) — 실제 설치·화면 제거(UAC·체크박스는 사용자).
+  - E691 1회차(1419991 스크립트): `node scripts/probe/pkg6/uninstall-wipe.mjs target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` → 설치 exitCode 0·installed true, 연결점 ok, 제거 뒤 exitCode 0·installed true·userDataLeft ["webview"]·canary ["canary.txt"], "결과: 확인 필요" — 제거기 원본이 바로 끝나고 2분 기다림 안에 제거가 일어나지 않음, 그 뒤 제거기 프로세스 없음. 사용자 답 "다시 시도". 스크립트 고침 7ff9686(--installed·10분·남은 링크 지우기, 판정 조건 그대로 — O76).
+  - E691 2회차(`… --installed`) → installed false·instDirLeft false·userDataLeft ["webview"]·tauriLocalLeft ["EBWebView"]·canary ["canary.txt"], "결과: 확인 필요". HKLM\Software\sumun\sumun 남음(체크박스 때만 지우는 키) → 체크박스를 고르지 않은 제거로 보임 — 사용자 답 "체크 안 함 — 다시 해 보자". 남은 연결점은 `cmd /c rmdir "%LOCALAPPDATA%\sumun\webview\pkg6-probe-link"`로 링크만 지움.
+  - **E691 일치(3회차)**: `node scripts/probe/pkg6/uninstall-wipe.mjs target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` → 설치 exitCode 0, 연결점 ok, 제거 뒤 exitCode 0·installed false·instDirLeft false·userDataLeft null·tauriLocalLeft null·tauriRoamingLeft null·canary ["canary.txt"], "결과: 모두 OK" [확인됨]. 1·2회차는 코드 실패가 아니라 기다림 시간·체크박스 미선택(원인 기록 위).
+  - 추가 실측(계획 밖): 3회차 뒤 `reg query "HKLM\Software\sumun"`·`reg query "HKCU\Software\sumun"` → 둘 다 "찾을 수 없음"($SumunWiped 경로의 레지스트리 정리 동작), %TEMP%의 canary 폴더 0개 [확인됨].
+- 계획과 달라진 점: E691을 세 번 실행(위 원인). PKG 보고서 결정 9 ③(데이터 삭제를 고른 제거)과 결정 11의 옛 dev.sumun.app 지우기가 이 실측으로 끝남. 커밋 전 고친 것: Write 도구가 hooks.nsh BOM을 두 번 붙임·머리 주석의 "RMDir /r" 글자(23997be 메시지). 범위 안 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
