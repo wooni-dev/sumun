@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-T] 문서까지** — `[RULE]` 14afb19, 계획·실측·테스트, E654 일치(구조 수정 1), E655 일치(2회차 — 1회차 app4-batch-regression X19 흔들림, 단독 통과). 다음: 병합 → check-method → 병합 뒤 기록 → PKG-1(원격 디버깅 판정·릴리스 거부).
+- 2026-11-21(열한 번째 세션): **[PKG] 큰 단위 시작** — 브랜치 `feat/PKG-T`(main 다음 [SESSION] 커밋에서). `[RULE]` CLAUDE.md 설정 수정 허용 절차. 보안 사례 `docs/ai/pkg-cases.md`(K1~K38, 결정 D1~D12 추천대로 — D5만 바꿈), 작은 단위 PKG-1~4(대기 파일 src/core/sysproxy.rs). 계획은 아래 "[PKG-T] 계획".
 - 2026-11-21(열한 번째 세션): **INFRA-26b 결정 — 사용자 "추천"** → 결정 1 revert 판정 좁힘(O61)은 **그대로 둠**(모르는 ref·오류는 거부 쪽). 결정 2 CLAUDE.md에 "설정 수정 허용" 절차를 **적음** — 다음 단위(PKG-T) 맨 앞 `[RULE]` 커밋(O41). 다음: [PKG] 큰 단위 시작(PKG-T, 보안 사례 O10 먼저).
 - 2026-11-21(열한 번째 세션): **[INFRA-26b] 끝** — 752c694..b54b201, 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id INFRA-26b`(병합 직후) → ✅ 9개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·progress-updated), ➖ tree-updated(INFRA)·merge-record(기록 대기), **❌ predictions-measured — E652 판정 줄 없음**(문서 커밋 때 ②·③이 병합 때라 판정을 못 적음) → 이 기록 커밋에 "E652 일치"를 더함 [확인됨]. 결정 항목: revert 판정 좁힘(O61), CLAUDE.md에 "설정 수정 허용" 절차 넣을지, 설정 허용 창 안에서 거부 실측을 돌린 실수(loop.md 생김·지움).
 - 2026-11-21(열한 번째 세션): **[INFRA-26b] 문서까지** — 사용자 "설정 수정 허용"(2026-11-21) 창에서 guard-core Bash 판정 c296a5b, E650 일치, E651 1회차 실패 2 → O26 결함(revert 전부 막음) 기록 ff10b4e·고침 f324c50, E651 2회차 일치, E652 ① 거부, E653 [탐색] cwd 이어짐. 다음: E652 ② `git checkout main` 거부 → 사용자 "설정 수정 허용" → ③ checkout·병합 → check-method → 병합 뒤 기록.
@@ -1670,6 +1672,36 @@
   - 추가 실측(계획 밖): cwd가 `.claude`인 상태에서 Bash `echo x > cwdprobe.txt` → 설정 허용 창 안인데도 거부 "INFRA-26b: 작업 위치(cwd)가 .claude·.git·test 안이라 이 쓰기 명령을 막습니다…(V22)" [확인됨: 이 세션 hook] — V22 판정이 실제 hook에 cwd를 받아 작동함.
   - 추가 실측(계획 밖) hook 관찰: Bash 도구로 `git commit -q -F "C:\Users\…\infra26b-impl-guard.txt"`(역슬래시 경로)는 규칙 C로 거부, 같은 명령을 PowerShell로는 통과(c296a5b). 처음 시도 `cd … && git add … && git commit …`도 거부(규칙 D — cd 섞음, 의도한 보수적 동작). 역슬래시 경로 거부는 Bash에서 `\`가 이스케이프로 읽히기 때문으로 보임 [추측] — **의도한 보수적 동작**(PowerShell·슬래시 경로로 우회 가능, 흐름 안 막음).
 
+### [PKG-T] 계획
+- 근거: 사용자 "추천"(2026-11-21) — INFRA-26b 결정 뒤 다음 큰 단위. 개발 순서 WID → PKG(목적 나무). CLAUDE.md 큰 단위 절(O33) — 시작할 때 큰 단위 테스트를 먼저. 앞에 `[RULE]` 커밋(INFRA-26b 결정 2, O41).
+- 한 줄 보고(대화): 목표 = PKG 큰 단위 시작(보안 사례 O10 → PKG-T) / 범위 = `docs/ai/pkg-cases.md`, `scripts/probe/pkg-review/*`(실측 커밋), 목적 나무 PKG 하위 노드, `test/pkg/PKG-T.test.ts`, `CLAUDE.md`(`[RULE]`) / 하지 않을 것 = 구현, 시스템 프록시·레지스트리·인증서 저장소 쓰기, 설치 파일 만들기·설치.
+- 미확인 항목(O13): 변화 없음 — Mac·Edge/Firefox(세션 밖), 사용자 답 대기 INFRA-25 E612·WID 결정 10·18·19 ③(세션 밖 — 사용자 답).
+- 보안 사례(O10): 별도 컨텍스트 검토 에이전트 → `docs/ai/pkg-cases.md`(F1~F19, K1~K38, W1~W10, D1~D12, L1~L7). 해결안은 주지 않았다. K1~K3은 작업자가 `node scripts/probe/pkg-review/remote-debug-variants.mjs`로 다시 실행해 같음을 확인(사례 문서 머리). 실험 스크립트는 다음 `[PKG-T] 실측` 커밋(O55).
+- 결정 D1~D12: 지속 승인으로 추천대로. **D5만 바꿈**(O36 같은 기록): 원래 추천 "알려진 폴더 API로 통일 + 웹뷰 폴더를 sumun\ 아래로" → "환경 변수 LOCALAPPDATA 하나를 기준으로 settings·웹뷰 폴더 모두 `%LOCALAPPDATA%\sumun\` 아래로". 이유: 기존 테스트 `test/app/app5-app.test.ts`·`app6-app.test.ts`·`test/core/core4b-app.test.ts`가 LOCALAPPDATA 환경 변수로 설정 폴더를 바꿔 격리한다(Grep) — API로 바꾸면 테스트가 실제 사용자 폴더를 쓰게 됨. K36(두 기준이 갈라짐)은 기준이 하나가 되어 해결된다 [추측]. PKG 보고서 결정 항목.
+- O59: 작은 단위는 사례 문서 5절 배정대로 새로 받은 사례를 쓴다(이 큰 단위에서 처음 받은 사례).
+- 배정(사례 문서 5절과 같음): PKG-1 = K1~K7·K34·K35·W1·W2·W8(D4·D12) / PKG-2 = F5·F6·K8·K9·K36(D5) / PKG-3 = K10~K16·K38·W9·W10(D1~D3·D6·D10) / PKG-4 = K17~K32·K30·W3~W7(D7~D9·D11). K33은 D11 (가)로 해당 없음, K37·K27·K23은 기록만.
+- O42 다시 할 행동: WID-T (1) 흐름의 사용자 행동을 같은 실행에서 다시 한다 — ① curl 평문 POST(Cookie·본문·쿼리 표식) → main 줄·위젯 줄·건수 ② curl `-p` CONNECT → main 터널 줄 ③ 위젯 멈춤 → curl → main 줄·위젯 건수 그대로 → 위젯 재개 → curl → 둘 다 +1. (WID-T (2) 이동 차단·(3) 표시·닫기는 PKG가 바꾸지 않는 창 동작이라 다시 하지 않는다 [추측] — O70: PKG보다 먼저 끝난 하위 노드 없음.)
+- 대기 파일 P = `src/core/sysproxy.rs`(마지막 작은 단위 PKG-4가 만든다). 목적 나무 PKG 아래 줄에 적음(INFRA-19).
+- 설계 [추측] — 큰 단위 테스트가 고정하는 계약(바꿀 땐 PKG 보고서 결정 항목):
+  - 원격 디버깅 거부는 **실제 릴리스 exe**로 본다: 테스트가 `cargo build --release`(도우미 build와 같은 방식)로 만든 `target/release/sumun.exe`. 거부 = 0이 아닌 종료 코드로 20초 안에 끝남, 그동안 프록시 포트·디버깅 포트 연결 거부. 제품에 "릴리스인 척" 시험 장치를 두지 않는다.
+  - 시스템 프록시 판정의 입력은 **디버그 빌드에서만** 환경 변수 `SUMUN_TEST_SYSPROXY`(JSON 파일 경로: `{ "ProxyEnable":1, "ProxyServer":"…", "AutoConfigURL":"", "flags":9 }`)로 바꿀 수 있다. 릴리스에서는 무시(PKG-4 테스트가 고정). 실제 레지스트리는 테스트가 쓰지 않는다(L1은 사용자 확인 뒤 실측).
+  - 경고는 main `[data-proxy-state]` 글자에 붙는다: 포트를 다른 프로그램이 쥐고 시스템 프록시가 그 포트를 가리키면 `⚠ 시스템 프록시가 이 포트를 가리킴`(정확한 글자는 PKG-4가 정하고 테스트는 "시스템 프록시" 포함만 본다).
+- 한 줄 보고(범위 상세):
+  - 새 `test/pkg/PKG-T.test.ts` 테스트 3개(모두 `{ todo: !existsSync(P) && \`대기: ${P}\` }`, 도우미 `test/core/_app.mjs` import, export 없음, 아직 없는 모듈 import 없음):
+    - (1) 흐름: 위 ①~③ → 같은 앱(SUMUN_TEST_SYSPROXY = 자동 감지만 0x9)의 main 상태에 "시스템 프록시" 없음(W5)
+    - (2) 원격 디버깅 거부(릴리스 exe): `-remote-debugging-port=D`·`/remote-debugging-port=D`·`"--remote-debugging-port=D"`·`--remote-debugging-port=D` 넷 → 각각 20초 안에 0 아닌 코드로 끝남·포트 P·D 연결 0. 긍정 전제: `--enable-logging`이면 P가 열림(W1)
+    - (3) 시스템 프록시 경고: 원시 TCP 서버가 포트 P를 먼저 쥠, SUMUN_TEST_SYSPROXY = `{ProxyEnable:1, ProxyServer:"http=localhost:P;https=localhost:P"}`(K18 모양) → sumun `--port=P` main 상태 "꺼짐"과 "시스템 프록시" 포함(K31). 긍정 전제(O30 대칭): 같은 설정에서 ProxyEnable 0이면 "시스템 프록시" 없음(W6)
+  - `docs/ai/pkg-cases.md`(새), `docs/ai/purpose-tree.md`(PKG 🔨, PKG-T·PKG-1~4), `scripts/probe/pkg-review/*`(실측 커밋), `docs/for-me/PKG-T.md`, `docs/ai/progress.md`, `CLAUDE.md`(`[RULE]` 앞 커밋)
+  - 하지 않을 것 = 구현, 기존 테스트 수정, 시스템 프록시·레지스트리·인증서 쓰기, 설치 파일
+- 예상 [추측] (판정 기준 포함):
+  - E654: 테스트 커밋 전 `npm run test:red -- test/pkg/PKG-T.test.ts` → tests 3 / todo 3, 셋 다 AssertionError — (1) 흐름 ①~③은 통과하고 "시스템 프록시 없음"도 통과해 **(1)은 통과할 수 있음**(새 동작이 경고 없음이라) → 그러면 (1)에 새 동작 단언이 없으므로 E654는 "(2)·(3) AssertionError, (1)은 통과 또는 실패"로 본다. (2) 한 줄표 판에서 "20초 안에 끝남" 실패(지금은 실행 계속) (3) "시스템 프록시" 포함에서 실패. 오류 0. 판정: (2)·(3)이 그 자리의 AssertionError·오류 0이면 일치.
+  - E655: 테스트 커밋 뒤 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 코드 0, "큰 단위 대기(todo) PKG"에 실패 2~3개, 그 밖 실패 0(O79 — 환경 실패와 단언 실패를 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+- 실측 (명령 원문):
+  - 사례 재확인(계획 전, 계획 밖): `node scripts/probe/pkg-review/remote-debug-variants.mjs` → Z·E warned true, A·B·C cdpOpened true·warned false, leftoverProcs 0, 끝난 뒤 sumun 0 [확인됨].
+  - E654 일치(테스트 커밋 전, 둘째 실행): `npm run test:red -- test/pkg/PKG-T.test.ts` → tests 3 / todo 3, AssertionError 3·오류 0 — (1) "웹뷰 폴더가 …\sumun\webview에 있음" false (2) "한 줄표(K1): 포트를 열지 않음" ['프록시 29533'] (3) "main에 시스템 프록시 경고(K31)" 5000ms 안에 안 보임. 첫 실행은 (1)이 통과해 "구현 전인데 통과한 테스트"로 red 실패(계획에 "(1)은 통과할 수 있음"이라 적은 경우) → (1)에 PKG-2 단언(웹뷰 폴더) 추가 — 테스트 구조 수정(O48, 테스트 커밋 메시지). 첫 실행 (2)·(3)은 같은 자리 실패, 364초는 릴리스 빌드 시간.
+  - E655 일치(2번 중 2번째): 1회차 `npm test 2>&1 | Select-String -NotMatch '^\s+at ' | Select-Object -Last 12`(PowerShell, 백그라운드) → 종료 1, total 737, failed 1(그 밖 실패 — `test/app/app4-batch-regression.test.ts` "X19 대리 지표: 11,000줄을 받는 동안 #flows의 변경 묶음 하나는 추가+삭제 노드 1,000개 이하"), exemptFailed 3(PKG 대기), Rust 195/0(last-run 2026-11-21T11:09:22.074Z). 실패 메시지는 출력 끝만 남겨 못 봄 — 단언 실패인지 환경 실패인지 미상 [추측: 부하 흔들림, 따로 1005초로 길었음]. 단독 `npm test -- test/app/app4-batch-regression.test.ts` → 1/0(30.3초). 2회차 `npm test`(백그라운드) → 종료 0, total 737, failed 0, PKG 대기 3·실패 3, Rust 195/0(last-run 2026-11-21T11:38:35.025Z, full true).
+- 계획과 달라진 점: E654 테스트 구조 수정 한 가지(위). E655 1회차 흔들림 1(흔들림 대장 — app4-batch-regression X19 첫 줄).
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
@@ -1683,6 +1715,7 @@
 | `test/app/app2-app.test.ts` X12 | 2026-11-16 | 단언(시간, 기준선 +1,500ms) | 1 | INFRA-20 범위 밖 | 관찰 |
 | `test/app/app4-regression.test.ts` X19 | 2026-11-17, 2026-11-21 | 단언(시간, 긴 작업 기준선 +50ms — 55ms·179ms) | 2 | APP-5 E540, INFRA-27 E634 | INFRA-28 — 주 검사를 결정적 지표(86fe764 app4-batch-regression)로, 긴 작업은 안전망(b4ceddd) |
 | `test/infra/infra25-prompt-regression.test.mjs` "Z1·R2·R3" | 2026-11-21 | 단언(시간, 남은 시간 ≤ 30분 + 1초 — 1801191ms) | 1 | INFRA-27 E634 | 관찰 |
+| `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21 | 미상(메시지 못 봄 — 출력 끝만 남김) | 1 | PKG-T E655 1회차 | 관찰 — INFRA-28이 "결정적 지표"로 둔 검사라 둘째가 나오면 원인부터(부하로 변경 묶음이 커지는지) |
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.

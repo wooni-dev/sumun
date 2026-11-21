@@ -52,6 +52,11 @@
     - 허용 하나 안에서도 목적마다 커밋을 나누고, **보안 assertion 변경은 별도 커밋**으로 둔다(O72).
     - 허용을 요청하는 **근거 진단**(테스트가 틀렸다는 것을 보인 스크립트)은 허용 커밋 전에 `[ID] 실측` 커밋으로 저장소에 남긴다. 남기지 못한 진단의 결과는 [추측]으로 적는다(O87).
     - check-method의 test-unchanged는 허용 커밋 시각이 `.claude/state/tests-unlock-log.jsonl`(INFRA-25)의 `unlock` 기록 뒤 30분 안인지 대조한다. 기록이 없거나 범위 밖이면 "⚠ 확인 필요"다(O88).
+- **장치 파일**(`.claude/`의 `state/`·`worktrees/` 밖, 실행기 `scripts/{streak,commit-msg,test,rust-tests,node-test-args,node-plan,check-method}.mjs`, `package.json`·`.npmrc`·`.mcp.json`·`.gitattributes`, `.git/config·hooks·info`, 사용자 폴더의 Claude·git·npm 설정)은 사용자가 채팅에 **`설정 수정 허용`만 따로** 보낸 뒤 30분 안에만 바꾼다(2026-11-21 사용자 결정, INFRA-26b — `docs/ai/infra26b-cases.md`). `설정 잠금`이면 바로 닫힌다. 테스트 수정 허용과 서로 열지 않는다.
+  - 장치 파일이 다른 브랜치로의 `git checkout`(병합 직전 `main` 포함)도 허용이 필요하다. 허용이 필요한 일은 미리 모아 **한 창 안에서** 끝낸다 — 장치 파일을 고친 순간 다음 수정이 막힐 수 있다.
+  - "거부되는지" 보는 실측은 **창이 닫힌 뒤** 한다. 창 안에서는 실제로 실행된다(INFRA-26b E652에서 실제로 파일이 생김).
+  - cwd가 `.claude`·`.git`·`test` 안이면 쓰기 명령은 창 안에서도 막힌다. `cd`는 다음 명령까지 이어지니 저장소 루트로 돌아온다.
+  - 커밋 메시지에 바꾼 장치 파일과 이유, 허용 메시지 날짜를 적는다.
 - 커밋 메시지는 **Write 도구로 저장소 밖 임시 파일에 쓰고 `git commit -F <파일>`로** 커밋한다. 메시지에 `>`와 테스트 경로가 함께 있으면 hook이 셸 명령을 테스트 수정으로 보고 막기 때문이다(의도한 보수적 동작, O45). 아래 형식의 `- 왜:`, `- 검증:`은 글자 그대로 쓴다. `- 검증(…):`처럼 콜론 앞에 괄호를 넣으면 기계 검사가 형식 위반으로 본다.
   - hook이 커밋 순간에 검사한다(규칙 C, INFRA-11, O47): 커밋은 `git commit -F "<절대 경로>"`(필요하면 `-q`, `--allow-empty`) 모양만 허용하고, 그 파일의 제목 `[ID] …`·빈 줄·`- 왜: `·`- 검증: ` 줄을 본다. 실행 뒤에는 새로 생긴 커밋의 실제 메시지를 다시 본다. 실행 뒤 검사가 알리면 고치지 말고 멈춰 사용자에게 보고한다. 표시 파일 `.claude/commit-rule.json`이 켠다.
   - 제목 ID도 브랜치와 맞아야 한다(규칙 D, INFRA-13, O54): `feat/<ID>`에서는 `[<ID>]` 또는 `[RULE]`(테스트 수정 허용 중에는 다른 노드의 `[ID] 테스트 수정(사용자 허용…`도), `main`에서는 `[AUDIT-n]`·`[SESSION]`·`[REPORT-…]`·`[ID] 병합: …`·`[ID] 병합 뒤 기록: …`만. 병합은 `git merge --no-ff -F "<절대 경로>" feat/<ID>`(제목 `[ID] 병합: …`). 커밋·병합 명령에 checkout·switch·cd·Set-Location·환경 변수 설정을 섞지 않는다(둘로 나눈다). 접미사 브랜치(`feat/TLS-3-lag`) 대신 새 노드 ID를 쓴다. 표시 파일의 `"branch": true`가 켠다(`docs/ai/infra13-cases.md`).
