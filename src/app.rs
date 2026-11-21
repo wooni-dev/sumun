@@ -150,6 +150,13 @@ fn open_widget<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<()
     Ok(())
 }
 
+// [PKG-2] main 창을 만들지 못함(같은 웹뷰 데이터 폴더를 다른 인자의 sumun이 쓰는 중 등 — K9): 고정 안내 + 종료 코드 4
+fn window_failed() -> ! {
+    use std::io::Write as _;
+    let _ = std::io::stderr().write_all("sumun: 창을 열지 못했습니다(같은 웹뷰 데이터 폴더를 다른 설정의 sumun이 쓰는 중일 수 있음)\n".as_bytes());
+    std::process::exit(4)
+}
+
 // [PKG-1] 릴리스 시작 거부(K35): 콘솔이 없으니 고정 글자 안내 창을 보이고, 확인을 누르거나 15초가 지나면 종료 코드 3.
 // 환경 변수·레지스트리 값은 되비추지 않는다. 포트·창·트레이·웹뷰는 아직 아무것도 만들지 않은 때다(K34)
 fn refuse_release() -> ! {
@@ -245,7 +252,9 @@ pub fn run() {
                         });
                     }
                 })
-                .build()?;
+                .build()
+                // [PKG-2] Tauri는 setup의 Err를 패닉으로 바꿔 엉뚱한 "연결" 문구가 나간다(K9 — O26) — 여기서 직접 끝낸다
+                .unwrap_or_else(|_| window_failed());
             crate::app_nav::block_outside_requests(&main)?;
             // [WID-2] main 닫기 = 트레이로 숨김(WJ6 (나)) — 프록시·기록은 그대로, 트레이가 상태·건수를 보이고 "종료"로 끝낸다(WD22 ②)
             let hide = main.clone();
