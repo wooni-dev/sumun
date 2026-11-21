@@ -182,7 +182,16 @@ const LINK_RE = /-ItemType\s+['"]?(HardLink|Junction|SymbolicLink)|\bmklink\b|\b
 const ENV_FIX_RE = /\bsetx\b|SetEnvironmentVariable|NODE_OPTIONS/i;
 const NPM_SET_RE = /\bnpm(?:\.cmd)?\s+(pkg\s+(set|delete)|set-script)\b/i;
 const GIT_PROTECT_PATHS = ['.claude', 'scripts/streak.mjs', 'scripts/commit-msg.mjs', 'scripts/test.mjs', 'scripts/rust-tests.mjs', 'scripts/node-test-args.mjs', 'scripts/node-plan.mjs', 'scripts/check-method.mjs', 'package.json', '.npmrc', '.mcp.json', '.gitattributes'];
-const GIT_PLUMB = new Set(['update-index', 'read-tree', 'checkout-index', 'update-ref', 'symbolic-ref', 'worktree', 'filter-branch', 'replace', 'apply', 'am', 'revert', 'cherry-pick', 'pull']);
+const GIT_PLUMB = new Set(['update-index', 'read-tree', 'checkout-index', 'update-ref', 'symbolic-ref', 'worktree', 'filter-branch', 'replace', 'apply', 'am', 'pull']);
+// revert·cherry-pick 대상 커밋이 장치 파일을 건드리는가(모르는 ref·오류는 건드림으로 본다 — 보수적)
+function commitTouches(c) {
+  try {
+    const out = execFileSync('git', ['-C', projectDir, 'diff-tree', '--no-commit-id', '--name-only', '-r', '--root', `${c}^{commit}`, '--', ...GIT_PROTECT_PATHS], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.trim() !== '';
+  } catch {
+    return true;
+  }
+}
 const GIT_DANGER_KEY = /^(core\.(fsmonitor|hookspath|sshcommand|pager|editor|askpass)|alias\.|filter\.|include|protocol\.|credential\.|diff\.|merge\.)/i;
 // 대상 ref의 보호 파일이 HEAD와 다른가(모르는 ref는 git 명령 자체가 실패하므로 다르지 않음으로 본다)
 function refDiffers(ref) {
@@ -216,6 +225,11 @@ function gitRisk(words) {
   const sub = g.sub;
   if (GIT_PLUMB.has(sub)) return `git ${sub}`;
   if (sub === 'hash-object' && args.includes('-w')) return 'git hash-object -w';
+  if (sub === 'revert' || sub === 'cherry-pick') {
+    if (args.some((a) => /^--(abort|quit|skip|continue)$/.test(a))) return null;
+    const c = plain.find((x) => commitTouches(x));
+    return c ? `git ${sub} ${c}(장치 파일을 건드리는 커밋)` : null;
+  }
   if (sub === 'stash' && /^(pop|apply)$/.test(args[0] ?? '')) return `git stash ${args[0]}`;
   if (sub === 'config') {
     const read = args.some((a) => /^(--get|--get-all|--get-regexp|--list|-l|--show-origin|--show-scope|--name-only)$/.test(a));
