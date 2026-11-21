@@ -27,6 +27,20 @@ export const MERGE_RECORD_TITLE = '병합 뒤 기록';
 const allowedFix = (x, progressText) =>
   /\(사용자 허용/.test(x.subject) && (progressText ?? '').split('\n').some((l) => l.includes(x.hash.slice(0, 7)) && l.includes('허용'));
 
+// [INFRA-27] O88: 허용 기록(.claude/state/tests-unlock-log.jsonl, INFRA-25)이 생긴 시각 = INFRA-25 병합 c8af6d7(2026-11-18 17:41:14 +0900). 이보다 앞선 허용 커밋은 대조하지 않는다
+export const UNLOCK_LOG_SINCE = 1794991274000;
+export const UNLOCK_WINDOW_MS = 30 * 60 * 1000;
+// 허용 커밋 하나의 대조 결과: 'before'(도입 전) | 'in'(unlock 뒤 30분 안, 사이에 lock 없음) | 'out' | 'none'(기록 없음) | null(시각 모름 — 대조 안 함)
+function unlockMatch(time, log, since) {
+  if (typeof time !== 'number') return null;
+  if (time < since) return 'before';
+  if (!Array.isArray(log)) return 'none';
+  const unlocks = log.filter((e) => e?.kind === 'unlock' && typeof e.at === 'number' && e.at <= time && time <= e.at + UNLOCK_WINDOW_MS);
+  const ok = unlocks.some((u) => !log.some((e) => e?.kind === 'lock' && typeof e.at === 'number' && e.at > u.at && e.at < time));
+  return ok ? 'in' : 'out';
+}
+const MATCH_WORD = { before: '허용 기록 도입 전', in: '허용 기록 안', out: '허용 기록 밖', none: '허용 기록 없음' };
+
 // [INFRA-8] O34: "## 먼저 볼 코드" 절과 그 안의 `파일:줄`
 // 파일 부분은 경로(/ 포함)이거나 확장자(.md, .mjs …)로 끝나야 한다. 127.0.0.1:8080, localhost:3000, http://… 은 제외 (INFRA-7)
 const FILE_LINE = /`(?![^`]*:\/\/)([^`\s]*(?:\/[^`\s]*|\.[A-Za-z][\w-]*)):(\d+)/g;
@@ -56,7 +70,7 @@ function titleNumbers(subject) {
 }
 
 // 결과 ok에 [INFRA-14] 'check' ⚠ 확인 필요(위반 아님 — 사람이 계획 절을 다시 볼 것, O58)가 더해졌다
-export function checkCommits({ id, commits, docExists, docText, planRuleApplies = true, progressSection, docAtCommit, readLine, laterCommits, progressText, verdictRuleApplies = false, mergeRecord }) {
+export function checkCommits({ id, commits, docExists, docText, planRuleApplies = true, progressSection, docAtCommit, readLine, laterCommits, progressText, verdictRuleApplies = false, mergeRecord, unlockLog, unlockLogSince = UNLOCK_LOG_SINCE }) {
   const results = [];
   const add = (rule, ok, detail, basis = '작업 커밋') => results.push({ rule, ok, detail, basis });
 
@@ -88,7 +102,13 @@ export function checkCommits({ id, commits, docExists, docText, planRuleApplies 
   const touchers = later.filter((x) => x.files.some((f) => testFiles.has(f)));
   const listOf = (xs) => xs.flatMap((x) => x.files.filter((f) => testFiles.has(f)).map((f) => `${x.hash}${allowedFix(x, progressText) ? '(허용)' : ''}: ${f}`)).join(', ');
   if (!touchers.length) add('test-unchanged', true, `테스트 파일 ${testFiles.size}개 변경 없음`);
-  else if (touchers.every((x) => allowedFix(x, progressText))) add('test-unchanged', 'warn', `사용자가 허용한 수정만 있음(O40) → ${listOf(touchers)}`);
+  else if (touchers.every((x) => allowedFix(x, progressText))) {
+    // [INFRA-27] O88: 허용 커밋 시각을 허용 기록과 대조. 시각을 모르면(null) 대조하지 않고 지금처럼 ⚠ 허용됨
+    const m = touchers.map((x) => [x.hash, unlockMatch(x.time, unlockLog, unlockLogSince)]).filter(([, v]) => v);
+    const bad = m.some(([, v]) => v === 'out' || v === 'none');
+    const note = m.length ? ` / 허용 기록 대조(O88): ${m.map(([h, v]) => `${h} ${MATCH_WORD[v]}`).join(', ')}` : '';
+    add('test-unchanged', bad ? 'check' : 'warn', `사용자가 허용한 수정만 있음(O40) → ${listOf(touchers)}${note}`);
+  }
   else add('test-unchanged', false, `테스트 커밋 이후 변경됨 → ${listOf(touchers)}`);
 
   const badMsg = commits.filter((x) => !/^- 왜:/m.test(x.body) || !/^- 검증:/m.test(x.body)).map((x) => x.hash);
@@ -162,7 +182,7 @@ export function checkCommits({ id, commits, docExists, docText, planRuleApplies 
 // [INFRA-8] O32: 큰 단위. 하위 노드 결과를 모으고, 큰 단위 절차(decisions 7~9행)를 따로 본다
 //   subnodes = [{ id, results }], reportText = docs/for-me/<ID>-report.md 본문(없으면 undefined)
 // lastRun = .claude/state/last-run.json (마지막 npm test). [INFRA-9] 큰 단위가 끝날 때 그 큰 단위 테스트의 대기(todo)가 0이어야 한다
-export function checkBigUnit({ id, subnodes, reportText, lastRun }) {
+export function checkBigUnit({ id, subnodes, reportText, lastRun, beforeReport = false }) {
   const results = [];
   const add = (rule, ok, detail, basis = 'HEAD') => results.push({ rule, ok, detail, basis });
   const failed = subnodes.flatMap((n) => n.results.filter((r) => r.ok === false).map((r) => `${n.id} ${r.rule}`));
@@ -177,9 +197,15 @@ export function checkBigUnit({ id, subnodes, reportText, lastRun }) {
   add('merge-records', waiting.length === 0, waiting.length ? `병합 뒤 기록 없음 → ${waiting.join(', ')}` : '병합 뒤 기록이 빠진 하위 노드 없음', '하위 노드');
   const t = subnodes.some((n) => n.id === `${id}-T`);
   add('big-unit-test', t, t ? `큰 단위 테스트 노드 ${id}-T 있음` : `큰 단위 테스트 노드 ${id}-T 없음`);
-  add('big-unit-report', reportText !== undefined, `docs/for-me/${id}-report.md ${reportText !== undefined ? '있음' : '없음'}`);
-  const reviewed = reportText !== undefined && /검토 에이전트 확인/.test(reportText);
-  add('big-unit-review', reviewed, reviewed ? '보고서에 검토 에이전트 확인 결과 있음' : '보고서에 "검토 에이전트 확인" 없음');
+  if (beforeReport && reportText === undefined) {
+    // [INFRA-27] O90: 끝내기 순서(실행 → 감사 → 검토 → 보고서)에서 감사 때는 보고서가 아직 없다
+    add('big-unit-report', null, `보고서 전(O90) — docs/for-me/${id}-report.md 아직 없음`);
+    add('big-unit-review', null, '보고서 전(O90) — 검토 결과는 보고서에 적는다');
+  } else {
+    add('big-unit-report', reportText !== undefined, `docs/for-me/${id}-report.md ${reportText !== undefined ? '있음' : '없음'}`);
+    const reviewed = reportText !== undefined && /검토 에이전트 확인/.test(reportText);
+    add('big-unit-review', reviewed, reviewed ? '보고서에 검토 에이전트 확인 결과 있음' : '보고서에 "검토 에이전트 확인" 없음');
+  }
   // 사례 23~26: 일부만 실행한 기록, 실패가 남은 기록, 기록 없음으로는 통과하지 않는다. 판정 근거는 실행기가 쓴 기록이다(문구가 아니라)
   const wait = lastRun?.bigTodo?.[id]?.todo ?? 0;
   const todoOk = !!lastRun && lastRun.full === true && lastRun.failed === 0 && wait === 0;
@@ -224,10 +250,26 @@ if (process.argv[1]?.endsWith('check-method.mjs')) {
   const args = process.argv.slice(2);
   const id = args[args.indexOf('--id') + 1];
   if (!args.includes('--id') || !id) {
-    console.error('사용법: node scripts/check-method.mjs --id <노드ID> [--json]');
+    console.error('사용법: node scripts/check-method.mjs --id <노드ID> [--json] [--before-report]');
     process.exit(2);
   }
   const cwd = path.resolve(import.meta.dirname, '..');
+  // [INFRA-27] O88: 허용 기록(INFRA-25 on-prompt.mjs가 씀). 없으면 undefined → 도입 뒤 허용 커밋은 "허용 기록 없음"
+  let unlockLog;
+  try {
+    unlockLog = fs
+      .readFileSync(path.join(cwd, '.claude', 'state', 'tests-unlock-log.jsonl'), 'utf8')
+      .split('\n')
+      .filter((l) => l.trim())
+      .map((l) => {
+        try {
+          return JSON.parse(l);
+        } catch {
+          return null;
+        }
+      })
+      .filter(Boolean);
+  } catch {}
   const show = (spec) => {
     try {
       return execFileSync('git', ['show', spec], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -267,16 +309,18 @@ if (process.argv[1]?.endsWith('check-method.mjs')) {
     const planRuleApplies = since(PLAN_RULE_SINCE);
     // [INFRA-10] O39: 이 노드 첫 커밋 뒤 HEAD까지, test/를 바꾼 모든 커밋(병합 제외, 다른 ID 포함)
     const laterCommits = commits[0]
-      ? git(['log', '--no-merges', '--reverse', '--format=%h%x1f%s', `${commits[0].hash}..HEAD`, '--', 'test/'])
+      ? git(['log', '--no-merges', '--reverse', '--format=%h%x1f%s%x1f%ct', `${commits[0].hash}..HEAD`, '--', 'test/'])
           .split('\n')
           .filter(Boolean)
           .map((l) => {
-            const [hash, subject] = l.split('\x1f');
-            return { hash, subject, files: git(['diff-tree', '--no-commit-id', '--name-only', '-r', hash]).split('\n').filter(Boolean) };
+            const [hash, subject, ct] = l.split('\x1f');
+            // [INFRA-27] O88: 커밋 시각(ms) — 허용 기록과 대조
+            return { hash, subject, time: Number(ct) * 1000, files: git(['diff-tree', '--no-commit-id', '--name-only', '-r', hash]).split('\n').filter(Boolean) };
           })
       : [];
     const results = checkCommits({
       id: nodeId,
+      unlockLog,
       commits,
       docExists: last ? docExistsAt(cwd, last.hash, docPath) : false,
       docText,
@@ -319,7 +363,7 @@ if (process.argv[1]?.endsWith('check-method.mjs')) {
     try {
       lastRun = JSON.parse(fs.readFileSync(path.join(cwd, '.claude', 'state', 'last-run.json'), 'utf8'));
     } catch {}
-    const results = checkBigUnit({ id, subnodes, reportText: show(`HEAD:docs/for-me/${id}-report.md`), lastRun });
+    const results = checkBigUnit({ id, subnodes, reportText: show(`HEAD:docs/for-me/${id}-report.md`), lastRun, beforeReport: args.includes('--before-report') });
     if (args.includes('--json')) console.log(JSON.stringify({ id, bigUnit: true, subnodes, results }, null, 2));
     else {
       console.log(`## [${id}] 큰 단위 기계 검사 [확인됨: scripts/check-method.mjs]\n`);
