@@ -1783,6 +1783,12 @@
   - E668: 구현 뒤 전체 `npm test`(출력 전체를 `$CLAUDE_JOB_DIR/tmp/full-PKG-2-<n>.log`에) → 최대 2번 중 한 번 종료 0·그 밖 실패 0, PKG 대기 3·실패 1(시스템 프록시 경고 — PKG-4)(O79). 판정: 2번 안에 한 번이면 일치.
   - E669(O31 실제 클라이언트 — 같은 폴더 둘째 실행): `node scripts/probe/pkg-review/shared-udf.mjs` → `secondExited` 4, `secondStderr`에 "창을 열지 못했습니다", "연결 하나를 닫았습니다" 없음, 남은 프로세스 0. 판정: 모두면 일치.
   - E670 [탐색]: E668에서 PKG-T "PKG 흐름"(웹뷰 폴더 sumun\webview)이 대기지만 실제로 통과하는지.
+- 실측 (명령 원문):
+  - E665 일치·E666 일치·E667 일치: 테스트 커밋·구현 커밋 메시지대로.
+  - E668 일치(1번째, 구현 커밋 2 뒤): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-2-1.log"`(PowerShell, 백그라운드) → 종료 0, total 747, failed 0, PKG 대기 3·실패 1(시스템 프록시 경고 K31 — PKG-4), Rust 200/0(last-run 2026-11-21T13:33:43.226Z, full true).
+  - E670 [탐색]: 같은 실행 "⚠ 대기 중인데 통과한 큰 단위 테스트: … PKG 흐름: 웹뷰 폴더는 %LOCALAPPDATA%\sumun\webview …" — 통과 [확인됨].
+  - **E669 불일치**: `node scripts/probe/pkg-review/shared-udf.mjs` → `"secondExited":101,"secondStderr":"sumun: 내부 오류로 연결 하나를 닫았습니다"`, 첫째 상태에 원격 디버깅·웹뷰 폴더 경고 둘 다, 남은 프로세스 0. `.run()` 결과 처리(exit 4)로는 부족 — 패닉이 다른 곳에서 남.
+  - **범위 안 결함(O26)**: 같은 웹뷰 폴더·다른 인자의 둘째 실행이 여전히 패닉 101·엉뚱한 문구(K9). 원인 후보 [추측]: Tauri는 setup 안의 오류(창 `.build()?` 실패)를 `run`의 Err로 돌려주지 않고 패닉한다 — setup에서 창 만들기 실패를 직접 받아 고정 안내·exit(4)로. 재현 테스트는 이 결함을 잡는 기존 테스트가 없어 새로 만든다(O82): `test/pkg/pkg2-udf-app.test.ts`.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
