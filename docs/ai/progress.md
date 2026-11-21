@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-22(열두 번째 세션): **[PKG-4] 시작** — 사용자 "다음 작업 진행해". 브랜치 `feat/PKG-4`(main 0c105c8). 계획은 "[PKG-4] 계획". 실제 시스템 프록시를 바꾸는 실측·설치 실측은 하지 않음(사용자 확인 필요).
+- 2026-11-22(열두 번째 세션): **[PKG-4] 시작** — 사용자 "다음 작업 진행해". 브랜치 `feat/PKG-4`(main 0c105c8). 계획은 "[PKG-4] 계획". 실제 시스템 프록시를 바꾸는 실측·설치 실측은 하지 않음(사용자 확인 필요). 문서까지: E677~E681 일치, E682 미실측. 다음: 병합 → check-method → PKG 끝내기 절차.
 - **세션 종료(2026-11-21, 열한 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋까지), 작업 트리 깨끗. GitHub push 안 함(main이 origin/main보다 약 540커밋 앞 — 사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [INFRA-26b] 장치 파일 "설정 수정 허용"(병합 f3b0897), [PKG-T] 큰 단위 시작(4f7ce5d, `[RULE]` CLAUDE.md 절차), [PKG-1] 원격 디버깅 판정·릴리스 거부(ec58606), [INFRA-29] X19 흔들림 원인 실측 — 재현 못 함(test-first ❌ 조사 단위), [PKG-2] 데이터 폴더 하나로·둘째 실행 안내(8868334), [PKG-3] 설치 파일 — 실제 빌드·설치·제거(dd4250b).
   - **다음 세션 첫 일: PKG-4**(시스템 프록시 판정 → 종료 경고·다음 시작 감지·포트를 남이 쥘 때 경고·제거기 경고, 대기 파일 `src/core/sysproxy.rs`, 사례 K17~K32·W3~W7·D7~D9·D11). 끝나면 PKG 끝내기 절차(전체 npm test → method-auditor `--before-report` → 검토 에이전트 → `docs/for-me/PKG-report.md` → check-method --id PKG).
@@ -1862,6 +1862,15 @@
   - E680(O31 실제 클라이언트): `node scripts/probe/pkg4/start.mjs` → 디버그 exe를 직접 켜 ① 실제 레지스트리(흉내 없음, 이 PC는 자동 감지만)에서 main "켜짐"·"시스템 프록시" 없음·curl `-x`로 목적지 200 ② 흉내가 남이 쥔 sumun 포트를 가리킴 → "꺼짐"+HELD ③ 흉내가 닫힌 포트를 가리킴 → "켜짐"+STALE. 판정: 셋 다면 일치.
   - E681: `node scripts/probe/pkg4/nsis.mjs` → `%LOCALAPPDATA%\tauri\NSIS\makensis.exe`로 hooks.nsh를 넣은 작은 제거 흉내를 컴파일(종료 0)하고 `/S`로 실행 → 10초 안에 종료 0(이 PC 실제 HKCU는 자동 감지만이라 창 없음). 판정: 둘 다면 일치.
   - E682 [탐색]: 트레이 "종료" 확인 창 — 자동으로 누를 길이 없어(테스트가 트레이 메뉴를 누르지 않음) 실측은 사용자 확인 뒤(흉내로 이 포트를 가리키게 한 디버그 exe에서 사용자가 "종료"). 못 하면 PKG 보고서 결정 항목.
+- 실측 (명령 원문):
+  - E677 일치(테스트 커밋 전, 둘째 실행): `npm run test:red -- test/pkg/pkg4_sysproxy.rs test/pkg/pkg4-static.test.ts test/pkg/pkg4-app.test.ts` → "13개 모두 실패", Rust 단언 8·그 밖 0, Node 5 AssertionError, 오류 0. 첫 실행은 .expect 패닉 2(그 밖) → Option째 비교로 테스트 구조 수정(O48, 테스트 커밋 16acba1 메시지).
+  - E678 일치: `npm test -- test/pkg/pkg4_sysproxy.rs test/pkg/pkg4-static.test.ts test/pkg/pkg4-app.test.ts test/pkg/pkg3-config.test.ts test/pkg/pkg1-static.test.ts test/pkg/pkg2-static.test.ts test/wid/wid2-static.test.ts test/core/defense_regression.rs` → total 30, failed 0, Rust 16/0(last-run 2026-11-21T15:17:53.531Z) — 39ccf43 메시지.
+  - E679 일치(1번째): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-4-1.log"`(PowerShell, 백그라운드) → 종료 0, total 765, failed 0, exemptFailed 0, bigTodo {}(PKG 대기 0 — PKG-T 3개 실제 통과: 흐름 8.9초·원격 디버깅 거부 118.9초·시스템 프록시 경고 16.9초), Rust 208/0(last-run 2026-11-21T15:40:41.417Z, full true).
+  - E680 일치(전체 실행 뒤, 따로): `node scripts/probe/pkg4/start.mjs` → ① real "켜짐 127.0.0.1:22944 · 허용 이름 없음 · ⚠ 원격 디버깅… · ⚠ 웹뷰 데이터 폴더…"(시스템 프록시 없음), curl 200 ② held "꺼짐(포트 29315를 다른 프로그램이 쓰고 있음) · … · ⚠ 시스템 프록시가 이 포트를 가리키는데 다른 프로그램이 이 포트를 쓰고 있음(…)" ③ stale(Q 30064, PAC 주소) "켜짐 127.0.0.1:37455 · … · ⚠ 시스템 프록시가 아무도 받지 않는 이 PC 포트를 가리킴(…)", "결과: 모두 OK" [확인됨].
+  - E681 일치: `node scripts/probe/pkg4/nsis.mjs` → makensisExit 0, warnings [], runCode 0, 160ms, "결과: 모두 OK" [확인됨].
+  - E682 [탐색]: 미실측. 트레이 메뉴를 누르는 기존 실측(scripts/probe/wid3/real.mjs)을 살피려던 grep 명령이 INFRA-26 hook(키 입력 API 글자)에 막힘 — **의도한 보수적 동작**. 사용자가 직접 확인하거나 PKG 보고서 결정 항목.
+- 계획과 달라진 점: 테스트 구조 수정 1(O48). 구현 중 컴파일 오류 1(트레이 지역 변수 이름 quit과 겹침 — 커밋 전 고침, 5767fe4 메시지). hooks.nsh에 UTF-8 BOM(한국어 경고 글자 — 계획에 없던 것). 문서 쓰기 명령 한 번이 리다이렉트+테스트 경로로 hook에 막힘(의도한 보수적 동작, O45). 범위 안 결함 없음.
+- 결정 항목 후보: K28 판정 바꿈(이전 포트 기록 대신 듣는 프로그램 없음), 제거기는 루프백이면 포트와 상관없이·줄인 표기 놓침, L1(실제 프록시 모양 수용) 미실측, 제거기 경고 실제 표시 미실측, E682 트레이 확인 창 미실측.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
