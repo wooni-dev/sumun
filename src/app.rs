@@ -200,7 +200,8 @@ pub fn run() {
     guard::install_panic_hook();
     // [PKG-1] 웹뷰를 남이 조종하게 하는 설정(원격 디버깅·스크립트 디버거·런타임 폴더 — 환경 변수와 정책, K1~K7)은
     // 설정·포트·bind·웹뷰보다 먼저 본다(K34). 릴리스는 시작 거부, 디버그는 경고만(W2, D12)
-    let risk = webview_env::assess(&|k| std::env::var(k).ok(), &webview_env::policy_value);
+    // [PKG-5] 원래 바이트(var_os)로 읽는다 — 유니코드가 아닌 값은 "없음"이 아니라 읽을 수 없음(위험)으로(PKG 보고서 F1)
+    let risk = webview_env::assess(&|k| webview_env::env_value(std::env::var_os(k)), &webview_env::policy_value);
     if !cfg!(debug_assertions) && risk.refuse() {
         refuse_release();
     }
