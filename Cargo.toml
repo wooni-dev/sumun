@@ -37,8 +37,9 @@ brotli-decompressor = "=6.3.1"
 
 # [CORE-4] 이 PC 인터페이스 주소(결정 L4) — GetAdaptersAddresses. 이미 Cargo.lock에 있는 판
 # [WID-2b] Win32_System_Threading·Win32_Security: 한 번만 실행의 이름 있는 이벤트·포트 주인 실행 파일 경로(같은 판 — 새 크레이트 없음)
+# [PKG-1] Win32_System_Registry: WebView2 정책 읽기(같은 판 — 새 크레이트 없음)
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_System_Threading", "Win32_Security"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_System_Threading", "Win32_Security", "Win32_System_Registry"] }
 # [WID-1] 창 안 바깥 요청 차단(WebView2 WebResourceRequested). wry·tauri가 쓰는 판 그대로(이미 Cargo.lock에 있음)
 webview2-com = "=0.39.1"
 # [WID-3] Win32_UI_WindowsAndMessaging: 위젯을 활성화 없이 보이기(ShowWindow SW_SHOWNOACTIVATE — O26)
