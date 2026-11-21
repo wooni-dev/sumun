@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열 번째 세션): **[INFRA-27] 문서까지** — 사용자 "다시 돌려". E630~E633 일치, **E634 불일치**(메모리 중단 1 + 시간 단언 2개 실패, 단독 통과 — 범위 밖), **E635 불일치**(예상이 틀림 — c832852는 WID-2b 대상 파일이 아님, 검사는 설계대로). 흔들림 대장에 app4-regression X19 둘째 → O65 작은 단위 둘(app6-app X15·app4-regression X19) 필요. 다음: 병합 → check-method → 병합 뒤 기록.
+- 2026-11-19(열 번째 세션): **[INFRA-27] 구현까지, E634 중단** — `[RULE]` 69fba72, 계획 24c55f2, 테스트 2bb97f7, 구현 b3aa520. E630~E633 일치. E634 첫 전체 `npm.cmd test`(백그라운드, b3aa520)가 **시스템 메모리 부족으로 Claude Code가 강제 종료**(작업 알림 "killed … system is running low on memory") — 테스트 결과 아님, 환경 실패로 셈(O79: 2번 중 1번 사용). 알림 안내대로 다시 돌리지 않고 사용자 답을 기다림. 남은 일: E634 다시(사용자 답 뒤), E635 CLI 실측, 문서(`docs/for-me/INFRA-27.md`·map·method-feedback 반영 줄 — method-feedback은 작업 트리에 고쳐 둠, 커밋 전), 병합.
 - 2026-11-19(열 번째 세션): **[INFRA-27] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-27`(main 7bf2253). `[RULE]` 69fba72(O85~O91 지침·.gitignore), check-method에 O88·O90. "흔들림 대장" 절 새로 만듦 — app6-app X15가 이미 둘째(O65 작은 단위 필요). 계획은 "[INFRA-27] 계획".
 - 2026-11-19(열 번째 세션): **[INFRA-26] 끝** — b435dcc..924fcbc, 병합 f23a46e. `node scripts/check-method.mjs --id INFRA-26`(f23a46e) → ✅ 10개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated), ➖ tree-updated(INFRA)·merge-record(이 기록 커밋 뒤 ✅), ❌ 0 [확인됨]. 관찰(결정 항목 추가): 병합 전 `git checkout main`(옛 settings.json) 순간 이 세션에 막았던 도구가 다시 나타났고 병합 뒤 다시 사라짐 [확인됨: 세션 알림] — 막는 설정이 **작업 트리의 파일**이라 옛 커밋을 checkout하면 풀린다(L3과 같은 갈래). 다음: INFRA-27(O85~O91), INFRA-26b는 보고서 결정 뒤.
 - 2026-11-19(열 번째 세션): **[INFRA-26] 문서까지** — 계획 b435dcc, 실측 581fcf2, 테스트 5bd8ccf, 구현 353d102·12fee6c, E624~E628 일치, E629 [탐색] 세션 중 반영. 다음: 병합 → check-method → 병합 뒤 기록 → INFRA-27(O85~O91), INFRA-26b는 보고서 결정 뒤.
@@ -1548,6 +1550,15 @@
   - E633: 구현 뒤 `npm test -- test/infra/infra27-check-method.test.mjs test/infra/infra27-check-method-regression.test.mjs test/infra/check-method.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra10-regression.test.mjs test/infra/check-method-infra24.test.mjs test/infra/check-method-infra24-regression.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
   - E634: 구현 뒤 전체 `npm test`(백그라운드) → 최대 2번 실행 중 한 번 종료 0·실패 0(O79). 판정: 2번 안에 한 번이면 일치.
   - E635(O31 — 실제 CLI·실제 저장소·실제 허용 기록): `node scripts/check-method.mjs --id WID-2b` → test-unchanged ⚠ 허용됨, 근거에 5dfcb7f "허용 기록 안"(unlock 2026-11-18 21:48:50 뒤 6분 35초)과 c832852 "허용 기록 도입 전". 판정: 둘 다 있으면 일치.
+- 실측 (명령 원문):
+  - E630 일치(계획 커밋 뒤): `git check-ignore -v scripts/probe/wid1/blockprobe/gen/new.json` → `.gitignore:9:scripts/probe/**/gen/`, `(git ls-files scripts/probe | Select-String "/gen/").Count` → 4.
+  - E631 일치(구현 전, stub 없음): `npm.cmd run test:red -- test/infra/infra27-check-method.test.mjs` → tests 4 / fail 4, 모두 AssertionError, 오류 0.
+  - E632 일치(구현 전): `npm.cmd test -- test/infra/infra27-check-method-regression.test.mjs` → 2/2.
+  - E633 일치(b3aa520 내용): `npm.cmd test -- test/infra/infra27-check-method.test.mjs test/infra/infra27-check-method-regression.test.mjs test/infra/check-method.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra10-regression.test.mjs test/infra/check-method-infra24.test.mjs test/infra/check-method-infra24-regression.test.mjs` → 38 / fail 0(last-run 2026-11-19T01:41:02.125Z).
+  - E634 **불일치**(최대 2번 다 씀, b3aa520): ① 첫 `npm.cmd test`(백그라운드, 2026-11-19) → 시스템 메모리 부족으로 Claude Code가 강제 종료 — 환경 실패 ② 사용자 "다시 돌려"(2026-11-21) 뒤 `npm.cmd test` → 721개(Rust 195 포함) 중 **단언 실패 2**, 종료 1, 대기 0(last-run 2026-11-21T07:22:49.944Z): `test/infra/infra25-prompt-regression.test.mjs:48` "Z1·R2·R3" — "남은 시간: 1801191ms"(허용 30분 + 1초 상한을 191ms 넘음 — hook 프로세스가 부하로 1.2초 늦게 시각을 잼 [추측]), `test/app/app4-regression.test.ts:84` X19 — "20,000줄까지 긴 작업 최대 179ms ≤ 기준선 0ms + 50ms". 원인 기록 뒤 단독 `npm.cmd test -- test/infra/infra25-prompt-regression.test.mjs test/app/app4-regression.test.ts` → 7/7(last-run 2026-11-21T07:24:04.985Z). 두 실패 모두 check-method(이 단위의 변경)를 쓰지 않는 시간 단언 — 범위 밖, 흔들림 대장에 적음(X19는 둘째 → O65 작은 단위).
+  - E635 **불일치**(b3aa520, 실제 저장소·실제 허용 기록): `node scripts/check-method.mjs --id WID-2b` → test-unchanged ⚠ 허용됨, 근거 "허용 기록 대조(O88): 5dfcb7f 허용 기록 안" — 5dfcb7f는 맞음. c832852는 근거에 없음: c832852가 고친 파일(`test/core/core1-app.test.ts` W11)은 WID-2b 첫 테스트 커밋의 파일이 아니라 WID-2b의 test-unchanged 대상이 아님 — **예상이 틀림**(검사 동작은 설계대로) [확인됨: 출력].
+  - 추가 실측(계획 밖): 같은 이유로 c832852의 "허용 기록 도입 전"은 `--id CORE-1`에서 보일 것 [추측: 실행 안 함].
+- 계획과 달라진 점: E634·E635 불일치(위). 범위 안 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
@@ -1560,6 +1571,8 @@
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
 | `test/app/app5-regression.test.ts` X5 | 2026-11-17 | 단언(10초 안 100줄) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/app/app2-app.test.ts` X12 | 2026-11-16 | 단언(시간, 기준선 +1,500ms) | 1 | INFRA-20 범위 밖 | 관찰 |
+| `test/app/app4-regression.test.ts` X19 | 2026-11-17, 2026-11-21 | 단언(시간, 긴 작업 기준선 +50ms — 55ms·179ms) | 2 | APP-5 E540, INFRA-27 E634 | **둘째 — O65 작은 단위 필요**(기준선 대비이나 기준선 0ms) |
+| `test/infra/infra25-prompt-regression.test.mjs` "Z1·R2·R3" | 2026-11-21 | 단언(시간, 남은 시간 ≤ 30분 + 1초 — 1801191ms) | 1 | INFRA-27 E634 | 관찰 |
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
