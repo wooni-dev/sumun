@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **INFRA-26b 결정 — 사용자 "추천"** → 결정 1 revert 판정 좁힘(O61)은 **그대로 둠**(모르는 ref·오류는 거부 쪽). 결정 2 CLAUDE.md에 "설정 수정 허용" 절차를 **적음** — 다음 단위(PKG-T) 맨 앞 `[RULE]` 커밋(O41). 다음: [PKG] 큰 단위 시작(PKG-T, 보안 사례 O10 먼저).
 - 2026-11-21(열한 번째 세션): **[INFRA-26b] 끝** — 752c694..b54b201, 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id INFRA-26b`(병합 직후) → ✅ 9개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·progress-updated), ➖ tree-updated(INFRA)·merge-record(기록 대기), **❌ predictions-measured — E652 판정 줄 없음**(문서 커밋 때 ②·③이 병합 때라 판정을 못 적음) → 이 기록 커밋에 "E652 일치"를 더함 [확인됨]. 결정 항목: revert 판정 좁힘(O61), CLAUDE.md에 "설정 수정 허용" 절차 넣을지, 설정 허용 창 안에서 거부 실측을 돌린 실수(loop.md 생김·지움).
 - 2026-11-21(열한 번째 세션): **[INFRA-26b] 문서까지** — 사용자 "설정 수정 허용"(2026-11-21) 창에서 guard-core Bash 판정 c296a5b, E650 일치, E651 1회차 실패 2 → O26 결함(revert 전부 막음) 기록 ff10b4e·고침 f324c50, E651 2회차 일치, E652 ① 거부, E653 [탐색] cwd 이어짐. 다음: E652 ② `git checkout main` 거부 → 사용자 "설정 수정 허용" → ③ checkout·병합 → check-method → 병합 뒤 기록.
 - **세션 종료(2026-11-21, 열 번째 세션)**. 사용자: "다음 세션에서 진행할게". 지금 브랜치 `feat/INFRA-26b`(이 기록 커밋까지), main = d2350e4(WID-7 병합 뒤 기록). GitHub push는 107825e까지(사용자가 요청할 때만).
