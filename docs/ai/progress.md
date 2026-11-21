@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-T] 끝** — 병합, check-method ✅ 11·❌ 0. 다음: PKG-1.
 - 2026-11-21(열한 번째 세션): **[PKG-T] 문서까지** — `[RULE]` 14afb19, 계획·실측·테스트, E654 일치(구조 수정 1), E655 일치(2회차 — 1회차 app4-batch-regression X19 흔들림, 단독 통과). 다음: 병합 → check-method → 병합 뒤 기록 → PKG-1(원격 디버깅 판정·릴리스 거부).
 - 2026-11-21(열한 번째 세션): **[PKG] 큰 단위 시작** — 브랜치 `feat/PKG-T`(main 다음 [SESSION] 커밋에서). `[RULE]` CLAUDE.md 설정 수정 허용 절차. 보안 사례 `docs/ai/pkg-cases.md`(K1~K38, 결정 D1~D12 추천대로 — D5만 바꿈), 작은 단위 PKG-1~4(대기 파일 src/core/sysproxy.rs). 계획은 아래 "[PKG-T] 계획".
 - 2026-11-21(열한 번째 세션): **INFRA-26b 결정 — 사용자 "추천"** → 결정 1 revert 판정 좁힘(O61)은 **그대로 둠**(모르는 ref·오류는 거부 쪽). 결정 2 CLAUDE.md에 "설정 수정 허용" 절차를 **적음** — 다음 단위(PKG-T) 맨 앞 `[RULE]` 커밋(O41). 다음: [PKG] 큰 단위 시작(PKG-T, 보안 사례 O10 먼저).
@@ -1701,6 +1702,7 @@
   - E654 일치(테스트 커밋 전, 둘째 실행): `npm run test:red -- test/pkg/PKG-T.test.ts` → tests 3 / todo 3, AssertionError 3·오류 0 — (1) "웹뷰 폴더가 …\sumun\webview에 있음" false (2) "한 줄표(K1): 포트를 열지 않음" ['프록시 29533'] (3) "main에 시스템 프록시 경고(K31)" 5000ms 안에 안 보임. 첫 실행은 (1)이 통과해 "구현 전인데 통과한 테스트"로 red 실패(계획에 "(1)은 통과할 수 있음"이라 적은 경우) → (1)에 PKG-2 단언(웹뷰 폴더) 추가 — 테스트 구조 수정(O48, 테스트 커밋 메시지). 첫 실행 (2)·(3)은 같은 자리 실패, 364초는 릴리스 빌드 시간.
   - E655 일치(2번 중 2번째): 1회차 `npm test 2>&1 | Select-String -NotMatch '^\s+at ' | Select-Object -Last 12`(PowerShell, 백그라운드) → 종료 1, total 737, failed 1(그 밖 실패 — `test/app/app4-batch-regression.test.ts` "X19 대리 지표: 11,000줄을 받는 동안 #flows의 변경 묶음 하나는 추가+삭제 노드 1,000개 이하"), exemptFailed 3(PKG 대기), Rust 195/0(last-run 2026-11-21T11:09:22.074Z). 실패 메시지는 출력 끝만 남겨 못 봄 — 단언 실패인지 환경 실패인지 미상 [추측: 부하 흔들림, 따로 1005초로 길었음]. 단독 `npm test -- test/app/app4-batch-regression.test.ts` → 1/0(30.3초). 2회차 `npm test`(백그라운드) → 종료 0, total 737, failed 0, PKG 대기 3·실패 3, Rust 195/0(last-run 2026-11-21T11:38:35.025Z, full true).
 - 계획과 달라진 점: E654 테스트 구조 수정 한 가지(위). E655 1회차 흔들림 1(흔들림 대장 — app4-batch-regression X19 첫 줄).
+- [PKG-T] 완료: 14afb19([RULE])·fc297d3..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-T`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **PKG-1**(원격 디버깅 판정 넓힘·릴리스 시작 거부 — K1~K7·K34·K35).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
