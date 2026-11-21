@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-2] 문서까지** — E665~E668 일치, E669 불일치(패닉 위치 — O26 고침 뒤 다시 재서 종료 코드 4), E670 통과. 고친 뒤 전체 748/0. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-3.
 - 2026-11-21(열한 번째 세션): **[PKG-2] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-2`(main 616fd02). 계획은 "[PKG-2] 계획".
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 끝** — 5e61bc2..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id INFRA-29`(병합 직후) → ✅ 8개(plan-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·progress-updated), ➖ tree-updated(INFRA)·merge-record, **❌ test-first** — 조사만 하는 단위라 테스트 커밋이 없음(동작 변경 없음 — 방식 감사·보고서 결정 항목: 조사 단위의 test-first를 어떻게 볼지), **⚠ predictions-measured** — 계획 절에 예상보다 앞선 "- 실측 설계:" 줄 때문에 예상을 못 읽음(작업자 표기 실수) → 이 커밋에서 줄 이름만 "설계"로 바꿈(내용 그대로). 다음: PKG-2.
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 문서까지** — E662 일치, E663 불일치(CPU 부하로 재현 못 함 — 원인 미상), 메시지를 못 본 이유 = 작업자 출력 거르기. 테스트·제품 안 고침, 전체 실행 출력은 파일로. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-2.
@@ -1789,6 +1790,10 @@
   - E670 [탐색]: 같은 실행 "⚠ 대기 중인데 통과한 큰 단위 테스트: … PKG 흐름: 웹뷰 폴더는 %LOCALAPPDATA%\sumun\webview …" — 통과 [확인됨].
   - **E669 불일치**: `node scripts/probe/pkg-review/shared-udf.mjs` → `"secondExited":101,"secondStderr":"sumun: 내부 오류로 연결 하나를 닫았습니다"`, 첫째 상태에 원격 디버깅·웹뷰 폴더 경고 둘 다, 남은 프로세스 0. `.run()` 결과 처리(exit 4)로는 부족 — 패닉이 다른 곳에서 남.
   - **범위 안 결함(O26)**: 같은 웹뷰 폴더·다른 인자의 둘째 실행이 여전히 패닉 101·엉뚱한 문구(K9). 원인 후보 [추측]: Tauri는 setup 안의 오류(창 `.build()?` 실패)를 `run`의 Err로 돌려주지 않고 패닉한다 — setup에서 창 만들기 실패를 직접 받아 고정 안내·exit(4)로. 재현 테스트는 이 결함을 잡는 기존 테스트가 없어 새로 만든다(O82): `test/pkg/pkg2-udf-app.test.ts`.
+  - O26 ①②③: 기록 501f2db → 재현 3579adc(`npm run test:red -- test/pkg/pkg2-udf-app.test.ts` → 1/1 실패 "둘째 종료 코드 4(지금 101), stderr: sumun: 내부 오류로 연결 하나를 닫았습니다") → 고침 3dd03af(setup의 main `.build()` 실패를 `window_failed()`로 — 고친 뒤 `npm test -- test/pkg/pkg2-udf-app.test.ts test/pkg/pkg2-static.test.ts test/core/defense_regression.rs` → 4/0·Rust 8/0).
+  - 추가 실측(계획 밖) — E669 고친 뒤 다시 잼: `node scripts/probe/pkg-review/shared-udf.mjs` → `"secondExited":4,"secondStderr":"sumun: 창을 열지 못했습니다(같은 웹뷰 데이터 폴더를 다른 설정의 sumun이 쓰는 중일 수 있음)"`, 첫째 상태 그대로, 남은 프로세스 0 [확인됨]. (E669 판정은 처음 실측 기준 불일치 그대로)
+  - 추가 실측(계획 밖) — 고친 뒤 전체: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-2-2.log"` → 종료 0, total 748, failed 0, PKG 대기 3·실패 1(K31 — PKG-4), Rust 200/0(last-run 2026-11-21T13:58:09.948Z, full true).
+- 계획과 달라진 점: 범위 안 결함 1(K9 패닉 위치 — E669 불일치), 테스트 실행 두 번이 hook에 막힘(리다이렉트 + 상태 경로·테스트 경로 — 의도한 보수적 동작). 옛 `%LOCALAPPDATA%\dev.sumun.app` 지우기는 결정 항목(대상 보여 드린 뒤).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
