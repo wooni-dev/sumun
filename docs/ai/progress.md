@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-22(열두 번째 세션): **[PKG-6] 시작** — 결정 2(가). 브랜치 `feat/PKG-6`(main 12fe800). 계획은 "[PKG-6] 계획". 실제 설치·제거(E691)는 사용자 확인 뒤.
+- 2026-11-22(열두 번째 세션): **[PKG-6] 시작** — 결정 2(가). 브랜치 `feat/PKG-6`(main 12fe800). 계획은 "[PKG-6] 계획". 문서까지: E687~E691 일치(E691은 세 번째 실행 — 사용자가 체크박스). 다음: 병합 → check-method → PKG-7.
 - 2026-11-22(열두 번째 세션): **[PKG-5] 끝** — 72bef56..1fe1d17, 병합 e5d5be9. `node scripts/check-method.mjs --id PKG-5`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-6(제거기 연결점 삭제 — 뒤에 설치·제거 실측은 사용자 확인).
 - 2026-11-22(열두 번째 세션): **[PKG-5] 시작** — 결정 1(가). 브랜치 `feat/PKG-5`(main cd91bcc). 계획은 "[PKG-5] 계획". 문서까지: E683~E686 일치. 다음: 병합 → check-method → PKG-6.
 - 2026-11-22(열두 번째 세션): **PKG 보고서 답** — 사용자 "추천대로"(2026-11-22 채팅) → 결정 1~12 추천(가). 다음: PKG-5 → PKG-6 → PKG-7 → launchApp 폴더(테스트 수정 허용 필요) → O92~O96·INFRA-29 반영. PKG는 PKG-5~7 뒤 ✅.
@@ -1937,6 +1937,17 @@
   - E689: 구현 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-6-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·PKG 대기 0(O79). 판정: 2번 안에 한 번이면 일치.
   - E690: `cargo tauri build`(실제 Tauri 템플릿에 hooks.nsh가 들어간 설치 파일) → 종료 0, `target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` 생김, 생성된 `target\release\nsis\x64\installer.nsi`에 `RmDir /r` 두 줄(템플릿)은 그대로지만 그 앞 PREUNINSTALL이 체크박스를 0으로 바꿈. 판정: 빌드 종료 0·파일 있음이면 일치.
   - E691(O31 실제 클라이언트, 사용자 확인 뒤 — UAC·화면에서 체크박스): `node scripts/probe/pkg6/uninstall-wipe.mjs` — 설치 → `%LOCALAPPDATA%\sumun\webview\probe-link`를 임시 바깥 폴더(canary)로 가는 연결점으로 → 사용자가 제거 화면에서 "앱 데이터 삭제"를 골라 제거 → `%LOCALAPPDATA%\sumun` 없음·canary 그대로·설치 폴더 없음. 판정: 셋 다면 일치. 사용자가 거절·부재면 "미실측(사용자 확인 대기)"으로 적고 PKG 보고서 결정 9를 열어 둠.
+- 실측 (명령 원문):
+  - E687 일치(테스트 커밋 전, 첫 실행): `npm run test:red -- test/pkg/pkg6-static.test.ts test/pkg/pkg6-nsis.test.ts` → "4개 모두 실패", AssertionError 4·오류 0(bc54c3c 메시지).
+  - E688 일치: `npm test -- test/pkg/pkg6-static.test.ts test/pkg/pkg6-nsis.test.ts test/pkg/pkg3-config.test.ts test/pkg/pkg3-config-regression.test.ts test/pkg/pkg4-static.test.ts` → total 12, failed 0(last-run 2026-11-21T19:00:52.100Z) — 23997be 메시지.
+  - E689 일치(1번째): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-6-1.log"`(PowerShell, 백그라운드) → 종료 0, total 774, failed 0, bigTodo {}, Rust 211/0(last-run 2026-11-21T19:23:02.480Z, full true).
+  - E690 일치: `cargo tauri build *> "$env:CLAUDE_JOB_DIR\tmp\pkg6-tauri-build.log"` → 종료 0, "Finished 1 bundle at: …\sumun_0.1.0_x64-setup.exe (3.64 MiB)".
+  - **사용자 확인**: AskUserQuestion 답 "지금 진행 (Recommended)"(2026-11-22) — 실제 설치·화면 제거(UAC·체크박스는 사용자).
+  - E691 1회차(1419991 스크립트): `node scripts/probe/pkg6/uninstall-wipe.mjs target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` → 설치 exitCode 0·installed true, 연결점 ok, 제거 뒤 exitCode 0·installed true·userDataLeft ["webview"]·canary ["canary.txt"], "결과: 확인 필요" — 제거기 원본이 바로 끝나고 2분 기다림 안에 제거가 일어나지 않음, 그 뒤 제거기 프로세스 없음. 사용자 답 "다시 시도". 스크립트 고침 7ff9686(--installed·10분·남은 링크 지우기, 판정 조건 그대로 — O76).
+  - E691 2회차(`… --installed`) → installed false·instDirLeft false·userDataLeft ["webview"]·tauriLocalLeft ["EBWebView"]·canary ["canary.txt"], "결과: 확인 필요". HKLM\Software\sumun\sumun 남음(체크박스 때만 지우는 키) → 체크박스를 고르지 않은 제거로 보임 — 사용자 답 "체크 안 함 — 다시 해 보자". 남은 연결점은 `cmd /c rmdir "%LOCALAPPDATA%\sumun\webview\pkg6-probe-link"`로 링크만 지움.
+  - **E691 일치(3회차)**: `node scripts/probe/pkg6/uninstall-wipe.mjs target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` → 설치 exitCode 0, 연결점 ok, 제거 뒤 exitCode 0·installed false·instDirLeft false·userDataLeft null·tauriLocalLeft null·tauriRoamingLeft null·canary ["canary.txt"], "결과: 모두 OK" [확인됨]. 1·2회차는 코드 실패가 아니라 기다림 시간·체크박스 미선택(원인 기록 위).
+  - 추가 실측(계획 밖): 3회차 뒤 `reg query "HKLM\Software\sumun"`·`reg query "HKCU\Software\sumun"` → 둘 다 "찾을 수 없음"($SumunWiped 경로의 레지스트리 정리 동작), %TEMP%의 canary 폴더 0개 [확인됨].
+- 계획과 달라진 점: E691을 세 번 실행(위 원인). PKG 보고서 결정 9 ③(데이터 삭제를 고른 제거)과 결정 11의 옛 dev.sumun.app 지우기가 이 실측으로 끝남. 커밋 전 고친 것: Write 도구가 hooks.nsh BOM을 두 번 붙임·머리 주석의 "RMDir /r" 글자(23997be 메시지). 범위 안 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
