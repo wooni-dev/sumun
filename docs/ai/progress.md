@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열 번째 세션): **[INFRA-28] 문서까지** — 계획 5ff002d, 테스트 86fe764, 허용 b4ceddd·648615e, E636~E638 일치, E639 [탐색] 값 못 읽음. 다음: 병합 → check-method → 병합 뒤 기록 → WID 결정 5(트레이 가짜 Alt).
 - 2026-11-21(열 번째 세션): **[INFRA-28] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-28`(main 530de06). 흔들림 둘째 두 개(app6-app X15 = launchApp 세션 시작 실패, app4-regression X19 = 부하 때 긴 작업). 새 회귀(DOM 변경 묶음) 커밋 뒤 "테스트 수정 허용" 필요. 계획은 "[INFRA-28] 계획".
 - 2026-11-21(열 번째 세션): **[INFRA-27] 끝** — 69fba72..79eb61e, 병합 f3d9b8f. `node scripts/check-method.mjs --id INFRA-27`(f3d9b8f) → ✅ 10개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated), ➖ tree-updated(INFRA)·merge-record(이 기록 커밋 뒤 ✅), ❌ 0 [확인됨]. E634·E635 불일치는 기록대로. 다음(추천 순서): ① O65 작은 단위 — `app6-app` X15·`app4-regression` X19 흔들림 고치기(테스트 수정 허용 필요) ② WID 결정 5(트레이 길 가짜 Alt) ③ INFRA-26b(설정·hook 파일 보호 — 사용자 결정 먼저) ④ 결정 항목: `scripts/probe/wid1/blockprobe/gen/` 4개 파일 지우기.
 - 2026-11-21(열 번째 세션): **[INFRA-27] 문서까지** — 사용자 "다시 돌려". E630~E633 일치, **E634 불일치**(메모리 중단 1 + 시간 단언 2개 실패, 단독 통과 — 범위 밖), **E635 불일치**(예상이 틀림 — c832852는 WID-2b 대상 파일이 아님, 검사는 설계대로). 흔들림 대장에 app4-regression X19 둘째 → O65 작은 단위 둘(app6-app X15·app4-regression X19) 필요. 다음: 병합 → check-method → 병합 뒤 기록.
@@ -1581,11 +1582,18 @@
   - E637: 허용 수정 뒤 `npm test -- test/app/app4-regression.test.ts test/app/app4-batch-regression.test.ts test/app/app6-app.test.ts test/core/core1-app.test.ts` → 실패 0(①은 기대를 넓힘, ②는 O68 수정 전과 같은 결과). 판정: 실패 0이면 일치.
   - E638: 전체 `npm test`(백그라운드) → **최대 2번 실행 중 한 번** 종료 0·실패 0(환경·단언 나눠 셈, O79). 판정: 2번 안에 한 번이면 일치.
   - E639 [탐색]: E638 실행에서 새 회귀의 DOM 변경 묶음 최댓값과 X19 긴 작업 최댓값(junit·출력에서 읽을 수 있으면).
+- 실측 (명령 원문):
+  - E636 일치(86fe764 커밋 전): `npm.cmd test -- test/app/app4-batch-regression.test.ts` → 1/1(17.5초). 통과한 단언은 메시지를 내지 않아 최댓값은 못 읽음.
+  - **테스트 수정 허용 b4ceddd·648615e — 허용**: 사용자 채팅 원문 "테스트 수정 허용"(2026-11-21). b4ceddd = X19 긴 작업 "≤ 기준선 + 50ms" → "+ 1,000ms"(멈춤 안전망, 원래 기대값은 커밋에 — O36), 648615e = `_app.mjs` launchApp 세션 시작 실패 때 한 번 다시(O68). 확인 코드 상태: 86fe764(제품 코드 변경 없는 단위).
+  - E637 일치: `npm.cmd test -- test/app/app4-regression.test.ts test/app/app4-batch-regression.test.ts test/app/app6-app.test.ts test/core/core1-app.test.ts` → 9 / fail 0, 종료 0(last-run 2026-11-21T07:41:12.697Z).
+  - E638 일치(첫 실행, 648615e): `npm.cmd test`(백그라운드) → 722개 실패 0, 종료 0, 대기 0(last-run 2026-11-21T07:59:37.061Z, full true). 출력에 "session not created" 없음 — 재시도 길은 타지 않음.
+  - E639 [탐색]: 두 값 모두 통과한 단언이라 출력·junit에 남지 않아 읽지 못함 [확인됨: 출력 grep].
+- 계획과 달라진 점: 없음. 재시도 길의 실제 동작은 미확인 [추측].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
-| `test/app/app6-app.test.ts` X15 | 2026-11-17, 2026-11-18 | 환경(WebDriver 세션 실패) | 2 | APP-6 E550, WID-3 E593 | **둘째 — O65 작은 단위 필요**(WID 보고서 결정 2 ①, 원인 미확인) |
+| `test/app/app6-app.test.ts` X15 | 2026-11-17, 2026-11-18 | 환경(WebDriver 세션 실패) | 2 | APP-6 E550, WID-3 E593 | INFRA-28 648615e — launchApp 세션 시작 실패 때 한 번 다시(E550 모양). 세션 뒤 끊김(E593 모양)은 남음 |
 | `test/wid/wid2b-app.test.ts` WP11 "줄 그대로" | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
 | `test/wid/wid4-app.test.ts` "쿼리·쌓임·갱신" 건수 | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app8-app.test.ts` "결정 1 실제 앱" | 2026-11-18 | 단언 | 1 | WID-5 E615 | WID-6 5dfcb7f에서 고침 |
@@ -1593,7 +1601,7 @@
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
 | `test/app/app5-regression.test.ts` X5 | 2026-11-17 | 단언(10초 안 100줄) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/app/app2-app.test.ts` X12 | 2026-11-16 | 단언(시간, 기준선 +1,500ms) | 1 | INFRA-20 범위 밖 | 관찰 |
-| `test/app/app4-regression.test.ts` X19 | 2026-11-17, 2026-11-21 | 단언(시간, 긴 작업 기준선 +50ms — 55ms·179ms) | 2 | APP-5 E540, INFRA-27 E634 | **둘째 — O65 작은 단위 필요**(기준선 대비이나 기준선 0ms) |
+| `test/app/app4-regression.test.ts` X19 | 2026-11-17, 2026-11-21 | 단언(시간, 긴 작업 기준선 +50ms — 55ms·179ms) | 2 | APP-5 E540, INFRA-27 E634 | INFRA-28 — 주 검사를 결정적 지표(86fe764 app4-batch-regression)로, 긴 작업은 안전망(b4ceddd) |
 | `test/infra/infra25-prompt-regression.test.mjs` "Z1·R2·R3" | 2026-11-21 | 단언(시간, 남은 시간 ≤ 30분 + 1초 — 1801191ms) | 1 | INFRA-27 E634 | 관찰 |
 
 ## 범위 밖 문제
