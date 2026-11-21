@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열 번째 세션): **사용자 "모두 추천대로"** → ① INFRA-26b (가) 새 결정 낱말 "설정 수정 허용"(단독 사람 메시지 → 30분, 테스트 수정 허용과 같은 방식) ② `scripts/probe/wid1/blockprobe/gen/` 4개 파일 지움(INFRA-26b 안 `[INFRA-26b] 실측` 커밋 — scripts/probe/만) ③ WID 결정 19 ②는 WID-7 E644 좌표 (1340,892) 일치로 답이 된 것으로 봄(실측 스크립트가 sumun 트레이 아이콘을 누른 것). **[INFRA-26b] 시작** — 브랜치 `feat/INFRA-26b`(main d2350e4). 보안 규칙이라 검토 에이전트에게 사례 요청 중(O10).
 - 2026-11-21(열 번째 세션): **[WID-7] 끝** — 5c816f7..efdbd03, 병합 97d2551. `node scripts/check-method.mjs --id WID-7`(97d2551) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), merge-record ➖ 기록 대기(이 기록 커밋 뒤 ✅), ❌ 0 [확인됨]. 다음: INFRA-26b(설정·hook 파일 보호 — 새 결정 낱말 사용자 결정 먼저), 결정 항목(gen/ 4개 파일 지우기, WID 결정 19 ② 좌표 일치로 답이 된 것으로 볼지).
 - 2026-11-21(열 번째 세션): **[WID-7] 문서까지** — 계획 5c816f7, 테스트 c49850f, 허용 452f8cf, 구현 52d8806, 실측 fe8633a, E640~E644 일치, E645 앞 창 = sumun main. 다음: 병합 → check-method → 병합 뒤 기록 → INFRA-26b(사용자 결정 먼저).
 - 2026-11-21(열 번째 세션): **[WID-7] 시작** — 사용자 "진행해". 브랜치 `feat/WID-7`(main 4949830). 트레이 `show_main`의 set_focus(가짜 Alt) → 보이기 + SetForegroundWindow. 기존 wid3-static 수정에 "테스트 수정 허용" 필요(새 테스트 커밋 뒤). hook 막힘: `grep -rn "set_focus\|SendInput\|keybd_event" src/` 셸 명령이 INFRA-26 입력 주입 검사에 걸림 — **의도한 보수적 동작**(INFRA-26 Z 불편 항목), Grep 도구로 대신함. 계획은 "[WID-7] 계획".
@@ -1620,6 +1621,32 @@
   - E645 [탐색]: 클릭 직후 앞 창 `{"title":"sumun","pid":23160}` = sumun main — 가짜 Alt 없이도 사람(실제 마우스) 클릭은 앞으로 옴 [확인됨].
   - 추가 실측(계획 밖) 관찰: 클릭 좌표 (1340,892)는 WID 결정 19 ②의 "(1340,892) 오른쪽 클릭 1번"과 같다 — 숨긴 아이콘 영역의 sumun 아이콘 자리라 그때도 실측 스크립트가 sumun 아이콘을 누른 것으로 보임 [추측: 좌표 일치].
 - 계획과 달라진 점: 없음. 범위 안 결함 없음.
+
+### [INFRA-26b] 계획
+- 근거: 사용자 "모두 추천대로"(2026-11-21) — 결정 낱말 "설정 수정 허용"(가). 브랜치 `feat/INFRA-26b`(main d2350e4에서).
+- O10: 보안 규칙 → 새 사례를 받음 — `docs/ai/infra26b-cases.md`(F1~F14·V1~V46·W1~W17·L1~L9, 4절 배정). 검토 실험 스크립트 `scripts/probe/infra26b-review/*.mjs`는 `[INFRA-26b] 실측` 커밋으로 남김(O19). 같은 실측 커밋 묶음에서 `scripts/probe/wid1/blockprobe/gen/` 4개 파일을 지움(사용자 결정 ②, scripts/probe/만).
+- O66: V22(cwd 우회)는 이미 열린 **테스트 허용 위조** 길이라 이 단위에서 함께 막음.
+- 미확인 항목(O13): WID 결정 19 ②는 답이 된 것으로 봄(사용자 결정 ③). 나머지 변화 없음.
+- 설계 [추측]:
+  - `.claude/hooks/on-prompt.mjs`: 단독 사람 메시지 `설정 수정 허용`(INFRA-25 판정과 같음 — 공백 0개 이상, 끝 부호 하나) → `.claude/state/settings-unlocked.json` `{until: +30분, 출처}`. `설정 잠금`이 들어 있으면 지움(해제보다 먼저). 근접 사례는 안내·기록(`settings-ignored`). 기록 파일은 `tests-unlock-log.jsonl`에 kind `settings-unlock`·`settings-lock`·`settings-ignored`. 테스트 허용과 따로(V42). 자동 턴이면 아무것도 하지 않음.
+  - `.claude/hooks/guard-core.mjs`(설정 허용 창이 아니면 거부, 거부 문구 "INFRA-26b … 사용자에게 '설정 수정 허용'을 요청"):
+    - 보호 대상: 저장소의 `.claude/` 중 `state/`·`worktrees/` 밖 전부, `scripts/{streak,commit-msg,test,rust-tests,node-test-args,node-plan,check-method}.mjs`, `package.json`, `.npmrc`, `.mcp.json`, `.gitattributes`, `.git/config`·`.git/hooks/`·`.git/info/`; 저장소 밖 `~/.claude/{settings.json,settings.local.json,agents,skills,plugins,commands}`, `~/.gitconfig`, `~/.npmrc`.
+    - Edit/Write: 경로를 `input.cwd`(없으면 projectDir) 기준으로 풀고, `::$DATA`·끝 점·공백을 떼고, 부모 폴더 realpath로 정션을 따라간 뒤 대소문자 무시 대조. 이미 있는 파일의 `nlink > 1`(하드 링크)이면 거부(V21).
+    - Bash·PowerShell: ① cwd(`input.cwd`)가 `.claude`·`.git`·`test` 안이면 쓰기 명령 거부(V22 — 테스트 허용 창이어도 상태 폴더는 거부) ② 보호 경로 글자 + 쓰기 글자(WRITE_RE + `npm pkg`·`perl -i`·`open(`·`WriteAllText`·`copy`·`robocopy`·`xcopy`·`attrib`·`icacls`) ③ 링크 만들기(`-ItemType HardLink|Junction|SymbolicLink`·`mklink`·`fsutil hardlink`·`ln`) ④ 환경 변수 고정(`setx`·`SetEnvironmentVariable`·`NODE_OPTIONS`) ⑤ git: `checkout`·`switch`·`merge`·`rebase`·`reset`·`restore --source` 등 대상 ref가 있으면 `git diff --quiet HEAD <ref> -- <보호 목록>`이 다를 때 거부, `checkout [HEAD] -- <경로>`·`restore`(source 없음/HEAD)는 허용(W7), `update-index`·`hash-object -w`·`read-tree`·`checkout-index`·`update-ref`·`symbolic-ref`·`worktree`·`filter-branch`·`replace`·`stash pop|apply`·`apply`·`am`·`revert`·`cherry-pick`·`pull`·`config`(읽기 아님)·`-c` 위험 키는 거부.
+  - 하지 않음(결정 항목): 복구 모드 좁히기(V38 — INFRA-20 R11), check-method 사후 대조(V44~V46), 글자 숨기기·두 단계(V31·V32), W3 오탐은 보수적으로 막음.
+  - 새 테스트(red): `test/infra/infra26b-prompt.test.mjs`(on-prompt — 단독 해제·잠금·근접 사례·자동 턴·테스트 허용과 분리), `test/infra/infra26b-guard.test.mjs`(V 사례 — 임시 git 저장소, ref가 다른 브랜치 포함; 긍정 전제: 설정 허용 창이면 같은 동작 허용). 회귀: `test/infra/infra26b-regression.test.mjs`(W1·W2·W4·W5·W7·W9·W13·W14·W15 허용, 테스트 허용이 설정을 열지 않음은 red 쪽).
+  - 기존 테스트 수정(사용자 "테스트 수정 허용" — 새 테스트 커밋 뒤 30분 안, O78): `test/infra/guard-recovery-regression.test.mjs:11` "정상 상태 `scripts/streak.mjs` Edit 허용" → 이 결정으로 거부가 정상(설정 허용 창이면 허용으로 긍정 전제). 보안 assertion 변경이라 따로 커밋(O72), 검사를 넓힘.
+  - **작업 순서 주의**: guard-core 규칙이 작업 트리에 들어가는 순간부터 보호 파일을 고치려면 "설정 수정 허용"이 필요 → on-prompt를 먼저, guard-core를 마지막에. 병합 때 `git checkout main`(보호 파일이 다름)도 설정 허용이 필요(W6) — 이것이 E652 실측.
+- 한 줄 보고: 목표 = Claude가 장치 파일(설정·hook·실행기·git 설정)을 고쳐 보호를 끄는 길을 막고, 사용자 "설정 수정 허용"으로만 30분 열기 + 열린 cwd 우회(테스트 허용 위조) 막기 / 범위 = `.claude/hooks/on-prompt.mjs`(설정 허용·잠금), `.claude/hooks/guard-core.mjs`(보호 경로·cwd·링크·환경 변수·git 판정), 새 `test/infra/infra26b-prompt.test.mjs`·`infra26b-guard.test.mjs`(red)·`infra26b-regression.test.mjs`(회귀), 수정 `test/infra/guard-recovery-regression.test.mjs`(허용), `scripts/probe/infra26b-review/*.mjs`(실측 커밋), `scripts/probe/wid1/blockprobe/gen/`(지움), `docs/ai/infra26b-cases.md`·`docs/for-me/INFRA-26b.md`·`docs/ai/map.md`·`docs/ai/progress.md`, `CLAUDE.md`는 바꾸지 않음(설정 허용 절차는 문서 뒤 `[RULE]` 없이 map·for-me에 — CLAUDE.md 변경은 다음 보고서 결정) / 하지 않을 것 = 복구 모드 변경, check-method 사후 대조, 실제 키 입력·예약
+- 예상 [추측] (판정 기준 포함):
+  - E646: gen 지움 실측 커밋 뒤 `(git ls-files scripts/probe | Select-String "/gen/").Count` → 0. 판정: 0이면 일치.
+  - E647: 구현 전 `npm run test:red -- test/infra/infra26b-prompt.test.mjs test/infra/infra26b-guard.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E648: 구현 전 `npm test -- test/infra/infra26b-regression.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E649: 허용 수정 뒤 구현 전 `npm test -- test/infra/guard-recovery-regression.test.mjs` → 고친 Y4 테스트 1개 실패(O44), 그 밖 통과. 판정: 그 하나만 실패면 일치.
+  - E650: 구현 뒤 `npm test -- test/infra/infra26b-prompt.test.mjs test/infra/infra26b-guard.test.mjs test/infra/infra26b-regression.test.mjs test/infra/guard-recovery.test.mjs test/infra/guard-recovery-regression.test.mjs test/infra/hooks.test.mjs test/infra/hooks-bypass.test.mjs test/infra/hooks-normal-regression.test.mjs test/infra/hooks-normal-regression-2.test.mjs test/infra/commit-branch.test.mjs test/infra/commit-branch-regression.test.mjs test/infra/infra25-prompt.test.mjs test/infra/infra25-prompt-regression.test.mjs test/infra/infra26-guard.test.mjs test/infra/infra26-guard-regression.test.mjs test/infra/on-prompt-source.test.mjs test/infra/on-prompt-source-regression.test.mjs` → 실패 0. 판정: 실패 0이면 일치.
+  - E651: 구현 뒤 전체 `npm test`(백그라운드) → 최대 2번 중 한 번 종료 0·실패 0(O79). 판정: 2번 안에 한 번이면 일치.
+  - E652(O31 — 이 세션의 실제 hook): 구현 커밋 뒤 ① Bash `echo x >> .claude/loop.md` → 거부 ② 문서 커밋 뒤 `git checkout main` → 거부(보호 파일 다름) ③ 사용자 "설정 수정 허용" 뒤 같은 checkout → 허용. 판정: 셋 다면 일치.
+  - E653 [탐색]: 이 세션의 Bash에서 `cd .claude`(쓰기 아님) 뒤 다음 호출 `pwd`가 `.claude` 안인지(F3·L9 — cwd가 이어지는지), 확인 뒤 저장소 루트로 돌아옴.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
