@@ -20,6 +20,16 @@ struct AppState {
     state: String,
     // [APP-5] 시작 때 웹뷰 원격 디버깅이 켜져 있었는가(X4)
     remote_debug: bool,
+    // [PKG-2] 웹뷰 데이터 폴더를 따로 지정했는가(K8 — 경고만)
+    data_folder: bool,
+}
+
+// [PKG-2] 웹뷰 폴더: 설정과 같은 기준 `<LOCALAPPDATA>\sumun\webview`(F5·K36). 기준이 이상하면 Tauri 기본(app_local_data_dir).
+// WEBVIEW2_USER_DATA_FOLDER 환경 변수는 WebView2가 이 값보다 우선한다 [추측: MS 문서] — 그때는 경고(K8)
+fn webview_dir<R: tauri::Runtime>(app: &impl Manager<R>) -> std::path::PathBuf {
+    webview_env::data_dir(std::env::var_os("LOCALAPPDATA").as_ref())
+        .or_else(|| app.path().app_local_data_dir().ok())
+        .unwrap_or_default()
 }
 
 // [CORE-5] 기록을 멈춘 동안은 글자 뒤에 " · 기록 멈춤"(V4 — 중계는 계속이라 "켜짐"은 그대로)
@@ -39,6 +49,10 @@ fn proxy_state(st: tauri::State<'_, AppState>) -> String {
     if st.remote_debug {
         s.push_str(" · ");
         s.push_str(webview_env::WARNING);
+    }
+    if st.data_folder {
+        s.push_str(" · ");
+        s.push_str(webview_env::DATA_WARNING);
     }
     s
 }
@@ -112,6 +126,7 @@ fn open_widget<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<()
     };
     let w = WebviewWindowBuilder::new(app, "widget", WebviewUrl::App("widget.html".into()))
         .title("sumun 위젯")
+        .data_directory(webview_dir(app))
         .inner_size(widget::WIDTH, widget::HEIGHT)
         .position(x, y)
         .resizable(false)
@@ -204,8 +219,8 @@ pub fn run() {
     // [WID-2] 트레이가 같은 기록을 본다(멈춤·건수)
     let tray_log = log.clone();
     let on = state.starts_with("켜짐");
-    tauri::Builder::default()
-        .manage(AppState { log, state, remote_debug })
+    let result = tauri::Builder::default()
+        .manage(AppState { log, state, remote_debug, data_folder: risk.data_folder })
         .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
         .setup(move |app| {
             // 두 겹: on_navigation은 창이 바깥 페이지로 바뀌지 않게, block_outside_requests는 요청 머리가 나가지 않게(WID-1 WD1)
@@ -214,6 +229,7 @@ pub fn run() {
             let opened = Arc::new(AtomicBool::new(false));
             let main = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("sumun")
+                .data_directory(webview_dir(app))
                 .inner_size(900.0, 600.0)
                 .on_navigation(own_page)
                 .on_page_load(move |w, p| {
@@ -246,6 +262,11 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("sumun 창을 열지 못했습니다");
+        .run(tauri::generate_context!());
+    // [PKG-2] 창을 못 열면 패닉(엉뚱한 "연결" 문구 — K9) 대신 고정 안내 + 종료 코드 4. 같은 웹뷰 폴더를 다른 인자의 sumun이 쓰는 중이면 여기로 온다
+    if result.is_err() {
+        use std::io::Write as _;
+        let _ = std::io::stderr().write_all("sumun: 창을 열지 못했습니다(같은 웹뷰 데이터 폴더를 다른 설정의 sumun이 쓰는 중일 수 있음)\n".as_bytes());
+        std::process::exit(4);
+    }
 }
