@@ -256,7 +256,9 @@ pub fn run() {
     })
     .is_some();
     // [PKG-7] 듣는 프로그램이 sumun이 아니면 가짜 프록시일 수 있다(F4). 다른 sumun(같은 실행 파일)은 경고하지 않는다(W3)
-    let foreign = sysproxy::foreign_port(&sp, tray_port, &crate::app_single::port_owners_sumun).is_some();
+    // 고른 포트는 bind에 실패했어도 빼고 본다 — 그 포트를 남이 쥔 경우는 위의 HELD 경고(K31)가 맡는다(같은 포트 경고 둘을 겹치지 않게)
+    let asked = port::port_from_args(&args).ok().or(tray_port);
+    let foreign = sysproxy::foreign_port(&sp, asked, &crate::app_single::port_owners_sumun).is_some();
 
     // [WID-2] 트레이가 같은 기록을 본다(멈춤·건수)
     let tray_log = log.clone();
