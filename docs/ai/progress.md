@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-2] 끝** — ad455af..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-2`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-3(설치 파일 — 실제 설치·제거 실측 전에 사용자 확인).
 - 2026-11-21(열한 번째 세션): **[PKG-2] 문서까지** — E665~E668 일치, E669 불일치(패닉 위치 — O26 고침 뒤 다시 재서 종료 코드 4), E670 통과. 고친 뒤 전체 748/0. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-3.
 - 2026-11-21(열한 번째 세션): **[PKG-2] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-2`(main 616fd02). 계획은 "[PKG-2] 계획".
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 끝** — 5e61bc2..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id INFRA-29`(병합 직후) → ✅ 8개(plan-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·progress-updated), ➖ tree-updated(INFRA)·merge-record, **❌ test-first** — 조사만 하는 단위라 테스트 커밋이 없음(동작 변경 없음 — 방식 감사·보고서 결정 항목: 조사 단위의 test-first를 어떻게 볼지), **⚠ predictions-measured** — 계획 절에 예상보다 앞선 "- 실측 설계:" 줄 때문에 예상을 못 읽음(작업자 표기 실수) → 이 커밋에서 줄 이름만 "설계"로 바꿈(내용 그대로). 다음: PKG-2.
