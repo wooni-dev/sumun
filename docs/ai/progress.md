@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[INFRA-29] 문서까지** — E662 일치, E663 불일치(CPU 부하로 재현 못 함 — 원인 미상), 메시지를 못 본 이유 = 작업자 출력 거르기. 테스트·제품 안 고침, 전체 실행 출력은 파일로. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-2.
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-29`(main ae4a103). X19 흔들림 원인 실측. 계획은 "[INFRA-29] 계획".
 - 2026-11-21(열한 번째 세션): **[PKG-1] 끝** — 9c05eba..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-1`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음(추천): **INFRA-29**(app4-batch-regression X19 흔들림 둘째 — O89, 원인부터) → PKG-2.
 - 2026-11-21(열한 번째 세션): **[PKG-1] 문서까지** — E656~E660 일치, E661 원격 디버깅 거부 PKG-T 통과, O26 결함 1(eprintln!), X19 흔들림 둘째 → INFRA-29 제안. 다음: 병합 → check-method → 병합 뒤 기록.
@@ -1750,6 +1751,13 @@
   - E662: 부하 없는 판 `node scripts/probe/infra29/batch.mjs` → 최대 합 ≤ 1,000. 판정: ≤ 1,000이면 일치.
   - E663: 부하 판 `node scripts/probe/infra29/batch.mjs --load` 를 **최대 3번** → 한 번이라도 최대 합 > 1,000이고 그 콜백의 삭제 > 500이면 가설 일치(원인 = dropEvicted 한꺼번에 지움). 3번 모두 ≤ 1,000이면 불일치(재현 못 함 — 원인 미상으로 기록).
   - E664 [탐색]: 부하 판의 1,000 넘은 콜백 수·최대 삭제 수.
+- 실측 (명령 원문):
+  - E662 일치: `node scripts/probe/infra29/batch.mjs 2>&1 | Select-Object -Last 5`(PowerShell) → `{"load":false,"hogs":0,"ms":13905,"calls":39,"maxAdd":416,"maxDel":416,"over":0,"worst":{"add":416,"call":37,"del":416,"sum":832}}` — 최대 832 ≤ 1,000.
+  - **E663 불일치(재현 못 함)**: `node scripts/probe/infra29/batch.mjs --load` 3번(CPU 8개 바쁜 자식) → 최대 288·312·270, over 0, 걸린 시간 약 52~54초. CPU 부하에서는 tick마다 받는 줄이 오히려 줄어 묶음이 작아짐 — 가설(창이 뒤처져 dropEvicted가 한꺼번에 지움)은 이 부하 모양으로는 나타나지 않음. 원인 미상.
+  - E664 [탐색]: 부하 판 over 0, 최대 삭제 130·135·103(최대 추가 158·177·167).
+  - 추가 실측(계획 밖) — **메시지를 못 본 이유** [확인됨]: `scripts/test.mjs:92-102` — 따로 묶음은 파일마다 junit을 받아 읽은 직후 지운다(설계대로). 그래서 따로 묶음의 실패 메시지는 표준 출력에만 남는데, PKG-T E655·PKG-1 E659 1회차에서 작업자가 출력을 `Select-String`·`Select-Object -Last`로 걸러 메시지 줄을 버렸다(작업자 실행 방식 문제). 가능한 원인 후보 [추측]: 대리 지표 단언 자체(최대 > 1,000) 또는 120초 waitFor 시간 초과(전체 실행 따로 묶음이 1005초로 길었음) — 둘 다 메시지가 있어야 가림.
+- 결론: 테스트·제품을 고치지 않는다(원인을 모르는 채 기준을 바꾸면 O36 모양). **작업 방식**: 전체 `npm test`는 출력 전체를 `$CLAUDE_JOB_DIR/tmp/full-<ID>-<n>.log`에 저장한 뒤 끝부분·실패 줄만 본다 — 다음 흔들림 때 메시지를 남긴다. 흔들림 대장 X19 대리 지표 줄은 "INFRA-29 원인 미상 — 다음 실패 때 메시지로 판단"으로. 결정 항목: ① 이 작업 방식을 CLAUDE.md에 넣을지(`[RULE]`) ② 실행기가 따로 묶음 실패 메시지를 `.claude/state/`에 남기게 할지(장치 파일 — "설정 수정 허용" 필요, INFRA 후보).
+- 계획과 달라진 점: E663 불일치(위). 범위 안 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
@@ -1764,7 +1772,7 @@
 | `test/app/app2-app.test.ts` X12 | 2026-11-16 | 단언(시간, 기준선 +1,500ms) | 1 | INFRA-20 범위 밖 | 관찰 |
 | `test/app/app4-regression.test.ts` X19 | 2026-11-17, 2026-11-21 | 단언(시간, 긴 작업 기준선 +50ms — 55ms·179ms) | 2 | APP-5 E540, INFRA-27 E634 | INFRA-28 — 주 검사를 결정적 지표(86fe764 app4-batch-regression)로, 긴 작업은 안전망(b4ceddd) |
 | `test/infra/infra25-prompt-regression.test.mjs` "Z1·R2·R3" | 2026-11-21 | 단언(시간, 남은 시간 ≤ 30분 + 1초 — 1801191ms) | 1 | INFRA-27 E634 | 관찰 |
-| `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21, 2026-11-21 | 미상(메시지 못 봄 — 두 번 다 출력 거르개가 메시지를 뺌) | 2 | PKG-T E655 1회차, PKG-1 E659 1회차 | **둘째 → O65 작은 단위 INFRA-29 필요**(원인부터 — 부하로 변경 묶음이 커지는지, 실패 메시지를 남기게). PKG-1 범위 밖, PKG-1 병합 뒤 먼저 할 일로 보고 |
+| `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21, 2026-11-21 | 미상(메시지 못 봄 — 두 번 다 출력 거르개가 메시지를 뺌) | 2 | PKG-T E655 1회차, PKG-1 E659 1회차 | INFRA-29 — CPU 부하로 재현 못 함(E663 불일치), 원인 미상. 메시지를 못 본 이유는 작업자 출력 거르기(따로 묶음 junit은 지워짐). 전체 실행 출력을 파일로 남겨 다음 실패 때 판단 |
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
