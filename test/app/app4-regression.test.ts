@@ -81,7 +81,9 @@ test('X19·Z12·Y7: 20,000줄을 받아도 tick 하나의 긴 작업 ≤ 기준�
 
     await fill(20000, 10500);
     const long = await lt();
-    assert.ok(long <= base + 50, `20,000줄까지 긴 작업 최대 ${long}ms ≤ 기준선 ${base}ms + 50ms`);
+    // [INFRA-28] 원래 "≤ 기준선 + 50ms" — 기준선을 조용할 때 재 부하를 담지 못해 병렬 전체 실행에서 흔들림(52·55·179ms).
+    // 주 검사는 결정적 지표(app4-batch-regression — 변경 묶음 ≤ 1,000노드)로 옮기고, 여기는 멈춤 수준만 잡는 안전망
+    assert.ok(long <= base + 1000, `20,000줄까지 긴 작업 최대 ${long}ms ≤ 기준선 ${base}ms + 1,000ms(멈춤 안전망)`);
     assert.ok((await count()) <= 10000, '[data-flow] ≤ 10,000');
     assert.ok(evictedOf(await app.state()) >= 10000, '긍정 전제: 코어도 건수 상한으로 지움');
     await waitFor(async () => JSON.stringify(await sortedIds(app)) === JSON.stringify(await coreIds(app)), 3000, '창 id = 코어 id');
