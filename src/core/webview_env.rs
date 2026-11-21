@@ -18,6 +18,16 @@ pub struct Assessment {
     pub remote_debug: bool,
     pub script_debugger: bool,
     pub browser_folder: bool,
+    /// [PKG-2] 웹뷰 데이터 폴더를 따로 지정함(환경 변수·정책 — K8). 경고만, `refuse()`에 넣지 않는다(D4)
+    pub data_folder: bool,
+}
+
+/// [PKG-2] 웹뷰 폴더 지정 고정 경고(경로는 되비추지 않는다). main `proxy_state` 끝에 붙는다
+pub const DATA_WARNING: &str = "⚠ 웹뷰 데이터 폴더가 따로 지정됨(화면 저장소가 sumun 폴더 밖에 생길 수 있음)";
+
+/// [PKG-2] 웹뷰 폴더 `<LOCALAPPDATA>\sumun\webview` — 설정과 같은 기준(allow::sumun_dir, F5·K36). 기준이 이상하면 None(Tauri 기본)
+pub fn data_dir(localappdata: Option<&std::ffi::OsString>) -> Option<std::path::PathBuf> {
+    crate::core::allow::sumun_dir(localappdata).map(|d| d.join("webview"))
 }
 
 impl Assessment {
@@ -36,6 +46,7 @@ pub fn assess(env: &dyn Fn(&str) -> Option<String>, policy: &dyn Fn(&str, &str) 
             || pol("AdditionalBrowserArguments").iter().any(|v| remote_debugging(v)),
         script_debugger: set(env("WEBVIEW2_PIPE_FOR_SCRIPT_DEBUGGER")) || set(env("WEBVIEW2_WAIT_FOR_SCRIPT_DEBUGGER")),
         browser_folder: set(env("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER")) || !pol("BrowserExecutableFolder").is_empty(),
+        data_folder: set(env("WEBVIEW2_USER_DATA_FOLDER")) || !pol("UserDataFolder").is_empty(),
     }
 }
 
