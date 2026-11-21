@@ -94,7 +94,19 @@ function newOwnPids(before, portArg) {
 }
 
 // 앱을 `--port=<portArg>`로 켠다. 창이 뜨고 WebDriver 세션이 생기면 돌려준다
+// [INFRA-28] 세션 시작이 "session not created"(웹뷰 렌더러에 못 붙음 — 단언 전 환경 실패)로 실패하면 이번에 뜬 앱을 정리하고 한 번만 다시 켠다.
+// 세션이 생긴 뒤 끊기는 경우는 다시 하지 않는다(테스트 도중 상태를 잃기 때문)
 export async function launchApp(exe, portArg) {
+  try {
+    return await launchAppOnce(exe, portArg);
+  } catch (e) {
+    if (!e?.sessionNotCreated) throw e;
+    await waitFor(async () => { const now = sumunPids(); return e.mine.every((p) => !now.has(p)); }, CLOSE_WAIT, '실패한 첫 시도의 sumun.exe 정리');
+    return await launchAppOnce(exe, portArg);
+  }
+}
+
+async function launchAppOnce(exe, portArg) {
   assert.ok(existsSync(TAURI_DRIVER), `전제: tauri-driver 설치됨 (${TAURI_DRIVER})`);
   assert.ok(existsSync(EDGE_DRIVER), `전제: msedgedriver 있음 (${EDGE_DRIVER})`);
   const w = await freePort();
@@ -127,6 +139,13 @@ export async function launchApp(exe, portArg) {
     }, 10000, 'main 창(widget.html이 아닌 창)으로 전환');
   } catch (e) {
     driver.kill();
+    if (!sid && /session not created/i.test(String(e?.message))) {
+      // [INFRA-28] 이번 시도에서 뜬 sumun만 끈다(다른 테스트의 앱은 건드리지 않음)
+      const left = newOwnPids(before, portArg);
+      for (const p of left) spawnSync('taskkill.exe', ['/PID', String(p), '/T', '/F'], { stdio: 'ignore' });
+      e.sessionNotCreated = true;
+      e.mine = left;
+    }
     throw e;
   }
   const app = {
