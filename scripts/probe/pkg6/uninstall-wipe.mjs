@@ -23,12 +23,15 @@ const runElevatedAware = (file, args) => {
   return r.status;
 };
 
+// --installed: 이미 설치된 상태에서 제거만 다시(첫 실행에서 제거 화면을 기다리는 시간이 짧았을 때)
+const onlyUninstall = process.argv.includes('--installed');
 const before = { installed: existsSync(exe), userData: list(userData), tauriLocal: list(tauriLocal), tauriRoaming: list(tauriRoaming) };
-console.log(JSON.stringify({ step: '설치 전', ...before }));
-if (before.installed) throw new Error('이미 설치돼 있음 — 실측 전 상태가 깨끗하지 않음');
-
-const ic = runElevatedAware(setup, '/S');
-console.log(JSON.stringify({ step: '설치 뒤', exitCode: ic, installed: existsSync(exe) }));
+console.log(JSON.stringify({ step: '설치 전', onlyUninstall, ...before }));
+if (!onlyUninstall) {
+  if (before.installed) throw new Error('이미 설치돼 있음 — 실측 전 상태가 깨끗하지 않음(제거만 다시 하려면 --installed)');
+  const ic = runElevatedAware(setup, '/S');
+  console.log(JSON.stringify({ step: '설치 뒤', exitCode: ic, installed: existsSync(exe) }));
+}
 if (!existsSync(exe)) throw new Error('설치되지 않음');
 
 // 바깥 canary와 연결점(같은 사용자 권한 — 낮은 권한 프로그램이 심는 모양)
@@ -36,14 +39,19 @@ const outside = mkdtempSync(path.join(os.tmpdir(), 'sumun-pkg6-canary-'));
 writeFileSync(path.join(outside, 'canary.txt'), 'keep');
 mkdirSync(path.join(userData, 'webview'), { recursive: true });
 const link = path.join(userData, 'webview', 'pkg6-probe-link');
-const j = spawnSync('cmd.exe', ['/c', 'mklink', '/J', link, outside], { encoding: 'utf8' });
+// 앞 실행이 남긴 연결점은 링크만 지운다(rmdir은 연결점을 따라가지 않음 — 대상은 이미 지운 임시 폴더)
+if (existsSync(link) || spawnSync('cmd.exe', ['/c', 'dir', '/AL', path.dirname(link)], { encoding: 'utf8' }).stdout.includes('pkg6-probe-link')) {
+  spawnSync('cmd.exe', ['/c', 'rmdir', link], { encoding: 'utf8' });
+}
+const j =spawnSync('cmd.exe', ['/c', 'mklink', '/J', link, outside], { encoding: 'utf8' });
 console.log(JSON.stringify({ step: '연결점', ok: j.status === 0, link, outside }));
 if (j.status !== 0) throw new Error(`mklink 실패: ${j.stdout}${j.stderr}`);
 
 console.log('제거 화면이 뜨면 "앱 데이터 삭제"(Delete the application data)를 체크하고 제거를 누르세요.');
 const un = path.join(instDir, 'uninstall.exe');
 const uc = runElevatedAware(un, '');
-for (let i = 0; i < 240 && existsSync(exe); i++) spawnSync('powershell.exe', ['-NoProfile', '-Command', 'Start-Sleep -Milliseconds 500']);
+// NSIS 제거기는 자기 복사본(Un_*.exe)을 띄우고 원본은 바로 끝난다 — 사람이 체크하고 누를 때까지 최대 10분 기다린다
+for (let i = 0; i < 1200 && existsSync(exe); i++) spawnSync('powershell.exe', ['-NoProfile', '-Command', 'Start-Sleep -Milliseconds 500']);
 
 const after = {
   exitCode: uc,
