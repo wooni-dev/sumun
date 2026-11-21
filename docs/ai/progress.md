@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열두 번째 세션): **[PKG-4] 끝** — ea74912..d2993fd, 병합 11ed50a. `node scripts/check-method.mjs --id PKG-4`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 0 [확인됨]. PKG 하위 노드 모두 끝 → PKG "🔨 확인 대기". 다음: PKG 끝내기 절차(전체 npm test → method-auditor `--before-report` → 검토 에이전트 → `docs/for-me/PKG-report.md` → check-method --id PKG).
 - 2026-11-22(열두 번째 세션): **[PKG-4] 시작** — 사용자 "다음 작업 진행해". 브랜치 `feat/PKG-4`(main 0c105c8). 계획은 "[PKG-4] 계획". 실제 시스템 프록시를 바꾸는 실측·설치 실측은 하지 않음(사용자 확인 필요). 문서까지: E677~E681 일치, E682 미실측. 다음: 병합 → check-method → PKG 끝내기 절차.
 - **세션 종료(2026-11-21, 열한 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋까지), 작업 트리 깨끗. GitHub push 안 함(main이 origin/main보다 약 540커밋 앞 — 사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [INFRA-26b] 장치 파일 "설정 수정 허용"(병합 f3b0897), [PKG-T] 큰 단위 시작(4f7ce5d, `[RULE]` CLAUDE.md 절차), [PKG-1] 원격 디버깅 판정·릴리스 거부(ec58606), [INFRA-29] X19 흔들림 원인 실측 — 재현 못 함(test-first ❌ 조사 단위), [PKG-2] 데이터 폴더 하나로·둘째 실행 안내(8868334), [PKG-3] 설치 파일 — 실제 빌드·설치·제거(dd4250b).
@@ -1871,6 +1872,7 @@
   - E682 [탐색]: 미실측. 트레이 메뉴를 누르는 기존 실측(scripts/probe/wid3/real.mjs)을 살피려던 grep 명령이 INFRA-26 hook(키 입력 API 글자)에 막힘 — **의도한 보수적 동작**. 사용자가 직접 확인하거나 PKG 보고서 결정 항목.
 - 계획과 달라진 점: 테스트 구조 수정 1(O48). 구현 중 컴파일 오류 1(트레이 지역 변수 이름 quit과 겹침 — 커밋 전 고침, 5767fe4 메시지). hooks.nsh에 UTF-8 BOM(한국어 경고 글자 — 계획에 없던 것). 문서 쓰기 명령 한 번이 리다이렉트+테스트 경로로 hook에 막힘(의도한 보수적 동작, O45). 범위 안 결함 없음.
 - 결정 항목 후보: K28 판정 바꿈(이전 포트 기록 대신 듣는 프로그램 없음), 제거기는 루프백이면 포트와 상관없이·줄인 표기 놓침, L1(실제 프록시 모양 수용) 미실측, 제거기 경고 실제 표시 미실측, E682 트레이 확인 창 미실측.
+- [PKG-4] 완료: ea74912..d2993fd(문서 커밋), 병합 11ed50a. check-method --id PKG-4(병합 직후) → ✅ 11개, ➖ merge-record(이 기록 커밋에서 ✅), ❌ 0 [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
