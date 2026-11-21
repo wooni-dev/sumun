@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열두 번째 세션): **[PKG] 끝내기 절차 1~4** — 보고서 `docs/for-me/PKG-report.md`(사용자 답 대기: 결정 1★ F1 시작 거부 우회·2★ F2 제거기 연결점 삭제·3★ 시스템 프록시 판정 보강, 나머지는 추천대로 구현됨). PKG는 "🔨 확인 대기" 그대로. 기록은 "[PKG] 끝내기".
 - 2026-11-22(열두 번째 세션): **[PKG-4] 끝** — ea74912..d2993fd, 병합 11ed50a. `node scripts/check-method.mjs --id PKG-4`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 0 [확인됨]. PKG 하위 노드 모두 끝 → PKG "🔨 확인 대기". 다음: PKG 끝내기 절차(전체 npm test → method-auditor `--before-report` → 검토 에이전트 → `docs/for-me/PKG-report.md` → check-method --id PKG).
 - 2026-11-22(열두 번째 세션): **[PKG-4] 시작** — 사용자 "다음 작업 진행해". 브랜치 `feat/PKG-4`(main 0c105c8). 계획은 "[PKG-4] 계획". 실제 시스템 프록시를 바꾸는 실측·설치 실측은 하지 않음(사용자 확인 필요). 문서까지: E677~E681 일치, E682 미실측. 다음: 병합 → check-method → PKG 끝내기 절차.
 - **세션 종료(2026-11-21, 열한 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋까지), 작업 트리 깨끗. GitHub push 안 함(main이 origin/main보다 약 540커밋 앞 — 사용자가 요청할 때만).
@@ -1830,8 +1831,10 @@
   - **사용자 확인**: AskUserQuestion 답 "둘 다 진행 (Recommended)"(2026-11-21) — Tauri CLI·NSIS·WebView2 설치 도구 내려받기와 실제 설치·제거.
   - Tauri CLI: `cargo install tauri-cli --version "^2" --locked` → "Installed package `tauri-cli v2.12.6` (executable `cargo-tauri.exe`)"(9분 27초 컴파일, `~\.cargo\bin`). package.json 안 바꿈.
   - E675 일치: `cargo tauri build` → 릴리스 빌드 뒤 NSIS 3.13·nsis_tauri_utils v0.5.3(GitHub, "validating hash")·WebView2 설치 도구(go.microsoft.com LinkId=2124703) 내려받기 → `target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe`(3,813,919바이트). 하위 시스템은 아래 E676에서 **설치된** `C:\Program Files\sumun\sumun.exe`로 2(GUI) [확인됨] — 계획은 빌드된 target 쪽 exe였으나 실제로 설치되는 것을 본 것이 더 직접적.
+    - [PKG 감사 보충, 2026-11-22] 판정 조건 바꿈: 계획한 대상은 빌드된 `target/release/sumun.exe`의 하위 시스템이었으나 실제로 잰 것은 **설치된** `C:\Program Files\sumun\sumun.exe`(2). 계획 대상 자체는 재지 않았다 — "일치"는 바꾼 대상 기준(O94 후보).
   - E676 일치: `node scripts/probe/pkg3/install.mjs target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe`(UAC 두 번 — 사용자가 누름) → 설치 전 `installed false·shortcuts []·uninstallKeys 0·userData ["webview:…"]` / 설치 뒤 `exitCode 0·instDir C:\Program Files\sumun·installed true·subsystem 2·shortcuts ["sumun.lnk"]·uninstallKeys 1·instDirIsNotUserData true` / 제거 뒤 `exitCode 0·installed false·instDirLeft false·shortcuts []·uninstallKeys 0·userDataSame true`, "결과: 모두 OK" [확인됨].
   - 추가 실측(계획 밖) 관찰: 설치 전 `%LOCALAPPDATA%\sumun\webview`가 이미 있었음 — PKG-2 뒤 WebDriver 앱 테스트(launchApp은 WEBVIEW2_USER_DATA_FOLDER·LOCALAPPDATA를 바꾸지 않음 [추측: _app.mjs])가 실제 사용자 폴더의 웹뷰 저장소를 씀. PKG-2 전에는 같은 테스트가 `dev.sumun.app`을 썼으니 새 노출은 아님 [추측]. 결정 항목: launchApp도 임시 폴더를 쓰게(테스트 도우미 수정 — 사용자 허용 필요).
+    - [PKG 감사 보충, O74 — 2026-11-22] 같은 모양(앱을 켜는 테스트 도우미가 웹뷰·데이터 폴더를 지정하지 않음) Grep: `test/core/_app.mjs`(launchApp) — WEBVIEW2_USER_DATA_FOLDER 0·LOCALAPPDATA 지정 없음(설정·웹뷰 모두 실제 사용자 폴더). `test/app/_direct.mjs`·`test/wid/_single.mjs`·`test/wid/_nav.mjs` — 웹뷰 폴더는 지정, LOCALAPPDATA는 지정 안 함(실제 `%LOCALAPPDATA%\sumun\settings.json`을 읽음). launchApp을 직접 쓰는 테스트 17개(APP-T·app1~4·app7·app8·CORE-T·core3~5d 등)가 영향. PKG 보고서 결정 항목.
 - 계획과 달라진 점: E675 하위 시스템을 설치된 exe로 봄(위). 범위 안 결함 없음.
 
 ### [PKG-4] 계획
@@ -1873,6 +1876,15 @@
 - 계획과 달라진 점: 테스트 구조 수정 1(O48). 구현 중 컴파일 오류 1(트레이 지역 변수 이름 quit과 겹침 — 커밋 전 고침, 5767fe4 메시지). hooks.nsh에 UTF-8 BOM(한국어 경고 글자 — 계획에 없던 것). 문서 쓰기 명령 한 번이 리다이렉트+테스트 경로로 hook에 막힘(의도한 보수적 동작, O45). 범위 안 결함 없음.
 - 결정 항목 후보: K28 판정 바꿈(이전 포트 기록 대신 듣는 프로그램 없음), 제거기는 루프백이면 포트와 상관없이·줄인 표기 놓침, L1(실제 프록시 모양 수용) 미실측, 제거기 경고 실제 표시 미실측, E682 트레이 확인 창 미실측.
 - [PKG-4] 완료: ea74912..d2993fd(문서 커밋), 병합 11ed50a. check-method --id PKG-4(병합 직후) → ✅ 11개, ➖ merge-record(이 기록 커밋에서 ✅), ❌ 0 [확인됨].
+
+### [PKG] 끝내기 (2026-11-22)
+- 근거: PKG 하위 노드(PKG-T·1~4) 모두 끝(PKG-4 병합 11ed50a, 기록 ef49e94). CLAUDE.md 큰 단위 "끝낼 때" 1 → 2 → 3 → 4 → 5, 프로그램 실행은 겹치지 않게 하나씩(O71).
+- 1 전체 실행: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-end-1.log"`(PowerShell, 백그라운드, main ef49e94) → 종료 0, total 765, failed 0, exemptFailed 0, bigTodo {}, Rust 208/0(last-run 2026-11-21T16:05:30.636Z, full true) [확인됨].
+- 2 방식 감사: method-auditor(입력 "PKG"만) — `check-method --id PKG --before-report` ✅(big-unit-report·review ➖ 보고서 전), 판단 경미 3·판단 갈림 1, 고칠 것 4(보고서 결정 항목·이 기록·E675 보충·O74 보충 — 모두 처리), 관찰 O92~O96. 기록 `docs/method-feedback.md` "[PKG] 큰 단위 감사".
+- 3 검토 에이전트(새 컨텍스트, 목표 문서·코드만): 일치 2(PKG-T·PKG-2)·부분 3(PKG-1·PKG-3·PKG-4)·불일치 0. 발견 F1(높음, 재현 — 서로게이트 환경 변수로 릴리스 거부 우회)·F2(중간, 재현 — 제거기 RMDir /r이 연결점을 따라감)·F3~F9(낮음~중간). 스크립트는 `[REPORT-PKG]` e95135e. 에이전트가 프로세스 환경 변수 바꾸는 함수 이름이 든 명령을 INFRA-26b hook에 막혔다고 보고 — **의도한 보수적 동작**.
+- 작업자 재실행(하위 에이전트 결과 확인 — 실행 증거): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/pkg-report-review/surrogate-env.ps1 -Mode plain` → opened=[] / `-Mode surrogate` → opened=[proxy:50298,debug:50299], devtools Edg/157.0.4341.60 / `-Echo` → first-units=D800 0020 002D. `node scripts/probe/pkg-report-review/rmdir-junction.mjs` → top·nested 모두 바깥 canary 남음=false. sysproxy-probe(`cargo build --offline -q` 뒤 실행) → 공백 구분 목록 false, 포트 없는 socks 80 [확인됨].
+- 4 실행 증거(-T 경로별 실제 클라이언트, O52): `node scripts/probe/pkg1/refuse.mjs` → 다섯 모양 exitCode 3·약 15.1~15.4초·portOpened false·windows ["sumun"], 평범한 인자 portOpened true, "결과: 모두 OK · 남은 sumun 0". `node scripts/probe/pkg4/start.mjs` → real 켜짐·경고 없음·curl 200, held 꺼짐+경고, stale 켜짐+경고, "결과: 모두 OK". CONNECT는 1의 PKG-T 흐름(curl -p). 못 본 것: 트레이 종료 확인 창(E682)·제거기 경고 표시 → 결정 9.
+- 결정 항목 1~12는 보고서. 사용자 답 뒤: PKG-5(F1)·PKG-6(F2, 설치·제거 실측 함께)·PKG-7(F3 보강)·launchApp 폴더(테스트 수정 허용 필요) 순서 제안.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
