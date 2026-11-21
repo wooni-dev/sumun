@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-3] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-3`(main b8c3c9c). 설정·테스트 먼저, 빌드·설치는 사용자 확인 뒤. 계획은 "[PKG-3] 계획".
 - 2026-11-21(열한 번째 세션): **[PKG-2] 끝** — ad455af..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-2`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-3(설치 파일 — 실제 설치·제거 실측 전에 사용자 확인).
 - 2026-11-21(열한 번째 세션): **[PKG-2] 문서까지** — E665~E668 일치, E669 불일치(패닉 위치 — O26 고침 뒤 다시 재서 종료 코드 4), E670 통과. 고친 뒤 전체 748/0. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-3.
 - 2026-11-21(열한 번째 세션): **[PKG-2] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-2`(main 616fd02). 계획은 "[PKG-2] 계획".
@@ -1795,6 +1796,24 @@
   - 추가 실측(계획 밖) — E669 고친 뒤 다시 잼: `node scripts/probe/pkg-review/shared-udf.mjs` → `"secondExited":4,"secondStderr":"sumun: 창을 열지 못했습니다(같은 웹뷰 데이터 폴더를 다른 설정의 sumun이 쓰는 중일 수 있음)"`, 첫째 상태 그대로, 남은 프로세스 0 [확인됨]. (E669 판정은 처음 실측 기준 불일치 그대로)
   - 추가 실측(계획 밖) — 고친 뒤 전체: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-2-2.log"` → 종료 0, total 748, failed 0, PKG 대기 3·실패 1(K31 — PKG-4), Rust 200/0(last-run 2026-11-21T13:58:09.948Z, full true).
 - 계획과 달라진 점: 범위 안 결함 1(K9 패닉 위치 — E669 불일치), 테스트 실행 두 번이 hook에 막힘(리다이렉트 + 상태 경로·테스트 경로 — 의도한 보수적 동작). 옛 `%LOCALAPPDATA%\dev.sumun.app` 지우기는 결정 항목(대상 보여 드린 뒤).
+
+### [PKG-3] 계획
+- 근거: 사용자 "진행해"(2026-11-21) — "설정과 테스트까지 먼저, 설치 파일 빌드(도구 내려받기)·실제 설치·제거는 그 시점에 다시 여쭘"에 대한 답. 목적 나무 PKG-3, 사례 `docs/ai/pkg-cases.md` 5절(K10~K16·K38, W9·W10, D1~D3·D6·D10).
+- 한 줄 보고: 목표 = 설치 파일 설정(NSIS, 모든 사용자 설치, 되돌리기 거부, WebView2 설치 도구 포함, 제거 때 "데이터 지우기"를 고르면 `%LOCALAPPDATA%\sumun` 삭제) / 범위 = `tauri.conf.json`(`bundle`), 새 `installer/hooks.nsh`(NSIS_HOOK_POSTUNINSTALL), 새 `test/pkg/pkg3-config.test.ts`(red)·`test/pkg/pkg3-config-regression.test.ts`(회귀 — 서명 설정 없음 D3), 문서(`docs/for-me/PKG-3.md`·`docs/ai/map.md`·`docs/ai/progress.md`·`docs/ai/purpose-tree.md`) / 하지 않을 것 = Tauri CLI·NSIS 내려받기·설치 파일 빌드·실제 설치·제거(사용자 확인 뒤 — 아래 E675·E676), 코드 서명, 제거기의 시스템 프록시 경고(K30 — PKG-4)
+- 미확인 항목(O13): 변화 없음. 확인함: `cargo tauri` 없음·`node_modules\.bin\tauri.cmd` 없음·`%LOCALAPPDATA%\tauri\NSIS` 없음 [확인됨] — 설치 파일을 만들려면 Tauri CLI와 NSIS를 받아야 함(바깥 내려받기 — 사용자 확인).
+- O59: 큰 단위 사례 재사용 — K10~K16·K38은 이 노드 배정이고, 설치 파일은 사례가 다룬 공격면(K11~K16) 그 자체라 새 공격면 아님 [추측]. 제거 hook은 `%LOCALAPPDATA%\sumun`만 지움(사용자가 고를 때만).
+- 설계 [추측]:
+  - `tauri.conf.json` `bundle`: `active: true`, `targets: ["nsis"]`, `windows.allowDowngrades: false`(K14), `windows.webviewInstallMode: { "type": "embedBootstrapper", "silent": true }`(K16·D6), `windows.nsis.installMode: "perMachine"`(D1 — Program Files, K11·K12), `windows.nsis.installerHooks: "installer/hooks.nsh"`. 서명 설정(certificateThumbprint·signCommand) 없음(D3).
+  - `installer/hooks.nsh` `NSIS_HOOK_POSTUNINSTALL`: `$DeleteAppDataCheckboxState = 1`이고 업데이트가 아닐 때만 `SetShellVarContext current` → `RMDir /r "$LOCALAPPDATA\sumun"`(D10 — 설정·웹뷰·나중의 CA 키). Tauri 기본 체크박스는 꺼짐이 기본 [추측: Tauri NSIS 템플릿]. 체크박스 글자는 Tauri 기본("앱 데이터 삭제" 계열 — CA 키 포함을 글자로 밝히지는 못함, 결정 항목).
+  - 릴리스 exe(K10): 설치 파일은 `tauri build`(릴리스)로만 만든다 — 빌드 뒤 실측(E675)에서 PE 하위 시스템 = GUI(2) 확인.
+- 새 테스트(red) `test/pkg/pkg3-config.test.ts`: ① bundle.active·targets nsis ② perMachine·allowDowngrades false·embedBootstrapper silent ③ installerHooks 파일이 있고 POSTUNINSTALL에서 `$DeleteAppDataCheckboxState`·`$UpdateMode` 조건 안에서만 `$LOCALAPPDATA\sumun`을 지우며 다른 경로(`$INSTDIR` 밖·`$APPDATA` 등)는 지우지 않음. 회귀 `test/pkg/pkg3-config-regression.test.ts`: 서명 설정 없음(D3 — 지금도 통과), productName·identifier 그대로.
+- 예상 [추측] (판정 기준 포함):
+  - E671: 테스트 커밋 전 `npm run test:red -- test/pkg/pkg3-config.test.ts` → 3개 모두 assertion 실패, 오류 0. 판정: 3/3·오류 0이면 일치.
+  - E672: 구현 전 `npm test -- test/pkg/pkg3-config-regression.test.ts` → 실패 0. 판정: 0이면 일치.
+  - E673: 구현 뒤 `npm test -- test/pkg/pkg3-config.test.ts test/pkg/pkg3-config-regression.test.ts test/app/app5-app.test.ts`(bundle 설정을 바꿔도 cargo build·앱이 그대로) → 실패 0. 판정: 0이면 일치.
+  - E674: 구현 뒤 전체 `npm test`(출력 전체를 `$CLAUDE_JOB_DIR/tmp/full-PKG-3-<n>.log`에) → 최대 2번 중 한 번 종료 0·그 밖 실패 0, PKG 대기 3·실패 1(O79). 판정: 2번 안에 한 번이면 일치.
+  - E675(사용자 확인 뒤 — Tauri CLI·NSIS 내려받기): `tauri build` → `target/release/bundle/nsis/sumun_0.1.0_x64-setup.exe` 생김, 그 안의 exe(빌드된 `target/release/sumun.exe`)의 PE 하위 시스템 2(GUI). 판정: 둘 다면 일치. 사용자가 거절하면 "미실측(거절)"로 적고 PKG 보고서 결정 항목.
+  - E676(사용자 확인 뒤 — 실제 설치·제거, UAC): 조용한 설치(`/S`) → `C:\Program Files\sumun\sumun.exe`·시작 메뉴 바로 가기 생김, `%LOCALAPPDATA%\sumun`과 다른 폴더 / 조용한 제거 → 설치 폴더·바로 가기 없어짐, `%LOCALAPPDATA%\sumun`은 남음(체크박스 기본 꺼짐 — W10). 판정: 모두면 일치. 거절하면 위와 같이.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
