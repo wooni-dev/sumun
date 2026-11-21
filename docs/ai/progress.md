@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열두 번째 세션): **[PKG-4] 시작** — 사용자 "다음 작업 진행해". 브랜치 `feat/PKG-4`(main 0c105c8). 계획은 "[PKG-4] 계획". 실제 시스템 프록시를 바꾸는 실측·설치 실측은 하지 않음(사용자 확인 필요).
 - **세션 종료(2026-11-21, 열한 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋까지), 작업 트리 깨끗. GitHub push 안 함(main이 origin/main보다 약 540커밋 앞 — 사용자가 요청할 때만).
   - 이번 세션에 끝낸 것: [INFRA-26b] 장치 파일 "설정 수정 허용"(병합 f3b0897), [PKG-T] 큰 단위 시작(4f7ce5d, `[RULE]` CLAUDE.md 절차), [PKG-1] 원격 디버깅 판정·릴리스 거부(ec58606), [INFRA-29] X19 흔들림 원인 실측 — 재현 못 함(test-first ❌ 조사 단위), [PKG-2] 데이터 폴더 하나로·둘째 실행 안내(8868334), [PKG-3] 설치 파일 — 실제 빌드·설치·제거(dd4250b).
   - **다음 세션 첫 일: PKG-4**(시스템 프록시 판정 → 종료 경고·다음 시작 감지·포트를 남이 쥘 때 경고·제거기 경고, 대기 파일 `src/core/sysproxy.rs`, 사례 K17~K32·W3~W7·D7~D9·D11). 끝나면 PKG 끝내기 절차(전체 npm test → method-auditor `--before-report` → 검토 에이전트 → `docs/for-me/PKG-report.md` → check-method --id PKG).
@@ -1831,6 +1832,36 @@
   - E676 일치: `node scripts/probe/pkg3/install.mjs target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe`(UAC 두 번 — 사용자가 누름) → 설치 전 `installed false·shortcuts []·uninstallKeys 0·userData ["webview:…"]` / 설치 뒤 `exitCode 0·instDir C:\Program Files\sumun·installed true·subsystem 2·shortcuts ["sumun.lnk"]·uninstallKeys 1·instDirIsNotUserData true` / 제거 뒤 `exitCode 0·installed false·instDirLeft false·shortcuts []·uninstallKeys 0·userDataSame true`, "결과: 모두 OK" [확인됨].
   - 추가 실측(계획 밖) 관찰: 설치 전 `%LOCALAPPDATA%\sumun\webview`가 이미 있었음 — PKG-2 뒤 WebDriver 앱 테스트(launchApp은 WEBVIEW2_USER_DATA_FOLDER·LOCALAPPDATA를 바꾸지 않음 [추측: _app.mjs])가 실제 사용자 폴더의 웹뷰 저장소를 씀. PKG-2 전에는 같은 테스트가 `dev.sumun.app`을 썼으니 새 노출은 아님 [추측]. 결정 항목: launchApp도 임시 폴더를 쓰게(테스트 도우미 수정 — 사용자 허용 필요).
 - 계획과 달라진 점: E675 하위 시스템을 설치된 exe로 봄(위). 범위 안 결함 없음.
+
+### [PKG-4] 계획
+- 근거: 사용자 "다음 작업 진행해"(2026-11-22). 목적 나무 PKG-4(마지막 작은 단위, 대기 파일 `src/core/sysproxy.rs`), 사례 `docs/ai/pkg-cases.md` 5절(K17~K32·W3~W7, D7~D9·D11).
+- 한 줄 보고: 목표 = 시스템 프록시가 sumun 포트를 가리킬 때 경고 — 시작 때 그 포트를 남이 쥠(K31), 시작 때 아무도 받지 않는 루프백 포트를 가리킴(지난 실행 비정상 종료 — K28·K29), 트레이 "종료" 때 이 프로세스 포트를 가리키면 확인 창(K17·W3), 제거기 경고(K30) / 범위 = 새 `src/core/sysproxy.rs`(`parse_list`·`pac_target`·`parse_conn`·`targets`·`points_to`·`stale_port`·`exit_warning`·`machine_hive`·`from_test_json`·`read`, 경고 상수 `HELD_WARNING`·`STALE_WARNING`), `src/core/mod.rs`(모듈), `src/app.rs`(`run`에서 한 번 읽고 `AppState`·`proxy_state`에 경고), `src/app_tray.rs`(종료 확인 창), `installer/hooks.nsh`(새 `NSIS_HOOK_PREUNINSTALL`), 새 `test/pkg/pkg4_sysproxy.rs`·`test/pkg/pkg4-static.test.ts`·`test/pkg/pkg4-app.test.ts`(red), `scripts/probe/pkg4/*`(실측), 문서(`docs/for-me/PKG-4.md`·`docs/ai/map.md`·`docs/ai/progress.md`·`docs/ai/purpose-tree.md`) / 하지 않을 것 = 시스템 프록시·레지스트리 쓰기(D11 (가)), 실제 시스템 프록시를 바꾼 실측(L1 — 사용자 확인), 설치·제거 실측(UAC — 사용자 확인), VPN·연결별 이진 값(K23)·환경 변수 프록시(K27), PAC 내용 받기(D8), 기존 테스트 수정
+- 미확인 항목(O13): 변화 없음(세션 밖 — Mac·Edge/Firefox, 사용자 답 대기 INFRA-25 E612·WID 결정 10·18·19 ③).
+- O59: 큰 단위 사례 재사용 — K17~K32·W3~W7은 이 노드 배정. 읽는 입력(Internet Settings 값·Connections 이진 값·ProxySettingsPerUser 정책·WinHttpSettings)은 모두 K18~K26이 다룬 경로, 경고 글자는 고정(값을 되비추지 않음), 디버그 전용 `SUMUN_TEST_SYSPROXY`는 PKG-T 계약. 새로 하는 일은 시작 때 시스템 프록시가 가리키는 **루프백 포트에 연결 시도**(듣는 프로그램이 있는지 — 아래 K28 바꿈)뿐이라 새 권한·외부 출력이 아님 [추측].
+- 설계 [추측]:
+  - `parse_list(ProxyServer)`: `;`로 항목, 항목 안 `,`·공백으로 조각. `이름=` 접두가 없음·`http`·`https`·`socks`·`socks4`·`socks5`인 항목만(ftp 등 무시). 조각 앞 `http://`·`https://`·`socks…://` 떼기, `[v6]:포트`·`호스트:포트`·`호스트`(포트 80). 포트는 숫자 1~65535(앞자리 0 허용).
+  - sumun 호스트(`is_sumun_host`): `localhost`(대소문자·끝 점), IPv4 inet_aton 모양(`127.1`·`2130706433`·`0x7f.1`·8진수)이 정확히 127.0.0.1, `::1`·`::ffff:127.0.0.1`. `127.0.0.2`는 아님(K19 — sumun은 127.0.0.1에만).
+  - `pac_target(AutoConfigURL)`: `http(s)://호스트[:포트]/…`의 호스트·포트(기본 80·443). 내용은 받지 않는다(D8).
+  - `parse_conn(이진)`: [버전][카운터][flags][길이·프록시][길이·예외][길이·PAC] — 모양이 틀리면 None. flags 0x2 프록시, 0x4 PAC, 0x8 자동 감지.
+  - `targets(sp)`: (ProxyEnable=1 또는 이진 flags&2)이면 ProxyServer·이진 프록시 문자열(D7·K22, W6), AutoConfigURL이 있거나 flags&4면 PAC 주소(K20), WinHTTP 이진 flags&2면 그 프록시(K26). 자동 감지(0x8)만이면 없음(K21·W5). ProxyOverride는 보지 않는다(K25·D9).
+  - 하이브(K24): `HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings\ProxySettingsPerUser` = 0이면 HKLM, 아니면 HKCU(`machine_hive`).
+  - **K28 바꿈**(O36 같은 기록 — 사례 기대 "(프록시 설정, 이번 포트, 이전 포트)"): 이전 포트를 파일에 남기지 않고, 시작 때 시스템 프록시가 가리키는 sumun 호스트 포트 q가 이번 포트가 아니고 **아무도 듣지 않으면**(127.0.0.1:q 연결 거부) `STALE_WARNING`. 이유: 상태 파일을 쓰지 않아 새 입력 경로가 없고(다른 프로그램이 표식 파일을 심는 길 없음), 강제 종료·로그오프(K29) 뒤 남은 죽은 포트를 그대로 잡는다. 남이 듣는 포트(다른 sumun·Fiddler — W3)는 경고하지 않는다. PKG 보고서 결정 항목.
+  - K31: bind가 "사용 중"이고 주인이 sumun이 아니며(notify_first 뒤 — W7은 그 전에 끝남) 시스템 프록시가 그 포트를 가리키면 `HELD_WARNING`.
+  - K17·W3·K32: 트레이 "종료" 때 다시 읽어 **이 프로세스가 bind한 포트**를 가리키면 확인 창(예/아니오, 기본 아니오 — 아니오면 계속 실행). 글자 고정.
+  - K30: `NSIS_HOOK_PREUNINSTALL` — 업데이트가 아닐 때 HKCU ProxyEnable=1이면 ProxyServer, 그리고 AutoConfigURL에서 `127.0.0.1`·`localhost`·`[::1]`을 찾으면(StrCmp는 대소문자 무시) 경고 창(`/SD IDOK` — 조용한 제거는 막지 않음). 설치기는 sumun 포트를 모르므로 루프백이면 경고 [추측]. `127.1` 같은 모양은 놓침(결정 항목).
+  - 시험 입력: 디버그 빌드에서만 `SUMUN_TEST_SYSPROXY`(JSON `{ProxyEnable, ProxyServer, AutoConfigURL, flags}` — flags는 이진 값 flags, 서버 문자열은 ProxyServer) — 있으면 실제 레지스트리(WinHTTP 포함)를 읽지 않는다. 릴리스는 무시(PKG-T 계약).
+- 새 테스트(red):
+  - `test/pkg/pkg4_sysproxy.rs`: ① K18 모양 모두 8080을 가리킴 + 같은 테스트 안 K19·W4 아님 ② 이진 값 해석·K22·W6·K21(0x9) ③ PAC K20 ④ WinHTTP K26 ⑤ 하이브 K24 ⑥ stale_port K28(듣지 않음 → 경고, 듣는 중·이번 포트 → 없음) ⑦ exit_warning K17·W3 ⑧ from_test_json.
+  - `test/pkg/pkg4-static.test.ts`: `SUMUN_TEST_SYSPROXY`는 debug_assertions 안에서만, K31 판정은 InUse 가지의 notify_first 뒤, proxy_state가 `sysproxy::HELD_WARNING`·`STALE_WARNING`을 씀, 트레이 Quit 가지가 `sysproxy::exit_warning(`을 `app.exit(0)` 전에, hooks.nsh PREUNINSTALL(ProxyEnable·ProxyServer·AutoConfigURL·`127.0.0.1`·`localhost`·`[::1]`·`/SD IDOK`·업데이트 제외).
+  - `test/pkg/pkg4-app.test.ts`(디버그 앱·CDP): 시스템 프록시 흉내가 닫힌 포트 q를 가리키면 main "켜짐"과 "아무도 받지 않는" 경고, 같은 q를 다른 프로그램이 들으면 경고 없음(긍정 전제와 짝 — O30).
+  - stub(커밋 안 함, 첫 구현 커밋에 — O2·O62): `sysproxy.rs` 빈 함수(빈 목록·None·false), 상수 빈 글자.
+- 예상 [추측] (판정 기준 포함):
+  - E677: 테스트 커밋 전(stub) `npm run test:red -- test/pkg/pkg4_sysproxy.rs test/pkg/pkg4-static.test.ts test/pkg/pkg4-app.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E678: 구현 뒤 `npm test -- test/pkg/pkg4_sysproxy.rs test/pkg/pkg4-static.test.ts test/pkg/pkg4-app.test.ts test/pkg/pkg3-config.test.ts test/pkg/pkg1-static.test.ts test/pkg/pkg2-static.test.ts test/wid/wid2-static.test.ts test/core/defense_regression.rs` → 실패 0. 판정: 0이면 일치.
+  - E679: 구현 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-4-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0, PKG 대기(todo) 0(대기 파일이 생겨 PKG-T 셋이 실제 테스트로 통과)(O79 — 환경·단언 실패를 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+  - E680(O31 실제 클라이언트): `node scripts/probe/pkg4/start.mjs` → 디버그 exe를 직접 켜 ① 실제 레지스트리(흉내 없음, 이 PC는 자동 감지만)에서 main "켜짐"·"시스템 프록시" 없음·curl `-x`로 목적지 200 ② 흉내가 남이 쥔 sumun 포트를 가리킴 → "꺼짐"+HELD ③ 흉내가 닫힌 포트를 가리킴 → "켜짐"+STALE. 판정: 셋 다면 일치.
+  - E681: `node scripts/probe/pkg4/nsis.mjs` → `%LOCALAPPDATA%\tauri\NSIS\makensis.exe`로 hooks.nsh를 넣은 작은 제거 흉내를 컴파일(종료 0)하고 `/S`로 실행 → 10초 안에 종료 0(이 PC 실제 HKCU는 자동 감지만이라 창 없음). 판정: 둘 다면 일치.
+  - E682 [탐색]: 트레이 "종료" 확인 창 — 자동으로 누를 길이 없어(테스트가 트레이 메뉴를 누르지 않음) 실측은 사용자 확인 뒤(흉내로 이 포트를 가리키게 한 디버그 exe에서 사용자가 "종료"). 못 하면 PKG 보고서 결정 항목.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
