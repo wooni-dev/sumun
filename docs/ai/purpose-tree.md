@@ -65,7 +65,8 @@
  │   ├ [WID-3] 위젯 창 틀: 늘 위·앞 창 안 됨, 위젯 권한(proxy_state·flows_since·paused·set_paused), 이동 처리기, 원격 디버깅 경고, 저장소, 닫기 = 숨김·트레이 "위젯 보이기/숨기기"   ✅  (WD3·WD6·WD8·WD9·WD10·WD24·WD25, 새 사례 docs/ai/wid3-cases.md WK1~WK12) → test/wid/wid3-*.test.ts, wid3_widget.rs
  │   ├ [WID-4] 위젯 표시: 최근 줄(메서드·호스트·상태)·건수·멈춤 버튼, 표식·숨은 문자·긴 호스트·동형 도메인, 줄 상한   ✅  (WD11~WD16·WD17·WD21 위젯 쪽, WE1, WK13 — 결정 W4a~W4c) → test/wid/wid4-*.test.*  대기 파일 ui/widget.js
  │   ├ [WID-5] 위젯 호스트 칸은 호스트:포트만(스킴 없는·이상한 주소·경로 붙은 CONNECT 대상·사용자 정보 속 ?)(WID 보고서 결정 1)   ✅  → test/wid/wid5-*.test.mjs
- │   └ [WID-6] 테스트 흔들림 고치기(테스트만 — wid2b-app 줄 그대로·wid4-app 건수 기준·app6-app X15 원인, WID-T 실행 요소 검사 넓히기, 도우미 창을 주소로 고르기) + 트레이 툴팁에 포트(결정 15 — 기존 툴팁 테스트 수정이 필요해 WID-5에서 옮김, O28)(WID 보고서 결정 2·6·13·15)   ✅  → test/wid/wid6_tray.rs, wid6-widget-dom-regression.test.ts (기존 테스트 수정 사용자 허용 d8c7513·5dfcb7f·83be7a7. app6-app X15는 다음 보고서)
+ │   ├ [WID-6] 테스트 흔들림 고치기(테스트만 — wid2b-app 줄 그대로·wid4-app 건수 기준·app6-app X15 원인, WID-T 실행 요소 검사 넓히기, 도우미 창을 주소로 고르기) + 트레이 툴팁에 포트(결정 15 — 기존 툴팁 테스트 수정이 필요해 WID-5에서 옮김, O28)(WID 보고서 결정 2·6·13·15)   ✅  → test/wid/wid6_tray.rs, wid6-widget-dom-regression.test.ts (기존 테스트 수정 사용자 허용 d8c7513·5dfcb7f·83be7a7. app6-app X15는 다음 보고서)
+ │   └ [WID-7] 트레이 "창 열기"·왼쪽 클릭도 가짜 Alt 없이 — 보이기 + 보통 앞 창 요청(WID-2b 방식, WID 보고서 결정 5 (가), wid2b-cases §7·WP1)   ⬜  (WID ✅ 뒤 후속 작은 단위)
  │         (WID-5·WID-6: WID 보고서 결정 1·2 (가) — 2026-11-18 사용자 "모두 추천대로". WID는 WID-5·WID-6 뒤 ✅)
  │         (WID-T·WID-1~4: 2026-11-17 Claude가 나눔 — 검토 에이전트 배정 제안대로, 사용자 지속 승인 "추천대로". 창 이동 차단은 APP 보고서 결정 2의 PKG 후보에서 WID-1로 재배정 — WID 보고서 결정 항목)
  ├ [PKG] 설치 — 왜: 설치형으로 쓰기. Windows 설치 파일·시작 메뉴·제거, 시스템 프록시를 켜 둔 채    ⬜  의존: APP, WID
