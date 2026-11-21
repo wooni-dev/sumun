@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열두 번째 세션): **[PKG-6] 끝** — d3622f2..2531b72, 병합 ce5d791. `node scripts/check-method.mjs --id PKG-6`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-7(시스템 프록시 판정 보강).
 - 2026-11-22(열두 번째 세션): **[PKG-6] 시작** — 결정 2(가). 브랜치 `feat/PKG-6`(main 12fe800). 계획은 "[PKG-6] 계획". 문서까지: E687~E691 일치(E691은 세 번째 실행 — 사용자가 체크박스). 다음: 병합 → check-method → PKG-7.
 - 2026-11-22(열두 번째 세션): **[PKG-5] 끝** — 72bef56..1fe1d17, 병합 e5d5be9. `node scripts/check-method.mjs --id PKG-5`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-6(제거기 연결점 삭제 — 뒤에 설치·제거 실측은 사용자 확인).
 - 2026-11-22(열두 번째 세션): **[PKG-5] 시작** — 결정 1(가). 브랜치 `feat/PKG-5`(main cd91bcc). 계획은 "[PKG-5] 계획". 문서까지: E683~E686 일치. 다음: 병합 → check-method → PKG-6.
@@ -1948,6 +1949,7 @@
   - **E691 일치(3회차)**: `node scripts/probe/pkg6/uninstall-wipe.mjs target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` → 설치 exitCode 0, 연결점 ok, 제거 뒤 exitCode 0·installed false·instDirLeft false·userDataLeft null·tauriLocalLeft null·tauriRoamingLeft null·canary ["canary.txt"], "결과: 모두 OK" [확인됨]. 1·2회차는 코드 실패가 아니라 기다림 시간·체크박스 미선택(원인 기록 위).
   - 추가 실측(계획 밖): 3회차 뒤 `reg query "HKLM\Software\sumun"`·`reg query "HKCU\Software\sumun"` → 둘 다 "찾을 수 없음"($SumunWiped 경로의 레지스트리 정리 동작), %TEMP%의 canary 폴더 0개 [확인됨].
 - 계획과 달라진 점: E691을 세 번 실행(위 원인). PKG 보고서 결정 9 ③(데이터 삭제를 고른 제거)과 결정 11의 옛 dev.sumun.app 지우기가 이 실측으로 끝남. 커밋 전 고친 것: Write 도구가 hooks.nsh BOM을 두 번 붙임·머리 주석의 "RMDir /r" 글자(23997be 메시지). 범위 안 결함 없음.
+- [PKG-6] 완료: d3622f2..2531b72(문서 커밋), 병합 ce5d791. check-method --id PKG-6(병합 직후) → ✅ 11개, ➖ merge-record(이 기록 커밋에서 ✅), ❌ 0 [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
