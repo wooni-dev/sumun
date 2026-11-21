@@ -7,7 +7,7 @@
 - **작은 단위:** PKG-T, PKG-1, PKG-2, PKG-3, PKG-4, 모두 5개가 끝났고 `main`에 병합했습니다. 목적 나무의 PKG는 "🔨 확인 대기"입니다. 이 보고서를 승인하시면 ✅로 바꿉니다.
   - 중간에 흔들림 원인을 조사하는 INFRA-29도 했습니다. 재현은 못 했습니다.
 - **전체 테스트:** 765개(Node 557 + Rust 208) 통과, 실패 0개, **PKG 대기 0**입니다 [확인됨: 실행 증거 1]. PKG 큰 단위 테스트 3개가 실제 검사로 통과했습니다.
-- **검토 에이전트(새 컨텍스트)의 확인:**
+- **검토 에이전트 확인(새 컨텍스트):**
   - 에이전트는 목표 문서 `docs/ai/purpose-tree.md`와 코드(`src/`·`installer/`·`tauri.conf.json`·`capabilities/`·`Cargo.toml`·`test/pkg/`)만 보았습니다. 진행 기록, 사용자 문서, 사례 문서, 커밋 메시지는 읽지 않았습니다.
   - 결과는 **일치 2 / 부분 3 / 불일치 0**입니다. PKG-T·PKG-2는 일치, PKG-1·PKG-3·PKG-4는 부분입니다.
   - **높음 1(F1):** 환경 변수 값에 깨진 유니코드 글자 하나를 섞으면 배포판(릴리스)의 시작 거부를 피하고 원격 디버깅 포트가 열립니다 → **결정 1★**. 제가 다시 돌려 확인했습니다 [확인됨: 실행 증거 4].
@@ -98,4 +98,4 @@
 5. **F2 재현(작업자)**: `node scripts/probe/pkg-report-review/rmdir-junction.mjs` → `makensis v3.13` / `top: rm.exe 종료 0, 지울 경로 남음=false, 바깥 canary 남음=false, 바깥 목록=[]` / `nested: … 바깥 canary 남음=false, 바깥 목록=[]`. 임시 폴더 안에서 일반 권한으로만 했습니다.
 6. **F6 판정 모양(작업자)**: `scripts/probe/pkg-report-review/sysproxy-probe`에서 `cargo build --offline -q` 뒤 `.\target\debug\pkg-review-sysproxy.exe` → 공백으로 나눈 scheme 목록 `points_to(8080)=false`, 포트 없는 socks `("127.0.0.1", 80)`, `127.1`·끝 점·`::ffff:7f00:1`·대문자·포트 앞 0·이진 값 PAC는 `true`.
 7. 검토 에이전트 스크립트는 `[REPORT-PKG]` e95135e로 커밋했습니다(O19·O55). 에이전트가 프로세스 환경 변수를 바꾸는 함수 이름을 쓰려다 INFRA-26b hook에 막힌 일이 있었고, 의도한 보수적 동작으로 보고 우회하지 않았다고 합니다.
-8. 보고서 커밋 뒤 `node scripts/check-method.mjs --id PKG` 결과는 `docs/ai/progress.md` "[PKG] 끝내기"에 적습니다.
+8. 보고서 커밋 뒤 `node scripts/check-method.mjs --id PKG`: 첫 실행은 big-unit-review ❌("보고서에 '검토 에이전트 확인' 없음" — 제목 글자를 "검토 에이전트(새 컨텍스트)의 확인"으로 써서)였고, 글자를 고친 뒤 결과는 `docs/ai/progress.md` "[PKG] 끝내기"에 적습니다. big-unit-todo 근거 시각 2026-11-21T16:05:30.636Z는 실행 증거 1과 같습니다(O64).
