@@ -1,0 +1,13 @@
+[package]
+name = "pkg-review-sysproxy"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# [PKG 검토] src/core/sysproxy.rs를 그대로 끌어와(#[path]) 판정 함수에 여러 ProxyServer·PAC 모양을 넣어 본다. 제품 코드가 아니다.
+# 레지스트리는 읽지 않는다(read()를 부르지 않음).
+[dependencies]
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_System_Registry"] }
