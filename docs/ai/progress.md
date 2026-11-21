@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-1] 문서까지** — E656~E660 일치, E661 원격 디버깅 거부 PKG-T 통과, O26 결함 1(eprintln!), X19 흔들림 둘째 → INFRA-29 제안. 다음: 병합 → check-method → 병합 뒤 기록.
+- 2026-11-21(열한 번째 세션): **[PKG-1] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-1`(main 9c36c90). 계획은 "[PKG-1] 계획".
 - 2026-11-21(열한 번째 세션): **[PKG-T] 끝** — 병합, check-method ✅ 11·❌ 0. 다음: PKG-1.
 - 2026-11-21(열한 번째 세션): **[PKG-T] 문서까지** — `[RULE]` 14afb19, 계획·실측·테스트, E654 일치(구조 수정 1), E655 일치(2회차 — 1회차 app4-batch-regression X19 흔들림, 단독 통과). 다음: 병합 → check-method → 병합 뒤 기록 → PKG-1(원격 디버깅 판정·릴리스 거부).
 - 2026-11-21(열한 번째 세션): **[PKG] 큰 단위 시작** — 브랜치 `feat/PKG-T`(main 다음 [SESSION] 커밋에서). `[RULE]` CLAUDE.md 설정 수정 허용 절차. 보안 사례 `docs/ai/pkg-cases.md`(K1~K38, 결정 D1~D12 추천대로 — D5만 바꿈), 작은 단위 PKG-1~4(대기 파일 src/core/sysproxy.rs). 계획은 아래 "[PKG-T] 계획".
@@ -1704,6 +1706,38 @@
 - 계획과 달라진 점: E654 테스트 구조 수정 한 가지(위). E655 1회차 흔들림 1(흔들림 대장 — app4-batch-regression X19 첫 줄).
 - [PKG-T] 완료: 14afb19([RULE])·fc297d3..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-T`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **PKG-1**(원격 디버깅 판정 넓힘·릴리스 시작 거부 — K1~K7·K34·K35).
 
+### [PKG-1] 계획
+- 근거: 사용자 "진행해"(2026-11-21). 목적 나무 PKG-1, 사례 `docs/ai/pkg-cases.md` 5절 배정(K1~K7·K34·K35, W1·W2·W8, D4·D12).
+- 한 줄 보고: 목표 = 원격 디버깅 판정 넓힘(한 줄표·빗금·따옴표, 레지스트리 정책, 스크립트 디버거, 런타임 폴더) + 릴리스 시작 거부(포트·창보다 먼저, 보이는 안내) / 범위 = `src/core/webview_env.rs`(`remote_debugging` 넓힘, 새 `assess`·`Assessment`·`policy_value`), `src/app.rs`(`run` 맨 앞 판정·`refuse_release`), `Cargo.toml`(windows-sys 기능 `Win32_System_Registry` — 같은 판, 새 크레이트 없음), 새 `test/pkg/pkg1_webview_env.rs`·`test/pkg/pkg1-static.test.ts`(red)·`test/pkg/pkg1_webview_env_regression.rs`(회귀), `scripts/probe/pkg1/refuse.mjs`(실측), `docs/for-me/PKG-1.md`·`docs/ai/map.md`·`docs/ai/progress.md`·`docs/ai/purpose-tree.md` / 하지 않을 것 = 웹뷰 데이터 폴더 지정 경고(K8 — PKG-2), 레지스트리 쓰기(정책 실효 L3), 설치 파일, 기존 테스트 수정
+- 미확인 항목(O13): 변화 없음(PKG-T 계획과 같음).
+- O59: 큰 단위 때 받은 사례를 다시 받지 않고 쓴다 — K1~K7·K34·K35는 이 노드에 배정돼 있고, 이 노드가 읽는 입력(환경 변수 넷, 레지스트리 정책 `Software\Policies\Microsoft\Edge\WebView2\{AdditionalBrowserArguments,BrowserExecutableFolder}`)은 모두 그 사례(K5·K6·K7)가 다룬 경로라 새 공격면이 아님 [추측]. 거부 안내 창(MessageBox)은 고정 글자만 내보내 새 외부 출력이 아님.
+- 설계 [추측]:
+  - `remote_debugging(args)`: 따옴표(`"`·`'`)를 지운 뒤 공백으로 나누고, 조각이 `-` 또는 `/`로 시작하면 앞의 `-`들·`/` 하나를 떼고 소문자로 `remote-debugging-port`·`remote-debugging-pipe`(그대로 또는 `=값`)면 참. 접두사 없는 조각은 그대로 거짓(기존 테스트).
+  - `assess(env, policy) -> Assessment { remote_debug, script_debugger, browser_folder }`: env = 이름 → 값(빈 값은 없음으로), policy = (키, 값 이름) → 값. 값 이름은 `sumun.exe`·`*`·`dev.sumun.app`(AUMID [추측]). 원격 디버깅 = 환경 변수 `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` 또는 정책 `AdditionalBrowserArguments`에 원격 디버깅 인자, 스크립트 디버거 = `WEBVIEW2_PIPE_FOR_SCRIPT_DEBUGGER`·`WEBVIEW2_WAIT_FOR_SCRIPT_DEBUGGER`가 있음, 런타임 폴더 = `WEBVIEW2_BROWSER_EXECUTABLE_FOLDER` 또는 정책 `BrowserExecutableFolder`가 있음. `refuse()` = 셋 중 하나.
+  - `policy_value`: HKLM·HKCU의 `SOFTWARE\Policies\Microsoft\Edge\WebView2\<키>` 값 `<이름>`(REG_SZ), 64비트·32비트 보기 둘 다(RegGetValueW). 키가 없으면 없음(W8 — 거부하지 않음).
+  - `run`: 맨 앞(패닉 훅 다음, 포트·설정·bind 전)에서 `assess`. 릴리스(`!cfg!(debug_assertions)`)이고 `refuse()`면 stderr 고정 문구 + 고정 글자 안내 창(MessageBoxW, 제목 "sumun") → 확인을 누르거나 15초가 지나면 종료 코드 3(PKG-T의 "20초 안에 끝남"). 디버그는 지금처럼 실행하고 경고(`remote_debug` = `refuse()`, 문구는 기존 `WARNING` 그대로 — wid3-static이 묶음).
+- 새 테스트(red):
+  - `test/pkg/pkg1_webview_env.rs`: ① `remote_debugging` 새 모양 참(`-remote-debugging-port=1`·`/remote-debugging-port=1`·`"--remote-debugging-port=1"`·`'--remote-debugging-port=1'`·`"--remote-debugging-pipe"`·`-Remote-Debugging-Port=1`·`-remote-debugging-pipe`·`--foo\t/remote-debugging-port=2`) ② `assess` 거부 사례(스크립트 디버거 둘·런타임 폴더 환경 변수·정책 AdditionalBrowserArguments `sumun.exe`·`*`·정책 BrowserExecutableFolder·환경 변수 한 줄표) + 같은 테스트 안 긍정 전제 반대쪽(아무것도 없음 W8·`--enable-logging` W1 → 거부 아님).
+  - `test/pkg/pkg1-static.test.ts`: `src/app.rs` `run` 안에서 `webview_env::assess(` 가 `port::port_from_args`·`listen::bind_both`·`Settings::load`보다 앞, 거부 가지에 `cfg!(debug_assertions)`·`exit(3)`, 거부 안내 글자는 `format!` 없이 고정(K34·K35).
+  - 회귀 `test/pkg/pkg1_webview_env_regression.rs`: W1 인자(`--remote-debugging-address=127.0.0.1`·`--remote-allow-origins=*`·`--enable-logging`·`--disable-features=msWebOOUI`·`remote-debugging-port=9222`) 거짓.
+  - stub(커밋 안 함, 첫 구현 커밋에 — O62): `webview_env.rs`에 `Assessment`(필드 셋 false)·`assess`(기본값 반환)·`refuse()`.
+- 예상 [추측] (판정 기준 포함):
+  - E656: 테스트 커밋 전 `npm run test:red -- test/pkg/pkg1_webview_env.rs test/pkg/pkg1-static.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0(stub 있음). 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E657: 구현 전 `npm test -- test/pkg/pkg1_webview_env_regression.rs test/app/webview_env.rs` → 실패 0. 판정: 0이면 일치.
+  - E658: 구현 뒤 `npm test -- test/pkg/pkg1_webview_env.rs test/pkg/pkg1-static.test.ts test/pkg/pkg1_webview_env_regression.rs test/app/webview_env.rs test/wid/wid3-static.test.ts test/app/app5-app.test.ts` → 실패 0. 판정: 0이면 일치.
+  - E659: 구현 뒤 전체 `npm test`(백그라운드) → 최대 2번 중 한 번 종료 0·그 밖 실패 0, PKG 대기 3(O79). 판정: 2번 안에 한 번이면 일치.
+  - E660(O31 실제 클라이언트 = 릴리스 exe를 직접 실행): `node scripts/probe/pkg1/refuse.mjs` → 한 줄표·빗금·따옴표·`--`·스크립트 디버거 각각 20초 안에 종료 코드 3, 그동안 프록시 포트 연결 0, 안내 창(제목 "sumun", 보이는 최상위 창) 보임 / `--enable-logging`은 프록시 포트 열림. 판정: 모두면 일치.
+  - E661 [탐색]: 구현 뒤 `npm test -- test/pkg/PKG-T.test.ts`에서 "PKG 원격 디버깅 거부"가 (대기지만) 실제로 통과하는지.
+- 실측 (명령 원문):
+  - E656 일치·E657 일치·E658 일치: 테스트 커밋 5a9e17a·구현 커밋 8312b3c 메시지대로(E658 첫 실행 예상 밖 2개 — assess_system 글자 계약, 고침).
+  - E659 1회차(실측 커밋 뒤, 백그라운드): `npm test 2>&1 | Select-String -NotMatch '^\s+at ' | Select-String -Pattern '✖|⚠|AssertionError|큰 단위|대기 중인데|tests |pass |fail |Rust 테스트' | Select-Object -Last 40`(PowerShell) → 종료 1, total 742, failed 2, PKG 대기 3·실패 2, Rust 198 중 실패 1(last-run 2026-11-21T12:23:04.299Z, full true). 실패: ① `test/core/defense_regression.rs::product_source_has_no_print_or_debug_macros`(Rust FAIL — 아래 O26 결함) ② `test/app/app4-batch-regression.test.ts` X19 대리 지표(흔들림 둘째 — 흔들림 대장).
+  - **범위 안 결함(O26)**: `src/app.rs` `refuse_release`에 `eprintln!`을 넣어 C30 규칙(제품 코드에 print·debug 매크로 없음 — 기록 내용이 stderr로 나가는 길)을 어김. 재현 테스트는 기존 `test/core/defense_regression.rs::product_source_has_no_print_or_debug_macros`(위 1회차에서 결함 코드 8312b3c로 실패한 기록 — O82). 고침: `guard.rs`처럼 고정 바이트를 `std::io::stderr().write_all`로.
+  - E661 [탐색]: E659 1회차 출력 "⚠ 대기 중인데 통과한 큰 단위 테스트: test/pkg/PKG-T.test.ts::PKG 원격 디버깅 거부 …" — 릴리스 exe 거부 흐름이 이미 실제로 통과 [확인됨]. PKG 대기 실패 2는 흐름(웹뷰 폴더 — PKG-2)·시스템 프록시 경고(PKG-4).
+  - 결함 기록 732a37a → 고침 b6ab48a(O26 ③): 고친 뒤 `npm test -- test/core/defense_regression.rs test/pkg/pkg1-static.test.ts test/pkg/pkg1_webview_env.rs test/pkg/pkg1_webview_env_regression.rs test/app/webview_env.rs` → 14/0.
+  - E659 일치(2번 중 2번째, 결함 고침 뒤): `npm test 2>&1 | Select-String -NotMatch '^\s+at ' | Select-String -Pattern '✖|⚠|AssertionError|큰 단위|대기 중인데|FAIL|Rust 테스트|failed' | Select-Object -Last 40`(PowerShell, 백그라운드) → 종료 0, total 742, failed 0, PKG 대기 3·실패 2(대기 중 통과 1 = 원격 디버깅 거부), Rust 198/0(last-run 2026-11-21T12:46:08.827Z, full true). 1회차 실패 둘의 원인 기록(위 O26 결함·흔들림 대장 X19)과 단독 통과(defense_regression 14/0 묶음, X19는 PKG-T 때 단독 1/0)가 있음(O79).
+  - E660 일치(전체 실행 뒤, 따로): `node scripts/probe/pkg1/refuse.mjs` → 한 줄표·빗금·따옴표·`--`·스크립트 디버거 모두 exitCode 3·약 15.0~15.5초·portOpened false·windows ["sumun"](안내 창), 평범한 인자 portOpened true(1.5초, windows ["sumun 위젯","sumun",""] — exitCode 1은 스크립트의 taskkill), "결과: 모두 OK · 남은 sumun 0" [확인됨].
+- 계획과 달라진 점: E658 첫 실행 예상 밖 2개(글자 계약), 범위 안 결함 1(eprintln! — C30), E659 1회차 흔들림 X19 둘째(INFRA-29 필요 — 범위 밖). 안내 창은 15초 뒤 저절로 닫히며 끝남(PKG-T 20초 계약 때문 — 보고서 결정 항목).
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
@@ -1717,7 +1751,7 @@
 | `test/app/app2-app.test.ts` X12 | 2026-11-16 | 단언(시간, 기준선 +1,500ms) | 1 | INFRA-20 범위 밖 | 관찰 |
 | `test/app/app4-regression.test.ts` X19 | 2026-11-17, 2026-11-21 | 단언(시간, 긴 작업 기준선 +50ms — 55ms·179ms) | 2 | APP-5 E540, INFRA-27 E634 | INFRA-28 — 주 검사를 결정적 지표(86fe764 app4-batch-regression)로, 긴 작업은 안전망(b4ceddd) |
 | `test/infra/infra25-prompt-regression.test.mjs` "Z1·R2·R3" | 2026-11-21 | 단언(시간, 남은 시간 ≤ 30분 + 1초 — 1801191ms) | 1 | INFRA-27 E634 | 관찰 |
-| `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21 | 미상(메시지 못 봄 — 출력 끝만 남김) | 1 | PKG-T E655 1회차 | 관찰 — INFRA-28이 "결정적 지표"로 둔 검사라 둘째가 나오면 원인부터(부하로 변경 묶음이 커지는지) |
+| `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21, 2026-11-21 | 미상(메시지 못 봄 — 두 번 다 출력 거르개가 메시지를 뺌) | 2 | PKG-T E655 1회차, PKG-1 E659 1회차 | **둘째 → O65 작은 단위 INFRA-29 필요**(원인부터 — 부하로 변경 묶음이 커지는지, 실패 메시지를 남기게). PKG-1 범위 밖, PKG-1 병합 뒤 먼저 할 일로 보고 |
 
 ## 범위 밖 문제
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
