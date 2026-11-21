@@ -138,7 +138,11 @@ fn open_widget<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> tauri::Result<()
 // [PKG-1] 릴리스 시작 거부(K35): 콘솔이 없으니 고정 글자 안내 창을 보이고, 확인을 누르거나 15초가 지나면 종료 코드 3.
 // 환경 변수·레지스트리 값은 되비추지 않는다. 포트·창·트레이·웹뷰는 아직 아무것도 만들지 않은 때다(K34)
 fn refuse_release() -> ! {
-    eprintln!("sumun: 원격 디버깅 같은 창 조종 설정이 켜져 있어 시작하지 않습니다");
+    // C30: print 매크로 없이 고정 바이트만(guard.rs와 같은 방식)
+    {
+        use std::io::Write as _;
+        let _ = std::io::stderr().write_all("sumun: 원격 디버깅 같은 창 조종 설정이 켜져 있어 시작하지 않습니다\n".as_bytes());
+    }
     std::thread::spawn(|| {
         std::thread::sleep(std::time::Duration::from_secs(15));
         std::process::exit(3);
