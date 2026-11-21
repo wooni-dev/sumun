@@ -10,7 +10,7 @@ use sumun::core::dest::Net;
 use sumun::core::filter::Filter;
 use sumun::core::flow::{Flow, FlowLog, WINDOW_BYTES, WINDOW_ROWS};
 use sumun::core::view::{view, view_decoded, DetailView};
-use sumun::core::{guard, listen, port, relay, webview_env, widget};
+use sumun::core::{guard, listen, port, relay, sysproxy, webview_env, widget};
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -22,6 +22,9 @@ struct AppState {
     remote_debug: bool,
     // [PKG-2] 웹뷰 데이터 폴더를 따로 지정했는가(K8 — 경고만)
     data_folder: bool,
+    // [PKG-4] 시작 때 본 시스템 프록시: 이 포트를 남이 쓰는데 가리킴(K31), 아무도 받지 않는 이 PC 포트를 가리킴(K28)
+    held: bool,
+    stale: bool,
 }
 
 // [PKG-2] 웹뷰 폴더: 설정과 같은 기준 `<LOCALAPPDATA>\sumun\webview`(F5·K36). 기준이 이상하면 Tauri 기본(app_local_data_dir).
@@ -53,6 +56,15 @@ fn proxy_state(st: tauri::State<'_, AppState>) -> String {
     if st.data_folder {
         s.push_str(" · ");
         s.push_str(webview_env::DATA_WARNING);
+    }
+    // [PKG-4] 고정 경고(설정 값은 되비추지 않는다)
+    if st.held {
+        s.push_str(" · ");
+        s.push_str(sysproxy::HELD_WARNING);
+    }
+    if st.stale {
+        s.push_str(" · ");
+        s.push_str(sysproxy::STALE_WARNING);
     }
     s
 }
@@ -198,6 +210,9 @@ pub fn run() {
     let settings = Settings::load(std::env::var_os("LOCALAPPDATA"));
     // [APP-5] 원격 디버깅이 켜져 있으면 경고(X4). [PKG-1] 같은 종류 셋을 함께(디버그 빌드에서만 여기까지 온다)
     let remote_debug = risk.refuse();
+    // [PKG-4] 시스템 프록시는 시작 때 한 번 읽는다(읽기만 — D11 (가)). 트레이 "종료"는 그때 다시 읽는다(app_tray)
+    let sp = sysproxy::read();
+    let mut held = false;
     // 이유 문구에 입력 글자를 넣지 않는다(W10)
     // [WID-2b] 한 번만 실행(포트마다): 포트를 잡으면 신호 이벤트를 만들고, 못 잡았는데 주인이 sumun이면 그 main을 보이게 알리고 여기서 끝난다
     // (Tauri를 띄우기 전 — 창·트레이·웹뷰 없음, WP12). 주인이 sumun이 아니면 지금처럼 이유 창(WR3)
@@ -218,16 +233,25 @@ pub fn run() {
                 if let Some(code) = crate::app_single::notify_first(p) {
                     std::process::exit(code);
                 }
+                // [PKG-4] 주인이 sumun이 아닌데(W7은 위에서 끝남) 시스템 프록시가 이 포트를 가리킴 — 남이 요청을 받는 중(K31)
+                held = sysproxy::points_to(&sp, p);
                 format!("꺼짐(포트 {p}를 다른 프로그램이 쓰고 있음)")
             }
         },
     };
 
+    // [PKG-4] 시스템 프록시가 가리키는 이 PC 포트를 아무도 듣지 않음 — 지난 실행이 경고 없이 끝난 자리(강제 종료·로그오프 — K28·K29).
+    // 남이 듣는 포트(다른 sumun·다른 프록시 — W3)와 이번 포트는 아니다
+    let stale = sysproxy::stale_port(&sp, tray_port, &|q| {
+        std::net::TcpStream::connect_timeout(&std::net::SocketAddr::from(([127, 0, 0, 1], q)), std::time::Duration::from_millis(300)).is_ok()
+    })
+    .is_some();
+
     // [WID-2] 트레이가 같은 기록을 본다(멈춤·건수)
     let tray_log = log.clone();
     let on = state.starts_with("켜짐");
     let result = tauri::Builder::default()
-        .manage(AppState { log, state, remote_debug, data_folder: risk.data_folder })
+        .manage(AppState { log, state, remote_debug, data_folder: risk.data_folder, held, stale })
         .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
         .setup(move |app| {
             // 두 겹: on_navigation은 창이 바깥 페이지로 바뀌지 않게, block_outside_requests는 요청 머리가 나가지 않게(WID-1 WD1)
