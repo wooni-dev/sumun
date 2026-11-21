@@ -123,16 +123,21 @@ fn usable_base(s: &str) -> bool {
     s.starts_with('/') && !s.starts_with("//")
 }
 
+/// [PKG-2] sumun 데이터 폴더 `<LOCALAPPDATA>\sumun`(M8을 통과한 기준만). 설정(settings.json)과 웹뷰 폴더(`webview`)가
+/// 이 하나를 기준으로 삼는다 — 두 기준이 갈라지지 않게(K36). 기준이 이상하면 None.
+pub fn sumun_dir(localappdata: Option<&OsString>) -> Option<PathBuf> {
+    let base = localappdata?.to_str()?;
+    usable_base(base).then(|| PathBuf::from(base).join("sumun"))
+}
+
 impl Settings {
     /// `localappdata` = 환경 변수 LOCALAPPDATA 값. 파일을 읽기만 한다.
     pub fn load(localappdata: Option<OsString>) -> Settings {
-        let Some(base) = localappdata.as_ref().and_then(|v| v.to_str()) else {
+        // [PKG-2] 웹뷰 폴더와 같은 기준(sumun_dir)
+        let Some(dir) = sumun_dir(localappdata.as_ref()) else {
             return Settings::Unreadable;
         };
-        if !usable_base(base) {
-            return Settings::Unreadable;
-        }
-        let path = PathBuf::from(base).join("sumun").join("settings.json");
+        let path = dir.join("settings.json");
         match fs::metadata(&path) {
             Err(e) if e.kind() == ErrorKind::NotFound => return Settings::Missing,
             Err(_) => return Settings::Unreadable,

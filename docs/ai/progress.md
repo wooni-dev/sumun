@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-2] 문서까지** — E665~E668 일치, E669 불일치(패닉 위치 — O26 고침 뒤 다시 재서 종료 코드 4), E670 통과. 고친 뒤 전체 748/0. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-3.
+- 2026-11-21(열한 번째 세션): **[PKG-2] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-2`(main 616fd02). 계획은 "[PKG-2] 계획".
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 끝** — 5e61bc2..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id INFRA-29`(병합 직후) → ✅ 8개(plan-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·progress-updated), ➖ tree-updated(INFRA)·merge-record, **❌ test-first** — 조사만 하는 단위라 테스트 커밋이 없음(동작 변경 없음 — 방식 감사·보고서 결정 항목: 조사 단위의 test-first를 어떻게 볼지), **⚠ predictions-measured** — 계획 절에 예상보다 앞선 "- 실측 설계:" 줄 때문에 예상을 못 읽음(작업자 표기 실수) → 이 커밋에서 줄 이름만 "설계"로 바꿈(내용 그대로). 다음: PKG-2.
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 문서까지** — E662 일치, E663 불일치(CPU 부하로 재현 못 함 — 원인 미상), 메시지를 못 본 이유 = 작업자 출력 거르기. 테스트·제품 안 고침, 전체 실행 출력은 파일로. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-2.
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-29`(main ae4a103). X19 흔들림 원인 실측. 계획은 "[INFRA-29] 계획".
@@ -1759,6 +1761,39 @@
   - 추가 실측(계획 밖) — **메시지를 못 본 이유** [확인됨]: `scripts/test.mjs:92-102` — 따로 묶음은 파일마다 junit을 받아 읽은 직후 지운다(설계대로). 그래서 따로 묶음의 실패 메시지는 표준 출력에만 남는데, PKG-T E655·PKG-1 E659 1회차에서 작업자가 출력을 `Select-String`·`Select-Object -Last`로 걸러 메시지 줄을 버렸다(작업자 실행 방식 문제). 가능한 원인 후보 [추측]: 대리 지표 단언 자체(최대 > 1,000) 또는 120초 waitFor 시간 초과(전체 실행 따로 묶음이 1005초로 길었음) — 둘 다 메시지가 있어야 가림.
 - 결론: 테스트·제품을 고치지 않는다(원인을 모르는 채 기준을 바꾸면 O36 모양). **작업 방식**: 전체 `npm test`는 출력 전체를 `$CLAUDE_JOB_DIR/tmp/full-<ID>-<n>.log`에 저장한 뒤 끝부분·실패 줄만 본다 — 다음 흔들림 때 메시지를 남긴다. 흔들림 대장 X19 대리 지표 줄은 "INFRA-29 원인 미상 — 다음 실패 때 메시지로 판단"으로. 결정 항목: ① 이 작업 방식을 CLAUDE.md에 넣을지(`[RULE]`) ② 실행기가 따로 묶음 실패 메시지를 `.claude/state/`에 남기게 할지(장치 파일 — "설정 수정 허용" 필요, INFRA 후보).
 - 계획과 달라진 점: E663 불일치(위). 범위 안 결함 없음.
+
+### [PKG-2] 계획
+- 근거: 사용자 "진행해"(2026-11-21). 목적 나무 PKG-2, 사례 `docs/ai/pkg-cases.md` 5절 배정(F5·F6·K8·K9·K36, D5 바꿈).
+- 한 줄 보고: 목표 = 설정·웹뷰 폴더를 환경 변수 LOCALAPPDATA 하나를 기준으로 `%LOCALAPPDATA%\sumun\` 아래에(웹뷰 = `sumun\webview`), 웹뷰 폴더를 따로 지정하면 경고(K8), 같은 폴더를 쓰는 둘째 실행의 엉뚱한 패닉 문구 → 고정 안내·종료 코드 4(K9) / 범위 = `src/core/allow.rs`(새 `sumun_dir`, `Settings::load`가 씀), `src/core/webview_env.rs`(`data_dir`, `Assessment.data_folder`, `DATA_WARNING`), `src/app.rs`(main·위젯 `.data_directory`, `AppState`·`proxy_state` 경고, `run`의 `.expect` → 고정 안내 + `exit(4)`), 새 `test/pkg/pkg2_paths.rs`·`test/pkg/pkg2-static.test.ts`(red), 문서(`docs/for-me/PKG-2.md`·`docs/ai/map.md`·`docs/ai/progress.md`·`docs/ai/purpose-tree.md`) / 하지 않을 것 = 옛 `%LOCALAPPDATA%\dev.sumun.app` 지우기(사용자 확인 필요 — 결정 항목), 설치 파일, 기존 테스트 수정
+- 미확인 항목(O13): 변화 없음.
+- O59: 큰 단위 사례 재사용 — F5·F6·K8·K9·K36이 이 노드에 배정돼 있고, 새 입력은 정책 `UserDataFolder`(K8이 다룬 경로)뿐이며 경고 글자는 고정이라 새 공격면 아님 [추측].
+- 설계 [추측]:
+  - `allow::sumun_dir(localappdata: Option<&OsString>) -> Option<PathBuf>` = M8을 통과한 기준 + `sumun`. `Settings::load`도 이것을 쓴다 — 설정과 웹뷰가 한 기준(K36).
+  - `webview_env::data_dir(localappdata) -> Option<PathBuf>` = `sumun_dir` + `webview`. 기준이 이상하면 None → Tauri 기본(그때는 설정도 읽지 않는 상태).
+  - `Assessment.data_folder` = 환경 변수 `WEBVIEW2_USER_DATA_FOLDER` 또는 정책 `UserDataFolder`가 있음. `refuse()`에는 넣지 않음(D4 — 경고만). WebView2는 환경 변수가 API 값보다 우선이라 [추측: MS 문서] 테스트 격리는 그대로.
+  - `DATA_WARNING` = 고정 글자, `proxy_state` 끝에(원격 디버깅 경고 뒤). 디버그·릴리스 모두.
+  - `run`: `.run(...)`이 실패하면 패닉 대신 고정 바이트 "sumun: 창을 열지 못했습니다(같은 웹뷰 데이터 폴더를 다른 설정의 sumun이 쓰는 중일 수 있음)" + `exit(4)`.
+- 새 테스트(red):
+  - `test/pkg/pkg2_paths.rs`: ① `sumun_dir`·`data_dir` — 드라이브 절대 경로면 `<기준>\sumun`·`<기준>\sumun\webview`, 빈 값·상대·UNC·None이면 둘 다 None ② `assess` — 환경 변수·정책 UserDataFolder면 `data_folder` 참·`refuse()` 거짓, 없으면 거짓.
+  - `test/pkg/pkg2-static.test.ts`: `src/app.rs`의 WebviewWindowBuilder 두 곳 모두 `.data_directory(`, `.expect("sumun 창을 열지 못했습니다")` 없음·`exit(4)`, `proxy_state`가 `webview_env::DATA_WARNING`을 씀, `src/core/allow.rs` `Settings::load`가 `sumun_dir(`을 부름.
+  - stub(커밋 안 함, 첫 구현 커밋에 — O62): `allow::sumun_dir`·`webview_env::data_dir`(None), `Assessment.data_folder` 필드(assess가 안 채움), `DATA_WARNING` 상수.
+- 예상 [추측] (판정 기준 포함):
+  - E665: 테스트 커밋 전 `npm run test:red -- test/pkg/pkg2_paths.rs test/pkg/pkg2-static.test.ts` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E666: 구현 전(stub 있음) `npm test -- test/core/allow.rs test/pkg/pkg1_webview_env.rs test/pkg/pkg1_webview_env_regression.rs` → 실패 0. 판정: 0이면 일치.
+  - E667: 구현 뒤 `npm test -- test/pkg/pkg2_paths.rs test/pkg/pkg2-static.test.ts test/core/allow.rs test/pkg/pkg1_webview_env.rs test/pkg/pkg1-static.test.ts test/app/app5-app.test.ts test/app/app6-app.test.ts test/core/core4b-app.test.ts test/wid/wid3-static.test.ts` → 실패 0. 판정: 0이면 일치.
+  - E668: 구현 뒤 전체 `npm test`(출력 전체를 `$CLAUDE_JOB_DIR/tmp/full-PKG-2-<n>.log`에) → 최대 2번 중 한 번 종료 0·그 밖 실패 0, PKG 대기 3·실패 1(시스템 프록시 경고 — PKG-4)(O79). 판정: 2번 안에 한 번이면 일치.
+  - E669(O31 실제 클라이언트 — 같은 폴더 둘째 실행): `node scripts/probe/pkg-review/shared-udf.mjs` → `secondExited` 4, `secondStderr`에 "창을 열지 못했습니다", "연결 하나를 닫았습니다" 없음, 남은 프로세스 0. 판정: 모두면 일치.
+  - E670 [탐색]: E668에서 PKG-T "PKG 흐름"(웹뷰 폴더 sumun\webview)이 대기지만 실제로 통과하는지.
+- 실측 (명령 원문):
+  - E665 일치·E666 일치·E667 일치: 테스트 커밋·구현 커밋 메시지대로.
+  - E668 일치(1번째, 구현 커밋 2 뒤): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-2-1.log"`(PowerShell, 백그라운드) → 종료 0, total 747, failed 0, PKG 대기 3·실패 1(시스템 프록시 경고 K31 — PKG-4), Rust 200/0(last-run 2026-11-21T13:33:43.226Z, full true).
+  - E670 [탐색]: 같은 실행 "⚠ 대기 중인데 통과한 큰 단위 테스트: … PKG 흐름: 웹뷰 폴더는 %LOCALAPPDATA%\sumun\webview …" — 통과 [확인됨].
+  - **E669 불일치**: `node scripts/probe/pkg-review/shared-udf.mjs` → `"secondExited":101,"secondStderr":"sumun: 내부 오류로 연결 하나를 닫았습니다"`, 첫째 상태에 원격 디버깅·웹뷰 폴더 경고 둘 다, 남은 프로세스 0. `.run()` 결과 처리(exit 4)로는 부족 — 패닉이 다른 곳에서 남.
+  - **범위 안 결함(O26)**: 같은 웹뷰 폴더·다른 인자의 둘째 실행이 여전히 패닉 101·엉뚱한 문구(K9). 원인 후보 [추측]: Tauri는 setup 안의 오류(창 `.build()?` 실패)를 `run`의 Err로 돌려주지 않고 패닉한다 — setup에서 창 만들기 실패를 직접 받아 고정 안내·exit(4)로. 재현 테스트는 이 결함을 잡는 기존 테스트가 없어 새로 만든다(O82): `test/pkg/pkg2-udf-app.test.ts`.
+  - O26 ①②③: 기록 501f2db → 재현 3579adc(`npm run test:red -- test/pkg/pkg2-udf-app.test.ts` → 1/1 실패 "둘째 종료 코드 4(지금 101), stderr: sumun: 내부 오류로 연결 하나를 닫았습니다") → 고침 3dd03af(setup의 main `.build()` 실패를 `window_failed()`로 — 고친 뒤 `npm test -- test/pkg/pkg2-udf-app.test.ts test/pkg/pkg2-static.test.ts test/core/defense_regression.rs` → 4/0·Rust 8/0).
+  - 추가 실측(계획 밖) — E669 고친 뒤 다시 잼: `node scripts/probe/pkg-review/shared-udf.mjs` → `"secondExited":4,"secondStderr":"sumun: 창을 열지 못했습니다(같은 웹뷰 데이터 폴더를 다른 설정의 sumun이 쓰는 중일 수 있음)"`, 첫째 상태 그대로, 남은 프로세스 0 [확인됨]. (E669 판정은 처음 실측 기준 불일치 그대로)
+  - 추가 실측(계획 밖) — 고친 뒤 전체: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-2-2.log"` → 종료 0, total 748, failed 0, PKG 대기 3·실패 1(K31 — PKG-4), Rust 200/0(last-run 2026-11-21T13:58:09.948Z, full true).
+- 계획과 달라진 점: 범위 안 결함 1(K9 패닉 위치 — E669 불일치), 테스트 실행 두 번이 hook에 막힘(리다이렉트 + 상태 경로·테스트 경로 — 의도한 보수적 동작). 옛 `%LOCALAPPDATA%\dev.sumun.app` 지우기는 결정 항목(대상 보여 드린 뒤).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
