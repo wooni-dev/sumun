@@ -100,6 +100,15 @@ pub fn notify_first(port: u16) -> Option<i32> {
     Some(2)
 }
 
+/// [PKG-7] 127.0.0.1:P·[::1]:P의 주인이 sumun(같은 실행 파일)인가 — 시스템 프록시가 가리키는 다른 포트 확인용(PKG 보고서 F4·F5).
+/// None = 그 주소를 듣는 프로그램 없음, 실행 파일을 열 수 없는 주인(다른 사용자의 프로세스 등)은 Some(false). 연결은 하지 않는다(OS 표만)
+pub fn port_owners_sumun(port: u16) -> (Option<bool>, Option<bool>) {
+    let me = std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+    let is_sumun = |pid: u32| exe_of(pid).is_some_and(|p| same_exe(&p, &me));
+    let (v4, v6) = owners(port);
+    (v4.map(is_sumun), v6.map(is_sumun))
+}
+
 /// 127.0.0.1:P와 [::1]:P를 듣는 PID(OS 표 — GetExtendedTcpTable, 관리자 권한 없이 읽힘)
 fn owners(port: u16) -> (Option<u32>, Option<u32>) {
     let want = port.to_be() as u32;

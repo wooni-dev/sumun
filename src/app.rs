@@ -25,6 +25,8 @@ struct AppState {
     // [PKG-4] 시작 때 본 시스템 프록시: 이 포트를 남이 쓰는데 가리킴(K31), 아무도 받지 않는 이 PC 포트를 가리킴(K28)
     held: bool,
     stale: bool,
+    // [PKG-7] 시스템 프록시가 가리키는 이 PC 포트를 sumun이 아닌 프로그램이 받음(F4)
+    foreign: bool,
 }
 
 // [PKG-2] 웹뷰 폴더: 설정과 같은 기준 `<LOCALAPPDATA>\sumun\webview`(F5·K36). 기준이 이상하면 Tauri 기본(app_local_data_dir).
@@ -65,6 +67,10 @@ fn proxy_state(st: tauri::State<'_, AppState>) -> String {
     if st.stale {
         s.push_str(" · ");
         s.push_str(sysproxy::STALE_WARNING);
+    }
+    if st.foreign {
+        s.push_str(" · ");
+        s.push_str(sysproxy::FOREIGN_WARNING);
     }
     s
 }
@@ -243,16 +249,20 @@ pub fn run() {
 
     // [PKG-4] 시스템 프록시가 가리키는 이 PC 포트를 아무도 듣지 않음 — 지난 실행이 경고 없이 끝난 자리(강제 종료·로그오프 — K28·K29).
     // 남이 듣는 포트(다른 sumun·다른 프록시 — W3)와 이번 포트는 아니다
+    // [PKG-7] 듣는지는 연결 시도 대신 OS 듣기 표로(127.0.0.1·::1 둘 다, 시간 초과 없음 — F5)
     let stale = sysproxy::stale_port(&sp, tray_port, &|q| {
-        std::net::TcpStream::connect_timeout(&std::net::SocketAddr::from(([127, 0, 0, 1], q)), std::time::Duration::from_millis(300)).is_ok()
+        let (v4, v6) = crate::app_single::port_owners_sumun(q);
+        v4.is_some() || v6.is_some()
     })
     .is_some();
+    // [PKG-7] 듣는 프로그램이 sumun이 아니면 가짜 프록시일 수 있다(F4). 다른 sumun(같은 실행 파일)은 경고하지 않는다(W3)
+    let foreign = sysproxy::foreign_port(&sp, tray_port, &crate::app_single::port_owners_sumun).is_some();
 
     // [WID-2] 트레이가 같은 기록을 본다(멈춤·건수)
     let tray_log = log.clone();
     let on = state.starts_with("켜짐");
     let result = tauri::Builder::default()
-        .manage(AppState { log, state, remote_debug, data_folder: risk.data_folder, held, stale })
+        .manage(AppState { log, state, remote_debug, data_folder: risk.data_folder, held, stale, foreign })
         .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
         .setup(move |app| {
             // 두 겹: on_navigation은 창이 바깥 페이지로 바뀌지 않게, block_outside_requests는 요청 머리가 나가지 않게(WID-1 WD1)
