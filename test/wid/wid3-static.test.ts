@@ -51,14 +51,15 @@ test('WK3·WD3: 위젯 창은 늘 위·앞 창 안 됨·작업 표시줄 없음�
     assert.equal(b.includes(need), true, `위젯 빌더에 ${need}`);
   }
   assert.equal(/\.focused\(true\)|\.focusable\(true\)|transparent\(|content_protected\(true\)/.test(b), false, '앞 창 되기·투명·캡처 숨김 없음(WJ3 (나)·WD25)');
-  // set_focus를 부르는 줄마다 앞 다섯 줄 안에 "main" 창 찾기가 있다
+  // [WID-7] set_focus(권한 없으면 가짜 Alt)는 어디에도 쓰지 않는다 — 원래 "부름 ≥ 1이고 main 창에만"(WID 보고서 결정 5로 트레이도 보통 앞 창 요청)
   const calls = [];
   for (const f of srcFiles()) {
     const lines = code(read(f)).split('\n');
-    lines.forEach((l, k) => { if (/\bset_focus\s*\(/.test(l) && !/fn\s+set_focus/.test(l)) calls.push([f, lines.slice(Math.max(0, k - 5), k + 1).join('\n')]); });
+    lines.forEach((l) => { if (/\bset_focus\s*\(/.test(l) && !/fn\s+set_focus/.test(l)) calls.push(f); });
   }
-  assert.ok(calls.length >= 1, '긍정 전제: set_focus 부름을 셈(트레이가 main을 앞으로)');
-  assert.deepEqual(calls.filter(([, ctx]) => !ctx.includes('"main"')).map(([f]) => f), [], 'set_focus는 main 창에만');
+  const sample = code('// w.set_focus();\nlet _ = w.set_focus();').split('\n').filter((l) => /\bset_focus\s*\(/.test(l));
+  assert.equal(sample.length, 1, '긍정 전제: 주석 밖 set_focus 부름을 셈');
+  assert.deepEqual(calls, [], 'set_focus 부름 0(가짜 Alt 길 없음)');
 });
 
 test('WK9: 위젯 화면(ui/widget.html)에 인라인 코드·바깥 주소 없음, 스크립트는 같은 출처 파일', () => {
