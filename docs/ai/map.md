@@ -25,7 +25,8 @@ Node 버전의 지도는 태그 `node-final`의 이 파일에 있다.
 |---|---|---|
 | `Cargo.toml` | 패키지 `sumun` = lib(코어, `src/lib.rs`) + bin(앱, `src/main.rs`) + 테스트 묶음 `sumun_tests` | 코어(lib)는 Tauri를 쓰지 않는다 — Rust 테스트 묶음이 Tauri를 링크하지 않게 |
 | `build.rs` | tauri-build. 창이 부를 수 있는 앱 명령 목록(`proxy_state`, `flows_since`, [CORE-5] `set_paused`, `paused`) | 명령을 더하면 여기와 `capabilities/default.json` 둘 다 |
-| `tauri.conf.json` | 화면 폴더 `ui`, CSP, `withGlobalTauri` false, `devUrl` 없음 | `devUrl`을 넣으면 개발 빌드가 그 주소를 띄운다(core1-cases W1) |
+| `tauri.conf.json` | 화면 폴더 `ui`, CSP, `withGlobalTauri` false, `devUrl` 없음. [PKG-3] `bundle`: nsis, `windows.nsis.installMode` perMachine(Program Files), `allowDowngrades` false, `webviewInstallMode` embedBootstrapper silent, `installerHooks` = `installer/hooks.nsh`, 서명 설정 없음(D3) | `devUrl`을 넣으면 개발 빌드가 그 주소를 띄운다(core1-cases W1). 설치 파일은 `cargo tauri build`(Tauri CLI 2.12.6 — `~\.cargo\bin`, NSIS는 `%LOCALAPPDATA%\tauri`) |
+| `installer/hooks.nsh` | [PKG-3] `NSIS_HOOK_POSTUNINSTALL`: "앱 데이터 삭제"를 골랐고 업데이트가 아닐 때만 `SetShellVarContext current` → `RMDir /r "$LOCALAPPDATA\sumun"` | 그 밖의 경로는 지우지 않는다(pkg3-config 테스트가 고정). 고른 경우의 실제 삭제는 미실측 |
 | `capabilities/default.json` | 창 `main`의 권한: 앱 명령 네 개만(CORE-5 V1 — 집합을 core5-app.test.ts가 본다) | `core:default`를 넣지 않는다(사용자 경로·임의 이벤트, R3) |
 | `capabilities/widget.json` | [WID-3] 창 `widget`의 권한: `proxy_state`·`flows_since`·`paused`·`set_paused`(WJ12 — `flow_detail` 없음) | `core:` 묶음·창 명령을 넣지 않는다 — 창 명령은 `label` 인자로 main까지 닿는다(wid3-cases WK2 [확인됨]). 창 이름은 glob이라 글자 그대로만. 파일 목록·집합을 `test/wid/wid3-static.test.ts`가 본다. tauri-build는 `capabilities/**`를 모두 켠다 |
 | `src/core/port.rs` | `parse_port`·`port_from_args`: 십진 1~65535, 기본 8080, `--port=P`·`--port P` | |

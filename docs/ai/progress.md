@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-3] 문서까지** — E671~E676 일치(설치 파일 빌드·실제 설치·제거 — 사용자 확인 "둘 다 진행"). 다음: 병합 → check-method → 병합 뒤 기록 → PKG-4.
 - 2026-11-21(열한 번째 세션): **[PKG-3] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-3`(main b8c3c9c). 설정·테스트 먼저, 빌드·설치는 사용자 확인 뒤. 계획은 "[PKG-3] 계획".
 - 2026-11-21(열한 번째 세션): **[PKG-2] 끝** — ad455af..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-2`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-3(설치 파일 — 실제 설치·제거 실측 전에 사용자 확인).
 - 2026-11-21(열한 번째 세션): **[PKG-2] 문서까지** — E665~E668 일치, E669 불일치(패닉 위치 — O26 고침 뒤 다시 재서 종료 코드 4), E670 통과. 고친 뒤 전체 748/0. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-3.
@@ -1814,6 +1815,15 @@
   - E674: 구현 뒤 전체 `npm test`(출력 전체를 `$CLAUDE_JOB_DIR/tmp/full-PKG-3-<n>.log`에) → 최대 2번 중 한 번 종료 0·그 밖 실패 0, PKG 대기 3·실패 1(O79). 판정: 2번 안에 한 번이면 일치.
   - E675(사용자 확인 뒤 — Tauri CLI·NSIS 내려받기): `tauri build` → `target/release/bundle/nsis/sumun_0.1.0_x64-setup.exe` 생김, 그 안의 exe(빌드된 `target/release/sumun.exe`)의 PE 하위 시스템 2(GUI). 판정: 둘 다면 일치. 사용자가 거절하면 "미실측(거절)"로 적고 PKG 보고서 결정 항목.
   - E676(사용자 확인 뒤 — 실제 설치·제거, UAC): 조용한 설치(`/S`) → `C:\Program Files\sumun\sumun.exe`·시작 메뉴 바로 가기 생김, `%LOCALAPPDATA%\sumun`과 다른 폴더 / 조용한 제거 → 설치 폴더·바로 가기 없어짐, `%LOCALAPPDATA%\sumun`은 남음(체크박스 기본 꺼짐 — W10). 판정: 모두면 일치. 거절하면 위와 같이.
+- 실측 (명령 원문):
+  - E671 일치·E672 일치·E673 일치: 테스트·구현 커밋 메시지대로.
+  - E674 일치(1번째): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-3-1.log"`(PowerShell, 백그라운드) → 종료 0, total 752, failed 0, PKG 대기 3·실패 1(K31), Rust 200/0(last-run 2026-11-21T14:24:35.662Z, full true).
+  - **사용자 확인**: AskUserQuestion 답 "둘 다 진행 (Recommended)"(2026-11-21) — Tauri CLI·NSIS·WebView2 설치 도구 내려받기와 실제 설치·제거.
+  - Tauri CLI: `cargo install tauri-cli --version "^2" --locked` → "Installed package `tauri-cli v2.12.6` (executable `cargo-tauri.exe`)"(9분 27초 컴파일, `~\.cargo\bin`). package.json 안 바꿈.
+  - E675 일치: `cargo tauri build` → 릴리스 빌드 뒤 NSIS 3.13·nsis_tauri_utils v0.5.3(GitHub, "validating hash")·WebView2 설치 도구(go.microsoft.com LinkId=2124703) 내려받기 → `target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe`(3,813,919바이트). 하위 시스템은 아래 E676에서 **설치된** `C:\Program Files\sumun\sumun.exe`로 2(GUI) [확인됨] — 계획은 빌드된 target 쪽 exe였으나 실제로 설치되는 것을 본 것이 더 직접적.
+  - E676 일치: `node scripts/probe/pkg3/install.mjs target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe`(UAC 두 번 — 사용자가 누름) → 설치 전 `installed false·shortcuts []·uninstallKeys 0·userData ["webview:…"]` / 설치 뒤 `exitCode 0·instDir C:\Program Files\sumun·installed true·subsystem 2·shortcuts ["sumun.lnk"]·uninstallKeys 1·instDirIsNotUserData true` / 제거 뒤 `exitCode 0·installed false·instDirLeft false·shortcuts []·uninstallKeys 0·userDataSame true`, "결과: 모두 OK" [확인됨].
+  - 추가 실측(계획 밖) 관찰: 설치 전 `%LOCALAPPDATA%\sumun\webview`가 이미 있었음 — PKG-2 뒤 WebDriver 앱 테스트(launchApp은 WEBVIEW2_USER_DATA_FOLDER·LOCALAPPDATA를 바꾸지 않음 [추측: _app.mjs])가 실제 사용자 폴더의 웹뷰 저장소를 씀. PKG-2 전에는 같은 테스트가 `dev.sumun.app`을 썼으니 새 노출은 아님 [추측]. 결정 항목: launchApp도 임시 폴더를 쓰게(테스트 도우미 수정 — 사용자 허용 필요).
+- 계획과 달라진 점: E675 하위 시스템을 설치된 exe로 봄(위). 범위 안 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
