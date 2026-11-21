@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-22(열두 번째 세션): **[PKG] 끝내기 절차 1~4** — 보고서 `docs/for-me/PKG-report.md`(사용자 답 대기: 결정 1★ F1 시작 거부 우회·2★ F2 제거기 연결점 삭제·3★ 시스템 프록시 판정 보강, 나머지는 추천대로 구현됨). PKG는 "🔨 확인 대기" 그대로. 기록은 "[PKG] 끝내기".
+- 2026-11-22(열두 번째 세션): **[PKG] 끝내기 절차 1~4** — 보고서 `docs/for-me/PKG-report.md`(사용자 답 대기: 결정 1★ F1 시작 거부 우회·2★ F2 제거기 연결점 삭제·3★ 시스템 프록시 판정 보강, 나머지는 추천대로 구현됨). PKG는 "🔨 확인 대기" 그대로. check-method --id PKG 모두 ✅(bf09f56 뒤). 기록은 "[PKG] 끝내기". 브랜치 main, GitHub push 안 함.
 - 2026-11-22(열두 번째 세션): **[PKG-4] 끝** — ea74912..d2993fd, 병합 11ed50a. `node scripts/check-method.mjs --id PKG-4`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋에서 ✅), ❌ 0 [확인됨]. PKG 하위 노드 모두 끝 → PKG "🔨 확인 대기". 다음: PKG 끝내기 절차(전체 npm test → method-auditor `--before-report` → 검토 에이전트 → `docs/for-me/PKG-report.md` → check-method --id PKG).
 - 2026-11-22(열두 번째 세션): **[PKG-4] 시작** — 사용자 "다음 작업 진행해". 브랜치 `feat/PKG-4`(main 0c105c8). 계획은 "[PKG-4] 계획". 실제 시스템 프록시를 바꾸는 실측·설치 실측은 하지 않음(사용자 확인 필요). 문서까지: E677~E681 일치, E682 미실측. 다음: 병합 → check-method → PKG 끝내기 절차.
 - **세션 종료(2026-11-21, 열한 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋까지), 작업 트리 깨끗. GitHub push 안 함(main이 origin/main보다 약 540커밋 앞 — 사용자가 요청할 때만).
@@ -1884,6 +1884,7 @@
 - 3 검토 에이전트(새 컨텍스트, 목표 문서·코드만): 일치 2(PKG-T·PKG-2)·부분 3(PKG-1·PKG-3·PKG-4)·불일치 0. 발견 F1(높음, 재현 — 서로게이트 환경 변수로 릴리스 거부 우회)·F2(중간, 재현 — 제거기 RMDir /r이 연결점을 따라감)·F3~F9(낮음~중간). 스크립트는 `[REPORT-PKG]` e95135e. 에이전트가 프로세스 환경 변수 바꾸는 함수 이름이 든 명령을 INFRA-26b hook에 막혔다고 보고 — **의도한 보수적 동작**.
 - 작업자 재실행(하위 에이전트 결과 확인 — 실행 증거): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/pkg-report-review/surrogate-env.ps1 -Mode plain` → opened=[] / `-Mode surrogate` → opened=[proxy:50298,debug:50299], devtools Edg/157.0.4341.60 / `-Echo` → first-units=D800 0020 002D. `node scripts/probe/pkg-report-review/rmdir-junction.mjs` → top·nested 모두 바깥 canary 남음=false. sysproxy-probe(`cargo build --offline -q` 뒤 실행) → 공백 구분 목록 false, 포트 없는 socks 80 [확인됨].
 - 4 실행 증거(-T 경로별 실제 클라이언트, O52): `node scripts/probe/pkg1/refuse.mjs` → 다섯 모양 exitCode 3·약 15.1~15.4초·portOpened false·windows ["sumun"], 평범한 인자 portOpened true, "결과: 모두 OK · 남은 sumun 0". `node scripts/probe/pkg4/start.mjs` → real 켜짐·경고 없음·curl 200, held 꺼짐+경고, stale 켜짐+경고, "결과: 모두 OK". CONNECT는 1의 PKG-T 흐름(curl -p). 못 본 것: 트레이 종료 확인 창(E682)·제거기 경고 표시 → 결정 9.
+- 5 기계 검사: `node scripts/check-method.mjs --id PKG`(보고서 커밋 e1312c8 뒤) → big-unit-review ❌(제목 글자 "검토 에이전트(새 컨텍스트)의 확인" — 검사는 "검토 에이전트 확인"을 찾음) → bf09f56에서 글자 고침 → 다시 실행: sub-nodes·merge-records·big-unit-test·big-unit-report·big-unit-review·big-unit-todo 모두 ✅, 하위 노드 5개 × 12규칙 모두 ✅. big-unit-todo 근거 시각 2026-11-21T16:05:30.636Z = 1의 실행(O64) [확인됨].
 - 결정 항목 1~12는 보고서. 사용자 답 뒤: PKG-5(F1)·PKG-6(F2, 설치·제거 실측 함께)·PKG-7(F3 보강)·launchApp 폴더(테스트 수정 허용 필요) 순서 제안.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
