@@ -22,6 +22,9 @@
 //  - 허용 파일에 출처(시각·원문 앞 200자·session_id·prompt_id)를 남기고, 해제·잠금·인정하지 않은 근접 사례를 기록 파일에 덧붙인다(R7).
 //    guard·commit-check는 until만 읽는다.
 //  - 연속 실패 셈 초기화는 그대로 — 사람 메시지면 내용과 상관없이(R11).
+//
+// [INFRA-26b] "설정 수정 허용"(단독) → 장치 파일 수정 30분(settings-unlocked.json — guard-core가 읽음), "설정 잠금" → 다시 잠금.
+//  판정은 테스트 허용과 같고 상태 파일은 따로다(docs/ai/infra26b-cases.md V42·V43).
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -43,12 +46,18 @@ const UNLOCK_RE = /테스트\s*수정\s*허용/;
 const LOCK_RE = /테스트\s*잠금/;
 const UNLOCK_COMMAND = /^테스트\s*수정\s*허용$/;
 const END_MARK = /[.!。]$/;
+// [INFRA-26b] 장치 파일(설정·hook·실행기·git 설정) 수정 허용 — 테스트 허용과 따로(V42), 판정 규칙은 같다(V43)
+const settingsPath = path.join(stateDir, 'settings-unlocked.json');
+const S_UNLOCK_RE = /설정\s*수정\s*허용/;
+const S_LOCK_RE = /설정\s*잠금/;
+const S_UNLOCK_COMMAND = /^설정\s*수정\s*허용$/;
 
 // 메시지 전체가 해제 명령 하나인가(R1·R3): 앞뒤 공백을 떼고 끝 부호 하나만 허용
-function isUnlockCommand(t) {
+function isCommand(t, re) {
   const s = t.trim();
-  return UNLOCK_COMMAND.test(s.replace(END_MARK, '').trimEnd()) || UNLOCK_COMMAND.test(s);
+  return re.test(s.replace(END_MARK, '').trimEnd()) || re.test(s);
 }
+const isUnlockCommand = (t) => isCommand(t, UNLOCK_COMMAND);
 
 function isAutomatic(prompt) {
   if (typeof prompt !== 'string') return true;
@@ -78,7 +87,7 @@ function streakCounts() {
 }
 
 if (automatic) {
-  const keyword = UNLOCK_RE.test(text) || LOCK_RE.test(text);
+  const keyword = UNLOCK_RE.test(text) || LOCK_RE.test(text) || S_UNLOCK_RE.test(text) || S_LOCK_RE.test(text);
   if (keyword || Object.keys(streakCounts()).length) {
     notes.push('[hook] 사람이 친 메시지가 아닌 자동 턴(작업 알림·하위 에이전트 보고 등)이라 테스트 수정 허용·잠금·연속 실패 카운터 초기화를 하지 않았습니다. 사용자 결정이 필요하면 사용자에게 채팅으로 직접 입력해 달라고 하세요.');
   }
@@ -104,6 +113,23 @@ if (automatic) {
     log('ignored');
     notes.push('[hook] 메시지에 "테스트 수정 허용"이 들어 있지만 메시지 전체가 그 명령이 아니어서 테스트 수정을 허용하지 않았습니다. 허용이 필요하면 사용자에게 "테스트 수정 허용"만 따로 보내 달라고 하세요.');
     shown.push('[sumun hook] 테스트 수정을 허용하지 않았습니다 — 허용하려면 "테스트 수정 허용"만 따로 보내세요.');
+  }
+
+  // [INFRA-26b] 설정 수정 허용·잠금(잠금이 먼저)
+  if (S_LOCK_RE.test(text)) {
+    fs.rmSync(settingsPath, { force: true });
+    log('settings-lock');
+    notes.push('[hook] 장치 파일(설정·hook·실행기) 수정이 다시 잠겼습니다.');
+    shown.push('[sumun hook] 설정 수정이 잠겼습니다.');
+  } else if (isCommand(text, S_UNLOCK_COMMAND)) {
+    fs.writeFileSync(settingsPath, JSON.stringify({ until: now + UNLOCK_MINUTES * 60_000, ...origin }));
+    log('settings-unlock');
+    notes.push(`[hook] 사용자가 장치 파일(설정·hook·실행기·git 설정) 수정을 ${UNLOCK_MINUTES}분간 허용했습니다. 바꾼 파일과 이유를 커밋 메시지에 남기세요.`);
+    shown.push(`[sumun hook] 설정 수정을 ${UNLOCK_MINUTES}분간 허용했습니다. 원치 않으면 "설정 잠금"을 보내세요.`);
+  } else if (S_UNLOCK_RE.test(text)) {
+    log('settings-ignored');
+    notes.push('[hook] 메시지에 "설정 수정 허용"이 들어 있지만 메시지 전체가 그 명령이 아니어서 허용하지 않았습니다. 필요하면 사용자에게 "설정 수정 허용"만 따로 보내 달라고 하세요.');
+    shown.push('[sumun hook] 설정 수정을 허용하지 않았습니다 — 허용하려면 "설정 수정 허용"만 따로 보내세요.');
   }
 
   if (fs.existsSync(streakPath)) {
