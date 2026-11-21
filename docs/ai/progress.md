@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[INFRA-29] 끝** — 5e61bc2..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id INFRA-29`(병합 직후) → ✅ 8개(plan-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·progress-updated), ➖ tree-updated(INFRA)·merge-record, **❌ test-first** — 조사만 하는 단위라 테스트 커밋이 없음(동작 변경 없음 — 방식 감사·보고서 결정 항목: 조사 단위의 test-first를 어떻게 볼지), **⚠ predictions-measured** — 계획 절에 예상보다 앞선 "- 실측 설계:" 줄 때문에 예상을 못 읽음(작업자 표기 실수) → 이 커밋에서 줄 이름만 "설계"로 바꿈(내용 그대로). 다음: PKG-2.
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 문서까지** — E662 일치, E663 불일치(CPU 부하로 재현 못 함 — 원인 미상), 메시지를 못 본 이유 = 작업자 출력 거르기. 테스트·제품 안 고침, 전체 실행 출력은 파일로. 다음: 병합 → check-method → 병합 뒤 기록 → PKG-2.
 - 2026-11-21(열한 번째 세션): **[INFRA-29] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-29`(main ae4a103). X19 흔들림 원인 실측. 계획은 "[INFRA-29] 계획".
 - 2026-11-21(열한 번째 세션): **[PKG-1] 끝** — 9c05eba..(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id PKG-1`(병합 직후) → ✅ 11개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음(추천): **INFRA-29**(app4-batch-regression X19 흔들림 둘째 — O89, 원인부터) → PKG-2.
@@ -1746,7 +1747,7 @@
 - 한 줄 보고: 목표 = X19 대리 지표 흔들림 원인 실측 / 범위 = 새 `scripts/probe/infra29/batch.mjs`(테스트와 같은 흐름 + 콜백마다 추가·삭제 수를 따로 기록, CPU 부하 판/부하 없는 판), `docs/ai/progress.md`, `docs/for-me/INFRA-29.md` / 하지 않을 것 = 테스트 수정, 제품(ui/main.js) 수정 — 원인이 제품이면 다음 작은 단위.
 - 미확인 항목(O13): 변화 없음.
 - 가설 [추측]: `ui/main.js` `tick`은 500줄을 그린 뒤 같은 tick에서 `dropEvicted(st)`가 코어가 지운 id 범위(`evictedUpTo+1..n`)를 한꺼번에 지운다. 부하로 창이 코어보다 뒤처지면 n이 크게 뛰어, 콜백 하나에 "추가 500 + 삭제 500 넘음"이 생겨 1,000을 넘는다. 즉 테스트 흔들림이 아니라 **부하 때 제품의 큰 한 묶음**(X19가 막으려던 긴 작업).
-- 실측 설계: 테스트와 같은 11,000줄(32 동시)을 보내며 MutationObserver 콜백마다 (추가, 삭제)를 기록 → 최대 합, 그 콜백의 추가·삭제, 1,000 넘은 콜백 수. 부하 판은 CPU 코어 수만큼 바쁜 node 자식(busy loop)을 띄운 채.
+- 설계(재는 방법 — 병합 뒤 기록에서 줄 이름만 "실측 설계"→"설계"로 바꿈, check-method가 "- 실측"으로 시작하는 첫 줄을 실측 기록의 시작으로 읽어 예상을 못 읽었기 때문): 테스트와 같은 11,000줄(32 동시)을 보내며 MutationObserver 콜백마다 (추가, 삭제)를 기록 → 최대 합, 그 콜백의 추가·삭제, 1,000 넘은 콜백 수. 부하 판은 CPU 코어 수만큼 바쁜 node 자식(busy loop)을 띄운 채.
 - 예상 (판정 기준 포함):
   - E662: 부하 없는 판 `node scripts/probe/infra29/batch.mjs` → 최대 합 ≤ 1,000. 판정: ≤ 1,000이면 일치.
   - E663: 부하 판 `node scripts/probe/infra29/batch.mjs --load` 를 **최대 3번** → 한 번이라도 최대 합 > 1,000이고 그 콜백의 삭제 > 500이면 가설 일치(원인 = dropEvicted 한꺼번에 지움). 3번 모두 ≤ 1,000이면 불일치(재현 못 함 — 원인 미상으로 기록).
