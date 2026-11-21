@@ -92,10 +92,16 @@ fn show_no_activate<R: Runtime>(w: &tauri::WebviewWindow<R>) {
 }
 
 /// 숨긴 main을 다시 보인다(사용자가 트레이를 눌렀을 때만 앞으로 — WE6·WE7)
+/// [WID-7] 보이기 + 보통 앞 창 요청만(WID 보고서 결정 5). tao set_focus는 권한이 없으면 가짜 Alt 입력을 보내므로 쓰지 않는다 —
+/// 트레이 숨은 창은 메시지를 누가 보냈는지 보지 않는다(wid2b-cases §7). 사람이 클릭하면 Windows가 앞 창 권한을 준다 [추측: Windows 앞 창 규칙]
 pub fn show_main<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
         let _ = w.unminimize();
-        let _ = w.set_focus();
+        #[cfg(windows)]
+        if let Ok(h) = w.hwnd() {
+            // SAFETY: 이 앱이 만든 살아 있는 창의 핸들. 앞 창 요청만 한다(권한이 없으면 Windows가 거절)
+            let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::SetForegroundWindow(h) };
+        }
     }
 }

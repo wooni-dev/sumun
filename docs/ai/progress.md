@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열 번째 세션): **[WID-7] 문서까지** — 계획 5c816f7, 테스트 c49850f, 허용 452f8cf, 구현 52d8806, 실측 fe8633a, E640~E644 일치, E645 앞 창 = sumun main. 다음: 병합 → check-method → 병합 뒤 기록 → INFRA-26b(사용자 결정 먼저).
+- 2026-11-21(열 번째 세션): **[WID-7] 시작** — 사용자 "진행해". 브랜치 `feat/WID-7`(main 4949830). 트레이 `show_main`의 set_focus(가짜 Alt) → 보이기 + SetForegroundWindow. 기존 wid3-static 수정에 "테스트 수정 허용" 필요(새 테스트 커밋 뒤). hook 막힘: `grep -rn "set_focus\|SendInput\|keybd_event" src/` 셸 명령이 INFRA-26 입력 주입 검사에 걸림 — **의도한 보수적 동작**(INFRA-26 Z 불편 항목), Grep 도구로 대신함. 계획은 "[WID-7] 계획".
 - 2026-11-21(열 번째 세션): **[INFRA-28] 끝** — 5ff002d..85140aa, 병합 a056460. `node scripts/check-method.mjs --id INFRA-28`(a056460) → ✅ 10개(plan-first·test-first·test-commits-test-only·test-unchanged·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated), ➖ tree-updated(INFRA)·merge-record(이 기록 커밋 뒤 ✅), ❌ 0 [확인됨]. 고친 기존 테스트의 원래 노드(APP-4 X19, CORE-1 등 _app.mjs)는 그 노드 검사에서 "⚠ 허용됨"(허용 기록 안)으로 보일 것 [추측: O40·O88]. 다음(추천): WID 결정 5(트레이 길 가짜 Alt) → INFRA-26b(사용자 결정 먼저).
 - 2026-11-21(열 번째 세션): **[INFRA-28] 문서까지** — 계획 5ff002d, 테스트 86fe764, 허용 b4ceddd·648615e, E636~E638 일치, E639 [탐색] 값 못 읽음. 다음: 병합 → check-method → 병합 뒤 기록 → WID 결정 5(트레이 가짜 Alt).
 - 2026-11-21(열 번째 세션): **[INFRA-28] 시작** — 사용자 "진행해". 브랜치 `feat/INFRA-28`(main 530de06). 흔들림 둘째 두 개(app6-app X15 = launchApp 세션 시작 실패, app4-regression X19 = 부하 때 긴 작업). 새 회귀(DOM 변경 묶음) 커밋 뒤 "테스트 수정 허용" 필요. 계획은 "[INFRA-28] 계획".
@@ -1590,6 +1592,33 @@
   - E638 일치(첫 실행, 648615e): `npm.cmd test`(백그라운드) → 722개 실패 0, 종료 0, 대기 0(last-run 2026-11-21T07:59:37.061Z, full true). 출력에 "session not created" 없음 — 재시도 길은 타지 않음.
   - E639 [탐색]: 두 값 모두 통과한 단언이라 출력·junit에 남지 않아 읽지 못함 [확인됨: 출력 grep].
 - 계획과 달라진 점: 없음. 재시도 길의 실제 동작은 미확인 [추측].
+
+### [WID-7] 계획
+- 근거: WID 보고서 결정 5 (가) — 사용자 "모두 추천대로"(2026-11-18), 2026-11-21 사용자 "진행해". 브랜치 `feat/WID-7`(main 4949830에서). 목적 나무에 WID-7 ⬜ 추가(WID ✅ 뒤 후속).
+- O10·O59: 보안 동작(가짜 입력) 변경이지만 사례는 이미 있음 — `docs/ai/wid2b-cases.md` §7·WP1(트레이 숨은 창 메시지 → `show_main` → tao `set_focus` → 권한 없으면 `SendInput` 가짜 Alt [확인됨: 소스]), WID 보고서 결정 5로 이 단위에 배정. 이 단위는 공격면을 줄이기만 하고 새 입력 경로·권한·외부 출력을 만들지 않음 → **새로 받지 않음**.
+- 미확인 항목(O13): 변화 없음.
+- 설계 [추측]: `src/app_tray.rs` `show_main` — `w.show()`·`w.unminimize()` 뒤 `set_focus()` 대신 `SetForegroundWindow(hwnd)`(보통 앞 창 요청 — 트레이 클릭은 Windows가 앞 창 권한을 주므로 정상 클릭은 앞으로 옴, 권한이 없으면 Windows가 거절해 작업 표시줄 깜박임). `src/app_single.rs` `show_main_quietly`와 같은 모양.
+- 테스트:
+  - 새 red `test/wid/wid7-static.test.ts`: 제품 소스(`src/**/*.rs`, 주석 뺀 코드) 어디에도 `set_focus(` 부름 0, `app_tray.rs` `show_main` 본문에 `.show()`·`.unminimize()`·`SetForegroundWindow` 있음, 긍정 전제 — 검사기가 표본의 `w.set_focus();`를 잡음.
+  - 기존 테스트 수정(사용자 허용 — 새 테스트 커밋 뒤 30분 안, O78): `test/wid/wid3-static.test.ts:60` "긍정 전제: set_focus 부름 ≥ 1(트레이가 main을 앞으로)"가 이 변경으로 실패 → "set_focus 부름 0"으로(검사를 **넓힘** — 보안 assertion 변경이라 따로 커밋 O72, 다음 보고서 결정 항목 O61). O44: 고친 테스트가 구현 전 코드(set_focus 있음)에서 실패하는지 확인.
+- 한 줄 보고: 목표 = 트레이 클릭으로 main을 열 때도 가짜 Alt 입력을 쓰지 않음 / 범위 = `src/app_tray.rs`(`show_main`), 새 `test/wid/wid7-static.test.ts`(red), 수정 `test/wid/wid3-static.test.ts`(set_focus 0 — 허용), 새 `scripts/probe/wid7/real.mjs`(실제 트레이 왼쪽 클릭 1번 — 실제 마우스, `scripts/probe/wid2/tray.ps1` 사용), `docs/for-me/WID-7.md`·`docs/ai/map.md`·`docs/ai/purpose-tree.md`·`docs/ai/progress.md` / 하지 않을 것 = 위젯 토글·두 번째 실행 길 변경, 트레이 숨은 창 메시지 출처 검사(같은 사용자 권한 — WID 결정 8과 같은 판단)
+- 예상 [추측] (판정 기준 포함):
+  - E640: 구현 전 `npm run test:red -- test/wid/wid7-static.test.ts` → 새 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E641: 허용 수정 뒤 구현 전 `npm test -- test/wid/wid3-static.test.ts` → 고친 "set_focus 0" 단언 1개 실패(O44), 그 밖 통과. 판정: 실패가 그 테스트 하나뿐이면 일치.
+  - E642: 구현 뒤 `npm test -- test/wid/wid7-static.test.ts test/wid/wid3-static.test.ts test/wid/wid3-show-static.test.ts test/wid/wid2b-static.test.ts test/wid/wid2-app.test.ts test/wid/WID-T.test.ts` → 실패 0. 판정: 실패 0이면 일치.
+  - E643: 구현 뒤 전체 `npm test`(백그라운드) → 최대 2번 중 한 번 종료 0·실패 0(O79). 판정: 2번 안에 한 번이면 일치.
+  - E644(O31 실제 클라이언트 = 실제 트레이 아이콘·실제 마우스): `node scripts/probe/wid7/real.mjs` — sumun을 켜고 main을 닫아(숨김) 실제 왼쪽 클릭 한 번 → 3초 안에 main 보임(IsWindowVisible). 판정: 보이면 일치.
+  - E645 [탐색]: 같은 실행에서 클릭 직후 앞 창이 sumun main인지(GetForegroundWindow 제목).
+- 실측 (명령 원문):
+  - E640 일치(c49850f 커밋 전): `npm.cmd run test:red -- test/wid/wid7-static.test.ts` → 1 / fail 1, AssertionError(setFocusFiles ['src/app_tray.rs']·foreground false), 오류 0.
+  - **테스트 수정 허용 452f8cf — 허용**: 사용자 채팅 원문 "테스트 수정 허용"(2026-11-21). wid3-static set_focus 검사 "≥ 1, main에만" → "0"(보안 검사 넓힘 — 따로 커밋 O72, 다음 보고서 결정 항목 O61). 확인 코드 상태: c49850f(O73).
+  - E641 일치(구현 전 c49850f): `npm.cmd test -- test/wid/wid3-static.test.ts` → 5 / fail 1, 실패는 "set_focus 부름 0(가짜 Alt 길 없음)" actual ['src/app_tray.rs'] — O44.
+  - E642 일치(52d8806 내용): `npm.cmd test -- test/wid/wid7-static.test.ts test/wid/wid3-static.test.ts test/wid/wid3-show-static.test.ts test/wid/wid2b-static.test.ts test/wid/wid2-app.test.ts test/wid/WID-T.test.ts` → 15 / fail 0(last-run 2026-11-21T08:16:42.748Z).
+  - E643 일치(첫 실행, fe8633a): `npm.cmd test`(백그라운드) → 723개 실패 0, 종료 0, 대기 0(last-run 2026-11-21T08:34:56.169Z, full true).
+  - E644 일치(전체 실행 뒤, fe8633a): `node scripts/probe/wid7/real.mjs` → 종료 0 "결과: 모두 OK" — main 닫기 = 숨김, 실제 왼쪽 클릭 `{"found":true,"where":"overflow","x":1340,"y":892,"opened":true}`, 클릭 뒤 676ms에 main 보임.
+  - E645 [탐색]: 클릭 직후 앞 창 `{"title":"sumun","pid":23160}` = sumun main — 가짜 Alt 없이도 사람(실제 마우스) 클릭은 앞으로 옴 [확인됨].
+  - 추가 실측(계획 밖) 관찰: 클릭 좌표 (1340,892)는 WID 결정 19 ②의 "(1340,892) 오른쪽 클릭 1번"과 같다 — 숨긴 아이콘 영역의 sumun 아이콘 자리라 그때도 실측 스크립트가 sumun 아이콘을 누른 것으로 보임 [추측: 좌표 일치].
+- 계획과 달라진 점: 없음. 범위 안 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
