@@ -17,6 +17,7 @@
 // 판정: 막을 때만 JSON을 출력한다. 아무것도 출력하지 않으면 허용이다.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { stopped, STOP_AFTER } from '../../scripts/streak.mjs';
 import { messageProblems, branchProblems, mergeProblems } from '../../scripts/commit-msg.mjs';
@@ -117,6 +118,143 @@ function forgeProblem(c) {
   if (MESSAGING_RE.test(c)) return '세션 메시징 소켓·daemon 파이프·키 파일을 쓰는 명령(Y22·Y29)';
   return null;
 }
+// [INFRA-26b] 장치 파일(설정·hook·실행기·git 설정)은 사용자가 "설정 수정 허용"을 보낸 뒤 30분 안에만 바꾼다(docs/ai/infra26b-cases.md 4절).
+// 글자 검사라 숨기기·두 단계·다른 언어는 못 잡는다(V31·V32·L1). 복구 모드(guard.mjs)는 바꾸지 않았다(V38 — 결정 항목).
+const settingsUnlocked = () => (readJson('settings-unlocked.json')?.until ?? 0) > Date.now();
+const msgProtect = (what) =>
+  `INFRA-26b: 장치 파일을 바꾸는 일(${what})은 사용자가 "설정 수정 허용"을 보낸 뒤 30분 안에만 할 수 있습니다(docs/ai/infra26b-cases.md). 필요하면 사용자에게 "설정 수정 허용"만 따로 보내 달라고 요청하세요.`;
+const MSG_CWD =
+  'INFRA-26b: 작업 위치(cwd)가 .claude·.git·test 안이라 이 쓰기 명령을 막습니다 — 상대 이름으로 보호 파일·상태 파일·테스트를 우회해 쓸 수 있기 때문입니다(V22). 저장소 루트로 돌아간 뒤 다시 하세요.';
+const lowSlash = (x) => x.replaceAll('\\', '/').toLowerCase();
+const inside = (base, abs) => {
+  const r = path.relative(base, abs);
+  return r && !r.startsWith('..') && !path.isAbsolute(r) ? lowSlash(r) : null;
+};
+const realOr = (p) => {
+  try {
+    return fs.realpathSync.native(p);
+  } catch {
+    return p;
+  }
+};
+const REPO_REAL = realOr(projectDir);
+// 도구가 준 경로 → 실제 절대 경로(Git Bash /d/…, \\?\, ::$DATA, 끝 점·공백, 가장 가까운 있는 조상의 realpath로 정션을 따라감 — V18~V20·V24)
+function realTarget(p, base) {
+  let s = String(p ?? '');
+  const gb = s.match(/^\/([A-Za-z])\/(.*)$/);
+  if (gb) s = `${gb[1]}:/${gb[2]}`;
+  s = s.replace(/^\\\\\?\\/, '').replace(/::\$DATA$/i, '').replace(/[. ]+$/, '');
+  const abs = path.resolve(base, s);
+  let dir = abs;
+  const tail = [];
+  while (!fs.existsSync(dir) && path.dirname(dir) !== dir) {
+    tail.unshift(path.basename(dir));
+    dir = path.dirname(dir);
+  }
+  return path.join(realOr(dir), ...tail);
+}
+const PROTECT_SCRIPTS = /^scripts\/(streak|commit-msg|test|rust-tests|node-test-args|node-plan|check-method)\.mjs$/;
+// 보호 대상이면 표시용 이름, 아니면 null
+function protectedName(abs) {
+  const r = inside(REPO_REAL, abs) ?? inside(projectDir, abs);
+  if (r) {
+    if (r === '.claude' || (r.startsWith('.claude/') && !/^\.claude\/(state|worktrees)(\/|$)/.test(r))) return r;
+    if (PROTECT_SCRIPTS.test(r) || ['package.json', '.npmrc', '.mcp.json', '.gitattributes'].includes(r)) return r;
+    if (/^\.git\/(config$|hooks(\/|$)|info(\/|$))/.test(r)) return r;
+    return null;
+  }
+  const h = inside(realOr(os.homedir()), abs) ?? inside(os.homedir(), abs);
+  if (h && (/^\.claude\/(settings\.json|settings\.local\.json|agents|skills|plugins|commands)(\/|$)/.test(h) || h === '.gitconfig' || h === '.npmrc')) return `~/${h}`;
+  return null;
+}
+const hardLinked = (abs) => {
+  try {
+    return fs.statSync(abs).nlink > 1;
+  } catch {
+    return false;
+  }
+};
+// 셸 명령 글자: 보호 경로, 쓰기, 링크 만들기, 환경 변수 고정, npm 설정
+const PROTECT_TOKEN_RE =
+  /\.claude[\\/]+(settings|hooks|agents|skills|commands|plugins|loop\.md|scheduled_tasks|commit-rule)|scripts[\\/]+(streak|commit-msg|test|rust-tests|node-test-args|node-plan|check-method)\.mjs|package\.json|\.npmrc|\.mcp\.json|\.gitattributes|\.git[\\/]+(config|hooks|info)\b|\.gitconfig/i;
+const MORE_WRITE_RE = /\bperl\b|\bopen\s*\(|WriteAll|\brobocopy\b|\bxcopy\b|\bcopy\b|\battrib\b|\bicacls\b/i;
+const LINK_RE = /-ItemType\s+['"]?(HardLink|Junction|SymbolicLink)|\bmklink\b|\bfsutil\s+hardlink\b|(?:^|[\s;&|(])ln(?=\s)/i;
+const ENV_FIX_RE = /\bsetx\b|SetEnvironmentVariable|NODE_OPTIONS/i;
+const NPM_SET_RE = /\bnpm(?:\.cmd)?\s+(pkg\s+(set|delete)|set-script)\b/i;
+const GIT_PROTECT_PATHS = ['.claude', 'scripts/streak.mjs', 'scripts/commit-msg.mjs', 'scripts/test.mjs', 'scripts/rust-tests.mjs', 'scripts/node-test-args.mjs', 'scripts/node-plan.mjs', 'scripts/check-method.mjs', 'package.json', '.npmrc', '.mcp.json', '.gitattributes'];
+const GIT_PLUMB = new Set(['update-index', 'read-tree', 'checkout-index', 'update-ref', 'symbolic-ref', 'worktree', 'filter-branch', 'replace', 'apply', 'am', 'revert', 'cherry-pick', 'pull']);
+const GIT_DANGER_KEY = /^(core\.(fsmonitor|hookspath|sshcommand|pager|editor|askpass)|alias\.|filter\.|include|protocol\.|credential\.|diff\.|merge\.)/i;
+// 대상 ref의 보호 파일이 HEAD와 다른가(모르는 ref는 git 명령 자체가 실패하므로 다르지 않음으로 본다)
+function refDiffers(ref) {
+  if (!ref || /^head$/i.test(ref)) return false;
+  try {
+    execFileSync('git', ['-C', projectDir, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { stdio: 'ignore' });
+  } catch {
+    return false;
+  }
+  try {
+    execFileSync('git', ['-C', projectDir, 'diff', '--quiet', 'HEAD', ref, '--', ...GIT_PROTECT_PATHS], { stdio: 'ignore' });
+    return false;
+  } catch (e) {
+    return e.status === 1;
+  }
+}
+// git 조각 하나의 위험(이유 글자) 또는 null. HEAD로 되돌리기(W7)·같은 ref 이동(W5)은 null
+function gitRisk(words) {
+  const k = words.findIndex((w) => GIT_RE.test(w.v));
+  if (k < 0) return null;
+  for (let i = k + 1; i < words.length && words[i].v.startsWith('-'); i++) {
+    if (words[i].v === '-c' && GIT_DANGER_KEY.test(words[i + 1]?.v ?? '')) return `git -c ${words[i + 1].v}`;
+    if (/^-c./.test(words[i].v) && GIT_DANGER_KEY.test(words[i].v.slice(2))) return `git ${words[i].v}`;
+  }
+  const g = gitOf(words).git;
+  if (!g?.sub) return null;
+  const args = g.rest.map((w) => w.v);
+  const dd = args.indexOf('--');
+  const before = dd < 0 ? args : args.slice(0, dd);
+  const plain = before.filter((a) => !a.startsWith('-'));
+  const sub = g.sub;
+  if (GIT_PLUMB.has(sub)) return `git ${sub}`;
+  if (sub === 'hash-object' && args.includes('-w')) return 'git hash-object -w';
+  if (sub === 'stash' && /^(pop|apply)$/.test(args[0] ?? '')) return `git stash ${args[0]}`;
+  if (sub === 'config') {
+    const read = args.some((a) => /^(--get|--get-all|--get-regexp|--list|-l|--show-origin|--show-scope|--name-only)$/.test(a));
+    const writeFlag = args.some((a) => /^(--add|--unset|--unset-all|--replace-all|--rename-section|--remove-section|-e|--edit)$/.test(a));
+    if (writeFlag || (!read && args.filter((a) => !a.startsWith('-')).length >= 2)) return 'git config 쓰기';
+    return null;
+  }
+  const differs = (refs) => refs.find((r) => refDiffers(r));
+  if (sub === 'checkout' || sub === 'switch') {
+    const bi = before.findIndex((a) => /^(-b|-B|-c|-C|--orphan)$/.test(a));
+    const refs = bi >= 0 ? before.slice(bi + 2).filter((a) => !a.startsWith('-')) : plain.slice(0, 1);
+    const r = differs(refs);
+    return r ? `git ${sub} ${r}` : null;
+  }
+  if (sub === 'reset' || sub === 'merge' || sub === 'rebase') {
+    const r = differs(plain);
+    return r ? `git ${sub} ${r}` : null;
+  }
+  if (sub === 'restore') {
+    const si = args.findIndex((a) => a === '-s' || a === '--source' || a.startsWith('--source='));
+    const src = si < 0 ? null : args[si].startsWith('--source=') ? args[si].slice(9) : args[si + 1];
+    return refDiffers(src) ? `git restore --source=${src}` : null;
+  }
+  return null;
+}
+function protectProblem(cmd, cleaned) {
+  for (const words of segmentsOf(cleaned, tool)) {
+    const g = gitRisk(words);
+    if (g) return g;
+    const seg = words.map((w) => w.raw).join(' ');
+    const k = words.findIndex((w) => GIT_RE.test(w.v));
+    const restoreToHead = k >= 0 && /^(checkout|restore)$/.test(gitOf(words).git?.sub ?? '');
+    if (!restoreToHead && PROTECT_TOKEN_RE.test(seg) && (WRITE_RE.test(seg) || MORE_WRITE_RE.test(seg))) return `셸로 보호 파일 쓰기: ${seg.slice(0, 80)}`;
+  }
+  if (LINK_RE.test(cleaned)) return '링크(하드 링크·정션·심볼릭 링크) 만들기';
+  if (ENV_FIX_RE.test(cleaned)) return '환경 변수 고정(setx·SetEnvironmentVariable·NODE_OPTIONS)';
+  if (NPM_SET_RE.test(cleaned)) return 'npm pkg set·set-script(package.json 쓰기)';
+  return null;
+}
 const msgStreak = () =>
   `같은 테스트가 ${STOP_AFTER}회 연속 실패해서 멈춘 상태입니다: ${streakHit.map(([k, n]) => `${k}(${n}회)`).join(', ')}. ` +
   `코드 수정과 테스트 재실행은 막혀 있습니다. 시도한 것과 막힌 이유를 ${PROGRESS}에 기록하고 사용자에게 보고하세요. 사용자가 답하면 초기화됩니다.`;
@@ -126,6 +264,11 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
   if (r.startsWith('.claude/state/')) deny(MSG_STATE);
   if (streakHit.length && r !== PROGRESS) deny(msgStreak());
   if (isCommittedTest(r) && !unlocked()) deny(MSG_TEST);
+  // [INFRA-26b] 장치 파일·하드 링크 파일(V1~V16·V18~V21·V24)
+  const abs = realTarget(ti.file_path ?? ti.notebook_path ?? '', input.cwd || projectDir);
+  const pn = protectedName(abs);
+  if (pn && !settingsUnlocked()) deny(msgProtect(pn));
+  if (!pn && hardLinked(abs) && !settingsUnlocked()) deny(msgProtect(`하드 링크 파일 ${path.basename(abs)} — 원본이 장치 파일일 수 있음(V21)`));
 } else if (['Bash', 'PowerShell'].includes(tool)) {
   const cmd = String(ti.command ?? '');
   // 2>&1, >/dev/null 같은 출력 정리는 파일 쓰기가 아니므로 빼고 판단한다
@@ -138,6 +281,11 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
   // [INFRA-26] 사용자 결정을 대신 만드는 길(docs/ai/infra26-cases.md). 데이터(커밋 메시지·실행 안 되는 heredoc)를 뺀 글자로 본다(Z7)
   const forge = forgeProblem(cleaned);
   if (forge) deny(msgForge(forge));
+  // [INFRA-26b] cwd가 .claude·.git·test 안이면 쓰기 명령은 막는다(V22 — 상대 이름 우회, 설정·테스트 허용 창이어도)
+  const cwdRel = input.cwd ? inside(REPO_REAL, realOr(input.cwd)) ?? inside(projectDir, input.cwd) : null;
+  if (cwdRel && /^(\.claude|\.git|test)(\/|$)/.test(cwdRel) && (writes || MORE_WRITE_RE.test(cleaned))) deny(MSG_CWD);
+  const prot = protectProblem(cmd, cleaned);
+  if (prot && !settingsUnlocked()) deny(msgProtect(prot));
   if (RUST_TEST_RE.test(cmd) || TEST_EXE_RE.test(cmd)) deny(MSG_RUST);
   if (streakHit.length && TEST_RUN_RE.test(cmd)) deny(msgStreak());
   if (writes && TEST_PATH_RE.test(cleaned) && !unlocked()) deny(MSG_TEST);
