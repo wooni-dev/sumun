@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-21(열한 번째 세션): **[PKG-1] 문서까지** — E656~E660 일치, E661 원격 디버깅 거부 PKG-T 통과, O26 결함 1(eprintln!), X19 흔들림 둘째 → INFRA-29 제안. 다음: 병합 → check-method → 병합 뒤 기록.
 - 2026-11-21(열한 번째 세션): **[PKG-1] 시작** — 사용자 "진행해". 브랜치 `feat/PKG-1`(main 9c36c90). 계획은 "[PKG-1] 계획".
 - 2026-11-21(열한 번째 세션): **[PKG-T] 끝** — 병합, check-method ✅ 11·❌ 0. 다음: PKG-1.
 - 2026-11-21(열한 번째 세션): **[PKG-T] 문서까지** — `[RULE]` 14afb19, 계획·실측·테스트, E654 일치(구조 수정 1), E655 일치(2회차 — 1회차 app4-batch-regression X19 흔들림, 단독 통과). 다음: 병합 → check-method → 병합 뒤 기록 → PKG-1(원격 디버깅 판정·릴리스 거부).
@@ -1732,6 +1733,10 @@
   - E659 1회차(실측 커밋 뒤, 백그라운드): `npm test 2>&1 | Select-String -NotMatch '^\s+at ' | Select-String -Pattern '✖|⚠|AssertionError|큰 단위|대기 중인데|tests |pass |fail |Rust 테스트' | Select-Object -Last 40`(PowerShell) → 종료 1, total 742, failed 2, PKG 대기 3·실패 2, Rust 198 중 실패 1(last-run 2026-11-21T12:23:04.299Z, full true). 실패: ① `test/core/defense_regression.rs::product_source_has_no_print_or_debug_macros`(Rust FAIL — 아래 O26 결함) ② `test/app/app4-batch-regression.test.ts` X19 대리 지표(흔들림 둘째 — 흔들림 대장).
   - **범위 안 결함(O26)**: `src/app.rs` `refuse_release`에 `eprintln!`을 넣어 C30 규칙(제품 코드에 print·debug 매크로 없음 — 기록 내용이 stderr로 나가는 길)을 어김. 재현 테스트는 기존 `test/core/defense_regression.rs::product_source_has_no_print_or_debug_macros`(위 1회차에서 결함 코드 8312b3c로 실패한 기록 — O82). 고침: `guard.rs`처럼 고정 바이트를 `std::io::stderr().write_all`로.
   - E661 [탐색]: E659 1회차 출력 "⚠ 대기 중인데 통과한 큰 단위 테스트: test/pkg/PKG-T.test.ts::PKG 원격 디버깅 거부 …" — 릴리스 exe 거부 흐름이 이미 실제로 통과 [확인됨]. PKG 대기 실패 2는 흐름(웹뷰 폴더 — PKG-2)·시스템 프록시 경고(PKG-4).
+  - 결함 기록 732a37a → 고침 b6ab48a(O26 ③): 고친 뒤 `npm test -- test/core/defense_regression.rs test/pkg/pkg1-static.test.ts test/pkg/pkg1_webview_env.rs test/pkg/pkg1_webview_env_regression.rs test/app/webview_env.rs` → 14/0.
+  - E659 일치(2번 중 2번째, 결함 고침 뒤): `npm test 2>&1 | Select-String -NotMatch '^\s+at ' | Select-String -Pattern '✖|⚠|AssertionError|큰 단위|대기 중인데|FAIL|Rust 테스트|failed' | Select-Object -Last 40`(PowerShell, 백그라운드) → 종료 0, total 742, failed 0, PKG 대기 3·실패 2(대기 중 통과 1 = 원격 디버깅 거부), Rust 198/0(last-run 2026-11-21T12:46:08.827Z, full true). 1회차 실패 둘의 원인 기록(위 O26 결함·흔들림 대장 X19)과 단독 통과(defense_regression 14/0 묶음, X19는 PKG-T 때 단독 1/0)가 있음(O79).
+  - E660 일치(전체 실행 뒤, 따로): `node scripts/probe/pkg1/refuse.mjs` → 한 줄표·빗금·따옴표·`--`·스크립트 디버거 모두 exitCode 3·약 15.0~15.5초·portOpened false·windows ["sumun"](안내 창), 평범한 인자 portOpened true(1.5초, windows ["sumun 위젯","sumun",""] — exitCode 1은 스크립트의 taskkill), "결과: 모두 OK · 남은 sumun 0" [확인됨].
+- 계획과 달라진 점: E658 첫 실행 예상 밖 2개(글자 계약), 범위 안 결함 1(eprintln! — C30), E659 1회차 흔들림 X19 둘째(INFRA-29 필요 — 범위 밖). 안내 창은 15초 뒤 저절로 닫히며 끝남(PKG-T 20초 계약 때문 — 보고서 결정 항목).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
