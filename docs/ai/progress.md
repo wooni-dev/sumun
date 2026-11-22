@@ -2030,6 +2030,7 @@
   - E701: 테스트 커밋 전 `npm run test:red -- test/infra/infra31-guard.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
   - E702: 구현 뒤 `npm test -- test/infra/infra31-guard.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-regression.test.mjs test/infra/infra26b-guard.test.mjs test/infra/infra26b-regression.test.mjs` → 실패 0. 판정: 0이면 일치.
   - E703: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-31-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+- 실측: E701 일치(4045d8c — red 2/2 assertion, 오류 0). E702 일치(b255653 — 16/16). E703 일치(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-31-1.log"` → 종료 0, total 805, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-22T11:11:35.503Z) [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
