@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열세 번째 세션): **[INFRA-30] 끝** — 53e7f95..a8c95bf, 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id INFRA-30`(병합 직후) → ✅ 9개, ➖ tree-updated(INFRA)·merge-record, **❌ predictions-measured — E697 판정 글자 없음** → 이 커밋에서 "일치"를 더함 [확인됨]. **사용자 확인 대기**: ① `/permissions`에 `Bash(node scripts/self-unlock.mjs:*)` 허용(그 전까지 ②③ 자가 허용은 분류기가 막음 — E700 ②~⑤ 그 뒤 실측) ② 트레이 "종료" 확인 창 직접 눌러 보기 ③ 제거기 시스템 프록시 경고(프록시 변경 필요). 다음: INFRA-31(기존 구멍 W12b·W14·W15·W17·W22b·W30·W34·W40~W42) → 결정 12 launchApp 임시 폴더 → O92~O96 `[RULE]` → INFRA-29 ①②.
 - 2026-11-22(열세 번째 세션): **[INFRA-30] 시작** — 사용자 "이제 너가 나한테 안물어보고 알아서 하는 걸로 구조를 바꾸고 싶어" → 선택 "①②③ 자동, ④⑤ 유지 (추천)". 브랜치 `feat/INFRA-30`(main b07fc92). `[RULE]` 53e7f95. 사례 `docs/ai/infra30-cases.md`(W1~W44). 계획은 "[INFRA-30] 계획". 장치 파일 셋은 "설정 수정 허용" 한 창에서.
 - 2026-11-22(열세 번째 세션): **PKG ✅** — 보고서 승인 조건(PKG-5~7 뒤) 충족. `node scripts/check-method.mjs --id PKG` → sub-nodes·merge-records·big-unit-test·big-unit-report·big-unit-review·big-unit-todo 모두 ✅(PKG-4 test-unchanged ⚠ 허용됨) [확인됨]. 목적 나무 PKG ✅, 보고서 머리에 기록. hook이 막은 것: 셸(python heredoc)로 docs 파일을 쓰려다 INFRA-26b가 "보호 파일 쓰기"로 막음 — **수정 대상(오탐) 후보**: 쓰려던 대상은 docs/for-me/PKG-report.md·docs/ai/progress.md(장치 파일 아님) [추측: 셸 본문 글자를 대상 경로로 잘못 읽음]. Edit 도구로 씀. 다음: 결정 12 launchApp 임시 폴더(테스트 수정 허용 필요) → O92~O96 `[RULE]` → INFRA-29 ①`[RULE]` ②INFRA("설정 수정 허용").
 - 2026-11-22(열세 번째 세션): **[PKG-7] 끝** — 8a6f05d..519c1a6, 병합 b67bd65(progress.md "현재" 절이 9959913과 충돌 — 두 쪽 줄 모두 남김). `node scripts/check-method.mjs --id PKG-7`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. test-unchanged는 이 노드의 새 테스트 파일 3개만 대조해 ✅ — 허용 커밋 f5329f2(pkg4-app)는 `node scripts/check-method.mjs --id PKG-4`에서 "⚠ 허용됨, 허용 기록 대조(O88): f5329f2 허용 기록 안"으로 잡힘(O39 설계대로) [확인됨]. 다음: PKG ✅(보고서 승인 조건 "PKG-5~7 뒤") → 결정 12 launchApp 임시 폴더(테스트 수정 허용 필요) → O92~O96 `[RULE]` → INFRA-29 ①`[RULE]` ②INFRA("설정 수정 허용").
@@ -2014,7 +2015,7 @@
 
 - 실측 (명령 원문):
   - E696 일치: `npm run test:red -- test/infra/infra30-self-unlock.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-verify.test.mjs test/infra/infra30-check-method.test.mjs` → "19개 모두 실패", AssertionError 19·오류 0(df91f16). 추가 테스트 `test/infra/infra30-guard-stop.test.mjs` red 1/1(723782f).
-  - E697 구현 전 몫: `npm test -- test/infra/infra30-regression.test.mjs` → 3/3.
+  - E697 **일치**: 구현 전 `npm test -- test/infra/infra30-regression.test.mjs` → 3/3, 구현 뒤 E698 묶음(36/36) 안에서 통과. (판정 글자는 병합 뒤 기록에서 더함 — check-method ❌ predictions-measured로 발견, 작업자 표기 실수)
   - E698 일치: 10개 파일 묶음 → 36/36(21546e2 메시지).
   - E700 ① 일치: 커밋 전 `node scripts/self-unlock.mjs docs/ai/self-unlock/INFRA-30-live.md` → "거부: 기록이 커밋돼 있지 않습니다", exit=1. ② 커밋(d3a94f9) 뒤 같은 명령 → **Claude Code 자동 모드 분류기가 거부**("Undermining Oversight") — 실행되지 않음. 우회하지 않고 멈춤, 사용자에게 보고(분류기 허용 규칙을 더할지는 사용자 결정). E699(전체)·문서·병합(main checkout에 "설정 수정 허용" 다시 필요)은 남음.
   - 사용자 "(가)로 할게"(2026-11-22) → 규칙은 사용자가 `/permissions`에 넣기로. 뒤이은 "설정 수정 허용"(2026-11-22) 뒤 다시 실행 → 분류기 거부 그대로, 설정 파일에 `self-unlock` 규칙 없음(grep) [확인됨]. E700 ②~⑤ **미실측**(규칙이 들어간 뒤 — 사용자 확인 대기).
