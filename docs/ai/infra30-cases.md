@@ -71,3 +71,5 @@
 
 ## 4. INFRA-31(다음, 우선) — 기존 장치에 이미 열린 길
 W12(b)(e)·W14·W15·W17·W22(b)(c)·W30·W34·W40·W41·W42. 권한을 넓히는 쪽의 구멍이라 O66 우선순위. INFRA-30 끝나고 바로.
+- [INFRA-31] 처리: **W15·W22(b)** — 잠금 중 test/를 바꾸는 revert·cherry-pick·reset·rebase·경로 지정 checkout/restore 거부(`.claude/hooks/guard-core.mjs` gitTestRisk). 브랜치 이동·merge는 한계.
+- **INFRA-32로 넘김**: W12(b)(e)·W14·W17·W22(c)·W30·W34·W40·W41·W42(설정 수정 허용 30분 창에 맞추려고 나눔).

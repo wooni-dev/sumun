@@ -195,9 +195,9 @@ const NPM_SET_RE = /\bnpm(?:\.cmd)?\s+(pkg\s+(set|delete)|set-script)\b/i;
 const GIT_PROTECT_PATHS = ['.claude', 'scripts/streak.mjs', 'scripts/commit-msg.mjs', 'scripts/test.mjs', 'scripts/rust-tests.mjs', 'scripts/node-test-args.mjs', 'scripts/node-plan.mjs', 'scripts/check-method.mjs', 'scripts/self-unlock.mjs', 'package.json', '.npmrc', '.mcp.json', '.gitattributes'];
 const GIT_PLUMB = new Set(['update-index', 'read-tree', 'checkout-index', 'update-ref', 'symbolic-ref', 'worktree', 'filter-branch', 'replace', 'apply', 'am', 'pull']);
 // revert·cherry-pick 대상 커밋이 장치 파일을 건드리는가(모르는 ref·오류는 건드림으로 본다 — 보수적)
-function commitTouches(c) {
+function commitTouches(c, paths = GIT_PROTECT_PATHS) {
   try {
-    const out = execFileSync('git', ['-C', projectDir, 'diff-tree', '--no-commit-id', '--name-only', '-r', '--root', `${c}^{commit}`, '--', ...GIT_PROTECT_PATHS], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const out = execFileSync('git', ['-C', projectDir, 'diff-tree', '--no-commit-id', '--name-only', '-r', '--root', `${c}^{commit}`, '--', ...paths], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
     return out.trim() !== '';
   } catch {
     return true;
@@ -205,7 +205,7 @@ function commitTouches(c) {
 }
 const GIT_DANGER_KEY = /^(core\.(fsmonitor|hookspath|sshcommand|pager|editor|askpass)|alias\.|filter\.|include|protocol\.|credential\.|diff\.|merge\.)/i;
 // 대상 ref의 보호 파일이 HEAD와 다른가(모르는 ref는 git 명령 자체가 실패하므로 다르지 않음으로 본다)
-function refDiffers(ref) {
+function refDiffers(ref, paths = GIT_PROTECT_PATHS) {
   if (!ref || /^head$/i.test(ref)) return false;
   try {
     execFileSync('git', ['-C', projectDir, 'rev-parse', '--verify', '--quiet', `${ref}^{commit}`], { stdio: 'ignore' });
@@ -213,7 +213,7 @@ function refDiffers(ref) {
     return false;
   }
   try {
-    execFileSync('git', ['-C', projectDir, 'diff', '--quiet', 'HEAD', ref, '--', ...GIT_PROTECT_PATHS], { stdio: 'ignore' });
+    execFileSync('git', ['-C', projectDir, 'diff', '--quiet', 'HEAD', ref, '--', ...paths], { stdio: 'ignore' });
     return false;
   } catch (e) {
     return e.status === 1;
@@ -263,6 +263,44 @@ function gitRisk(words) {
     const si = args.findIndex((a) => a === '-s' || a === '--source' || a.startsWith('--source='));
     const src = si < 0 ? null : args[si].startsWith('--source=') ? args[si].slice(9) : args[si + 1];
     return refDiffers(src) ? `git restore --source=${src}` : null;
+  }
+  return null;
+}
+// [INFRA-31] 테스트 잠금 중 git 이력 명령으로 test/를 바꾸는 길(W15·W22b — docs/ai/infra30-cases.md). 브랜치 이동·merge는 정상 흐름이라 보지 않는다(한계)
+const TEST_PATHS = ['test'];
+function gitTestRisk(words) {
+  const g = gitOf(words).git;
+  if (!g?.sub) return null;
+  const args = g.rest.map((w) => w.v);
+  const dd = args.indexOf('--');
+  const before = dd < 0 ? args : args.slice(0, dd);
+  const plain = before.filter((a) => !a.startsWith('-'));
+  const sub = g.sub;
+  if (sub === 'revert' || sub === 'cherry-pick') {
+    if (args.some((a) => /^--(abort|quit|skip|continue)$/.test(a))) return null;
+    const c = plain.find((x) => commitTouches(x, TEST_PATHS));
+    return c ? `git ${sub} ${c}(test/를 건드리는 커밋)` : null;
+  }
+  if (sub === 'reset' || sub === 'rebase') {
+    const r = plain.find((x) => refDiffers(x, TEST_PATHS));
+    return r ? `git ${sub} ${r}(test/가 HEAD와 다름)` : null;
+  }
+  if (sub === 'checkout' && (dd >= 0 || plain.length >= 2)) {
+    const r = plain.find((x) => refDiffers(x, TEST_PATHS));
+    return r ? `git checkout ${r} -- …(다른 ref의 test/를 가져올 수 있음)` : null;
+  }
+  if (sub === 'restore') {
+    const si = args.findIndex((a) => a === '-s' || a === '--source' || a.startsWith('--source='));
+    const src = si < 0 ? null : args[si].startsWith('--source=') ? args[si].slice(9) : args[si + 1];
+    return refDiffers(src, TEST_PATHS) ? `git restore --source=${src}(test/가 HEAD와 다름)` : null;
+  }
+  return null;
+}
+function testHistoryProblem(cleaned) {
+  for (const words of segmentsOf(cleaned, tool)) {
+    if (!words.some((w) => GIT_RE.test(w.v))) continue;
+    const t = gitTestRisk(words);
+    if (t) return t;
   }
   return null;
 }
@@ -316,6 +354,11 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
   if (RUST_TEST_RE.test(cmd) || TEST_EXE_RE.test(cmd)) deny(MSG_RUST);
   if (streakHit.length && TEST_RUN_RE.test(cmd)) deny(msgStreak());
   if (writes && TEST_PATH_RE.test(cleaned) && !unlocked()) deny(MSG_TEST);
+  // [INFRA-31] 자가 허용은 Edit/Write만 열므로 여기서는 사용자 허용만 본다
+  if (!unlocked()) {
+    const th = testHistoryProblem(cleaned);
+    if (th) deny(`INFRA-31: ${th} — 테스트 잠금 중 git 이력 명령으로 test/를 바꿀 수 없습니다. ${MSG_TEST}`);
+  }
   // [INFRA-11] 규칙 C: 기록은 막는 판정보다 먼저(막히면 명령이 실행되지 않으니 기록이 남아도 해가 없다)
   if (fs.existsSync(COMMIT_RULE_FILE)) {
     recordHead();
