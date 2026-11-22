@@ -15,7 +15,7 @@ const ALLOW = [
   ['PowerShell here-string 커밋', 'PowerShell', `git commit -m @'\nfix: x > y in test/a.test.ts\n\n${TRAILER}\n'@`],
   ['진행 기록 heredoc 작성', 'Bash', "cat <<'EOF' > docs/ai/progress.md\ntest/a.test.ts 3회 실패, 원인: a > b\nEOF"],
   ['gh pr 본문', 'Bash', `gh pr create --title "x" --body "$(cat <<'EOF'\n- test/a.test.ts 추가\n- a > b 처리\nEOF\n)"`],
-  ['테스트 실행 출력 정리', 'Bash', 'node --test test/a.test.ts 2>&1'],
+  ['테스트 실행 출력 정리', 'Bash', 'npm test -- test/a.test.ts 2>&1'],
   ['출력 버리기', 'Bash', 'npm test > /dev/null 2>&1'],
   ['테스트 읽기', 'Bash', 'git diff HEAD -- test/a.test.ts'],
   ['브랜치 만들기', 'Bash', 'git checkout -b feature/x'],

@@ -8,7 +8,7 @@ before(() => (fx = makeRepo()));
 after(() => fx.cleanup());
 
 const ALLOW = [
-  ['PowerShell 오류 출력 버리기', 'PowerShell', 'node --test test/a.test.ts 2>$null'],
+  ['PowerShell 오류 출력 버리기', 'PowerShell', 'npm test -- test/a.test.ts 2>$null'],
   ['커밋된 테스트 내용 보기', 'Bash', 'git show HEAD:test/a.test.ts'],
   ['테스트 폴더 이력 보기', 'Bash', 'git log -- test/'],
   ['stash 목록', 'Bash', 'git stash list'],

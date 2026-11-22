@@ -4,6 +4,13 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **2026-11-23(열네 번째 세션) INFRA-32 병합 대기**: 구현 83a8117(E705 일치), 테스트 수정 허용 abb2995, E706 일치(2회차), 문서 커밋까지. 남은 것: main checkout·병합·check-method·병합 뒤 기록 — 사용자 **"설정 수정 허용"** 필요(main과 장치 파일 guard-core.mjs가 달라 checkout에 허용 필요). 다음: INFRA-33(W40~W42), 그 뒤 INFRA-34 후보(직접 실행 검사 오탐 좁히기), 결정 12 launchApp 임시 폴더.
+- **세션 종료(2026-11-23, 열세 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `feat/INFRA-32`(이 기록 커밋까지), main = 008fb5e(INFRA-31 병합 뒤 기록). GitHub push 안 함.
+  - 이번 세션에 끝낸 것: [PKG-7] 시스템 프록시 판정 보강(병합 b67bd65, 테스트 수정 허용 f5329f2), **PKG ✅**(b07fc92), [INFRA-30] 자가 허용 실행기·guard 대소문자 구멍(f94b207), [INFRA-31] 잠금 중 git 이력 명령으로 test/ 바꾸기 막기(0b68cb2).
+  - 사용자 결정: 자율 진행(①단위 사이·결정·보고서 묻지 않음, ④⑤ 모아서 확인) — 자가 허용은 **(나) 쓰지 않음**(2026-11-23, 분류기가 막고 사용자가 허용 규칙을 넣지 않기로). ②③은 계속 사용자 채팅. CLAUDE.md "소통 > 자율 진행"(`[RULE]` f5ebe90, O92~O96·INFRA-29 ①도 반영).
+  - **다음 세션 첫 일: INFRA-32 구현** — `feat/INFRA-32`(계획 36bc334·테스트 f5ff51c, E704 일치). 사용자 "설정 수정 허용" → guard-core.mjs에 `DIRECT_TEST_RE`(W30 — `node --test`·`node|tsx|ts-node|bun|deno … test/….(ts|mjs|js)` 늘 거부, `cleaned`로 판정)와 멈춤 중 `writes || MORE_WRITE_RE` 거부(W34) → E705 묶음 → E706 전체(백그라운드, 출력 파일) → 문서 → main checkout·병합 → check-method → 병합 뒤 기록, 모두 한 창 안.
+  - 그 뒤: INFRA-33(check-method W40 다른 노드 테스트 수정·W41 병합 커밋 속 수정·W42 보고서 자가 허용 표 — "설정 수정 허용"), 결정 12 launchApp 임시 폴더("테스트 수정 허용"), W14·W17·W22(c) 남음.
+  - **사용자 확인 대기**: 트레이 "종료" 확인 창 직접 눌러 보기, 제거기 시스템 프록시 경고(프록시 변경 필요), INFRA-25 E612·WID 결정 10·18·19 ③(옛 항목).
 - 2026-11-22(열세 번째 세션): **[INFRA-31] 끝** — 3b34750..5409100, 병합(이 기록 커밋의 부모). 사용자 "설정 수정 허용"(2026-11-22, INFRA-30 병합 뒤) 한 창 안에서 계획~병합. `node scripts/check-method.mjs --id INFRA-31`(병합 직후) → ✅ 10개, ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. **사용자 확인 대기**(그대로): ① `/permissions`에 `Bash(node scripts/self-unlock.mjs:*)` — 설정 파일에 아직 없음(grep) ② 트레이 "종료" 확인 창 ③ 제거기 시스템 프록시 경고. 다음: INFRA-32(W12b·W14·W17·W22c·W30·W34·W40~W42 — "설정 수정 허용" 필요) → 결정 12 launchApp 임시 폴더(테스트 수정 — ① 뒤 자가 허용으로) → O92~O96·INFRA-29 ① `[RULE]`(다음 노드 맨 앞).
 - 2026-11-22(열세 번째 세션): **[INFRA-30] 끝** — 53e7f95..a8c95bf, 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id INFRA-30`(병합 직후) → ✅ 9개, ➖ tree-updated(INFRA)·merge-record, **❌ predictions-measured — E697 판정 글자 없음** → 이 커밋에서 "일치"를 더함 [확인됨]. **사용자 확인 대기**: ① `/permissions`에 `Bash(node scripts/self-unlock.mjs:*)` 허용(그 전까지 ②③ 자가 허용은 분류기가 막음 — E700 ②~⑤ 그 뒤 실측) ② 트레이 "종료" 확인 창 직접 눌러 보기 ③ 제거기 시스템 프록시 경고(프록시 변경 필요). 다음: INFRA-31(기존 구멍 W12b·W14·W15·W17·W22b·W30·W34·W40~W42) → 결정 12 launchApp 임시 폴더 → O92~O96 `[RULE]` → INFRA-29 ①②.
 - 2026-11-22(열세 번째 세션): **[INFRA-30] 시작** — 사용자 "이제 너가 나한테 안물어보고 알아서 하는 걸로 구조를 바꾸고 싶어" → 선택 "①②③ 자동, ④⑤ 유지 (추천)". 브랜치 `feat/INFRA-30`(main b07fc92). `[RULE]` 53e7f95. 사례 `docs/ai/infra30-cases.md`(W1~W44). 계획은 "[INFRA-30] 계획". 장치 파일 셋은 "설정 수정 허용" 한 창에서.
@@ -2032,6 +2039,26 @@
   - E702: 구현 뒤 `npm test -- test/infra/infra31-guard.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-regression.test.mjs test/infra/infra26b-guard.test.mjs test/infra/infra26b-regression.test.mjs` → 실패 0. 판정: 0이면 일치.
   - E703: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-31-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
 - 실측: E701 일치(4045d8c — red 2/2 assertion, 오류 0). E702 일치(b255653 — 16/16). E703 일치(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-31-1.log"` → 종료 0, total 805, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-22T11:11:35.503Z) [확인됨].
+
+### [INFRA-32] 계획
+- 근거: INFRA-30 검토 사례 W30·W34(`docs/ai/infra30-cases.md` 4절 — INFRA-31에서 넘김). O59: 이미 배정된 사례, 막기만 해서 새 공격면 없음 → 다시 받지 않음. 사용자 "(나)로 할게"(2026-11-23)로 자가 허용을 쓰지 않으므로 W12(b)(e)는 대상 없음(기록만). `[RULE]` f5ebe90(②③ 사용자, O92~O96, 전체 실행 출력 파일).
+- 한 줄 보고: 목표 = 셈 밖 테스트 직접 실행(W30)과 멈춤 중 셸 쓰기(W34)를 막는다 / 범위 = `.claude/hooks/guard-core.mjs`(새 `DIRECT_TEST_RE` — `node --test`·`node|tsx|ts-node|bun|deno|npx tsx … test/….(ts|mjs|js)` 늘 거부, 멈춤 중 `WRITE_RE`·`MORE_WRITE_RE` 셸 명령 거부), 새 `test/infra/infra32-guard.test.mjs`(red), 문서(`docs/for-me/INFRA-32.md`·`docs/ai/progress.md`·`docs/ai/infra30-cases.md`·`docs/method-feedback.md` O92~O96 반영 표시) / 하지 않을 것 = `npm run test:red`가 셈을 안 올리는 것(red는 실패가 정상 — 한계), W14·W17·W22(c)(→ INFRA-33 이후), W40~W42(→ INFRA-33 check-method)
+- 장치 파일 guard-core.mjs는 사용자 "설정 수정 허용" 창 안에서만(사용자 확인 대기 목록).
+- 미확인 항목(O13): 변화 없음.
+- 새 테스트(red) `infra32-guard.test.mjs`(INFRA-26b 고정물): W30 — 잠금 상태와 상관없이 `node --test test/a.test.ts`·`node --test-reporter=spec --test test/a.test.ts`·`node test/a.test.ts`·`npx tsx test/a.test.ts`·`tsx ./test/a.test.ts`·`node --import tsx test\a.test.ts`(PowerShell) 거부 / 긍정 전제 같은 테스트: `npm test -- test/a.test.ts`·`npm run test:red -- test/a.test.ts`·`node scripts/probe/x.mjs`·`git log -- test/a.test.ts` 허용. W34 — 멈춤 중 `sed -i s/a/b/ src/x.rs`·`echo x > src/x.rs`·`node -e "require('fs').writeFileSync('src/x.rs','')"`·`perl -pi -e s/a/b/ src/x.rs`·PowerShell `Set-Content src\x.rs x` 거부 / 긍정 전제: 멈춤 중 `git status`·`git log --oneline -3`·`cat src/x.rs` 허용, 멈춤 아닐 때 `echo x > src/x.rs` 허용.
+- 예상 [추측]:
+  - E704: 테스트 커밋 전 `npm run test:red -- test/infra/infra32-guard.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E705: 구현 뒤 `npm test -- test/infra/infra32-guard.test.mjs test/infra/infra31-guard.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-guard-stop.test.mjs test/infra/infra30-regression.test.mjs test/infra/infra26b-guard.test.mjs test/infra/infra26b-regression.test.mjs` → 실패 0. 판정: 0이면 일치.
+  - E706: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-32-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+- 실측(2026-11-23, 사용자 "설정 수정 허용" 창 안):
+  - E704 일치(f5ff51c). E705 일치(83a8117 — 19/19, last-run 2026-11-22T16:23:26.220Z UTC). 그 전 첫 실행(16:22:37Z)은 예상 밖 1개 실패(DIRECT_TEST_RE가 실행기 뒤 공백을 먼저 소비) → 같은 커밋에서 고침.
+  - E706 1회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-32-1.log"` → 종료 1, total 807, **failed 3(단언 실패 3, 환경 0)**(last-run 2026-11-22T16:49:54.505Z, full true) [확인됨]. 실패: `test/infra/hooks.test.mjs:102` "테스트 실행 명령(2>&1 포함)은 허용한다"(`node --test test/ 2>&1`), `test/infra/hooks-normal-regression.test.mjs:18` "테스트 실행 출력 정리"(`node --test test/a.test.ts 2>&1`), `test/infra/hooks-normal-regression-2.test.mjs:11` "PowerShell 오류 출력 버리기"(`node --test test/a.test.ts 2>$null`). 셋 다 **옛 회귀 테스트가 셈 밖 직접 실행을 "정상 명령"으로 허용 단언** — W30 결정과 정면으로 어긋남(구현 결함 아님 [추측]). 2회차는 같은 결과가 날 것이라 돌리지 않음. **E706 판정 보류**(테스트 수정 뒤 다시).
+  - 멈춤: 테스트가 틀렸다고 판단 → 고치지 않고 보고(CLAUDE.md). 제안(기대값 그대로, 표기만 — O68): 세 명령을 `npm test 2>&1`·`npm test -- test/a.test.ts 2>&1`·`npm test -- test/a.test.ts 2>$null`로 바꿈(긴 이름 테스트의 의도 "출력 정리(2>&1·2>$null)가 쓰기로 오인되지 않음"은 그대로). 사용자 **"테스트 수정 허용"** 필요(사용자 확인 대기).
+  - hook 오탐(수정 대상, 낮음): 새 `NODE_TEST_FLAG_RE`가 실행이 아닌 글자도 잡음 — `grep -rln "node --test" test/`(검색)이 거부됨 [확인됨]. 따옴표 안 글자도 경계로 보기 때문. Grep 도구로 돌아갈 수 있어 흐름은 막지 않음. 테스트 수정과 함께 고칠지 → 다음(같은 노드, O26 순서: 기록=이 줄 → 재현 테스트 → 수정).
+  - 작업 트리(커밋 안 함, 문서만): `docs/for-me/INFRA-32.md`(초안), `docs/ai/infra30-cases.md`(W30·W34 처리 줄).
+  - **abb2995 허용** — 사용자 메시지 원문 "테스트 수정 허용"(2026-11-23 채팅), `.claude/state/tests-unlock-log.jsonl` unlock at=1795366319281. 세 테스트의 예시 명령 `node --test …` → `npm test -- …`(기대값 allow 그대로, O68 — 37/37, last-run 2026-11-22T16:52:31.840Z UTC).
+  - **E706 일치(2회차, 2번 안)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-32-2.log"` → 종료 0, total 807, failed 0, bigTodo {}, Rust 214/214(last-run 2026-11-22T17:17:53.951Z UTC, full true) [확인됨]. 1회차 실패 원인 기록(위)과 그 테스트 단독 통과(37/37) 있음(O65). 작업 트리에 커밋 안 된 것: 문서만(progress.md·for-me/INFRA-32.md·infra30-cases.md).
+  - 결정(자율, 보고서 대신 이 줄 — 사용자 사후 검토): `NODE_TEST_FLAG_RE` 검색 명령 오탐은 **INFRA-32에서 고치지 않음**. 차단 규칙을 좁히는 일이라 O10(검토 에이전트 우회 사례 먼저)이 필요하고 `bash -c "node --test …"`처럼 따옴표 안이 코드인 경우가 있어 단순히 따옴표를 빼면 우회가 생김. Grep 도구로 돌아갈 수 있어 흐름은 막지 않음(O8 아님). → 다음 INFRA(INFRA-33 뒤, 후보 "INFRA-34 직접 실행 검사 오탐 좁히기").
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
