@@ -24,8 +24,18 @@ export const MERGE_RECORD_SINCE = 'c7c05225d0b1cadd7376cdb9c05a8793fb0195fe';
 export const MERGE_RECORD_TITLE = '병합 뒤 기록';
 
 // [INFRA-10] O40: 사용자가 허용한 테스트 수정 = 제목에 "(사용자 허용"이 있고, progress.md의 한 줄에 그 커밋 해시(앞 7자)와 "허용"이 함께 있다
-const allowedFix = (x, progressText) =>
-  /\(사용자 허용/.test(x.subject) && (progressText ?? '').split('\n').some((l) => l.includes(x.hash.slice(0, 7)) && l.includes('허용'));
+// [INFRA-30] 자가 허용 테스트 수정 = 제목 "(자가 허용", progress.md 한 줄에 해시와 "자가 허용"(W38 — 사용자 허용과 따로 표시)
+const isSelfFix = (x) => /\(자가 허용/.test(x.subject);
+const progressHas = (x, progressText, word) => (progressText ?? '').split('\n').some((l) => l.includes(x.hash.slice(0, 7)) && l.includes(word));
+const allowedFix = (x, progressText) => (/\(사용자 허용/.test(x.subject) && progressHas(x, progressText, '허용')) || (isSelfFix(x) && progressHas(x, progressText, '자가 허용'));
+// [INFRA-30] 자가 허용 커밋의 대조: self-unlock 기록 뒤 30분 안이고 그 커밋의 test/ 파일이 모두 기록 목록에 있어야 'in'
+function selfMatch(x, log) {
+  if (typeof x.time !== 'number') return null;
+  if (!Array.isArray(log)) return { v: 'none' };
+  const files = (x.files ?? []).filter((f) => f.startsWith('test/'));
+  const e = log.find((e) => e?.kind === 'self-unlock' && typeof e.at === 'number' && e.at <= x.time && x.time <= e.at + UNLOCK_WINDOW_MS && files.every((f) => (e.files ?? []).includes(f)));
+  return e ? { v: 'in', record: e.record } : { v: 'out' };
+}
 
 // [INFRA-27] O88: 허용 기록(.claude/state/tests-unlock-log.jsonl, INFRA-25)이 생긴 시각 = INFRA-25 병합 c8af6d7(2026-11-18 17:41:14 +0900). 이보다 앞선 허용 커밋은 대조하지 않는다
 export const UNLOCK_LOG_SINCE = 1794991274000;
@@ -100,14 +110,25 @@ export function checkCommits({ id, commits, docExists, docText, planRuleApplies 
   const testFiles = new Set((first?.files ?? []).filter((f) => f.startsWith('test/')));
   const later = (laterCommits ?? rest.slice(1)).filter((x) => x.hash !== first?.hash);
   const touchers = later.filter((x) => x.files.some((f) => testFiles.has(f)));
-  const listOf = (xs) => xs.flatMap((x) => x.files.filter((f) => testFiles.has(f)).map((f) => `${x.hash}${allowedFix(x, progressText) ? '(허용)' : ''}: ${f}`)).join(', ');
+  const listOf = (xs) => xs.flatMap((x) => x.files.filter((f) => testFiles.has(f)).map((f) => `${x.hash}${allowedFix(x, progressText) ? (isSelfFix(x) ? '(자가 허용)' : '(허용)') : ''}: ${f}`)).join(', ');
   if (!touchers.length) add('test-unchanged', true, `테스트 파일 ${testFiles.size}개 변경 없음`);
   else if (touchers.every((x) => allowedFix(x, progressText))) {
     // [INFRA-27] O88: 허용 커밋 시각을 허용 기록과 대조. 시각을 모르면(null) 대조하지 않고 지금처럼 ⚠ 허용됨
-    const m = touchers.map((x) => [x.hash, unlockMatch(x.time, unlockLog, unlockLogSince)]).filter(([, v]) => v);
+    // [INFRA-30] 자가 허용 커밋은 self-unlock 기록과 대조(W38)
+    const m = touchers
+      .map((x) => {
+        if (!isSelfFix(x)) {
+          const v = unlockMatch(x.time, unlockLog, unlockLogSince);
+          return v && [x.hash, v, MATCH_WORD[v]];
+        }
+        const s = selfMatch(x, unlockLog);
+        return s && [x.hash, s.v, s.v === 'in' ? `자가 허용 기록 안(${s.record})` : s.v === 'none' ? '자가 허용 기록 없음' : '자가 허용 기록 밖'];
+      })
+      .filter(Boolean);
     const bad = m.some(([, v]) => v === 'out' || v === 'none');
-    const note = m.length ? ` / 허용 기록 대조(O88): ${m.map(([h, v]) => `${h} ${MATCH_WORD[v]}`).join(', ')}` : '';
-    add('test-unchanged', bad ? 'check' : 'warn', `사용자가 허용한 수정만 있음(O40) → ${listOf(touchers)}${note}`);
+    const note = m.length ? ` / 허용 기록 대조(O88): ${m.map(([h, , w]) => `${h} ${w}`).join(', ')}` : '';
+    const who = touchers.some(isSelfFix) ? '허용한 수정만 있음(O40 사용자 허용·INFRA-30 자가 허용)' : '사용자가 허용한 수정만 있음(O40)';
+    add('test-unchanged', bad ? 'check' : 'warn', `${who} → ${listOf(touchers)}${note}`);
   }
   else add('test-unchanged', false, `테스트 커밋 이후 변경됨 → ${listOf(touchers)}`);
 
