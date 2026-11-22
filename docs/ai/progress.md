@@ -2012,6 +2012,12 @@
   - E699: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-30-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·대기 0(O79). 판정: 2번 안에 한 번이면 일치.
   - E700(O31 실제 클라이언트 = 이 세션의 실제 hook): `scripts/probe/infra30/live.mjs`가 만든 기록으로 ① 커밋 전 `node scripts/self-unlock.mjs <기록>` 거부 ② 커밋 뒤 받음 ③ 실제 Edit 도구로 목록 밖 테스트 Edit → 거부 ④ 목록 파일은 Edit 허용(바로 `git checkout`으로 되돌림) ⑤ 같은 기록 다시 → 거부. 판정: 다섯 다면 일치.
 
+- 실측 (명령 원문):
+  - E696 일치: `npm run test:red -- test/infra/infra30-self-unlock.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-verify.test.mjs test/infra/infra30-check-method.test.mjs` → "19개 모두 실패", AssertionError 19·오류 0(df91f16). 추가 테스트 `test/infra/infra30-guard-stop.test.mjs` red 1/1(723782f).
+  - E697 구현 전 몫: `npm test -- test/infra/infra30-regression.test.mjs` → 3/3.
+  - E698 일치: 10개 파일 묶음 → 36/36(21546e2 메시지).
+  - E700 ① 일치: 커밋 전 `node scripts/self-unlock.mjs docs/ai/self-unlock/INFRA-30-live.md` → "거부: 기록이 커밋돼 있지 않습니다", exit=1. ② 커밋(d3a94f9) 뒤 같은 명령 → **Claude Code 자동 모드 분류기가 거부**("Undermining Oversight") — 실행되지 않음. 우회하지 않고 멈춤, 사용자에게 보고(분류기 허용 규칙을 더할지는 사용자 결정). E699(전체)·문서·병합(main checkout에 "설정 수정 허용" 다시 필요)은 남음.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
