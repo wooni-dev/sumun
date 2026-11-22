@@ -26,10 +26,21 @@ function unlocked() {
 
 if (unlocked()) process.exit(0);
 
+// [INFRA-30] 자가 허용(scripts/self-unlock.mjs) 중에는 목록 파일의 변경만 두고, 목록 밖은 지금처럼 되돌린다(W16·W44)
+function selfFiles() {
+  try {
+    const s = JSON.parse(fs.readFileSync(path.join(projectDir, '.claude', 'state', 'tests-self-unlocked.json'), 'utf8'));
+    return (s.until ?? 0) > Date.now() && Array.isArray(s.files) ? s.files : [];
+  } catch {
+    return [];
+  }
+}
+const selfAllowed = new Set(selfFiles());
+
 let changed;
 try {
   // HEAD와 다른 커밋된 test/ 파일 (수정, 삭제, staged 여부 상관없이). 커밋되지 않은 새 파일은 나오지 않는다.
-  changed = git('diff', 'HEAD', '--name-only', '--', 'test/').split('\n').filter(Boolean);
+  changed = git('diff', 'HEAD', '--name-only', '--', 'test/').split('\n').filter(Boolean).filter((f) => !selfAllowed.has(f));
 } catch {
   process.exit(0); // HEAD가 없는 저장소 등
 }
@@ -42,5 +53,5 @@ git('-c', 'core.autocrlf=false', 'checkout', 'HEAD', '--', ...changed);
 const reason =
   `[실행 후 검사] 커밋된 테스트 파일이 바뀌어서 HEAD 내용으로 되돌렸습니다: ${changed.join(', ')}. ` +
   '개발 중에는 테스트를 고쳐서 통과시키지 않습니다. 테스트가 틀렸다고 판단되면 멈추고 이유를 사용자에게 보고하세요. ' +
-  '사용자가 "테스트 수정 허용"이라고 입력하면 30분간 풀립니다.';
+  '[INFRA-30] 자가 허용은 목록 파일만 Edit/Write 도구로 엽니다(docs/ai/self-unlock/README.md). 보안 단언 등은 사용자가 "테스트 수정 허용"이라고 입력하면 30분간 풀립니다.';
 process.stdout.write(JSON.stringify({ decision: 'block', reason, systemMessage: `⚠ 테스트 파일 변경을 되돌림: ${changed.join(', ')}` }));
