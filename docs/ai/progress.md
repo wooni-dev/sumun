@@ -2021,6 +2021,16 @@
   - 사용자 "(가)로 할게"(2026-11-22) → 규칙은 사용자가 `/permissions`에 넣기로. 뒤이은 "설정 수정 허용"(2026-11-22) 뒤 다시 실행 → 분류기 거부 그대로, 설정 파일에 `self-unlock` 규칙 없음(grep) [확인됨]. E700 ②~⑤ **미실측**(규칙이 들어간 뒤 — 사용자 확인 대기).
   - E699 **일치**(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-30-1.log"` → 종료 0, total 803, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-22T10:37:41.673Z, full true) [확인됨]. 작업 트리에 커밋 안 된 것: docs/for-me/INFRA-30.md·docs/ai/map.md·이 progress.md(문서만).
 
+### [INFRA-31] 계획
+- 근거: INFRA-30 검토 에이전트 사례 W15·W22(b)(`docs/ai/infra30-cases.md` 4절 — INFRA-31 배정, 권한을 넓히는 기존 구멍이라 O66 우선). 사용자 "설정 수정 허용"(2026-11-22) 창 안. O59: 사례는 이미 이 노드에 배정됐고, 이 노드는 막기만 해서 새 공격면이 없다 → 다시 받지 않음.
+- 한 줄 보고: 목표 = 테스트 잠금 중(사용자 허용 없음 — 자가 허용은 Edit/Write만이라 여기도 잠금으로 봄) git 이력 명령으로 test/를 바꾸는 길을 막는다 / 범위 = `.claude/hooks/guard-core.mjs`(새 `gitTestRisk` — revert·cherry-pick 대상 커밋이 test/를 건드림, reset·rebase 대상이 HEAD와 test/가 다름, checkout·restore가 경로 지정(`--`·`--source`)으로 다른 ref의 test/를 가져옴 → 거부), 새 `test/infra/infra31-guard.test.mjs`(red), 문서(`docs/for-me/INFRA-31.md`·`docs/ai/progress.md`·`docs/ai/infra30-cases.md`) / 하지 않을 것 = 브랜치 이동(`git checkout <브랜치>`)·`git merge`(정상 흐름 — 한계로 기록), W12b(e)·W14·W17·W30·W34·W40~W42(→ INFRA-32)
+- 미확인 항목(O13): 변화 없음.
+- 새 테스트(red) `infra31-guard.test.mjs`(임시 저장소: base → T(test/ 고침) → S(docs만), 곁가지 side(test/ 고침)): 잠금 중 `git revert T`·`git cherry-pick <side>`·`git reset --soft HEAD~2`·`git rebase side`·`git checkout side -- .`·`git restore --source=side .` 거부 / 긍정 전제 같은 테스트 안: `git revert S`·`git reset --soft HEAD~1`(docs만 다름)·`git checkout side`(브랜치 이동) 허용 / 사용자 허용 중 `git revert T` 허용, 자가 허용만 있으면 거부.
+- 예상 [추측]:
+  - E701: 테스트 커밋 전 `npm run test:red -- test/infra/infra31-guard.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E702: 구현 뒤 `npm test -- test/infra/infra31-guard.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-regression.test.mjs test/infra/infra26b-guard.test.mjs test/infra/infra26b-regression.test.mjs` → 실패 0. 판정: 0이면 일치.
+  - E703: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-31-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
