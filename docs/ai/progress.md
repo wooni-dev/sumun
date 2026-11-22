@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열세 번째 세션): **PKG ✅** — 보고서 승인 조건(PKG-5~7 뒤) 충족. `node scripts/check-method.mjs --id PKG` → sub-nodes·merge-records·big-unit-test·big-unit-report·big-unit-review·big-unit-todo 모두 ✅(PKG-4 test-unchanged ⚠ 허용됨) [확인됨]. 목적 나무 PKG ✅, 보고서 머리에 기록. hook이 막은 것: 셸(python heredoc)로 docs 파일을 쓰려다 INFRA-26b가 "보호 파일 쓰기"로 막음 — **수정 대상(오탐) 후보**: 쓰려던 대상은 docs/for-me/PKG-report.md·docs/ai/progress.md(장치 파일 아님) [추측: 셸 본문 글자를 대상 경로로 잘못 읽음]. Edit 도구로 씀. 다음: 결정 12 launchApp 임시 폴더(테스트 수정 허용 필요) → O92~O96 `[RULE]` → INFRA-29 ①`[RULE]` ②INFRA("설정 수정 허용").
 - 2026-11-22(열세 번째 세션): **[PKG-7] 끝** — 8a6f05d..519c1a6, 병합 b67bd65(progress.md "현재" 절이 9959913과 충돌 — 두 쪽 줄 모두 남김). `node scripts/check-method.mjs --id PKG-7`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. test-unchanged는 이 노드의 새 테스트 파일 3개만 대조해 ✅ — 허용 커밋 f5329f2(pkg4-app)는 `node scripts/check-method.mjs --id PKG-4`에서 "⚠ 허용됨, 허용 기록 대조(O88): f5329f2 허용 기록 안"으로 잡힘(O39 설계대로) [확인됨]. 다음: PKG ✅(보고서 승인 조건 "PKG-5~7 뒤") → 결정 12 launchApp 임시 폴더(테스트 수정 허용 필요) → O92~O96 `[RULE]` → INFRA-29 ①`[RULE]` ②INFRA("설정 수정 허용").
 - 2026-11-22(열두 번째 세션): **[PKG-7] 시작** — 결정 3(가). 브랜치 `feat/PKG-7`(main b804551). 계획은 "[PKG-7] 계획". 멈춤(W3 단언과 F4 충돌) → 2026-11-22 열세 번째 세션 사용자 "테스트 수정 허용" → f5329f2 허용(제안 (가), 기대 그대로). 문서까지: E692~E695 일치(E693은 두 번째 실행). 다음: 병합 → check-method → 병합 뒤 기록 → PKG ✅(보고서 승인 조건).
 - **세션 종료(2026-11-22, 열두 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋까지), 작업 트리 깨끗. GitHub push 안 함.
