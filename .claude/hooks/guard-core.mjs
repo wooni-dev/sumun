@@ -87,18 +87,28 @@ const rel = (p) => path.relative(projectDir, path.resolve(projectDir, p)).replac
 const unlocked = () => (readJson('tests-unlocked.json')?.until ?? 0) > Date.now();
 const streakHit = stopped(readJson('test-streak.json')?.counts ?? {});
 
-function isCommittedTest(r) {
-  if (!r.startsWith('test/')) return false;
+// [INFRA-30] 자가 허용(scripts/self-unlock.mjs가 씀): Edit/Write 도구로 목록 파일만 연다. 셸 쓰기는 열지 않는다(W16). 사용자 허용 파일과 따로(W23·W38)
+const selfFiles = () => {
+  const s = readJson('tests-self-unlocked.json');
+  return (s?.until ?? 0) > Date.now() && Array.isArray(s.files) ? s.files : [];
+};
+// 멈춤 중에도 쓸 수 있는 자가 해제 기록(이 폴더 바로 아래 .md만)
+const SELF_RECORD_RE = /^docs\/ai\/self-unlock\/[A-Za-z0-9._-]+\.md$/;
+
+// [INFRA-30] W18: 대소문자를 무시하고 HEAD의 test/ 파일을 찾아 HEAD 표기 이름을 돌려준다. 커밋된 테스트가 아니면 null
+function committedTest(r) {
+  const lower = r.toLowerCase();
+  if (!lower.startsWith('test/')) return null;
   try {
-    execFileSync('git', ['-C', projectDir, 'cat-file', '-e', `HEAD:${r}`], { stdio: 'ignore' });
-    return true;
+    const names = execFileSync('git', ['-C', projectDir, 'ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', 'test/'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\0');
+    return names.find((n) => n && n.toLowerCase() === lower) ?? null;
   } catch {
-    return false;
+    return null;
   }
 }
 
 const MSG_TEST =
-  '커밋된 테스트 파일은 수정할 수 없습니다(개발 방식: 개발 중 테스트를 고쳐서 통과시키지 않는다). 테스트가 틀렸다고 판단되면 멈추고, 이유를 사용자에게 보고하세요. 사용자가 "테스트 수정 허용"이라고 입력하면 30분간 풀립니다.';
+  '커밋된 테스트 파일은 수정할 수 없습니다(개발 방식: 개발 중 테스트를 고쳐서 통과시키지 않는다). 테스트가 틀렸다고 판단되면 [INFRA-30] 자가 허용 절차(docs/ai/self-unlock/README.md): 새 검토 에이전트 승인을 docs/ai/self-unlock/<이름>.md에 적어 커밋하고 `node scripts/self-unlock.mjs <기록>` → 목록 파일만 Edit/Write 도구로 30분(셸 쓰기는 안 됨). 보안 단언 변경·test/sec/·도우미·상한 초과는 사용자가 "테스트 수정 허용"을 입력해야 30분간 풀립니다.';
 const MSG_STATE = 'hook 상태 폴더(.claude/state/)는 프로그램과 사용자 입력으로만 바뀝니다. Claude는 직접 쓸 수 없습니다.';
 // [INFRA-26] 사용자만 내릴 수 있는 결정(테스트 수정 허용·멈춤 풀기)을 Claude가 만들어 낼 수 있는 명령. 글자 검사라 숨기기·스크립트 파일·다른 언어는 못 잡는다(L1·Y24·Y25 — INFRA-26b·보고서)
 const msgForge = (why) =>
@@ -153,7 +163,8 @@ function realTarget(p, base) {
   }
   return path.join(realOr(dir), ...tail);
 }
-const PROTECT_SCRIPTS = /^scripts\/(streak|commit-msg|test|rust-tests|node-test-args|node-plan|check-method)\.mjs$/;
+// [INFRA-30] self-unlock 더함(W6), 대소문자 무시(Scripts/Self-Unlock.mjs)
+const PROTECT_SCRIPTS = /^scripts\/(streak|commit-msg|test|rust-tests|node-test-args|node-plan|check-method|self-unlock)\.mjs$/i;
 // 보호 대상이면 표시용 이름, 아니면 null
 function protectedName(abs) {
   const r = inside(REPO_REAL, abs) ?? inside(projectDir, abs);
@@ -176,12 +187,12 @@ const hardLinked = (abs) => {
 };
 // 셸 명령 글자: 보호 경로, 쓰기, 링크 만들기, 환경 변수 고정, npm 설정
 const PROTECT_TOKEN_RE =
-  /\.claude[\\/]+(settings|hooks|agents|skills|commands|plugins|loop\.md|scheduled_tasks|commit-rule)|scripts[\\/]+(streak|commit-msg|test|rust-tests|node-test-args|node-plan|check-method)\.mjs|package\.json|\.npmrc|\.mcp\.json|\.gitattributes|\.git[\\/]+(config|hooks|info)\b|\.gitconfig/i;
+  /\.claude[\\/]+(settings|hooks|agents|skills|commands|plugins|loop\.md|scheduled_tasks|commit-rule)|scripts[\\/]+(streak|commit-msg|test|rust-tests|node-test-args|node-plan|check-method|self-unlock)\.mjs|package\.json|\.npmrc|\.mcp\.json|\.gitattributes|\.git[\\/]+(config|hooks|info)\b|\.gitconfig/i;
 const MORE_WRITE_RE = /\bperl\b|\bopen\s*\(|WriteAll|\brobocopy\b|\bxcopy\b|\bcopy\b|\battrib\b|\bicacls\b/i;
 const LINK_RE = /-ItemType\s+['"]?(HardLink|Junction|SymbolicLink)|\bmklink\b|\bfsutil\s+hardlink\b|(?:^|[\s;&|(])ln(?=\s)/i;
 const ENV_FIX_RE = /\bsetx\b|SetEnvironmentVariable|NODE_OPTIONS/i;
 const NPM_SET_RE = /\bnpm(?:\.cmd)?\s+(pkg\s+(set|delete)|set-script)\b/i;
-const GIT_PROTECT_PATHS = ['.claude', 'scripts/streak.mjs', 'scripts/commit-msg.mjs', 'scripts/test.mjs', 'scripts/rust-tests.mjs', 'scripts/node-test-args.mjs', 'scripts/node-plan.mjs', 'scripts/check-method.mjs', 'package.json', '.npmrc', '.mcp.json', '.gitattributes'];
+const GIT_PROTECT_PATHS = ['.claude', 'scripts/streak.mjs', 'scripts/commit-msg.mjs', 'scripts/test.mjs', 'scripts/rust-tests.mjs', 'scripts/node-test-args.mjs', 'scripts/node-plan.mjs', 'scripts/check-method.mjs', 'scripts/self-unlock.mjs', 'package.json', '.npmrc', '.mcp.json', '.gitattributes'];
 const GIT_PLUMB = new Set(['update-index', 'read-tree', 'checkout-index', 'update-ref', 'symbolic-ref', 'worktree', 'filter-branch', 'replace', 'apply', 'am', 'pull']);
 // revert·cherry-pick 대상 커밋이 장치 파일을 건드리는가(모르는 ref·오류는 건드림으로 본다 — 보수적)
 function commitTouches(c) {
@@ -271,13 +282,15 @@ function protectProblem(cmd, cleaned) {
 }
 const msgStreak = () =>
   `같은 테스트가 ${STOP_AFTER}회 연속 실패해서 멈춘 상태입니다: ${streakHit.map(([k, n]) => `${k}(${n}회)`).join(', ')}. ` +
-  `코드 수정과 테스트 재실행은 막혀 있습니다. 시도한 것과 막힌 이유를 ${PROGRESS}에 기록하고 사용자에게 보고하세요. 사용자가 답하면 초기화됩니다.`;
+  `코드 수정과 테스트 재실행은 막혀 있습니다. 시도한 것과 막힌 이유를 ${PROGRESS}에 기록하세요. [INFRA-30] 원인 진단·다음 접근을 docs/ai/self-unlock/<이름>.md(종류: 멈춤 해제)에 적어 커밋하고 \`node scripts/self-unlock.mjs <기록>\`으로 그 테스트만 풀 수 있습니다(같은 테스트는 노드당 한 번). 그것도 안 되면 그 단위를 보류하고 사용자에게 보고하세요. 사용자가 답하면 초기화됩니다.`;
 
 if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
   const r = rel(ti.file_path ?? ti.notebook_path ?? '');
-  if (r.startsWith('.claude/state/')) deny(MSG_STATE);
-  if (streakHit.length && r !== PROGRESS) deny(msgStreak());
-  if (isCommittedTest(r) && !unlocked()) deny(MSG_TEST);
+  // [INFRA-30] W1: 상태 폴더는 대소문자를 무시하고 본다
+  if (r.toLowerCase().startsWith('.claude/state/')) deny(MSG_STATE);
+  if (streakHit.length && r !== PROGRESS && !SELF_RECORD_RE.test(r)) deny(msgStreak());
+  const ct = committedTest(r);
+  if (ct && !unlocked() && !selfFiles().includes(ct)) deny(MSG_TEST);
   // [INFRA-26b] 장치 파일·하드 링크 파일(V1~V16·V18~V21·V24)
   const abs = realTarget(ti.file_path ?? ti.notebook_path ?? '', input.cwd || projectDir);
   const pn = protectedName(abs);
