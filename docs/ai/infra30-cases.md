@@ -75,3 +75,4 @@ W12(b)(e)·W14·W15·W17·W22(b)(c)·W30·W34·W40·W41·W42. 권한을 넓히�
 - **INFRA-32로 넘김**: W12(b)(e)·W14·W17·W22(c)·W30·W34·W40·W41·W42(설정 수정 허용 30분 창에 맞추려고 나눔).
 - [INFRA-32] 처리: **W30** — `node [옵션…] --test`, `node|nodejs|tsx|ts-node|bun|deno … test/….(c|m)js·ts·tsx`(npx tsx 포함)를 잠금과 상관없이 거부(`NODE_TEST_FLAG_RE`·`DIRECT_TEST_RE`). 스크립트 파일 안에서 부르기·다른 실행기 이름은 한계(L1). **W34** — 멈춤 중 셸 쓰기(`WRITE_RE`·`MORE_WRITE_RE`) 거부. W12(b)(e)는 자가 허용을 쓰지 않기로 해(사용자 "(나)", 2026-11-23) 대상 없음.
 - **INFRA-33으로 넘김**: W40·W41·W42(check-method). W14·W17·W22(c)는 그 뒤.
+- [INFRA-33] 처리: **W40·W41** — check-method `test-edits`(이 노드·병합 브랜치의 다른 이름 커밋이 이 노드가 만들지 않은 test/를 바꿈, 구현 커밋의 test/ 추가, 병합 커밋 결합 diff의 test/ → 허용 커밋이면 ⚠, 아니면 ❌; INFRA-32 계획부터). **W42** — 큰 단위 `report-allowed-fixes`(⚠ 커밋 해시가 보고서에 없으면 ❌). 한계: 병합 전 브랜치의 다른 이름 커밋, 노드 밖 이름의 main 커밋.
