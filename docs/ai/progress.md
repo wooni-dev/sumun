@@ -2017,6 +2017,8 @@
   - E697 구현 전 몫: `npm test -- test/infra/infra30-regression.test.mjs` → 3/3.
   - E698 일치: 10개 파일 묶음 → 36/36(21546e2 메시지).
   - E700 ① 일치: 커밋 전 `node scripts/self-unlock.mjs docs/ai/self-unlock/INFRA-30-live.md` → "거부: 기록이 커밋돼 있지 않습니다", exit=1. ② 커밋(d3a94f9) 뒤 같은 명령 → **Claude Code 자동 모드 분류기가 거부**("Undermining Oversight") — 실행되지 않음. 우회하지 않고 멈춤, 사용자에게 보고(분류기 허용 규칙을 더할지는 사용자 결정). E699(전체)·문서·병합(main checkout에 "설정 수정 허용" 다시 필요)은 남음.
+  - 사용자 "(가)로 할게"(2026-11-22) → 규칙은 사용자가 `/permissions`에 넣기로. 뒤이은 "설정 수정 허용"(2026-11-22) 뒤 다시 실행 → 분류기 거부 그대로, 설정 파일에 `self-unlock` 규칙 없음(grep) [확인됨]. E700 ②~⑤ **미실측**(규칙이 들어간 뒤 — 사용자 확인 대기).
+  - E699 **일치**(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-30-1.log"` → 종료 0, total 803, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-22T10:37:41.673Z, full true) [확인됨]. 작업 트리에 커밋 안 된 것: docs/for-me/INFRA-30.md·docs/ai/map.md·이 progress.md(문서만).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
