@@ -40,9 +40,10 @@ pub struct SysProxy {
 
 /// ProxyServer 문자열 → (호스트, 포트) 목록. "a:1" 또는 "http=a:1;https=b:2;socks=c:3".
 /// 이름 없는 항목과 http·https·socks·socks4·socks5만(ftp 등은 브라우저 HTTP(S)에 쓰이지 않음). 포트가 없으면 80. 어떤 입력에도 패닉하지 않는다
+/// [PKG-7] 항목은 `;`뿐 아니라 공백으로도 나눈다(`http=a:1 https=b:2` — F6). socks 계열이고 포트가 없으면 1080(F6)
 pub fn parse_list(s: &str) -> Vec<(String, u16)> {
     let mut out = Vec::new();
-    for item in s.split(';') {
+    for item in s.split(|c: char| c == ';' || c == ',' || c.is_whitespace()) {
         let item = item.trim();
         if item.is_empty() {
             continue;
@@ -54,24 +55,28 @@ pub fn parse_list(s: &str) -> Vec<(String, u16)> {
         if !["", "http", "https", "socks", "socks4", "socks5"].contains(&scheme.as_str()) {
             continue;
         }
-        for tok in rest.split(|c: char| c == ',' || c.is_whitespace()) {
-            if let Some(hp) = host_port(tok, 80) {
-                out.push(hp);
-            }
+        let default_port = if scheme.starts_with("socks") { 1080 } else { 80 };
+        if let Some(hp) = host_port(rest, default_port) {
+            out.push(hp);
         }
     }
     out
 }
 
-// "호스트[:포트]" 하나(앞의 scheme:// 와 끝 '/' 하나는 뗀다). 경로·사용자 정보가 섞이면 None
+// "호스트[:포트]" 하나(앞의 scheme:// 와 끝 '/' 하나는 뗀다). 경로·사용자 정보가 섞이면 None.
+// [PKG-7] socks…:// 앞머리면 포트 기본값 1080
 fn host_port(tok: &str, default_port: u16) -> Option<(String, u16)> {
     let mut t = tok.trim();
     if t.is_empty() {
         return None;
     }
+    let mut default_port = default_port;
     for p in ["http://", "https://", "socks://", "socks4://", "socks5://"] {
         if t.len() >= p.len() && t[..p.len()].eq_ignore_ascii_case(p) {
             t = &t[p.len()..];
+            if p.starts_with("socks") {
+                default_port = 1080;
+            }
             break;
         }
     }
@@ -357,4 +362,52 @@ mod reg {
     pub fn binary(root: HKEY, sub: &str, name: &str) -> Option<Vec<u8>> {
         raw(root, sub, name, RRF_RT_REG_BINARY)
     }
+}
+
+/// [PKG-7] 시작 때: 시스템 프록시가 가리키는 이 PC 포트를 sumun이 아닌 프로그램이 받고 있음(가짜 프록시 — PKG 보고서 F4)
+pub const FOREIGN_WARNING: &str = "⚠ 시스템 프록시가 sumun이 아닌 프로그램이 받는 이 PC 포트를 가리킴(그 프로그램이 브라우저 요청을 받을 수 있음)";
+
+/// [PKG-7] sumun 호스트가 어느 주소 갈래로 연결되는가
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Family {
+    /// 127.0.0.1(IPv4 여러 표기, ::ffff:127.0.0.1 매핑 포함)
+    V4,
+    /// ::1
+    V6,
+    /// localhost — 브라우저는 ::1과 127.0.0.1을 차례로 시도한다 [추측]
+    Both,
+}
+
+/// [PKG-7] sumun 호스트의 주소 갈래(sumun 호스트가 아니면 None)
+pub fn host_family(h: &str) -> Option<Family> {
+    if !is_sumun_host(h) {
+        return None;
+    }
+    let t = h.trim();
+    let t = t.strip_prefix('[').and_then(|x| x.strip_suffix(']')).unwrap_or(t);
+    match t.parse::<std::net::Ipv6Addr>() {
+        Ok(v6) if v6 == std::net::Ipv6Addr::LOCALHOST => Some(Family::V6),
+        Ok(_) => Some(Family::V4),
+        Err(_) if t.to_ascii_lowercase().trim_end_matches('.') == "localhost" => Some(Family::Both),
+        Err(_) => Some(Family::V4),
+    }
+}
+
+/// [PKG-7] 시작 때(F4): 시스템 프록시가 가리키는 sumun 호스트 포트 중, 이번 포트가 아니고 그 갈래의 주인이 sumun이 아닌 것.
+/// `owners(q)` = (127.0.0.1:q 주인이 sumun인가, [::1]:q 주인이 sumun인가) — None은 듣는 프로그램 없음(OS 듣기 표).
+/// 실행 파일을 열 수 없는 주인은 부르는 쪽이 Some(false)로 준다(아님으로). 아무도 없으면 이 경고가 아니라 STALE(stale_port)
+pub fn foreign_port(sp: &SysProxy, this_port: Option<u16>, owners: &dyn Fn(u16) -> (Option<bool>, Option<bool>)) -> Option<u16> {
+    targets(sp).into_iter().find_map(|(h, q)| {
+        let fam = host_family(&h)?;
+        if Some(q) == this_port {
+            return None;
+        }
+        let (v4, v6) = owners(q);
+        let relevant: &[Option<bool>] = match fam {
+            Family::V4 => &[v4],
+            Family::V6 => &[v6],
+            Family::Both => &[v4, v6],
+        };
+        relevant.contains(&Some(false)).then_some(q)
+    })
 }
