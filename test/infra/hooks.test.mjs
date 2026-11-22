@@ -100,7 +100,7 @@ test('PowerShell Set-Content로 테스트 파일을 고치는 것도 차단한�
 });
 
 test('테스트 실행 명령(2>&1 포함)은 허용한다', () => {
-  assert.equal(decision(bash('node --test test/ 2>&1')), 'allow');
+  assert.equal(decision(bash('npm test -- test/ 2>&1')), 'allow');
 });
 
 test('git add test/... 는 허용한다', () => {
