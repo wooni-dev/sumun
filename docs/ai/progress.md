@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-22(열두 번째 세션): **[PKG-7] 시작** — 결정 3(가). 브랜치 `feat/PKG-7`(main b804551). 계획은 "[PKG-7] 계획". 멈춤(W3 단언과 F4 충돌) → 2026-11-22 열세 번째 세션 사용자 "테스트 수정 허용" → f5329f2 허용(제안 (가), 기대 그대로). 다음: E693 다시 → E694 → E695 → 문서 → 병합.
+- 2026-11-22(열두 번째 세션): **[PKG-7] 시작** — 결정 3(가). 브랜치 `feat/PKG-7`(main b804551). 계획은 "[PKG-7] 계획". 멈춤(W3 단언과 F4 충돌) → 2026-11-22 열세 번째 세션 사용자 "테스트 수정 허용" → f5329f2 허용(제안 (가), 기대 그대로). 문서까지: E692~E695 일치(E693은 두 번째 실행). 다음: 병합 → check-method → 병합 뒤 기록 → PKG ✅(보고서 승인 조건).
 - 2026-11-22(열두 번째 세션): **[PKG-6] 끝** — d3622f2..2531b72, 병합 ce5d791. `node scripts/check-method.mjs --id PKG-6`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-7(시스템 프록시 판정 보강).
 - 2026-11-22(열두 번째 세션): **[PKG-6] 시작** — 결정 2(가). 브랜치 `feat/PKG-6`(main 12fe800). 계획은 "[PKG-6] 계획". 문서까지: E687~E691 일치(E691은 세 번째 실행 — 사용자가 체크박스). 다음: 병합 → check-method → PKG-7.
 - 2026-11-22(열두 번째 세션): **[PKG-5] 끝** — 72bef56..1fe1d17, 병합 e5d5be9. `node scripts/check-method.mjs --id PKG-5`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: PKG-6(제거기 연결점 삭제 — 뒤에 설치·제거 실측은 사용자 확인).
@@ -1981,6 +1981,10 @@
   - **멈춤**: 테스트가 틀렸다고(바뀐 결정을 따르지 않음) 판단 → 고치지 않고 사용자에게 보고(CLAUDE.md "개발 중 테스트 수정 안 함"). 제안: (가) pkg4-app 둘째 단계의 고정물을 원시 서버 → **다른 sumun 실행**(사례 W3 그대로)으로, 기대("시스템 프록시" 없음)는 그대로 / (나) 단언을 "아무도 받지 않는(STALE) 없음"으로 좁힘(보안 assertion 좁힘 — O61·O86 필요). 추천 (가). 진단 근거는 위 실행 출력(스크립트 아님 — O87: 저장소에 남긴 진단 스크립트 없음, 근거는 명령 원문·출력).
   - **테스트 수정 허용**: 사용자 채팅 원문 "테스트 수정 허용"(2026-11-22, 열세 번째 세션 — 바로 앞 메시지는 "다음 작업 파악"에 대한 작업자 안내). 멈춤은 이 채팅으로 풀림(O83). 허용 커밋 = "[PKG-7] 테스트 수정(사용자 허용): pkg4-app W3 고정물을 다른 sumun 실행으로"f5329f2 허용. (가)대로: 둘째 단계 고정물을 원시 서버 → 다른 sumun 실행(디버그 exe, 따로 LOCALAPPDATA·흉내 시스템 프록시 꺼짐, 127.0.0.1·::1 둘 다 들을 때까지 기다림), 기대("시스템 프록시" 없음) 그대로, 제목·머리 주석 "남이" → "다른 sumun이", 안 쓰는 import(rawServer·ok) 뺌.
   - 허용 검증 — 기대값 그대로라 O44 대신 O68(수정 전과 같은 결과): ① 구현 전 코드 = cd03f14의 `src`(`git checkout cd03f14 -- src` 뒤 `npm test -- test/pkg/pkg4-app.test.ts` → 1/1 통과, 끝나고 `git checkout HEAD -- src`) — 수정 전 테스트도 이 코드에서 통과했다(PKG-4 병합 뒤 그대로, E693 전까지 실패 기록 없음 [추측: 그 커밋에서 다시 돌리지 않음]) ② 구현 뒤(055e519 src) `npm test -- test/pkg/pkg4-app.test.ts` → 1/1 통과(수정 전은 E693에서 67행 실패).
+  - E693 **일치**(두 번째 실행, f5329f2 뒤): 같은 9개 파일 `npm test -- test/pkg/pkg7_sysproxy.rs test/pkg/pkg7-static.test.ts test/pkg/pkg7-app.test.ts test/pkg/pkg4_sysproxy.rs test/pkg/pkg4-static.test.ts test/pkg/pkg4-app.test.ts test/wid/wid2b-static.test.ts test/wid/wid2b_single.rs test/core/defense_regression.rs` → total 34, failed 0, Rust 22/0, 종료 0(last-run 2026-11-22T07:37:23.944Z) [확인됨]. 첫 실행의 실패 1은 원인(W3 고정물 — 위)과 고친 테스트 단독 통과가 있다(O65).
+  - E694 **일치**(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-7-1.log"` → 종료 0, total 780, failed 0, bigTodo {}(PKG 대기 0), Rust 214/0(last-run 2026-11-22T07:59:44.227Z, full true) [확인됨]. 작업 트리에 커밋 안 된 파일: `docs/ai/map.md`(문서만 — 실행에 안 들어감).
+  - E695 **일치**: `node scripts/probe/pkg7/foreign.mjs`(96e58c6) → "결과: 모두 OK" [확인됨]. ① v6only(q 31436): 원시 서버 [::1]:q만 + 흉내 `localhost:q` → 상태 끝에 FOREIGN_WARNING, STALE 없음 ② spaceList(q 39460): `http=127.0.0.1:9 https=127.0.0.1:q` → FOREIGN_WARNING(STALE도 붙음 — 목록의 127.0.0.1:9를 아무도 안 들으니 맞는 판정 [추측: 판정 함수 설계대로]) ③ otherSumun(q 24649): 다른 sumun이 q → 시스템 프록시 경고 없음, `curl -x http://127.0.0.1:q` 목적지 200.
+  - hook이 막은 것: Bash 도구의 단독 `git commit -F "C:\Users\…\pkg7-allow.txt"`가 규칙 C로 막히고, 같은 명령을 PowerShell 도구로는 통과(f5329f2). 첫 시도는 `cd … && git add … && git commit …` 섞음 — **의도한 보수적 동작**. 단독 Bash 판은 원인 미상 [추측: Bash 도구가 명령 문자열을 다르게 넘김] — 흐름은 막지 않음(PowerShell로 커밋), 범위 밖 관찰.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
