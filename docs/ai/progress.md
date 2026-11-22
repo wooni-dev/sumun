@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **2026-11-23(열네 번째 세션) INFRA-32 진행 중 멈춤**: 구현 83a8117(E705 일치). E706 전체 1회차에서 옛 테스트 3개가 `node --test test/…`를 허용 단언해 W30과 충돌 → 사용자 **"테스트 수정 허용"** 대기(자세히: 아래 "[INFRA-32] 계획" 실측). 그 뒤 E706 다시 → 문서 → main 병합(**"설정 수정 허용"도 다시** — 이번 창은 30분 지남).
 - **세션 종료(2026-11-23, 열세 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `feat/INFRA-32`(이 기록 커밋까지), main = 008fb5e(INFRA-31 병합 뒤 기록). GitHub push 안 함.
   - 이번 세션에 끝낸 것: [PKG-7] 시스템 프록시 판정 보강(병합 b67bd65, 테스트 수정 허용 f5329f2), **PKG ✅**(b07fc92), [INFRA-30] 자가 허용 실행기·guard 대소문자 구멍(f94b207), [INFRA-31] 잠금 중 git 이력 명령으로 test/ 바꾸기 막기(0b68cb2).
   - 사용자 결정: 자율 진행(①단위 사이·결정·보고서 묻지 않음, ④⑤ 모아서 확인) — 자가 허용은 **(나) 쓰지 않음**(2026-11-23, 분류기가 막고 사용자가 허용 규칙을 넣지 않기로). ②③은 계속 사용자 채팅. CLAUDE.md "소통 > 자율 진행"(`[RULE]` f5ebe90, O92~O96·INFRA-29 ①도 반영).
@@ -2049,6 +2050,12 @@
   - E704: 테스트 커밋 전 `npm run test:red -- test/infra/infra32-guard.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
   - E705: 구현 뒤 `npm test -- test/infra/infra32-guard.test.mjs test/infra/infra31-guard.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-guard-stop.test.mjs test/infra/infra30-regression.test.mjs test/infra/infra26b-guard.test.mjs test/infra/infra26b-regression.test.mjs` → 실패 0. 판정: 0이면 일치.
   - E706: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-32-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+- 실측(2026-11-23, 사용자 "설정 수정 허용" 창 안):
+  - E704 일치(f5ff51c). E705 일치(83a8117 — 19/19, last-run 2026-11-22T16:23:26.220Z UTC). 그 전 첫 실행(16:22:37Z)은 예상 밖 1개 실패(DIRECT_TEST_RE가 실행기 뒤 공백을 먼저 소비) → 같은 커밋에서 고침.
+  - E706 1회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-32-1.log"` → 종료 1, total 807, **failed 3(단언 실패 3, 환경 0)**(last-run 2026-11-22T16:49:54.505Z, full true) [확인됨]. 실패: `test/infra/hooks.test.mjs:102` "테스트 실행 명령(2>&1 포함)은 허용한다"(`node --test test/ 2>&1`), `test/infra/hooks-normal-regression.test.mjs:18` "테스트 실행 출력 정리"(`node --test test/a.test.ts 2>&1`), `test/infra/hooks-normal-regression-2.test.mjs:11` "PowerShell 오류 출력 버리기"(`node --test test/a.test.ts 2>$null`). 셋 다 **옛 회귀 테스트가 셈 밖 직접 실행을 "정상 명령"으로 허용 단언** — W30 결정과 정면으로 어긋남(구현 결함 아님 [추측]). 2회차는 같은 결과가 날 것이라 돌리지 않음. **E706 판정 보류**(테스트 수정 뒤 다시).
+  - 멈춤: 테스트가 틀렸다고 판단 → 고치지 않고 보고(CLAUDE.md). 제안(기대값 그대로, 표기만 — O68): 세 명령을 `npm test 2>&1`·`npm test -- test/a.test.ts 2>&1`·`npm test -- test/a.test.ts 2>$null`로 바꿈(긴 이름 테스트의 의도 "출력 정리(2>&1·2>$null)가 쓰기로 오인되지 않음"은 그대로). 사용자 **"테스트 수정 허용"** 필요(사용자 확인 대기).
+  - hook 오탐(수정 대상, 낮음): 새 `NODE_TEST_FLAG_RE`가 실행이 아닌 글자도 잡음 — `grep -rln "node --test" test/`(검색)이 거부됨 [확인됨]. 따옴표 안 글자도 경계로 보기 때문. Grep 도구로 돌아갈 수 있어 흐름은 막지 않음. 테스트 수정과 함께 고칠지 → 다음(같은 노드, O26 순서: 기록=이 줄 → 재현 테스트 → 수정).
+  - 작업 트리(커밋 안 함, 문서만): `docs/for-me/INFRA-32.md`(초안), `docs/ai/infra30-cases.md`(W30·W34 처리 줄).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
