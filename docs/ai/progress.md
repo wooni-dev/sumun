@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-22(열세 번째 세션): **[INFRA-30] 시작** — 사용자 "이제 너가 나한테 안물어보고 알아서 하는 걸로 구조를 바꾸고 싶어" → 선택 "①②③ 자동, ④⑤ 유지 (추천)". 브랜치 `feat/INFRA-30`(main b07fc92). `[RULE]` 53e7f95. 사례 `docs/ai/infra30-cases.md`(W1~W44). 계획은 "[INFRA-30] 계획". 장치 파일 셋은 "설정 수정 허용" 한 창에서.
 - 2026-11-22(열세 번째 세션): **PKG ✅** — 보고서 승인 조건(PKG-5~7 뒤) 충족. `node scripts/check-method.mjs --id PKG` → sub-nodes·merge-records·big-unit-test·big-unit-report·big-unit-review·big-unit-todo 모두 ✅(PKG-4 test-unchanged ⚠ 허용됨) [확인됨]. 목적 나무 PKG ✅, 보고서 머리에 기록. hook이 막은 것: 셸(python heredoc)로 docs 파일을 쓰려다 INFRA-26b가 "보호 파일 쓰기"로 막음 — **수정 대상(오탐) 후보**: 쓰려던 대상은 docs/for-me/PKG-report.md·docs/ai/progress.md(장치 파일 아님) [추측: 셸 본문 글자를 대상 경로로 잘못 읽음]. Edit 도구로 씀. 다음: 결정 12 launchApp 임시 폴더(테스트 수정 허용 필요) → O92~O96 `[RULE]` → INFRA-29 ①`[RULE]` ②INFRA("설정 수정 허용").
 - 2026-11-22(열세 번째 세션): **[PKG-7] 끝** — 8a6f05d..519c1a6, 병합 b67bd65(progress.md "현재" 절이 9959913과 충돌 — 두 쪽 줄 모두 남김). `node scripts/check-method.mjs --id PKG-7`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. test-unchanged는 이 노드의 새 테스트 파일 3개만 대조해 ✅ — 허용 커밋 f5329f2(pkg4-app)는 `node scripts/check-method.mjs --id PKG-4`에서 "⚠ 허용됨, 허용 기록 대조(O88): f5329f2 허용 기록 안"으로 잡힘(O39 설계대로) [확인됨]. 다음: PKG ✅(보고서 승인 조건 "PKG-5~7 뒤") → 결정 12 launchApp 임시 폴더(테스트 수정 허용 필요) → O92~O96 `[RULE]` → INFRA-29 ①`[RULE]` ②INFRA("설정 수정 허용").
 - 2026-11-22(열두 번째 세션): **[PKG-7] 시작** — 결정 3(가). 브랜치 `feat/PKG-7`(main b804551). 계획은 "[PKG-7] 계획". 멈춤(W3 단언과 F4 충돌) → 2026-11-22 열세 번째 세션 사용자 "테스트 수정 허용" → f5329f2 허용(제안 (가), 기대 그대로). 문서까지: E692~E695 일치(E693은 두 번째 실행). 다음: 병합 → check-method → 병합 뒤 기록 → PKG ✅(보고서 승인 조건).
@@ -1991,6 +1992,25 @@
   - E694 **일치**(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-PKG-7-1.log"` → 종료 0, total 780, failed 0, bigTodo {}(PKG 대기 0), Rust 214/0(last-run 2026-11-22T07:59:44.227Z, full true) [확인됨]. 작업 트리에 커밋 안 된 파일: `docs/ai/map.md`(문서만 — 실행에 안 들어감).
   - E695 **일치**: `node scripts/probe/pkg7/foreign.mjs`(96e58c6) → "결과: 모두 OK" [확인됨]. ① v6only(q 31436): 원시 서버 [::1]:q만 + 흉내 `localhost:q` → 상태 끝에 FOREIGN_WARNING, STALE 없음 ② spaceList(q 39460): `http=127.0.0.1:9 https=127.0.0.1:q` → FOREIGN_WARNING(STALE도 붙음 — 목록의 127.0.0.1:9를 아무도 안 들으니 맞는 판정 [추측: 판정 함수 설계대로]) ③ otherSumun(q 24649): 다른 sumun이 q → 시스템 프록시 경고 없음, `curl -x http://127.0.0.1:q` 목적지 200.
   - hook이 막은 것: Bash 도구의 단독 `git commit -F "C:\Users\…\pkg7-allow.txt"`가 규칙 C로 막히고, 같은 명령을 PowerShell 도구로는 통과(f5329f2). 첫 시도는 `cd … && git add … && git commit …` 섞음 — **의도한 보수적 동작**. 단독 Bash 판은 원인 미상 [추측: Bash 도구가 명령 문자열을 다르게 넘김] — 흐름은 막지 않음(PowerShell로 커밋), 범위 밖 관찰.
+
+### [INFRA-30] 계획
+- 근거: 사용자 "이제 너가 나한테 안물어보고 알아서 하는 걸로 구조를 바꾸고 싶어"(2026-11-22 채팅) → 선택 창 "①②③ 자동, ④⑤ 유지 (추천)". 규칙은 `[RULE]` 53e7f95. 사례 `docs/ai/infra30-cases.md`(검토 에이전트 W1~W44 — O10, 새 권한이라 새로 받음 O59).
+- 한 줄 보고: 목표 = 테스트 수정·멈춤 해제를 커밋된 자가 허용 기록으로 Claude가 스스로 열게(보안 단언·`test/sec/`·상한 초과는 사용자만), 자가 허용은 따로 표시 / 범위 = 새 `scripts/self-unlock.mjs`(기록 읽기·조건 확인·`tests-self-unlocked.json`·`test-streak.json` 열쇠 하나·기록 줄), `.claude/hooks/guard-core.mjs`(자가 허용 = Edit/Write로 목록 파일만, 상태·테스트 경로 대소문자 무시 W1·W18, `scripts/self-unlock.mjs` 보호 W6, 안내 글자), `.claude/hooks/verify-tests.mjs`(자가 허용 중 목록 밖만 되돌림), `scripts/check-method.mjs`(`allowedFix`·대조에 `(자가 허용`/`self-unlock`), 새 `test/infra/infra30-self-unlock.test.mjs`·`infra30-guard.test.mjs`·`infra30-verify.test.mjs`·`infra30-check-method.test.mjs`(red)·`infra30-regression.test.mjs`, `docs/ai/self-unlock/`(기록 폴더 — 안내 README), 문서(`docs/for-me/INFRA-30.md`·`docs/ai/map.md`·`docs/ai/progress.md`·`docs/ai/infra30-cases.md`) / 하지 않을 것 = "설정 수정 허용"·PC 변경 확인 없애기, on-prompt.mjs·commit-msg.mjs·test.mjs 바꾸기, INFRA-31 몫(기존 구멍 W12b·W14·W15·W17·W22b·W30·W34·W40~W42)
+- 장치 파일: guard-core.mjs·verify-tests.mjs·check-method.mjs는 사용자 "설정 수정 허용" 창 안에서만(한 번에 모아서). 새 `scripts/self-unlock.mjs`는 아직 장치 목록에 없어 창 밖에서 쓰고, guard-core 커밋 뒤 보호된다.
+- 미확인 항목(O13): 변화 없음(세션 밖 — Mac·Edge/Firefox, 사용자 답 대기 INFRA-25 E612·WID 결정 10·18·19 ③).
+- 새 테스트(red) — 사례 번호를 테스트 이름에:
+  - `infra30-self-unlock.test.mjs`(임시 git 저장소에 실행기 복사, 목적 나무·브랜치 feat/X-1): 받음 — 커밋된 테스트 수정 기록 → 상태 파일 `{files, node, recordCommit}`·기록 줄 / 거부 — 커밋 안 됨·staged만·작업 트리 다름·다른 브랜치에만(W12), 같은 기록 두 번(W3), 노드 3번째(W13·W26), 노드 ≠ 브랜치·목적 나무에 없음(W25·W23), 목록 `test/**`·폴더·`./test/…`·대문자·장치 파일·HEAD에 없음(W18·W19), `_` 도우미(W20), `test/sec/`·보안 단언 "예"(W27), 판정 "승인" 아님 / 멈춤 해제 — 3회 이상 열쇠 하나만 지우고 다른 열쇠 그대로(W33), 멈추지 않은 열쇠·여러 열쇠 거부(W33), 같은 열쇠 두 번째 거부(W36), 노드 4번째 거부(W32), 진단 20자 미만 거부(W35) / 환경 변수로 다른 저장소 상태 안 바뀜(W5), 실행기에 `export` 없음(W4).
+  - `infra30-guard.test.mjs`(INFRA-26b 고정물): 자가 허용 중 목록 파일 Edit 허용·목록 밖 Edit 거부(W23·W44), 셸로 목록 파일·다른 파일 쓰기·`git mv` 거부(W16·W21), 잠금 중 `.CLAUDE/State/…` Write·`TEST/a.test.ts` Edit 거부(W1·W18), `scripts/self-unlock.mjs` Edit·셸 쓰기 거부(W6).
+  - `infra30-verify.test.mjs`: 자가 허용 중 목록 파일 변경은 그대로, 목록 밖 변경은 되돌리고 block(W16).
+  - `infra30-check-method.test.mjs`: `(자가 허용` 커밋 + progress 줄 + self-unlock 기록(30분 안, 파일 포함) → warn "자가 허용"(W38), 기록 없거나 파일 다름 → check.
+  - `infra30-regression.test.mjs`(red 밖 — 구현 전에도 통과): 사용자 허용 중 아무 테스트 Edit 허용, 잠금 중 `test/a.test.ts` Edit 거부, 사용자 허용 커밋 판정 그대로(O88).
+  - stub(커밋 안 함 — O62): `scripts/self-unlock.mjs` 아무것도 안 하고 종료 0.
+- 예상 [추측] (판정 기준 포함):
+  - E696: 테스트 커밋 전(stub) `npm run test:red -- test/infra/infra30-self-unlock.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-verify.test.mjs test/infra/infra30-check-method.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E697: 회귀 `npm test -- test/infra/infra30-regression.test.mjs` 구현 전·뒤 모두 실패 0. 판정: 둘 다 0이면 일치.
+  - E698: 구현 뒤 `npm test -- test/infra/infra30-self-unlock.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-verify.test.mjs test/infra/infra30-check-method.test.mjs test/infra/infra30-regression.test.mjs test/infra/infra26b-guard.test.mjs test/infra/infra26b-regression.test.mjs test/infra/infra27-check-method.test.mjs test/infra/infra27-check-method-regression.test.mjs` → 실패 0. 판정: 0이면 일치.
+  - E699: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-30-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·대기 0(O79). 판정: 2번 안에 한 번이면 일치.
+  - E700(O31 실제 클라이언트 = 이 세션의 실제 hook): `scripts/probe/infra30/live.mjs`가 만든 기록으로 ① 커밋 전 `node scripts/self-unlock.mjs <기록>` 거부 ② 커밋 뒤 받음 ③ 실제 Edit 도구로 목록 밖 테스트 Edit → 거부 ④ 목록 파일은 Edit 허용(바로 `git checkout`으로 되돌림) ⑤ 같은 기록 다시 → 거부. 판정: 다섯 다면 일치.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
