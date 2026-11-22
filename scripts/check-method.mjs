@@ -22,6 +22,8 @@ export const VERDICT_RULE_SINCE = '6228f889ed039226533e4e1f3190272c80019260';
 // [INFRA-12] O50: 병합 뒤 기록 커밋(`[ID] 병합 뒤 기록: …`)을 요구하기 시작한 커밋(INFRA-12 계획). 이보다 앞선 작업은 ➖
 export const MERGE_RECORD_SINCE = 'c7c05225d0b1cadd7376cdb9c05a8793fb0195fe';
 export const MERGE_RECORD_TITLE = '병합 뒤 기록';
+// [INFRA-33] W40·W41: test-edits를 요구하기 시작한 커밋 = INFRA-32 계획(재현 사례 abb2995를 포함하려고). 이보다 앞선 작업은 ➖
+export const TEST_EDIT_RULE_SINCE = '36bc33469404633be96b20f10dc53cb3bd10abe1';
 
 // [INFRA-10] O40: 사용자가 허용한 테스트 수정 = 제목에 "(사용자 허용"이 있고, progress.md의 한 줄에 그 커밋 해시(앞 7자)와 "허용"이 함께 있다
 // [INFRA-30] 자가 허용 테스트 수정 = 제목 "(자가 허용", progress.md 한 줄에 해시와 "자가 허용"(W38 — 사용자 허용과 따로 표시)
@@ -80,7 +82,48 @@ function titleNumbers(subject) {
 }
 
 // 결과 ok에 [INFRA-14] 'check' ⚠ 확인 필요(위반 아님 — 사람이 계획 절을 다시 볼 것, O58)가 더해졌다
-export function checkCommits({ id, commits, docExists, docText, planRuleApplies = true, progressSection, docAtCommit, readLine, laterCommits, progressText, verdictRuleApplies = false, mergeRecord, unlockLog, unlockLogSince = UNLOCK_LOG_SINCE }) {
+// [INFRA-33] 허용 커밋들의 허용 기록 대조(O88·W38): [hash, v, 글자] 목록
+function matchAllowed(xs, unlockLog, unlockLogSince) {
+  return xs
+    .map((x) => {
+      if (!isSelfFix(x)) {
+        const v = unlockMatch(x.time, unlockLog, unlockLogSince);
+        return v && [x.hash, v, MATCH_WORD[v]];
+      }
+      const s = selfMatch(x, unlockLog);
+      return s && [x.hash, s.v, s.v === 'in' ? `자가 허용 기록 안(${s.record})` : s.v === 'none' ? '자가 허용 기록 없음' : '자가 허용 기록 밖'];
+    })
+    .filter(Boolean);
+}
+
+// [INFRA-33] W40·W41 test-edits: 이 노드 커밋과 병합 브랜치의 다른 이름 커밋(branchCommits)이
+//   이 노드가 만들지 않은 test/ 파일을 바꾸거나, "테스트:"가 아닌 커밋이 test/ 파일을 더하면 — 허용 커밋이면 ⚠, 아니면 ❌.
+//   병합 커밋 결합 diff(mergeEdits — git diff-tree --cc)에 test/가 있으면 ❌(병합 커밋은 허용으로 보지 않는다)
+function testEdits({ commits, branchCommits = [], mergeEdits = [], progressText, unlockLog, unlockLogSince }) {
+  const own = new Set();
+  const bad = [];
+  const allowed = [];
+  const isTest = (f) => f.startsWith('test/');
+  for (const x of [...commits, ...branchCommits]) {
+    const tf = (x.files ?? []).filter(isTest);
+    const added = new Set((x.added ?? []).filter(isTest));
+    const edited = tf.filter((f) => !added.has(f) && !own.has(f));
+    const sneaked = x.subject.includes(TEST_COMMIT) ? [] : tf.filter((f) => added.has(f));
+    for (const f of added) own.add(f);
+    const files = [...edited, ...sneaked];
+    if (files.length) (allowedFix(x, progressText) ? allowed : bad).push({ x, files });
+  }
+  for (const m of mergeEdits) if (m.files?.length) bad.push({ x: { hash: m.hash }, files: m.files, merge: true });
+  const list = (ys) => ys.map(({ x, files, merge }) => `${x.hash}${merge ? '(병합 커밋)' : ''}: ${files.join(', ')}`).join(', ');
+  if (bad.length) return { ok: false, detail: `이 노드가 만들지 않은 테스트 수정·구현 커밋의 테스트 추가·병합 커밋 속 수정 → ${list(bad)}${allowed.length ? ` / 허용 → ${list(allowed)}` : ''}` };
+  if (!allowed.length) return { ok: true, detail: '이 노드 커밋·병합 브랜치·병합 커밋이 다른 테스트를 바꾸지 않음' };
+  const m = matchAllowed(allowed.map((a) => a.x), unlockLog, unlockLogSince);
+  const off = m.some(([, v]) => v === 'out' || v === 'none');
+  const note = m.length ? ` / 허용 기록 대조(O88): ${m.map(([h, , w]) => `${h} ${w}`).join(', ')}` : '';
+  return { ok: off ? 'check' : 'warn', detail: `허용한 수정만 있음(O40) → ${list(allowed)}${note}`, hashes: allowed.map((a) => a.x.hash) };
+}
+
+export function checkCommits({ id, commits, docExists, docText, planRuleApplies = true, progressSection, docAtCommit, readLine, laterCommits, progressText, verdictRuleApplies = false, mergeRecord, unlockLog, unlockLogSince = UNLOCK_LOG_SINCE, testEditRuleApplies = false, branchCommits, mergeEdits }) {
   const results = [];
   const add = (rule, ok, detail, basis = '작업 커밋') => results.push({ rule, ok, detail, basis });
 
@@ -131,6 +174,13 @@ export function checkCommits({ id, commits, docExists, docText, planRuleApplies 
     add('test-unchanged', bad ? 'check' : 'warn', `${who} → ${listOf(touchers)}${note}`);
   }
   else add('test-unchanged', false, `테스트 커밋 이후 변경됨 → ${listOf(touchers)}`);
+
+  // [INFRA-33] W40·W41
+  if (!testEditRuleApplies) add('test-edits', null, `규칙 도입(${TEST_EDIT_RULE_SINCE.slice(0, 7)}) 전 작업이라 건너뜀`);
+  else {
+    const te = testEdits({ commits, branchCommits, mergeEdits, progressText, unlockLog, unlockLogSince });
+    results.push({ rule: 'test-edits', ok: te.ok, detail: te.detail, basis: '작업 커밋', ...(te.hashes ? { hashes: te.hashes } : {}) });
+  }
 
   const badMsg = commits.filter((x) => !/^- 왜:/m.test(x.body) || !/^- 검증:/m.test(x.body)).map((x) => x.hash);
   add('message-format', badMsg.length === 0, badMsg.length ? `"왜/검증" 누락 → ${badMsg.join(', ')}` : `${commits.length}개 커밋 모두 형식 준수`);
@@ -227,6 +277,14 @@ export function checkBigUnit({ id, subnodes, reportText, lastRun, beforeReport =
     const reviewed = reportText !== undefined && /검토 에이전트 확인/.test(reportText);
     add('big-unit-review', reviewed, reviewed ? '보고서에 검토 에이전트 확인 결과 있음' : '보고서에 "검토 에이전트 확인" 없음');
   }
+  // [INFRA-33] W42: 하위 노드의 ⚠ 허용 커밋(test-edits의 hashes)이 보고서에 모두 적혀 있는가
+  const fixHashes = [...new Set(subnodes.flatMap((n) => n.results.flatMap((r) => (r.ok === 'warn' || r.ok === 'check') && Array.isArray(r.hashes) ? r.hashes : [])))];
+  if (!fixHashes.length) add('report-allowed-fixes', null, '하위 노드에 허용된 테스트 수정 없음');
+  else if (reportText === undefined) add('report-allowed-fixes', beforeReport ? null : false, beforeReport ? `보고서 전(O90) — 보고서에 적을 허용 커밋 ${fixHashes.join(', ')}` : `보고서 없음 — 허용 커밋 ${fixHashes.join(', ')}`);
+  else {
+    const miss = fixHashes.filter((h) => !reportText.includes(h.slice(0, 7)));
+    add('report-allowed-fixes', miss.length === 0, miss.length ? `보고서에 없는 허용 커밋 → ${miss.join(', ')}` : `허용 커밋 ${fixHashes.length}개 모두 보고서에 있음`);
+  }
   // 사례 23~26: 일부만 실행한 기록, 실패가 남은 기록, 기록 없음으로는 통과하지 않는다. 판정 근거는 실행기가 쓴 기록이다(문구가 아니라)
   const wait = lastRun?.bigTodo?.[id]?.todo ?? 0;
   const todoOk = !!lastRun && lastRun.full === true && lastRun.failed === 0 && wait === 0;
@@ -244,17 +302,25 @@ export function checkBigUnit({ id, subnodes, reportText, lastRun, beforeReport =
 function loadCommits(id, cwd) {
   const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8' });
   const esc = id.replace(/[.*[\]\\^$]/g, '\\$&');
-  const raw = git('log', '--all', '--no-merges', '--reverse', `--grep=^\\[${esc}\\]`, '--format=%h%x1f%s%x1f%b%x1e');
+  const raw = git('log', '--all', '--no-merges', '--reverse', `--grep=^\\[${esc}\\]`, '--format=%h%x1f%s%x1f%ct%x1f%b%x1e');
   return raw
     .split('\x1e')
     .map((s) => s.trim())
     .filter(Boolean)
     .map((rec) => {
-      const [hash, subject, body = ''] = rec.split('\x1f');
-      const files = git('diff-tree', '--no-commit-id', '--name-only', '-r', hash).split('\n').filter(Boolean);
-      return { hash, subject, body, files };
+      const [hash, subject, ct, body = ''] = rec.split('\x1f');
+      // [INFRA-33] 더한 파일·커밋 시각(test-edits)
+      return { hash, subject, body, time: Number(ct) * 1000, ...filesOf(cwd, hash) };
     })
     .filter((x) => x.subject.startsWith(`[${id}]`));
+}
+
+// [INFRA-33] 커밋이 바꾼 파일과 그중 새로 더한 파일
+function filesOf(cwd, hash) {
+  const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8' });
+  const files = git('diff-tree', '--no-commit-id', '--name-only', '-r', '--root', hash).split('\n').filter(Boolean);
+  const added = git('diff-tree', '--no-commit-id', '--name-only', '-r', '--root', '--diff-filter=A', hash).split('\n').filter(Boolean);
+  return { files, added };
 }
 
 function docExistsAt(cwd, hash, file) {
@@ -339,8 +405,28 @@ if (process.argv[1]?.endsWith('check-method.mjs')) {
             return { hash, subject, time: Number(ct) * 1000, files: git(['diff-tree', '--no-commit-id', '--name-only', '-r', hash]).split('\n').filter(Boolean) };
           })
       : [];
+    // [INFRA-33] W41: 이 노드의 병합 커밋들 — 결합 diff의 test/, 병합된 브랜치(^1..^2)의 다른 이름 커밋 중 test/를 바꾼 것
+    const merges = git(['log', '--all', '--merges', '--format=%h%x1f%s'])
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => l.split('\x1f'))
+      .filter(([, s]) => s.startsWith(`[${nodeId}] 병합`) && !s.startsWith(`[${nodeId}] ${MERGE_RECORD_TITLE}`))
+      .map(([h]) => h);
+    const mergeEdits = merges.map((h) => ({ hash: h, files: git(['diff-tree', '--cc', '--no-commit-id', '--name-only', h, '--', 'test/']).split('\n').filter(Boolean) }));
+    const ownHashes = new Set(commits.map((x) => x.hash));
+    const branchCommits = merges.flatMap((h) =>
+      git(['log', '--no-merges', '--reverse', '--format=%h%x1f%s%x1f%ct', `${h}^1..${h}^2`, '--', 'test/'])
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => l.split('\x1f'))
+        .filter(([hash, s]) => !ownHashes.has(hash) && !s.startsWith(`[${nodeId}]`))
+        .map(([hash, subject, ct]) => ({ hash, subject, time: Number(ct) * 1000, ...filesOf(cwd, hash) })),
+    );
     const results = checkCommits({
       id: nodeId,
+      testEditRuleApplies: since(TEST_EDIT_RULE_SINCE),
+      branchCommits,
+      mergeEdits,
       unlockLog,
       commits,
       docExists: last ? docExistsAt(cwd, last.hash, docPath) : false,
