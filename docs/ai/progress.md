@@ -2033,6 +2033,17 @@
   - E703: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-31-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
 - 실측: E701 일치(4045d8c — red 2/2 assertion, 오류 0). E702 일치(b255653 — 16/16). E703 일치(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-31-1.log"` → 종료 0, total 805, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-22T11:11:35.503Z) [확인됨].
 
+### [INFRA-32] 계획
+- 근거: INFRA-30 검토 사례 W30·W34(`docs/ai/infra30-cases.md` 4절 — INFRA-31에서 넘김). O59: 이미 배정된 사례, 막기만 해서 새 공격면 없음 → 다시 받지 않음. 사용자 "(나)로 할게"(2026-11-23)로 자가 허용을 쓰지 않으므로 W12(b)(e)는 대상 없음(기록만). `[RULE]` f5ebe90(②③ 사용자, O92~O96, 전체 실행 출력 파일).
+- 한 줄 보고: 목표 = 셈 밖 테스트 직접 실행(W30)과 멈춤 중 셸 쓰기(W34)를 막는다 / 범위 = `.claude/hooks/guard-core.mjs`(새 `DIRECT_TEST_RE` — `node --test`·`node|tsx|ts-node|bun|deno|npx tsx … test/….(ts|mjs|js)` 늘 거부, 멈춤 중 `WRITE_RE`·`MORE_WRITE_RE` 셸 명령 거부), 새 `test/infra/infra32-guard.test.mjs`(red), 문서(`docs/for-me/INFRA-32.md`·`docs/ai/progress.md`·`docs/ai/infra30-cases.md`·`docs/method-feedback.md` O92~O96 반영 표시) / 하지 않을 것 = `npm run test:red`가 셈을 안 올리는 것(red는 실패가 정상 — 한계), W14·W17·W22(c)(→ INFRA-33 이후), W40~W42(→ INFRA-33 check-method)
+- 장치 파일 guard-core.mjs는 사용자 "설정 수정 허용" 창 안에서만(사용자 확인 대기 목록).
+- 미확인 항목(O13): 변화 없음.
+- 새 테스트(red) `infra32-guard.test.mjs`(INFRA-26b 고정물): W30 — 잠금 상태와 상관없이 `node --test test/a.test.ts`·`node --test-reporter=spec --test test/a.test.ts`·`node test/a.test.ts`·`npx tsx test/a.test.ts`·`tsx ./test/a.test.ts`·`node --import tsx test\a.test.ts`(PowerShell) 거부 / 긍정 전제 같은 테스트: `npm test -- test/a.test.ts`·`npm run test:red -- test/a.test.ts`·`node scripts/probe/x.mjs`·`git log -- test/a.test.ts` 허용. W34 — 멈춤 중 `sed -i s/a/b/ src/x.rs`·`echo x > src/x.rs`·`node -e "require('fs').writeFileSync('src/x.rs','')"`·`perl -pi -e s/a/b/ src/x.rs`·PowerShell `Set-Content src\x.rs x` 거부 / 긍정 전제: 멈춤 중 `git status`·`git log --oneline -3`·`cat src/x.rs` 허용, 멈춤 아닐 때 `echo x > src/x.rs` 허용.
+- 예상 [추측]:
+  - E704: 테스트 커밋 전 `npm run test:red -- test/infra/infra32-guard.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E705: 구현 뒤 `npm test -- test/infra/infra32-guard.test.mjs test/infra/infra31-guard.test.mjs test/infra/infra30-guard.test.mjs test/infra/infra30-guard-stop.test.mjs test/infra/infra30-regression.test.mjs test/infra/infra26b-guard.test.mjs test/infra/infra26b-regression.test.mjs` → 실패 0. 판정: 0이면 일치.
+  - E706: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-32-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
