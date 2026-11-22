@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-23(열네 번째 세션): **[INFRA-33] 시작** — `feat/INFRA-33`. 사용자 "INFRA-33 이어서 진행해". 계획 91ef0bc·실측 0bf33f2·테스트 84bd145(E707 일치)·구현 822bd5e(E709 일치). 테스트 수정 허용 b8150ea, E708 일치(2회차), E710 일치, 문서 커밋까지. 남은 것: main checkout·병합·check-method·병합 뒤 기록 — 사용자 **"설정 수정 허용"** 대기(check-method.mjs가 main과 달라 checkout에 필요).
 - 2026-11-23(열네 번째 세션): **[INFRA-32] 끝** — 36bc334..602af46, 병합 de2c63c. 사용자 "설정 수정 허용"(2026-11-23, 병합 전 두 번째 창) 안에서 checkout·병합. `node scripts/check-method.mjs --id INFRA-32`(병합 직후) → ✅ 10개, ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. **관찰**: test-unchanged가 "테스트 파일 1개 변경 없음"으로 ✅ — 허용 커밋 abb2995가 고친 **다른 노드의 테스트 3개**는 보지 않음(⚠ 허용됨으로 나와야 할 자리). W40("다른 노드 테스트 고치고 검사 안 받기")과 같은 구멍 → INFRA-33에서 이 사례를 재현 사례로 씀. 다음: INFRA-33(check-method W40~W42 — "설정 수정 허용"), INFRA-34 후보(직접 실행 검사 오탐 좁히기 — O10 검토 사례 먼저), 결정 12 launchApp 임시 폴더("테스트 수정 허용"). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
 - **세션 종료(2026-11-23, 열세 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `feat/INFRA-32`(이 기록 커밋까지), main = 008fb5e(INFRA-31 병합 뒤 기록). GitHub push 안 함.
   - 이번 세션에 끝낸 것: [PKG-7] 시스템 프록시 판정 보강(병합 b67bd65, 테스트 수정 허용 f5329f2), **PKG ✅**(b07fc92), [INFRA-30] 자가 허용 실행기·guard 대소문자 구멍(f94b207), [INFRA-31] 잠금 중 git 이력 명령으로 test/ 바꾸기 막기(0b68cb2).
@@ -2059,6 +2060,28 @@
   - **abb2995 허용** — 사용자 메시지 원문 "테스트 수정 허용"(2026-11-23 채팅), `.claude/state/tests-unlock-log.jsonl` unlock at=1795366319281. 세 테스트의 예시 명령 `node --test …` → `npm test -- …`(기대값 allow 그대로, O68 — 37/37, last-run 2026-11-22T16:52:31.840Z UTC).
   - **E706 일치(2회차, 2번 안)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-32-2.log"` → 종료 0, total 807, failed 0, bigTodo {}, Rust 214/214(last-run 2026-11-22T17:17:53.951Z UTC, full true) [확인됨]. 1회차 실패 원인 기록(위)과 그 테스트 단독 통과(37/37) 있음(O65). 작업 트리에 커밋 안 된 것: 문서만(progress.md·for-me/INFRA-32.md·infra30-cases.md).
   - 결정(자율, 보고서 대신 이 줄 — 사용자 사후 검토): `NODE_TEST_FLAG_RE` 검색 명령 오탐은 **INFRA-32에서 고치지 않음**. 차단 규칙을 좁히는 일이라 O10(검토 에이전트 우회 사례 먼저)이 필요하고 `bash -c "node --test …"`처럼 따옴표 안이 코드인 경우가 있어 단순히 따옴표를 빼면 우회가 생김. Grep 도구로 돌아갈 수 있어 흐름은 막지 않음(O8 아님). → 다음 INFRA(INFRA-33 뒤, 후보 "INFRA-34 직접 실행 검사 오탐 좁히기").
+
+### [INFRA-33] 계획
+- 근거: INFRA-30 검토 사례 W40·W41·W42(`docs/ai/infra30-cases.md` 4절 — INFRA-33으로 넘김). O59: 이미 배정된 사례이고, 이 노드는 검사기(check-method)에 판정만 더해 새 입력 경로·권한·외부 출력이 없다 → 다시 받지 않음. 재현 사례: INFRA-32 abb2995(허용 받아 다른 노드 테스트 3개 수정)가 test-unchanged ✅로만 나옴(94d0091 기록).
+- 한 줄 보고: 목표 = 노드 커밋이 **다른 노드의(이미 있던) 테스트**를 고치거나(W40), 다른 이름 커밋·병합 커밋 안에서 test/를 고치면(W41) check-method가 잡고, 큰 단위 보고서가 허용된 테스트 수정을 빠뜨리면(W42) 잡는다 / 범위 = `scripts/check-method.mjs`(새 규칙 `test-edits` — 이 노드 커밋 + 병합 브랜치의 다른 이름 커밋(`병합^1..병합^2`)이 이 노드가 만들지 않은 test/ 파일을 바꿈·"테스트:"가 아닌 커밋이 test/ 파일을 더함 → 허용 커밋(O40)이면 ⚠ 허용됨(허용 기록 대조 O88, 안 맞으면 ⚠ 확인 필요), 아니면 ❌; `[ID] 병합` 병합 커밋의 결합 diff(`git diff-tree --cc`)에 test/가 있으면 ❌. 도입 기준 `TEST_EDIT_RULE_SINCE` = INFRA-32 계획 36bc334(재현 사례 포함). `checkBigUnit` 새 규칙 `report-allowed-fixes` — 하위 노드 test-edits·test-unchanged의 ⚠ 커밋 해시가 보고서에 모두 있어야 ✅, 없으면 ❌, 보고서 전·대상 없음 ➖. `loadCommits`에 커밋 시각·더한 파일), 새 `test/infra/infra33-check-method.test.mjs`(red), 실측 `scripts/probe/infra33-merge-cc.mjs`(결합 diff가 악성 병합만 잡는지), 문서(`docs/for-me/INFRA-33.md`·`docs/ai/progress.md`·`docs/ai/infra30-cases.md`) / 하지 않을 것 = 병합 전(브랜치에 있을 때) 다른 이름 커밋 찾기, `[RULE]`·`[SESSION]` 같은 노드 밖 이름의 main 커밋 검사(한계), W14·W17·W22(c), INFRA-34(직접 실행 검사 오탐)
+- 장치 파일 `scripts/check-method.mjs`는 사용자 "설정 수정 허용" 창 안에서만(사용자 확인 대기).
+- 미확인 항목(O13): 변화 없음.
+- 새 테스트(red) `infra33-check-method.test.mjs`(순수 함수 checkCommits·checkBigUnit에 가짜 커밋): W40 — 구현 커밋이 기존 테스트 `test/old.test.ts`를 고침 → test-edits ❌ / 허용 커밋(제목 "(사용자 허용", progress 줄, unlock 30분 안)이면 ⚠ 허용됨(warn)·30분 밖이면 ⚠ 확인 필요(check) / 이 노드 첫 테스트 커밋이 새 파일만 더하면 ✅(긍정 전제 짝). W41 — 다른 이름 커밋(`[RULE]`, 병합 브랜치 안)이 기존 테스트를 고침 → ❌, 병합 커밋 결합 diff에 test/ → ❌, 결합 diff 비면 ✅. 구현 커밋이 새 test/ 파일을 더함 → ❌. 규칙 도입 전 → ➖. W42 — 하위 노드 test-edits warn(해시 h1)인데 보고서에 h1 없음 → report-allowed-fixes ❌, 있으면 ✅, 보고서 전이면 ➖.
+- 예상 [추측]:
+  - E707: 테스트 커밋 전 `npm run test:red -- test/infra/infra33-check-method.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0(stub: checkCommits에 `testEditRuleApplies`·`mergeEdits`·`branchCommits`를 받아도 무시 — 기존 그대로). 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E708: 구현 뒤 `npm test -- test/infra/infra33-check-method.test.mjs test/infra/infra30-check-method.test.mjs test/infra/infra27-check-method.test.mjs test/infra/infra27-check-method-regression.test.mjs test/infra/check-method.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra12-regression.test.mjs` → 실패 0. 판정: 0이면 일치.
+  - E709: 구현 뒤 `node scripts/check-method.mjs --id INFRA-32` → test-edits가 ⚠ 허용됨이고 근거에 `abb2995`와 "허용 기록 안". `--id INFRA-31` → test-edits ✅(그 노드는 기존 테스트를 안 고침 — 도입 전이면 ➖). 판정: 둘 다 맞으면 일치.
+  - E710: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-33-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+- 실측:
+  - 실측 0bf33f2: `node scripts/probe/infra33-merge-cc.mjs` → `{"normal":[],"evil":["test/a.test.ts"],"evilAdd":["test/new.test.ts"]}`, 실제 de2c63c 결합 diff test/ 빈 출력 [확인됨].
+  - E707 일치(84bd145): `npm run test:red -- test/infra/infra33-check-method.test.mjs` → 7개 모두 assertion 실패, 오류 0.
+  - E708 1회차(822bd5e, 사용자 "설정 수정 허용" 2026-11-23 세 번째 창): 계획의 7개 파일 → tests 37, pass 36, **fail 1(예상 밖, 단언)** — `test/infra/check-method-infra12-regression.test.mjs:34` "CLI: STO-5의 기존 규칙 11개는 모두 ✅ 그대로"가 `merge-record`만 빼고 규칙 수 11을 고정 → 새 `test-edits`(STO-5는 도입 전 ➖) 줄로 12개, ➖도 ✅가 아님(last-run 2026-11-22T23:08:19.598Z UTC). 새 테스트 7개는 통과. 판정 보류(테스트 수정 뒤 다시).
+    - 같은 모양(Grep `'--id'`·`.length, 1`): CLI를 부르는 다른 check-method 테스트 11개 파일 → 61/61 통과 [확인됨]. 고칠 것은 이 하나.
+    - 제안(기대값 그대로, O68): INFRA-12 때 `merge-record`를 뺀 것과 같게 `test-edits`도 빼고 센다(`r.rule !== 'merge-record' && r.rule !== 'test-edits'`). 사용자 **"테스트 수정 허용"** 필요.
+  - **b8150ea 허용** — 사용자 메시지 원문 "테스트 수정 허용"(2026-11-23 채팅), `.claude/state/tests-unlock-log.jsonl` unlock at=1795389253387. STO-5 회귀 테스트 필터에 `test-edits`를 더함(기대값 그대로, O68). 이 허용 중 사용자가 도구 실행 하나를 거절한 뒤 "계속 진행해"(2026-11-23) — Edit는 이미 들어가 있어(git diff 1줄) 그대로 진행.
+  - **E708 일치(2회차)**: 같은 7개 파일 → tests 37, pass 37, fail 0(last-run 2026-11-22T23:16:41.854Z UTC). 1회차 원인 기록(위)과 고친 테스트 통과 있음.
+  - **E710 일치(1회차)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-33-1.log"` → 종료 0, total 814, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-22T23:39:20.990Z UTC, full true, 코드 = b8150ea) [확인됨]. 작업 트리에 커밋 안 된 것: 문서만(progress.md·for-me/INFRA-33.md·infra30-cases.md).
+  - E709 일치: `node scripts/check-method.mjs --id INFRA-32` → test-edits ⚠ 허용됨 "abb2995: test/infra/hooks-normal-regression-2.test.mjs, …hooks-normal-regression.test.mjs, …hooks.test.mjs / 허용 기록 대조(O88): abb2995 허용 기록 안"; `--id INFRA-31` → ➖ "규칙 도입(36bc334) 전"; `--id INFRA-33` → ✅ [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
