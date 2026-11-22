@@ -36,6 +36,13 @@ const TEST_RUN_RE = /\bnpm\s+(run\s+)?test\b|\bnode\s+--test\b|scripts[\\/]test\
 const RUST_TEST_RE =
   /(?:^|[\s;&|("'`])(?:[^\s;&|"'`]*[\\/])?cargo(?:-nextest)?(?:\.exe)?["']?(?:\s+(?:\+\S+|-[\w-]+(?:[= ](?!(?:test|t|bench|nextest)\b)\S+)?))*\s+(?:test|t|bench|nextest(?!\s+(?:--version|-V|--help|-h|help)\b))\b/i;
 const TEST_EXE_RE = /\btarget[\\/](?:[^\s"'`;&|]+[\\/])?deps[\\/][^\s"'`;&|\\/]+\.exe\b/i;
+// [INFRA-32] W30: 테스트를 셈(npm test) 밖에서 직접 실행하는 명령은 늘 막는다 — node [옵션…] --test, node·tsx·ts-node·bun·deno로 test/…의 JS·TS 파일 실행(npx tsx 포함).
+// 글자 검사라 스크립트 파일 안에서 부르기·다른 이름의 실행기는 못 잡는다(한계). 사례: docs/ai/infra30-cases.md W30
+const NODE_TEST_FLAG_RE = /(?:^|[\s;&|("'`])node(?:\.exe)?["']?\s(?:[^;&|\n]*\s)?--test(?![\w-])/i;
+const DIRECT_TEST_RE =
+  /(?:^|[\s;&|("'`])(?:node|nodejs|tsx|ts-node|bun|deno)(?:\.exe|\.cmd)?["']?(?=\s)[^;&|\n]*?[\s"'=](?:\.[\\/])?test[\\/][^\s"'`;&|]*\.(?:[cm]?[jt]s|tsx)(?![\w.])/i;
+const MSG_DIRECT_TEST =
+  'INFRA-32: 테스트는 npm test 또는 npm run test:red -- test/<폴더>/<이름>으로만 실행합니다(W30 — node --test·node·tsx·ts-node·bun·deno로 test/ 파일을 직접 실행하면 연속 실패 셈에 잡히지 않음).';
 const MSG_RUST =
   'Rust 테스트는 npm test 또는 npm run test:red -- test/<폴더>/<이름>.rs로만 실행합니다(INFRA-17 R5 — 셈 밖에서 다시 돌려 보는 것을 막음). cargo build·check·metadata는 됩니다.';
 const PROGRESS = 'docs/ai/progress.md';
@@ -352,7 +359,10 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
   const prot = protectProblem(cmd, cleaned);
   if (prot && !settingsUnlocked()) deny(msgProtect(prot));
   if (RUST_TEST_RE.test(cmd) || TEST_EXE_RE.test(cmd)) deny(MSG_RUST);
+  if (NODE_TEST_FLAG_RE.test(cleaned) || DIRECT_TEST_RE.test(cleaned)) deny(MSG_DIRECT_TEST);
   if (streakHit.length && TEST_RUN_RE.test(cmd)) deny(msgStreak());
+  // [INFRA-32] W34: 멈춤 중에는 셸 쓰기 명령도 막는다(Edit/Write와 같게 — 진행 기록은 Edit/Write 도구로)
+  if (streakHit.length && (writes || MORE_WRITE_RE.test(cleaned))) deny(msgStreak());
   if (writes && TEST_PATH_RE.test(cleaned) && !unlocked()) deny(MSG_TEST);
   // [INFRA-31] 자가 허용은 Edit/Write만 열므로 여기서는 사용자 허용만 본다
   if (!unlocked()) {
