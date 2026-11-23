@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-23(열네 번째 세션): **[INFRA-36] 진행** — `feat/INFRA-36`, PKG 결정 12(launchApp 임시 LOCALAPPDATA). 사용자 "테스트 수정 허용". 계획 7e6379c·테스트 8558237(E721)·허용 수정 90a7cea(E722)·E723 일치·문서까지.
 - 2026-11-23(열네 번째 세션): **[INFRA-35] 끝** — 627e97d..03dd053, 병합 99b7c77. 사용자 "설정 수정 허용"(2026-11-23, 병합 전 새 창) 안에서 checkout·병합. `node scripts/check-method.mjs --id INFRA-35`(병합 직후) → ✅ 12개, ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: 결정 12 launchApp 임시 폴더("테스트 수정 허용"), W14·W17·W22(c). 흔들림 관찰: `test/core/query.rs` n10(1회 — 둘째 줄이면 O65 작은 단위). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
 - 2026-11-23(열네 번째 세션): [INFRA-35] 시작 — `feat/INFRA-35`, 사용자 "이어서 해". W30 기존 빈틈(묶음 D) 막기. 계획 627e97d·테스트 1eb68d8(E716·E717 일치)·실측 6d2e034까지. 구현 e68fedd(E718·E719 일치), E720 일치(2회차), 문서 커밋까지.
 - 2026-11-23(열네 번째 세션): **[INFRA-34] 끝** — 290d0b1..67a9b7d, 병합 86d5641. 사용자 "설정 수정 허용"(2026-11-23, 다섯 번째 창) 안에서 구현~병합. `node scripts/check-method.mjs --id INFRA-34`(병합 직후) → ✅ 12개, ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **INFRA-35 후보**(W30 기존 빈틈 — `docs/ai/infra34-cases.md` 묶음 D 18개: 경로로 부른 node.exe·`cd test && node`·`bun test`·`find -exec`·변수 경로·here-string+iex 등, 장치 파일이라 "설정 수정 허용"), 결정 12 launchApp 임시 폴더("테스트 수정 허용"), W14·W17·W22(c). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
@@ -2135,6 +2136,12 @@
   - E721: 테스트 커밋 전 `npm run test:red -- test/core/infra36-app.test.ts` → 새 테스트 모두 assertion 실패(app.dataDir 없음), 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
   - E722: 허용 수정 뒤 `npm test -- test/core/infra36-app.test.ts test/core/core4b-app.test.ts test/core/core1-app.test.ts` → 실패 0. 판정: 0이면 일치.
   - E723: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-36-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+- 실측:
+  - E721 일치(8558237): red 1개 assertion 실패("dataDir: undefined"), 오류 0.
+  - **90a7cea 허용** — 사용자 메시지 원문 "테스트 수정 허용"(2026-11-23 채팅), `.claude/state/tests-unlock-log.jsonl` unlock at=1795442860037. `test/core/_app.mjs` launchApp 임시 LOCALAPPDATA(기대값 바꾸지 않음). 허용이 새 테스트보다 먼저 와서(O78 순서와 다름) 같은 30분 창 안에 새 테스트 커밋 → 허용 수정 커밋 순서로 함.
+  - E722 일치: `npm test -- test/core/infra36-app.test.ts test/core/core4b-app.test.ts test/core/core1-app.test.ts` → 9/9(last-run 2026-11-23T14:10:16.311Z UTC).
+  - **E723 일치(1회차)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-36-1.log"` → 종료 0, total 830, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-23T14:34:33.015Z UTC, full true, 코드 = 90a7cea) [확인됨].
+  - 추가 실측(계획 밖): 전체 실행 뒤 `(Get-ChildItem $env:TEMP -Directory -Filter 'sumun-app-*').Count` → 17 [확인됨] — close 뒤 지우기가 실패한 임시 폴더가 남음(원인 [추측]: 웹뷰가 프로세스 종료 직후에도 파일을 잠금). 사용자 폴더가 아니라 %TEMP%라 목적(결정 12)은 지킴. 다음 후보: 실행기 끝에서 `sumun-app-*` 정리 또는 지우기 재시도.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
