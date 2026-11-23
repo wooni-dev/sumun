@@ -2126,6 +2126,16 @@
   - E720 1회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-35-1.log"` → 종료 1, total 829, failed 1(last-run 2026-11-23T13:18:42.524Z UTC) — Node 테스트 모두 통과, **Rust `test/core/query.rs:118` n10 단언 실패 1**(tunnel-gone 기대 502·실제 200, 이 노드가 바꾸지 않은 제품 테스트). 단독 `npm test -- test/core/query.rs` → 4 passed [확인됨]. 원인 [추측]: 닫힌 포트 경쟁(흔들림 대장 첫 줄). 2회차 실행.
   - **E720 일치(2회차, 2번 안)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-35-2.log"` → 종료 0, total 829, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-23T13:41:19.028Z UTC, full true, 코드 = e68fedd) [확인됨]. 1회차 원인 기록과 단독 통과 있음(O65).
 
+### [INFRA-36] 계획
+- 근거: PKG 보고서 결정 12(`docs/for-me/PKG-report.md` — 사용자 "추천대로" 2026-11-22, (가)): `test/core/_app.mjs` launchApp이 앱을 실제 `%LOCALAPPDATA%\sumun`(설정·웹뷰)으로 켠다. 사용자 "테스트 수정 허용"(2026-11-23) — O78과 달리 허용이 새 테스트보다 먼저 와서, 30분 안에 새 테스트 → 허용 수정까지 한다.
+- 보안 사례(O10·O59): 테스트 도우미만 바꾸고 새 입력 경로·권한·외부 출력이 없다(앱이 쓰는 폴더를 임시로 옮길 뿐) → 사례 받지 않음. 보안 단언 변경 없음.
+- 한 줄 보고: 목표 = launchApp으로 켠 앱이 사용자의 실제 `%LOCALAPPDATA%\sumun`을 쓰지 않게 / 범위 = `test/core/_app.mjs`(launchAppOnce — 호출한 쪽이 `process.env.LOCALAPPDATA`를 바꾸지 않았으면 임시 폴더를 만들어 tauri-driver를 `LOCALAPPDATA=<임시>`로 켜고(앱이 물려받음), app.dataDir로 돌려주고, close 뒤 지움. 호출한 쪽이 바꿨으면(core4b) 그 값 그대로), 새 `test/core/infra36-app.test.ts`(red — 켠 앱의 웹뷰 폴더가 app.dataDir\sumun\webview에 생김), 문서(`docs/for-me/INFRA-36.md`·`docs/ai/progress.md`) / 하지 않을 것 = `_direct.mjs`·`_single.mjs`·`_nav.mjs`(웹뷰 폴더는 이미 임시 — 설정 폴더는 [추측] 사용자 것, 다음 후보로 기록), 앱 소스
+- 미확인 항목(O13): 변화 없음.
+- 예상 [추측]:
+  - E721: 테스트 커밋 전 `npm run test:red -- test/core/infra36-app.test.ts` → 새 테스트 모두 assertion 실패(app.dataDir 없음), 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E722: 허용 수정 뒤 `npm test -- test/core/infra36-app.test.ts test/core/core4b-app.test.ts test/core/core1-app.test.ts` → 실패 0. 판정: 0이면 일치.
+  - E723: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-36-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
