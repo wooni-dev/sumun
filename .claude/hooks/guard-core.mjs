@@ -43,6 +43,12 @@ const DIRECT_TEST_RE =
   /(?:^|[\s;&|("'`])(?:node|nodejs|tsx|ts-node|bun|deno)(?:\.exe|\.cmd)?["']?(?=\s)[^;&|\n]*?[\s"'=](?:\.[\\/])?test[\\/][^\s"'`;&|]*\.(?:[cm]?[jt]s|tsx)(?![\w.])/i;
 const MSG_DIRECT_TEST =
   'INFRA-32: 테스트는 npm test 또는 npm run test:red -- test/<폴더>/<이름>으로만 실행합니다(W30 — node --test·node·tsx·ts-node·bun·deno로 test/ 파일을 직접 실행하면 연속 실패 셈에 잡히지 않음).';
+// [INFRA-34] W30 오탐 좁히기: 명령의 모든 조각이 보기 전용 명령(검색·보기·출력)이고 치환·괄호·실행 옵션이 없을 때만 W30 검사를 건너뛴다.
+// 하나라도 아니면 위 정규식 그대로(지금 거부되는 우회는 그대로 거부). 사례: docs/ai/infra34-cases.md
+const VIEW_WORD_RE = /^(grep|egrep|fgrep|rg|findstr|Select-String|sls|cat|head|tail|wc|Get-Content|gc|type|echo|Write-Output|Write-Host|ps|Get-Process)$/i;
+const VIEW_GIT_SUB_RE = /^(log|grep|show|diff|blame|status|shortlog)$/;
+const VIEW_SUBST_RE = /\$\(|`|\(|\{/;
+const VIEW_EXEC_OPT_RE = /^(-O|--open-files-in-pager|--ext-diff|--textconv|--pre|--pre=|--pre-glob)/;
 const MSG_RUST =
   'Rust 테스트는 npm test 또는 npm run test:red -- test/<폴더>/<이름>.rs로만 실행합니다(INFRA-17 R5 — 셈 밖에서 다시 돌려 보는 것을 막음). cargo build·check·metadata는 됩니다.';
 const PROGRESS = 'docs/ai/progress.md';
@@ -359,7 +365,7 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
   const prot = protectProblem(cmd, cleaned);
   if (prot && !settingsUnlocked()) deny(msgProtect(prot));
   if (RUST_TEST_RE.test(cmd) || TEST_EXE_RE.test(cmd)) deny(MSG_RUST);
-  if (NODE_TEST_FLAG_RE.test(cleaned) || DIRECT_TEST_RE.test(cleaned)) deny(MSG_DIRECT_TEST);
+  if ((NODE_TEST_FLAG_RE.test(cleaned) || DIRECT_TEST_RE.test(cleaned)) && !viewOnly(cleaned)) deny(MSG_DIRECT_TEST);
   if (streakHit.length && TEST_RUN_RE.test(cmd)) deny(msgStreak());
   // [INFRA-32] W34: 멈춤 중에는 셸 쓰기 명령도 막는다(Edit/Write와 같게 — 진행 기록은 Edit/Write 도구로)
   if (streakHit.length && (writes || MORE_WRITE_RE.test(cleaned))) deny(msgStreak());
@@ -380,6 +386,20 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
       if (whyD) deny(whyD);
     }
   }
+}
+
+// [INFRA-34] 모든 조각이 보기 전용인가(첫 낱말이 보기 명령 — 접두 env·exec 등은 인정 안 함, git은 log·grep·show 등만, 치환·괄호·실행 옵션 없음)
+function viewOnly(cleaned) {
+  const segs = segmentsOf(cleaned, tool);
+  return (
+    segs.length > 0 &&
+    segs.every((words) => {
+      if (VIEW_SUBST_RE.test(words.map((w) => w.raw).join(' '))) return false;
+      if (words.slice(1).some((w) => VIEW_EXEC_OPT_RE.test(w.v))) return false;
+      if (GIT_RE.test(words[0].v)) return VIEW_GIT_SUB_RE.test(words[1]?.v ?? '');
+      return VIEW_WORD_RE.test(words[0].v);
+    })
+  );
 }
 
 // [INFRA-11] 실행 뒤 검사(commit-check.mjs)의 기준: 이 명령 직전의 HEAD와 시각
