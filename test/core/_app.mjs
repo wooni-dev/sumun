@@ -2,7 +2,7 @@
 // R2: 드라이버·네이티브 포트는 매번 20000~39999 무작위, close()가 끝난 뒤 그 포트와 앱 프로세스가 남지 않았는지 확인한다.
 // 앱 인자는 `--port=<값>` 한 덩어리로 준다 — msedgedriver는 나눈 인자를 바꿔 넘긴다 [확인됨: scripts/probe/core1-webdriver.mjs].
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import net from 'node:net';
 import os from 'node:os';
@@ -13,6 +13,8 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const CARGO_BIN = path.join(os.homedir(), '.cargo', 'bin');
 const TAURI_DRIVER = path.join(CARGO_BIN, 'tauri-driver.exe');
 const EDGE_DRIVER = path.join(process.env.LOCALAPPDATA ?? '', 'sumun-dev', 'msedgedriver.exe');
+// [INFRA-36] PKG 결정 12: 불러올 때의 LOCALAPPDATA(사용자 것). launchApp 때 이 값 그대로면 임시 폴더로 앱을 켠다
+const USER_LAD = process.env.LOCALAPPDATA;
 // W3C WebDriver 요소 참조 키 [확인됨: scripts/probe/core5-click.mjs]
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 const CLOSE_WAIT = 30000;
@@ -112,7 +114,11 @@ async function launchAppOnce(exe, portArg) {
   const w = await freePort();
   let n = await freePort();
   while (n === w) n = await freePort();
-  const driver = spawn(TAURI_DRIVER, ['--port', String(w), '--native-port', String(n), '--native-driver', EDGE_DRIVER], { stdio: 'ignore' });
+  // [INFRA-36] 앱은 tauri-driver의 환경을 물려받는다. 호출한 쪽이 LOCALAPPDATA를 바꿨으면(core4b 허용 목록 시험) 그 값, 아니면 새 임시 폴더
+  const own = process.env.LOCALAPPDATA === USER_LAD;
+  const dataDir = own ? mkdtempSync(path.join(os.tmpdir(), 'sumun-app-')) : process.env.LOCALAPPDATA;
+  const dropDir = () => { if (own) try { rmSync(dataDir, { recursive: true, force: true }); } catch {} };
+  const driver = spawn(TAURI_DRIVER, ['--port', String(w), '--native-port', String(n), '--native-driver', EDGE_DRIVER], { stdio: 'ignore', env: { ...process.env, LOCALAPPDATA: dataDir } });
   const base = `http://127.0.0.1:${w}`;
   await waitFor(async () => (await connectResult('127.0.0.1', w)) === 'connected', 10000, 'tauri-driver 대기 포트');
   const wd = async (method, p, body) => {
@@ -139,6 +145,7 @@ async function launchAppOnce(exe, portArg) {
     }, 10000, 'main 창(widget.html이 아닌 창)으로 전환');
   } catch (e) {
     driver.kill();
+    dropDir();
     if (!sid && /session not created/i.test(String(e?.message))) {
       // [INFRA-28] 이번 시도에서 뜬 sumun만 끈다(다른 테스트의 앱은 건드리지 않음)
       const left = newOwnPids(before, portArg);
@@ -149,6 +156,7 @@ async function launchAppOnce(exe, portArg) {
     throw e;
   }
   const app = {
+    dataDir,
     script: (src) => wd('POST', `/session/${sid}/execute/sync`, { script: src, args: [] }),
     asyncScript: (src) => wd('POST', `/session/${sid}/execute/async`, { script: src, args: [] }),
     rows: () => app.script('return [...document.querySelectorAll("[data-flow]")].map((e) => e.textContent);'),
@@ -164,6 +172,7 @@ async function launchAppOnce(exe, portArg) {
       driver.kill();
       await waitFor(async () => (await connectResult('127.0.0.1', w)) !== 'connected' && (await connectResult('127.0.0.1', n)) !== 'connected', CLOSE_WAIT, `드라이버 포트 ${w}·네이티브 포트 ${n} 닫힘`);
       await waitFor(async () => { const now = sumunPids(); return mine.every((p) => !now.has(p)); }, CLOSE_WAIT, `이번에 켠 sumun.exe(${mine.join(',')}, --port=${portArg}) 프로세스 없음`);
+      dropDir(); // 웹뷰가 아직 잠가 둔 파일이 있으면 남을 수 있다(지우기 실패는 무시)
     },
   };
   return app;
