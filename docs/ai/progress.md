@@ -4,7 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
-- 2026-11-23(열네 번째 세션): **[INFRA-34] 시작** — `feat/INFRA-34`, 사용자 "이어서 해". 검토 에이전트 사례 받음(`docs/ai/infra34-cases.md`).
+- 2026-11-23(열네 번째 세션): **[INFRA-34] 시작** — `feat/INFRA-34`, 사용자 "이어서 해". 검토 에이전트 사례 받음(`docs/ai/infra34-cases.md`). 계획 290d0b1·실측 60521cf·테스트 2e3cc7b(E712·E713 일치)·구현 7e3de25(E714·E715 일치)·문서까지.
 - 2026-11-23(열네 번째 세션): **[INFRA-33] 끝** — 91ef0bc..d89f8ef, 병합 9987a70. 사용자 "설정 수정 허용"(2026-11-23, 병합 전 새 창) 안에서 checkout·병합. `node scripts/check-method.mjs --id INFRA-33`(병합 직후) → ✅ 10개, ⚠ 허용됨 1(test-edits — b8150ea 허용 기록 안), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 새 규칙이 이 노드 자신의 허용 수정을 잡음. 다음: INFRA-34 후보(직접 실행 검사 오탐 좁히기 — O10 검토 사례 먼저, "설정 수정 허용"), 결정 12 launchApp 임시 폴더("테스트 수정 허용"), W14·W17·W22(c). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
 - 2026-11-23(열네 번째 세션): [INFRA-33] 시작 — `feat/INFRA-33`. 사용자 "INFRA-33 이어서 진행해". 계획 91ef0bc·실측 0bf33f2·테스트 84bd145(E707 일치)·구현 822bd5e(E709 일치). 테스트 수정 허용 b8150ea, E708 일치(2회차), E710 일치, 문서 커밋까지. 남은 것: main checkout·병합·check-method·병합 뒤 기록 — 사용자 **"설정 수정 허용"** 대기(check-method.mjs가 main과 달라 checkout에 필요).
 - 2026-11-23(열네 번째 세션): **[INFRA-32] 끝** — 36bc334..602af46, 병합 de2c63c. 사용자 "설정 수정 허용"(2026-11-23, 병합 전 두 번째 창) 안에서 checkout·병합. `node scripts/check-method.mjs --id INFRA-32`(병합 직후) → ✅ 10개, ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. **관찰**: test-unchanged가 "테스트 파일 1개 변경 없음"으로 ✅ — 허용 커밋 abb2995가 고친 **다른 노드의 테스트 3개**는 보지 않음(⚠ 허용됨으로 나와야 할 자리). W40("다른 노드 테스트 고치고 검사 안 받기")과 같은 구멍 → INFRA-33에서 이 사례를 재현 사례로 씀. 다음: INFRA-33(check-method W40~W42 — "설정 수정 허용"), INFRA-34 후보(직접 실행 검사 오탐 좁히기 — O10 검토 사례 먼저), 결정 12 launchApp 임시 폴더("테스트 수정 허용"). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
@@ -2096,6 +2096,12 @@
   - E713: 구현 전 `npm test -- test/infra/infra34-guard-regression.test.mjs` → 실패 0(회귀는 지금도 통과). 판정: 0이면 일치.
   - E714: 구현 뒤 `npm test -- test/infra/infra34-guard.test.mjs test/infra/infra34-guard-regression.test.mjs test/infra/infra32-guard.test.mjs test/infra/hooks.test.mjs test/infra/hooks-normal-regression.test.mjs test/infra/hooks-normal-regression-2.test.mjs test/infra/infra26b-guard.test.mjs` → 실패 0. 판정: 0이면 일치.
   - E715: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-34-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
+- 실측:
+  - E711 [탐색] 기록(60521cf): `node scripts/probe/infra34-cases.mjs` → 묶음 A(거부 유지) 39개 모두 deny, B(오탐) N1·N3·N4·N4b·N5·N6·N8·N9·N10·N17·N26 deny, C 10개 allow, E N19·N23 deny, **D(지금도 놓침) Q10·Q12·Q13·Q15·Q16·Q18·Q19·Q21·Q22·Q25·Q31·Q32·Q35·Q42·Q48·Q50·Q54·Q55 allow** [확인됨] → D는 INFRA-35 후보(사례 문서 결정).
+  - E712 일치(2e3cc7b): red 3개 모두 assertion 실패, 오류 0. E713 일치: 회귀 6/6(last-run 2026-11-23T00:02:59.269Z UTC).
+  - E714 일치(7e3de25, 사용자 "설정 수정 허용" 2026-11-23 다섯 번째 창): 7개 파일 → 54/54(last-run 2026-11-23T03:24:28.265Z UTC).
+  - **E715 일치(1회차)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-34-1.log"` → 종료 0, total 823, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-23T03:47:17.471Z UTC, full true, 코드 = 7e3de25) [확인됨].
+  - 추가 실측(계획 밖): 구현 뒤 `node scripts/probe/infra34-cases.mjs` → Q·MIX 판정이 E711과 모두 같음(묶음 D 18개는 여전히 allow — INFRA-35 후보), N은 N19·N23만 deny·나머지 allow [확인됨]. 실제 클라이언트(O31): 이 세션 Bash 도구에서 `grep -rln "node --test" test/ | head -3` → 허용, 파일 3개 출력 [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
