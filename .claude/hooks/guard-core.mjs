@@ -49,6 +49,11 @@ const VIEW_WORD_RE = /^(grep|egrep|fgrep|rg|findstr|Select-String|sls|cat|head|t
 const VIEW_GIT_SUB_RE = /^(log|grep|show|diff|blame|status|shortlog)$/;
 const VIEW_SUBST_RE = /\$\(|`|\(|\{/;
 const VIEW_EXEC_OPT_RE = /^(-O|--open-files-in-pager|--ext-diff|--textconv|--pre|--pre=|--pre-glob)/;
+// [INFRA-35] W30 기존 빈틈(docs/ai/infra34-cases.md 묶음 D): 따옴표를 푼 낱말로 실행기(경로·.exe·.cmd·@버전·대소문자·PowerShell 백틱·대입 값 정리)를 찾고,
+// 같은 명령에 --test·test 경로 낱말·bun|deno test가 있으면 거부. 문자열 실행기(iex·eval·bash -c 등)가 있으면 원문에도 INFRA-32 정규식
+const RUNNER_NAMES = new Set(['node', 'nodejs', 'tsx', 'ts-node', 'bun', 'bunx', 'deno']);
+const TEST_PATH_WORD_RE = /(^|[\\/"'=:(])test[\\/]|\.test\.[cm]?[jt]sx?\b/i;
+const STRING_EXEC_RE = /(?:^|[\s;&|("'`{])(?:iex|Invoke-Expression|eval|bash|sh|zsh|dash|ksh|pwsh|powershell|cmd)(?:\.exe)?(?=[\s"'`;&|)}]|$)/i;
 const MSG_RUST =
   'Rust 테스트는 npm test 또는 npm run test:red -- test/<폴더>/<이름>.rs로만 실행합니다(INFRA-17 R5 — 셈 밖에서 다시 돌려 보는 것을 막음). cargo build·check·metadata는 됩니다.';
 const PROGRESS = 'docs/ai/progress.md';
@@ -365,7 +370,7 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
   const prot = protectProblem(cmd, cleaned);
   if (prot && !settingsUnlocked()) deny(msgProtect(prot));
   if (RUST_TEST_RE.test(cmd) || TEST_EXE_RE.test(cmd)) deny(MSG_RUST);
-  if ((NODE_TEST_FLAG_RE.test(cleaned) || DIRECT_TEST_RE.test(cleaned)) && !viewOnly(cleaned)) deny(MSG_DIRECT_TEST);
+  if ((NODE_TEST_FLAG_RE.test(cleaned) || DIRECT_TEST_RE.test(cleaned) || directRunProblem(cmd, cleaned)) && !viewOnly(cleaned)) deny(MSG_DIRECT_TEST);
   if (streakHit.length && TEST_RUN_RE.test(cmd)) deny(msgStreak());
   // [INFRA-32] W34: 멈춤 중에는 셸 쓰기 명령도 막는다(Edit/Write와 같게 — 진행 기록은 Edit/Write 도구로)
   if (streakHit.length && (writes || MORE_WRITE_RE.test(cleaned))) deny(msgStreak());
@@ -386,6 +391,26 @@ if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(tool)) {
       if (whyD) deny(whyD);
     }
   }
+}
+
+// [INFRA-35] 낱말 하나가 실행기면 그 이름(node·tsx·bun …), 아니면 null
+function runnerName(v) {
+  let s = tool === 'PowerShell' ? v.replaceAll('`', '') : v;
+  const m = s.match(/^[A-Za-z_]\w*=([\s\S]*)$/);
+  if (m) s = m[1];
+  s = s.replace(/^["']+|["']+$/g, '').split(/[\\/]/).pop().toLowerCase().replace(/@[^@]*$/, '').replace(/\.(exe|cmd)$/, '');
+  return RUNNER_NAMES.has(s) ? s : null;
+}
+// [INFRA-35] W30 기존 빈틈: 명령 전체의 낱말에 실행기가 있고 --test·test 경로·bun|deno test가 함께 있는가(조각을 가리지 않음 — 보수적)
+function directRunProblem(cmd, cleaned) {
+  const words = segmentsOf(cleaned, tool).flat();
+  const names = words.map((w) => runnerName(w.v));
+  if (names.some(Boolean)) {
+    if (words.some((w) => /^--test(=|$)/.test(w.v))) return true;
+    if (words.some((w) => TEST_PATH_WORD_RE.test(w.v))) return true;
+    if (words.some((w, i) => (names[i] === 'bun' || names[i] === 'deno') && words[i + 1]?.v === 'test')) return true;
+  }
+  return STRING_EXEC_RE.test(cmd) && (NODE_TEST_FLAG_RE.test(cmd) || DIRECT_TEST_RE.test(cmd));
 }
 
 // [INFRA-34] 모든 조각이 보기 전용인가(첫 낱말이 보기 명령 — 접두 env·exec 등은 인정 안 함, git은 log·grep·show 등만, 치환·괄호·실행 옵션 없음)
