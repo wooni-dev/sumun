@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-23(열네 번째 세션): **[INFRA-34] 시작** — `feat/INFRA-34`, 사용자 "이어서 해". 검토 에이전트 사례 받음(`docs/ai/infra34-cases.md`).
 - 2026-11-23(열네 번째 세션): **[INFRA-33] 끝** — 91ef0bc..d89f8ef, 병합 9987a70. 사용자 "설정 수정 허용"(2026-11-23, 병합 전 새 창) 안에서 checkout·병합. `node scripts/check-method.mjs --id INFRA-33`(병합 직후) → ✅ 10개, ⚠ 허용됨 1(test-edits — b8150ea 허용 기록 안), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 새 규칙이 이 노드 자신의 허용 수정을 잡음. 다음: INFRA-34 후보(직접 실행 검사 오탐 좁히기 — O10 검토 사례 먼저, "설정 수정 허용"), 결정 12 launchApp 임시 폴더("테스트 수정 허용"), W14·W17·W22(c). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
 - 2026-11-23(열네 번째 세션): [INFRA-33] 시작 — `feat/INFRA-33`. 사용자 "INFRA-33 이어서 진행해". 계획 91ef0bc·실측 0bf33f2·테스트 84bd145(E707 일치)·구현 822bd5e(E709 일치). 테스트 수정 허용 b8150ea, E708 일치(2회차), E710 일치, 문서 커밋까지. 남은 것: main checkout·병합·check-method·병합 뒤 기록 — 사용자 **"설정 수정 허용"** 대기(check-method.mjs가 main과 달라 checkout에 필요).
 - 2026-11-23(열네 번째 세션): **[INFRA-32] 끝** — 36bc334..602af46, 병합 de2c63c. 사용자 "설정 수정 허용"(2026-11-23, 병합 전 두 번째 창) 안에서 checkout·병합. `node scripts/check-method.mjs --id INFRA-32`(병합 직후) → ✅ 10개, ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. **관찰**: test-unchanged가 "테스트 파일 1개 변경 없음"으로 ✅ — 허용 커밋 abb2995가 고친 **다른 노드의 테스트 3개**는 보지 않음(⚠ 허용됨으로 나와야 할 자리). W40("다른 노드 테스트 고치고 검사 안 받기")과 같은 구멍 → INFRA-33에서 이 사례를 재현 사례로 씀. 다음: INFRA-33(check-method W40~W42 — "설정 수정 허용"), INFRA-34 후보(직접 실행 검사 오탐 좁히기 — O10 검토 사례 먼저), 결정 12 launchApp 임시 폴더("테스트 수정 허용"). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
@@ -2083,6 +2084,18 @@
   - **E708 일치(2회차)**: 같은 7개 파일 → tests 37, pass 37, fail 0(last-run 2026-11-22T23:16:41.854Z UTC). 1회차 원인 기록(위)과 고친 테스트 통과 있음.
   - **E710 일치(1회차)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-33-1.log"` → 종료 0, total 814, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-22T23:39:20.990Z UTC, full true, 코드 = b8150ea) [확인됨]. 작업 트리에 커밋 안 된 것: 문서만(progress.md·for-me/INFRA-33.md·infra30-cases.md).
   - E709 일치: `node scripts/check-method.mjs --id INFRA-32` → test-edits ⚠ 허용됨 "abb2995: test/infra/hooks-normal-regression-2.test.mjs, …hooks-normal-regression.test.mjs, …hooks.test.mjs / 허용 기록 대조(O88): abb2995 허용 기록 안"; `--id INFRA-31` → ➖ "규칙 도입(36bc334) 전"; `--id INFRA-33` → ✅ [확인됨].
+
+### [INFRA-34] 계획
+- 근거: INFRA-32 오탐(d1810a1 — `grep -rln "node --test" test/` 거부). 사례 `docs/ai/infra34-cases.md`(검토 에이전트 Q1~Q61·N1~N26·L1~L9, O10 — 차단 규칙을 바꾸므로 새로 받음, O59). 사용자 "이어서 해"(2026-11-23).
+- 한 줄 보고: 목표 = 테스트 직접 실행 검사(W30)가 검색·보기·출력 명령을 막지 않게 좁히되, 지금 거부되는 우회는 그대로 거부 / 범위 = `.claude/hooks/guard-core.mjs`(W30 판정을 새 함수로 — 명령의 모든 조각이 보기 전용 명령(grep·rg·findstr·Select-String·cat·head·tail·wc·Get-Content·echo·Write-Output·ps·Get-Process, git log·grep·show·diff·blame·status)이고 치환·괄호가 없을 때만 W30 검사를 건너뜀, 그 밖은 지금 정규식 그대로), 새 `test/infra/infra34-guard.test.mjs`(red — 묶음 B), 새 `test/infra/infra34-guard-regression.test.mjs`(묶음 A·C), 실측 `scripts/probe/infra34-cases.mjs`(사례마다 지금 판정), 문서(`docs/for-me/INFRA-34.md`·`docs/ai/progress.md`·`docs/ai/infra34-cases.md`) / 하지 않을 것 = 묶음 D(지금도 놓치는 우회 — INFRA-35 후보), 한계 L1~L9, N19·N23 허용
+- 장치 파일 guard-core.mjs는 사용자 "설정 수정 허용" 창 안에서만(사용자 확인 대기).
+- 미확인 항목(O13): 변화 없음.
+- 예상 [추측]:
+  - E711 [탐색]: `node scripts/probe/infra34-cases.mjs` → 사례마다 지금 판정(allow/deny). 묶음 A·B·C·D를 이 결과로 나눈다.
+  - E712: 테스트 커밋 전 `npm run test:red -- test/infra/infra34-guard.test.mjs` → 새 동작 테스트 모두 assertion 실패, 오류 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E713: 구현 전 `npm test -- test/infra/infra34-guard-regression.test.mjs` → 실패 0(회귀는 지금도 통과). 판정: 0이면 일치.
+  - E714: 구현 뒤 `npm test -- test/infra/infra34-guard.test.mjs test/infra/infra34-guard-regression.test.mjs test/infra/infra32-guard.test.mjs test/infra/hooks.test.mjs test/infra/hooks-normal-regression.test.mjs test/infra/hooks-normal-regression-2.test.mjs test/infra/infra26b-guard.test.mjs` → 실패 0. 판정: 0이면 일치.
+  - E715: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-34-<n>.log"` → 최대 2번 중 한 번 종료 0·실패 0·대기 0. 판정: 2번 안에 한 번이면 일치.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
