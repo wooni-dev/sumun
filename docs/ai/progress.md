@@ -2203,6 +2203,21 @@
     - **E733 일치**: `session_alive_after_logman_exit=True` [확인됨].
     - 정리(N38): `cleanup task_left=False sessions_left=False`, 뒤에 `Get-ChildItem $env:TEMP -Filter 'sumun-net1*'` → 결과 파일 지운 뒤 0, `Get-ScheduledTask -TaskName sumun-net1-ls` → 없음 [확인됨]. 결과에 이 PC 주소 없음(N40).
 
+### [NET-T] 계획
+- 근거: 사용자 "이어서 진행해"(2026-11-27). NET 큰 단위 시작 — 큰 단위 테스트 먼저(O33). 사례 `docs/ai/net-cases.md` §3 "NET-T에 넣을 것"(N1·N30·N32·N33·N34·N36·N37), 결정 D1·D7·D8·D10·D12·D14 추천대로(자율 승인).
+- 보안 사례(O10·O59): 큰 단위 때 받은 사례(net-cases, 2026-11-27)를 쓴다 — NET-T는 테스트만 만들고 새 공격면을 만들지 않음.
+- 다시 할 행동(O42): PKG-T 흐름 행동 = 웹뷰 폴더가 `%LOCALAPPDATA%\sumun\webview`, 평문 POST(쿼리 표식)→main·위젯 줄(쿼리 숨김), CONNECT 줄, 위젯 멈춤→그대로→재개→+1, 자동 감지만이면 경고 없음. 먼저 끝난 하위 노드 NET-0·NET-1(O70)은 실측만이라 사용자 행동이 없다.
+- **계약(바꿀 땐 NET 보고서 결정 항목)**:
+  - 수집기 실행 파일: Cargo bin `sumun-collector`(NET-3). 디버그 빌드에서만 `--replay=<파일> --pipe=<이름>` — ETW 대신 파일의 JSON 줄(`{"provider","id","header_pid","data":{…}}` — net0/net1 실측과 같은 칸·같은 숫자 꼴: IPv4는 첫 바이트가 낮은 자리 숫자, 포트는 바이트 뒤집힘)을 붙은 앱에 차례로 보내고, 파일에 덧붙는 줄도 이어 보냄.
+  - 앱: 디버그 빌드에서만 환경 변수 `SUMUN_TEST_COLLECTOR_PIPE=<파이프 이름>`(릴리스는 무시 — N13은 NET-4). 상대 파이프 서버의 실행 파일이 앱 옆의 `sumun-collector.exe`가 아니면 믿지 않음(D7 디버그판). 붙지 못하면 다시 시도(30초 안에 붙음).
+  - 화면(main): `[data-net-state]` 글자에 "연결됨" / "수집기 없음" / "수집기 확인 실패"(가짜가 보낸 글자를 되비추지 않음). 전체 연결 줄 `[data-conn]`(HTTP 줄 `[data-flow]`와 다른 요소) — 속성 `data-prog`(실행 파일 이름), `data-peer`(같은 PID가 찾은 이름 또는 주소 + `:포트`), `data-sent`·`data-recv`(바이트). 글자는 숨은 문자 표시(⟨U+XXXX⟩), 요소 안에 img·script 없음. 127.0.0.1·::1 상대는 숨김(D10). 위젯 멈춤 = 전체 연결도 멈춤(D14).
+- 대기 파일 P(INFRA-9·19): `ui/net.js` — 마지막 작은 단위 NET-6(화면)이 만든다. 목적 나무 NET-T 줄에 적음.
+- 한 줄 보고: 목표 = NET 사용자 흐름을 처음부터 끝까지 시험하는 큰 단위 테스트 / 범위 = 새 `test/net/NET-T.test.ts`(테스트 3개: NET 흐름·NET 가짜 수집기·NET 수집기 없음과 표시 — 도우미 launch·buildBoth·replay 줄 만들기는 파일 안), `docs/ai/purpose-tree.md`(NET-T 줄·대기 파일), `docs/ai/progress.md` / 하지 않을 것 = 제품 소스, 서비스 등록, 관리자 실행
+- 미확인 항목(O13): 변화 없음(세션 밖 조건).
+- 예상 [추측]:
+  - E734: 테스트 커밋 전 `npm run test:red -- test/net/NET-T.test.ts` → tests 3 / todo 3, 모두 AssertionError, 오류 0 — (1) PKG-T 행동은 통과하고 "수집기 실행 파일(sumun-collector) 빌드"에서 실패 (2) "수집기 확인 실패" 상태 기다리기에서 실패 (3) "수집기 없음" 상태 기다리기에서 실패. 판정: 셋 다 그 자리의 AssertionError·오류 0이면 일치.
+  - E735: 테스트 커밋 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-T-<n>.log"` → **최대 2번 중 한 번** 종료 0, "큰 단위 대기(todo)" NET 실패 3, 그 밖 실패 0(환경 실패·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
