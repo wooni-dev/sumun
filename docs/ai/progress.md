@@ -6,7 +6,7 @@
 ## 현재
 - 2026-11-27(열다섯 번째 세션): 사용자 "window용 프로그램 빌드해서 설치 실행해" → `cargo tauri build` 성공(설치 파일 2026-11-27 10:12, 3,822,402바이트), `sumun_0.1.0_x64-setup.exe /S` 종료 0 → `C:\Program Files\sumun`, 실행 → 127.0.0.1·::1:8080 받음, `curl -x http://127.0.0.1:8080 http://example.com` → 200 [확인됨]. 시스템 프록시·브라우저 프록시 설정 없음(읽기만) [확인됨].
 - 2026-11-27(열다섯 번째 세션): **목표 넓힘(사용자 결정)** — "그냥 말그대로 현재 pc가 인터넷과 요청을 주고 받는 모든 건 모니터링 되야해" → 선택 "(가) Windows 내장 기록 (Recommended)". 새 큰 단위 [NET], 첫 작은 단위 **[NET-0] 실측** 시작(`feat/NET-0`). 목표 = 이 PC에서 프록시 밖 연결이 무엇까지 보이는지 / 범위 = purpose-tree.md·progress.md·`scripts/probe/net0-{table,etw}.ps1`·`docs/for-me/NET-0.md` / 하지 않을 것 = 제품 소스, 관리자 권한 실행(사용자가).
-  - **사용자 확인 대기**: 관리자 PowerShell에서 `scripts/probe/net0-etw.ps1` 실행(E726~E728).
+  - 관리자 실행: 사용자 "실행해"(2026-11-27) → 2회 실행(1회차 스크립트 결함, 2회차 E726 일치). 결과는 NET-0 계획 절 실측.
 - **세션 종료(2026-11-27, 열네 번째 세션)**. 브랜치 `main`. 이번 세션: INFRA-32~36 끝(모두 병합), 전체 정리 문서 `docs/for-me/PROJECT-OVERVIEW.md`(33f1f21, `[REPORT-OVERVIEW]`), 사용자 "push 해"(2026-11-24) → `git push origin main`(107825e..33f1f21)·`git push origin node-final` [확인됨: ls-remote]. 저장소 `wooni-dev/sumun`은 **공개(PUBLIC)**. 정리 문서를 `D:\secretary\ai-research\sumun-PROJECT-OVERVIEW.md`로 복사(그 저장소에 커밋 안 함 — 사용자 결정 대기).
   - **다음 세션 첫 일**: 사용자 "다음 세션에서 빌드 돌려줘"(2026-11-27) → `cargo tauri build`로 최신 설치 파일 만들기(`target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` — 지금 것은 2026-11-22 오전 4:24, PKG-5~7 전일 수 있음 [추측]). 빌드만 — 설치(UAC)·시스템 프록시 변경은 사용자.
   - 그 뒤 후보: 남는 `%TEMP%\sumun-app-*` 정리, `_direct.mjs`·`_single.mjs`·`_nav.mjs` 설정 폴더 임시로("테스트 수정 허용"), W14·W17·W22(c), 방식 관찰 O번호 후보(INFRA-36 허용이 새 테스트보다 먼저 옴, INFRA의 사례 재배정을 올릴 곳), MAC(Mac 필요).
@@ -2163,6 +2163,17 @@
   - E726: `powershell -File scripts/probe/net0-etw.ps1`(사용자가 관리자 PowerShell에서) → curl.exe PID의 TCP 송수신 이벤트 1개 이상, 받은 크기 합 ≥ curl `size_download`. 판정: 둘 다면 일치.
   - E727 [탐색]: 같은 실행에서 DNS-Client 이벤트에 `example.com` 질의·답 주소가 있는지, 그 주소가 E726의 원격 주소와 같은지.
   - E728 [탐색]: 같은 15초의 Kernel-Network 이벤트 수와 프로그램 수(수집 부하 감).
+- 실측(스크립트 959903f):
+  - **E724 일치**: `powershell -NoProfile -File scripts/probe/net0-table.ps1`(일반 권한) → programs=6(chrome 5·claude 4·KakaoTalk 2·svchost·CrossDeviceService·OneDrive.Sync.Service), remote_addresses=13, pairs=14, 종료 0 [확인됨]. 일반 권한으로도 프로그램 이름·원격 주소는 보임(크기·이름은 없음).
+  - E725 [탐색]: 같은 실행 curl_seen_polls=0 — 10회 모두 놓침 [확인됨].
+  - 추가 실측(계획 밖): `curl.exe -s -o NUL --noproxy '*' -w "%{http_code} %{time_total}" http://example.com` → `200 0.136207` [확인됨] — curl은 성공했고 연결이 약 0.14초라 1초 폴링 사이에 끝남. 폴링 방식은 짧은 연결을 놓친다 → 이벤트 방식(ETW)이 필요하다는 근거 [추측].
+  - 비관리자 거부: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net0-etw.ps1`(일반 권한) → "관리자 PowerShell에서 실행해야 합니다(ETW 기록 세션)." 종료 2 [확인됨].
+  - 1회차(사용자 "실행해" 2026-11-27 — UAC 예): `Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\secretary\sumun\scripts\probe\net0-etw.ps1' -Wait -PassThru`(959903f 판본) → 종료 0, net_events=2143, dns_events=37, curl PID 이벤트 7개(recv_sum=926·sent_sum=86, daddr 2585203816·4086514348, dport 20480) [확인됨]. **스크립트 결함**: curl_size_download 비어 있음·curl_remote_ip=`html><html` — Start-Process 배열 인자가 공백에서 나뉘어 `-w` 값이 깨짐 → E726 크기 비교 판정 불가. 숫자 풀기(추가 실측, 계획 밖): `[BitConverter]::GetBytes([uint32]2585203816) -join '.'` → 104.20.23.154, 4086514348 → 172.66.147.243 = `Resolve-DnsName example.com -Type A`의 두 주소, dport 20480 바이트 뒤집기 → 80 [확인됨]. 고침 515a2c2(O76 — 고치기 전 판본 959903f).
+  - 2회차(515a2c2 판본, 같은 명령, UAC 예) → 종료 0, `seconds=15 curl_pid=8896 curl_size_download=577 curl_remote_ip=2606:4700:10::ac42:93f3` [확인됨].
+    - **E726 일치(2회차 — 1회차 원인은 위 스크립트 결함)**: curl PID 이벤트 6개(id 28 연결·26 보냄 86바이트·34 받음 930바이트 — IPv6), recv_sum=935 ≥ size_download=577 [확인됨]. 0.14초짜리 연결도 프로그램(PID)·상대 주소·포트 80·크기가 남음.
+    - **E727 [탐색]**: DNS-Client id 3008(질의 끝남)에 `pid=8896 QueryName=example.com QueryResults=2606:4700:10::ac42:93f3;2606:4700:10::6814:179a;`와 A 답 `172.66.147.243;104.20.23.154;` — curl이 연결한 주소가 그 답 안에 있음 [확인됨]. DNS 이벤트에 **물어본 프로그램의 PID**가 있어 "프로그램별 주소 → 이름"을 맞출 수 있다 [추측: 다른 프로그램도 같을지는 NET 설계 때 확인]. 같은 질의를 DNS 서비스(pid 2796 svchost)가 id 3020으로도 남김.
+    - **E728 [탐색]**: 15초에 Kernel-Network 이벤트 2292개(초당 약 150), 프로그램(PID) 12개. 1회차는 Id 43(UDP 받음 IPv4)이 1767개로 대부분 [확인됨].
+    - 결과에서 IPv6 주소는 `daddr=2606…AC4293F3`처럼 16바이트 16진 글자로 나옴 → Format-Addr가 IPv6를 풀지 않음(NET 설계 때). "프로그램별" 줄은 비어 나옴(스크립트 결함 — 판정 대상 아님, 원인 미조사). 원본 결과 파일의 출발 주소(saddr)는 이 PC의 공인 IPv6라 저장소(공개)에 적지 않음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
