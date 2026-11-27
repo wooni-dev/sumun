@@ -25,8 +25,8 @@ $started = Get-Date
 try {
   Start-Sleep -Seconds 2
   # 프록시 없이 curl 1회 — 이 PID의 기록을 찾는다(E726). 이름 찾기가 DNS-Client에 남는지(E727)
-  $p = Start-Process curl.exe -ArgumentList @('-s', '-o', 'NUL', '--noproxy', '*',
-         '-w', '%{size_download} %{remote_ip}', 'http://example.com/?sumun-net0') `
+  # 인자는 문자열 하나로(배열이면 Start-Process가 공백에서 나눠 -w 값이 깨짐 — 1회차 결함)
+  $p = Start-Process curl.exe -ArgumentList '-s -o NUL --noproxy * -w "%{size_download} %{remote_ip}" http://example.com/?sumun-net0' `
        -RedirectStandardOutput $curlOut -NoNewWindow -PassThru -Wait
   $curlPid = $p.Id
   $rest = $Seconds - ((Get-Date) - $started).TotalSeconds
@@ -41,6 +41,16 @@ function Get-Data($e) {
   $h = @{}
   foreach ($d in ([xml]$e.ToXml()).Event.EventData.Data) { $h[$d.Name] = $d.'#text' }
   return $h
+}
+
+# IPv4 주소는 숫자(첫 바이트가 낮은 자리), 포트는 바이트가 뒤집혀 기록됨(1회차에서 example.com 주소·80으로 대조)
+function Format-Addr($v) {
+  if ($v -match '^\d+$') { return (([BitConverter]::GetBytes([uint32]$v)) -join '.') }
+  return $v
+}
+function Format-Port($v) {
+  if ($v -match '^\d+$') { $b = [BitConverter]::GetBytes([uint16]$v); return [BitConverter]::ToUInt16(@($b[1], $b[0]), 0) }
+  return $v
 }
 
 $events = Get-WinEvent -Path $etl -Oldest -ErrorAction SilentlyContinue
@@ -60,7 +70,7 @@ foreach ($e in $curlEv) {
   $d = Get-Data $e
   $size = [int64]$d['size']
   if ($e.Id -in 11, 27, 43, 59) { $recv += $size } elseif ($e.Id -in 10, 26, 42, 58) { $sent += $size }
-  if ($d['daddr']) { $dests[$d['daddr']] = 1 }
+  if ($d['daddr']) { $dests["$(Format-Addr $d['daddr']):$(Format-Port $d['dport'])"] = 1 }
 }
 $lines.Add("--- curl PID 이벤트: count=$($curlEv.Count) recv_sum=$recv sent_sum=$sent daddr=$($dests.Keys -join ',')")
 $curlEv | Select-Object -First 3 | ForEach-Object {
@@ -71,13 +81,25 @@ $curlEv | Select-Object -First 3 | ForEach-Object {
 $pids = $net | ForEach-Object { (Get-Data $_)['PID'] } | Sort-Object -Unique
 $names = @{}; Get-Process | ForEach-Object { $names["$($_.Id)"] = $_.ProcessName }
 $lines.Add("--- 프로그램(PID) 수=$($pids.Count): " + (($pids | ForEach-Object { if ($names[$_]) { $names[$_] } else { "pid$_" } }) -join ', '))
+# 프로그램별 보낸·받은 합과 상대 수(화면에 보일 모양 미리 보기)
+$lines.Add("--- 프로그램별(이름 pid 보냄 받음 상대수)")
+$net | Group-Object { (Get-Data $_)['PID'] } | ForEach-Object {
+  $s = 0; $r = 0; $peer = @{}
+  foreach ($e in $_.Group) {
+    $d = Get-Data $e; $size = [int64]$d['size']
+    if ($e.Id -in 11, 27, 43, 59) { $r += $size } elseif ($e.Id -in 10, 26, 42, 58) { $s += $size }
+    if ($d['daddr']) { $peer[(Format-Addr $d['daddr'])] = 1 }
+  }
+  $nm = if ($names[$_.Name]) { $names[$_.Name] } else { "pid$($_.Name)" }
+  [pscustomobject]@{ n = $nm; p = $_.Name; s = $s; r = $r; c = $peer.Count }
+} | Sort-Object r -Descending | ForEach-Object { $lines.Add("{0} {1} sent={2} recv={3} peers={4}" -f $_.n, $_.p, $_.s, $_.r, $_.c) }
 
 # DNS(E727)
 $lines.Add("--- DNS-Client Id별 수")
 $dns | Group-Object Id | Sort-Object Name | ForEach-Object { $lines.Add("id=$($_.Name) count=$($_.Count)") }
 $ex = @($dns | Where-Object { (Get-Data $_)['QueryName'] -like '*example.com*' })
 $lines.Add("--- example.com DNS 이벤트 count=$($ex.Count)")
-$ex | Select-Object -First 4 | ForEach-Object {
+$ex | Where-Object { $_.Id -eq 3008 -or $_.Id -eq 3020 } | Select-Object -First 4 | ForEach-Object {
   $d = Get-Data $_; $lines.Add("id=$($_.Id) pid=$($_.ProcessId) QueryName=$($d['QueryName']) QueryResults=$($d['QueryResults'])")
 }
 
