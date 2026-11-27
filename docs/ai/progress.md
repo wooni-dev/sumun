@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-28(열여섯 번째 세션): **[NET-T] 끝** — 9ac67f4..e8cbf10, 병합 c6024b8. `node scripts/check-method.mjs --id NET-T`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-unchanged — 74af388 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-2 해석·합치기**(순수 Rust — 기록 재생 줄 꼴 {provider,id,header_pid,data}을 연결 줄로: N24·N25②·N26·N27·N28·N29·N30, D12·D13). 그 뒤 NET-3(LOCAL SERVICE 재측정 먼저)·NET-4·NET-5·NET-6.
 - 2026-11-28(열여섯 번째 세션): [NET-T] 테스트 f818a4f(E734 일치), E735 불일치(1회차 세션 종료로 중단, 2회차 app8-source가 NET-T.test.ts의 실제 U+202E 2곳을 잡음 + app7 흔들림). 사용자 "테스트 수정 허용"(2026-11-28) → 74af388(실제 글자 → `String.fromCharCode(0x202e)`). 수정 뒤 전체 실행(추가 실측) 종료 0·실패 0·NET 대기 3.
 - 2026-11-27(열다섯 번째 세션): **[NET-1] 끝** — 5f74cdb..ce30018, 병합 8385b66. `node scripts/check-method.mjs --id NET-1`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ test-first 1(실측만 — NET-0과 같음; 실측 노드의 test-first 취급은 방식 관찰 후보, 두 번째) [확인됨]. 다음: **NET-T 계획** — 통로(D1 이름 있는 파이프)·디버그 가짜 수집기(D8)·진짜 서비스 판정(D7)의 계약을 정하고 PKG-T 흐름 행동에 이어 붙임. LOCAL SERVICE(D4) 재측정은 NET-3 전.
 - 2026-11-27(열다섯 번째 세션): [NET-1] 실측 끝(사용자 "실행해" — UAC 예). DNS 가짜 이벤트는 들어오지만 머리 PID가 쓴 프로그램, Kernel-Network 가짜는 일반 권한 등록 거부, curl 시작 이름 얻음, 세션은 만든 프로세스가 끝나도 남음, LOCAL SERVICE 판정 못함(재측정 필요). 다음: NET-T 계획(통로·가짜 수집기 계약 정하기).
