@@ -4,6 +4,9 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-27(열다섯 번째 세션): 사용자 "window용 프로그램 빌드해서 설치 실행해" → `cargo tauri build` 성공(설치 파일 2026-11-27 10:12, 3,822,402바이트), `sumun_0.1.0_x64-setup.exe /S` 종료 0 → `C:\Program Files\sumun`, 실행 → 127.0.0.1·::1:8080 받음, `curl -x http://127.0.0.1:8080 http://example.com` → 200 [확인됨]. 시스템 프록시·브라우저 프록시 설정 없음(읽기만) [확인됨].
+- 2026-11-27(열다섯 번째 세션): **목표 넓힘(사용자 결정)** — "그냥 말그대로 현재 pc가 인터넷과 요청을 주고 받는 모든 건 모니터링 되야해" → 선택 "(가) Windows 내장 기록 (Recommended)". 새 큰 단위 [NET], 첫 작은 단위 **[NET-0] 실측** 시작(`feat/NET-0`). 목표 = 이 PC에서 프록시 밖 연결이 무엇까지 보이는지 / 범위 = purpose-tree.md·progress.md·`scripts/probe/net0-{table,etw}.ps1`·`docs/for-me/NET-0.md` / 하지 않을 것 = 제품 소스, 관리자 권한 실행(사용자가).
+  - **사용자 확인 대기**: 관리자 PowerShell에서 `scripts/probe/net0-etw.ps1` 실행(E726~E728).
 - **세션 종료(2026-11-27, 열네 번째 세션)**. 브랜치 `main`. 이번 세션: INFRA-32~36 끝(모두 병합), 전체 정리 문서 `docs/for-me/PROJECT-OVERVIEW.md`(33f1f21, `[REPORT-OVERVIEW]`), 사용자 "push 해"(2026-11-24) → `git push origin main`(107825e..33f1f21)·`git push origin node-final` [확인됨: ls-remote]. 저장소 `wooni-dev/sumun`은 **공개(PUBLIC)**. 정리 문서를 `D:\secretary\ai-research\sumun-PROJECT-OVERVIEW.md`로 복사(그 저장소에 커밋 안 함 — 사용자 결정 대기).
   - **다음 세션 첫 일**: 사용자 "다음 세션에서 빌드 돌려줘"(2026-11-27) → `cargo tauri build`로 최신 설치 파일 만들기(`target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` — 지금 것은 2026-11-22 오전 4:24, PKG-5~7 전일 수 있음 [추측]). 빌드만 — 설치(UAC)·시스템 프록시 변경은 사용자.
   - 그 뒤 후보: 남는 `%TEMP%\sumun-app-*` 정리, `_direct.mjs`·`_single.mjs`·`_nav.mjs` 설정 폴더 임시로("테스트 수정 허용"), W14·W17·W22(c), 방식 관찰 O번호 후보(INFRA-36 허용이 새 테스트보다 먼저 옴, INFRA의 사례 재배정을 올릴 곳), MAC(Mac 필요).
@@ -2146,6 +2149,20 @@
   - E722 일치: `npm test -- test/core/infra36-app.test.ts test/core/core4b-app.test.ts test/core/core1-app.test.ts` → 9/9(last-run 2026-11-23T14:10:16.311Z UTC).
   - **E723 일치(1회차)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-36-1.log"` → 종료 0, total 830, failed 0, bigTodo {}, Rust 214/0(last-run 2026-11-23T14:34:33.015Z UTC, full true, 코드 = 90a7cea) [확인됨].
   - 추가 실측(계획 밖): 전체 실행 뒤 `(Get-ChildItem $env:TEMP -Directory -Filter 'sumun-app-*').Count` → 17 [확인됨] — close 뒤 지우기가 실패한 임시 폴더가 남음(원인 [추측]: 웹뷰가 프로세스 종료 직후에도 파일을 잠금). 사용자 폴더가 아니라 %TEMP%라 목적(결정 12)은 지킴. 다음 후보: 실행기 끝에서 `sumun-app-*` 정리 또는 지우기 재시도.
+
+### [NET-0] 계획
+- 근거: 사용자 "그냥 말그대로 현재 pc가 인터넷과 요청을 주고 받는 모든 건 모니터링 되야해"(2026-11-27) → 선택 "(가) Windows 내장 기록 (Recommended)". 목적 나무 최종 목적·완료 조건·[NET] 가지를 이 커밋에서 바꿈(사용자 승인). 새 설계라 작게 먼저 시험(decisions 14행 4) — NET-0은 실측만, NET-T·하위 노드 설계는 결과 뒤.
+- 보안 사례(O10·O59): 제품 코드·보호 규칙을 바꾸지 않는 실측이라 사례 받지 않음. 관리자 권한 실행은 사용자가 직접(⑤ — "사용자 확인 대기"). NET-T 때 새 공격면(관리자 권한 수집기, 수집기↔화면 통로)의 사례를 받는다.
+- 테스트: 실측만이라 테스트 커밋 없음(제품 동작을 바꾸지 않음) — check-method의 test-first가 ❌/➖이면 그대로 기록한다.
+- 한 줄 보고: 목표 = 이 PC에서 프록시 밖 연결이 무엇까지 보이는지 확인 / 범위 = `docs/ai/purpose-tree.md`(최종 목적·완료 조건·[NET]·[NET-0]), `docs/ai/progress.md`, 새 `scripts/probe/net0-table.ps1`(일반 권한 — `Get-NetTCPConnection` 1초 폴링, curl 10회), 새 `scripts/probe/net0-etw.ps1`(관리자 권한 — `logman`으로 Microsoft-Windows-Kernel-Network·Microsoft-Windows-DNS-Client를 .etl에 15초, 그 사이 curl 1회, `Get-WinEvent`로 요약), `docs/for-me/NET-0.md` / 하지 않을 것 = 제품 소스(`src/`·`ui/`), 설치, 시스템 프록시·인증서, 관리자 권한 실행(사용자가)
+- 계획 전 확인(대화 안 — O17 명령 원문): `logman create trace sumun-probe -p Microsoft-Windows-Kernel-Network -rt -ets`(일반 권한) → "Access is denied." 종료 -2147024891, `whoami /groups` → BUILTIN\Administrators "Group used for deny only"(UAC로 걸러진 관리자 계정) [확인됨].
+- 미확인 항목(O13): 변화 없음(남은 것 모두 세션 밖 조건).
+- 예상 [추측]:
+  - E724: `powershell -File scripts/probe/net0-table.ps1`(일반 권한) → 30초 동안 원격이 루프백·사설이 아닌 Established TCP 연결의 프로그램 3개 이상, 서로 다른 원격 주소 5개 이상. 판정: 둘 다 넘으면 일치.
+  - E725 [탐색]: 같은 실행 중 `curl.exe http://example.com` 10회(짧은 연결) → 1초 폴링이 curl.exe 연결을 잡은 횟수.
+  - E726: `powershell -File scripts/probe/net0-etw.ps1`(사용자가 관리자 PowerShell에서) → curl.exe PID의 TCP 송수신 이벤트 1개 이상, 받은 크기 합 ≥ curl `size_download`. 판정: 둘 다면 일치.
+  - E727 [탐색]: 같은 실행에서 DNS-Client 이벤트에 `example.com` 질의·답 주소가 있는지, 그 주소가 E726의 원격 주소와 같은지.
+  - E728 [탐색]: 같은 15초의 Kernel-Network 이벤트 수와 프로그램 수(수집 부하 감).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
