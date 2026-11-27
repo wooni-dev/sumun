@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-27(열다섯 번째 세션): [NET-1] 실측 끝(사용자 "실행해" — UAC 예). DNS 가짜 이벤트는 들어오지만 머리 PID가 쓴 프로그램, Kernel-Network 가짜는 일반 권한 등록 거부, curl 시작 이름 얻음, 세션은 만든 프로세스가 끝나도 남음, LOCAL SERVICE 판정 못함(재측정 필요). 다음: NET-T 계획(통로·가짜 수집기 계약 정하기).
+- 2026-11-27(열다섯 번째 세션): **NET 수집기 권한 방식 결정** — 사용자 "(가)로 진행해" → (가) 설치 때 작은 Windows 서비스가 ETW 수집, 일반 권한 앱이 서비스에서 기록을 받음. O10: 별도 컨텍스트 검토 에이전트에게 NET 사례 받음(`docs/ai/net-cases.md` — F1~F22, N1~N40(치명 3·높음 18·중간 17·낮음 2), D1~D15, 배정 제안. 해결안은 주지 않음 — 요구·사용자가 고른 구조·읽을 파일만). 검토자 D15 추천대로 관리자 실측을 NET-T 앞에 → **[NET-1] 실측** 시작(`feat/NET-1`). NET-0이 %TEMP%에 남긴 파일 4개(N38) 지움 [확인됨: 남은 수 0].
 - 2026-11-27(열다섯 번째 세션): **[NET-0] 끝** — b68b71f..e76a393, 병합 6f1d87a. `node scripts/check-method.mjs --id NET-0`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), **❌ test-first 1** — 실측만 하는 노드라 테스트 커밋 없음(계획 커밋에 미리 적음; 실측 노드를 test-first에서 어떻게 볼지는 방식 관찰 후보) [확인됨]. 다음: **NET 설계 결정 — 수집기 권한 방식**((가) 설치 때 서비스 / (나) 켤 때마다 UAC / (다) Performance Log Users 그룹, `docs/for-me/NET-0.md` "다음 결정") → 사용자 확인 뒤 NET-T(O10 사례 — 관리자 권한 수집기·수집기↔화면 통로는 새 공격면).
 - 2026-11-27(열다섯 번째 세션): 사용자 "window용 프로그램 빌드해서 설치 실행해" → `cargo tauri build` 성공(설치 파일 2026-11-27 10:12, 3,822,402바이트), `sumun_0.1.0_x64-setup.exe /S` 종료 0 → `C:\Program Files\sumun`, 실행 → 127.0.0.1·::1:8080 받음, `curl -x http://127.0.0.1:8080 http://example.com` → 200 [확인됨]. 시스템 프록시·브라우저 프록시 설정 없음(읽기만) [확인됨].
 - 2026-11-27(열다섯 번째 세션): **목표 넓힘(사용자 결정)** — "그냥 말그대로 현재 pc가 인터넷과 요청을 주고 받는 모든 건 모니터링 되야해" → 선택 "(가) Windows 내장 기록 (Recommended)". 새 큰 단위 [NET], 첫 작은 단위 **[NET-0] 실측** 시작(`feat/NET-0`). 목표 = 이 PC에서 프록시 밖 연결이 무엇까지 보이는지 / 범위 = purpose-tree.md·progress.md·`scripts/probe/net0-{table,etw}.ps1`·`docs/for-me/NET-0.md` / 하지 않을 것 = 제품 소스, 관리자 권한 실행(사용자가).
@@ -2175,6 +2177,30 @@
     - **E727 [탐색]**: DNS-Client id 3008(질의 끝남)에 `pid=8896 QueryName=example.com QueryResults=2606:4700:10::ac42:93f3;2606:4700:10::6814:179a;`와 A 답 `172.66.147.243;104.20.23.154;` — curl이 연결한 주소가 그 답 안에 있음 [확인됨]. DNS 이벤트에 **물어본 프로그램의 PID**가 있어 "프로그램별 주소 → 이름"을 맞출 수 있다 [추측: 다른 프로그램도 같을지는 NET 설계 때 확인]. 같은 질의를 DNS 서비스(pid 2796 svchost)가 id 3020으로도 남김.
     - **E728 [탐색]**: 15초에 Kernel-Network 이벤트 2292개(초당 약 150), 프로그램(PID) 12개. 1회차는 Id 43(UDP 받음 IPv4)이 1767개로 대부분 [확인됨].
     - 결과에서 IPv6 주소는 `daddr=2606…AC4293F3`처럼 16바이트 16진 글자로 나옴 → Format-Addr가 IPv6를 풀지 않음(NET 설계 때). "프로그램별" 줄은 비어 나옴(스크립트 결함 — 판정 대상 아님, 원인 미조사). 원본 결과 파일의 출발 주소(saddr)는 이 PC의 공인 IPv6라 저장소(공개)에 적지 않음.
+
+### [NET-1] 계획
+- 근거: 사용자 "(가)로 진행해"(2026-11-27 — 설치 때 서비스). 검토 사례 `docs/ai/net-cases.md`(이 커밋에 넣음, 검토 에이전트의 읽기만 하는 실험 `scripts/probe/net-review/net-review-readonly.ps1`도). 결정 D1~D15는 추천대로(자율 승인 — NET 보고서 결정 항목에 올림). D15 (가): 가짜 ETW 이벤트를 첫 구현 전에 관리자 실측.
+- 보안 사례(O10·O59): 이 노드는 실측만이고 사례는 큰 단위 때 받은 것(N25①·D4·F20·N30)을 쓴다 — 이미 이 노드에 배정됐고(net-cases §3 "실측 노드") 새 공격면을 만들지 않는다. 단 실측 중 PC를 잠깐 바꾸는 것: 15초 ETW 세션, **임시 예약 작업 `sumun-net1-ls`(LOCAL SERVICE 계정으로 logman 한 번, 끝나면 지움)** — 사용자 확인 뒤 실행.
+- 테스트: 실측만이라 테스트 커밋 없음(NET-0과 같음 — test-first ❌ 예상).
+- 한 줄 보고: 목표 = 서비스 설계 전에 ETW의 믿을 수 있는 범위와 서비스 계정 가능성 확인 / 범위 = `docs/ai/purpose-tree.md`(NET-1~6), `docs/ai/progress.md`, `docs/ai/net-cases.md`, `scripts/probe/net-review/net-review-readonly.ps1`, 새 `scripts/probe/net1-fake-writer.ps1`(일반 권한 — .NET EventProvider로 DNS-Client·Kernel-Network GUID에 표식 이벤트), 새 `scripts/probe/net1-etw.ps1`(관리자 — 세 공급자 기록·LOCAL SERVICE 예약 작업·세션 남음 확인, 끝에 자기 파일 지움), `docs/for-me/NET-1.md` / 하지 않을 것 = 제품 소스, 서비스 등록, 그룹 구성원 변경, 설치
+- 미확인 항목(O13): 변화 없음(세션 밖 조건).
+- 방식 규칙(N38·N40): 실측 스크립트는 끝에 .etl·공급자 파일을 지우고, 결과에 이 PC 주소를 내지 않는다(예시 주소는 192.0.2.x·example.com만).
+- 예상 [추측]:
+  - E729 [탐색]: 일반 권한 `net1-fake-writer.ps1`이 DNS-Client GUID로 쓴 표식 이벤트(`sumun-fake`)가 관리자 세션에 들어오는 개수, 그 이벤트 머리의 ProcessId가 writer PID인지.
+  - E730 [탐색]: 같은 writer가 Kernel-Network GUID로 쓴 가짜 받음 이벤트(Id 11, 내용 PID=4242·size=123456789)가 세션에 들어오는 개수.
+  - E731: Microsoft-Windows-Kernel-Process(0x10)에서 curl PID의 프로세스 시작 이벤트 ImageName이 `curl.exe`로 끝남. 판정: 그런 이벤트 1개 이상이면 일치.
+  - E732 [탐색]: LOCAL SERVICE 계정 예약 작업의 `logman create trace … -ets` 결과(성공/거부 문구).
+  - E733: `logman create trace … -ets`(logman 프로세스는 끝남) 뒤 `logman query -ets`에 그 세션이 있음 = 만든 프로세스가 끝나도 세션이 남음(F20). 판정: 있으면 일치.
+- 실측:
+  - 추가 실측(계획 밖, 95788b9 판본): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\probe\net1-fake-writer.ps1 -Seconds 2`(일반 권한, sumun 세션 없음) → Kernel-Network GUID로 EventProvider 만들기 "Access is denied", DNS-Client는 dns_enabled_ticks=4·dns_write_ok=4 — 시스템의 다른 세션이 이미 DNS-Client를 켜 두고 있음 [확인됨]. 고침 3887c6f(O76).
+  - 본 실측(사용자 "실행해" 2026-11-27, 3887c6f 판본): ① `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net1-fake-writer.ps1 -Seconds 45`(일반 권한, 백그라운드) → `writer_pid=16868`, `dns_enabled_ticks=88 dns_write_ok=88 dns_msg_ok=88`, `kn_register_error=Access is denied kn_enabled_ticks=0 kn_write_ok=0` ② `Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\secretary\sumun\scripts\probe\net1-etw.ps1' -Wait -PassThru`(UAC 예) → 종료 0. 이벤트: Kernel-Network 2950, DNS-Client 94, Kernel-Process 10 [확인됨].
+    - **E729 [탐색]**: `dns_fake_events=62` — 일반 권한 writer가 DNS-Client 이름으로 쓴 `QueryName=sumun-fake.example QueryResults=192.0.2.66;`(Id 3008)이 진짜처럼 해석되어 들어옴. **머리 ProcessId는 writer(16868)** [확인됨]. → DNS 이름은 아무 프로그램이 꾸밀 수 있지만 머리 PID가 꾸민 프로그램을 가리킨다. D12 (가)(같은 PID가 찾은 이름만)라면 꾸민 프로그램은 자기 연결의 이름만 바꿀 수 있다 [추측].
+    - **E730 [탐색]**: `kn_fake_events=0` — 일반 권한은 Kernel-Network 이름으로 등록 자체가 거부됨 [확인됨].
+    - 같은 실행: curl의 Kernel-Network 이벤트 6개의 머리 PID는 모두 4(System), `kn_header_pid_equals_content_pid=788 of 2950` [확인됨] → Kernel-Network는 **내용의 PID 칸**이 프로그램이고 머리 PID는 믿을 근거가 아니다(DNS-Client와 반대). 가짜를 등록할 수 없어 내용 PID를 믿어도 된다 [추측: 관리자 프로그램은 등록할 수 있을 수 있음 — 관리자 악성은 범위 밖].
+    - **E731 일치**: `kp_start_events=5 curl_start_events=1`, `ImageName=\Device\HarddiskVolume4\Windows\System32\curl.exe` [확인됨] — 0.14초 프로그램도 시작 이벤트로 이름(장치 경로 꼴)을 얻음.
+    - **E732 [탐색]**: `local_service: (결과 파일 없음)` — LOCAL SERVICE 예약 작업이 `C:\Windows\Temp`에 결과를 남기지 못함. 작업이 실행되지 않았는지, 그 계정이 그 폴더에 못 썼는지 모름 [확인됨: 파일 없음 / 원인 미상]. D4(낮은 서비스 계정) 판단은 NET-3 전에 다시 잰다.
+    - **E733 일치**: `session_alive_after_logman_exit=True` [확인됨].
+    - 정리(N38): `cleanup task_left=False sessions_left=False`, 뒤에 `Get-ChildItem $env:TEMP -Filter 'sumun-net1*'` → 결과 파일 지운 뒤 0, `Get-ScheduledTask -TaskName sumun-net1-ls` → 없음 [확인됨]. 결과에 이 PC 주소 없음(N40).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
