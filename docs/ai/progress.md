@@ -4,6 +4,10 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-27, 열네 번째 세션)**. 브랜치 `main`. 이번 세션: INFRA-32~36 끝(모두 병합), 전체 정리 문서 `docs/for-me/PROJECT-OVERVIEW.md`(33f1f21, `[REPORT-OVERVIEW]`), 사용자 "push 해"(2026-11-24) → `git push origin main`(107825e..33f1f21)·`git push origin node-final` [확인됨: ls-remote]. 저장소 `wooni-dev/sumun`은 **공개(PUBLIC)**. 정리 문서를 `D:\secretary\ai-research\sumun-PROJECT-OVERVIEW.md`로 복사(그 저장소에 커밋 안 함 — 사용자 결정 대기).
+  - **다음 세션 첫 일**: 사용자 "다음 세션에서 빌드 돌려줘"(2026-11-27) → `cargo tauri build`로 최신 설치 파일 만들기(`target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` — 지금 것은 2026-11-22 오전 4:24, PKG-5~7 전일 수 있음 [추측]). 빌드만 — 설치(UAC)·시스템 프록시 변경은 사용자.
+  - 그 뒤 후보: 남는 `%TEMP%\sumun-app-*` 정리, `_direct.mjs`·`_single.mjs`·`_nav.mjs` 설정 폴더 임시로("테스트 수정 허용"), W14·W17·W22(c), 방식 관찰 O번호 후보(INFRA-36 허용이 새 테스트보다 먼저 옴, INFRA의 사례 재배정을 올릴 곳), MAC(Mac 필요).
+  - **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③), ai-research 사본 커밋 여부.
 - 2026-11-23(열네 번째 세션): **[INFRA-36] 끝** — PKG 결정 12(launchApp 임시 LOCALAPPDATA). 7e6379c..365331c, 병합 016d98c. `node scripts/check-method.mjs --id INFRA-36`(병합 직후) → ✅ 10개, ⚠ 허용됨 1(test-edits — 90a7cea 허용 기록 안), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음 후보: `%TEMP%\sumun-app-*` 남는 폴더 정리, `_direct.mjs`·`_single.mjs`·`_nav.mjs`의 설정 폴더도 임시로(결정 12 확장 — "테스트 수정 허용"), W14·W17·W22(c). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
 - 2026-11-23(열네 번째 세션): **[INFRA-35] 끝** — 627e97d..03dd053, 병합 99b7c77. 사용자 "설정 수정 허용"(2026-11-23, 병합 전 새 창) 안에서 checkout·병합. `node scripts/check-method.mjs --id INFRA-35`(병합 직후) → ✅ 12개, ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: 결정 12 launchApp 임시 폴더("테스트 수정 허용"), W14·W17·W22(c). 흔들림 관찰: `test/core/query.rs` n10(1회 — 둘째 줄이면 O65 작은 단위). **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③).
 - 2026-11-23(열네 번째 세션): [INFRA-35] 시작 — `feat/INFRA-35`, 사용자 "이어서 해". W30 기존 빈틈(묶음 D) 막기. 계획 627e97d·테스트 1eb68d8(E716·E717 일치)·실측 6d2e034까지. 구현 e68fedd(E718·E719 일치), E720 일치(2회차), 문서 커밋까지.
