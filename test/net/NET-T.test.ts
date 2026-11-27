@@ -128,6 +128,8 @@ const tcp = (id, pid, addr, port, size) => ({ provider: 'Microsoft-Windows-Kerne
   data: { PID: String(pid), size: String(size), daddr: ip4(addr), saddr: ip4('192.0.2.200'), dport: be16(port), sport: be16(50000 + (pid % 1000)) } });
 const conn = (pid, addr, port, sent, recv) => [tcp(12, pid, addr, port, 0), tcp(10, pid, addr, port, sent), tcp(11, pid, addr, port, recv)];
 const IMG = (name) => `\\Device\\HarddiskVolume9\\Test\\${name}`;
+// 오른쪽→왼쪽 뒤집기(U+202E). 소스에 실제 글자를 두지 않는다(APP-8 결정 11 — app8-source 검사)
+const RLO = String.fromCharCode(0x202e);
 
 // 목적지 http 서버
 async function dest() {
@@ -256,12 +258,12 @@ test('NET 수집기 없음·표시: 수집기가 없으면 UAC 창 없이 "수�
     await waitFor(async () => (await mainRows(m)).some((t) => t.includes('/no-collector')), 5000, 'HTTP 줄 그대로');
     // 수집기가 뒤에 뜨면 붙고, 숨은 문자(U+202E)·표식 이름은 글자로(N32·N33)
     col = replay(collectorExe(), pipe, [
-      proc(5200, IMG('gpj.‮exe.txt')), dns(5200, '<img src=x onerror=alert(1)>.example', '192.0.2.40;'), ...conn(5200, '192.0.2.40', 80, 10, 20),
+      proc(5200, IMG(`gpj.${RLO}exe.txt`)), dns(5200, '<img src=x onerror=alert(1)>.example', '192.0.2.40;'), ...conn(5200, '192.0.2.40', 80, 10, 20),
     ]);
     await waitFor(async () => (await netState(m)).includes('연결됨'), 30000, '뒤에 뜬 수집기에 붙음');
     const row = await waitFor(async () => (await conns(m)).find((c) => c.sent === '10' && c.recv === '20'), 10000, '숨은 문자 이름 줄');
     assert.ok(row.text.includes('⟨U+202E⟩'), `숨은 문자 표시: ${row.text}`);
-    assert.equal(row.text.includes('‮'), false, '숨은 문자 원래 글자는 화면에 없음');
+    assert.equal(row.text.includes(RLO), false, '숨은 문자 원래 글자는 화면에 없음');
     assert.ok(row.text.includes('<img src=x onerror=alert(1)>'), `표식 이름은 글자 그대로: ${row.text}`);
     assert.equal(row.tags, 0, '줄 안에 img·script 요소 0');
     assert.equal(await m.ev('document.querySelectorAll("[data-conn] img, [data-conn] script").length'), 0, '전체 연결 줄 어디에도 img·script 0');
