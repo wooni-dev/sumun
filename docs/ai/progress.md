@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-28(열여섯 번째 세션): [NET-T] 테스트 f818a4f(E734 일치), E735 불일치(1회차 세션 종료로 중단, 2회차 app8-source가 NET-T.test.ts의 실제 U+202E 2곳을 잡음 + app7 흔들림). 사용자 "테스트 수정 허용"(2026-11-28) → 74af388(실제 글자 → `String.fromCharCode(0x202e)`). 수정 뒤 전체 실행(추가 실측) 종료 0·실패 0·NET 대기 3.
 - 2026-11-27(열다섯 번째 세션): **[NET-1] 끝** — 5f74cdb..ce30018, 병합 8385b66. `node scripts/check-method.mjs --id NET-1`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ test-first 1(실측만 — NET-0과 같음; 실측 노드의 test-first 취급은 방식 관찰 후보, 두 번째) [확인됨]. 다음: **NET-T 계획** — 통로(D1 이름 있는 파이프)·디버그 가짜 수집기(D8)·진짜 서비스 판정(D7)의 계약을 정하고 PKG-T 흐름 행동에 이어 붙임. LOCAL SERVICE(D4) 재측정은 NET-3 전.
 - 2026-11-27(열다섯 번째 세션): [NET-1] 실측 끝(사용자 "실행해" — UAC 예). DNS 가짜 이벤트는 들어오지만 머리 PID가 쓴 프로그램, Kernel-Network 가짜는 일반 권한 등록 거부, curl 시작 이름 얻음, 세션은 만든 프로세스가 끝나도 남음, LOCAL SERVICE 판정 못함(재측정 필요). 다음: NET-T 계획(통로·가짜 수집기 계약 정하기).
 - 2026-11-27(열다섯 번째 세션): **NET 수집기 권한 방식 결정** — 사용자 "(가)로 진행해" → (가) 설치 때 작은 Windows 서비스가 ETW 수집, 일반 권한 앱이 서비스에서 기록을 받음. O10: 별도 컨텍스트 검토 에이전트에게 NET 사례 받음(`docs/ai/net-cases.md` — F1~F22, N1~N40(치명 3·높음 18·중간 17·낮음 2), D1~D15, 배정 제안. 해결안은 주지 않음 — 요구·사용자가 고른 구조·읽을 파일만). 검토자 D15 추천대로 관리자 실측을 NET-T 앞에 → **[NET-1] 실측** 시작(`feat/NET-1`). NET-0이 %TEMP%에 남긴 파일 4개(N38) 지움 [확인됨: 남은 수 0].
@@ -2203,6 +2204,30 @@
     - **E733 일치**: `session_alive_after_logman_exit=True` [확인됨].
     - 정리(N38): `cleanup task_left=False sessions_left=False`, 뒤에 `Get-ChildItem $env:TEMP -Filter 'sumun-net1*'` → 결과 파일 지운 뒤 0, `Get-ScheduledTask -TaskName sumun-net1-ls` → 없음 [확인됨]. 결과에 이 PC 주소 없음(N40).
 
+### [NET-T] 계획
+- 근거: 사용자 "이어서 진행해"(2026-11-27). NET 큰 단위 시작 — 큰 단위 테스트 먼저(O33). 사례 `docs/ai/net-cases.md` §3 "NET-T에 넣을 것"(N1·N30·N32·N33·N34·N36·N37), 결정 D1·D7·D8·D10·D12·D14 추천대로(자율 승인).
+- 보안 사례(O10·O59): 큰 단위 때 받은 사례(net-cases, 2026-11-27)를 쓴다 — NET-T는 테스트만 만들고 새 공격면을 만들지 않음.
+- 다시 할 행동(O42): PKG-T 흐름 행동 = 웹뷰 폴더가 `%LOCALAPPDATA%\sumun\webview`, 평문 POST(쿼리 표식)→main·위젯 줄(쿼리 숨김), CONNECT 줄, 위젯 멈춤→그대로→재개→+1, 자동 감지만이면 경고 없음. 먼저 끝난 하위 노드 NET-0·NET-1(O70)은 실측만이라 사용자 행동이 없다.
+- **계약(바꿀 땐 NET 보고서 결정 항목)**:
+  - 수집기 실행 파일: Cargo bin `sumun-collector`(NET-3). 디버그 빌드에서만 `--replay=<파일> --pipe=<이름>` — ETW 대신 파일의 JSON 줄(`{"provider","id","header_pid","data":{…}}` — net0/net1 실측과 같은 칸·같은 숫자 꼴: IPv4는 첫 바이트가 낮은 자리 숫자, 포트는 바이트 뒤집힘)을 붙은 앱에 차례로 보내고, 파일에 덧붙는 줄도 이어 보냄.
+  - 앱: 디버그 빌드에서만 환경 변수 `SUMUN_TEST_COLLECTOR_PIPE=<파이프 이름>`(릴리스는 무시 — N13은 NET-4). 상대 파이프 서버의 실행 파일이 앱 옆의 `sumun-collector.exe`가 아니면 믿지 않음(D7 디버그판). 붙지 못하면 다시 시도(30초 안에 붙음).
+  - 화면(main): `[data-net-state]` 글자에 "연결됨" / "수집기 없음" / "수집기 확인 실패"(가짜가 보낸 글자를 되비추지 않음). 전체 연결 줄 `[data-conn]`(HTTP 줄 `[data-flow]`와 다른 요소) — 속성 `data-prog`(실행 파일 이름), `data-peer`(같은 PID가 찾은 이름 또는 주소 + `:포트`), `data-sent`·`data-recv`(바이트). 글자는 숨은 문자 표시(⟨U+XXXX⟩), 요소 안에 img·script 없음. 127.0.0.1·::1 상대는 숨김(D10). 위젯 멈춤 = 전체 연결도 멈춤(D14).
+- 대기 파일 P(INFRA-9·19): `ui/net.js` — 마지막 작은 단위 NET-6(화면)이 만든다. 목적 나무 NET-T 줄에 적음.
+- 한 줄 보고: 목표 = NET 사용자 흐름을 처음부터 끝까지 시험하는 큰 단위 테스트 / 범위 = 새 `test/net/NET-T.test.ts`(테스트 3개: NET 흐름·NET 가짜 수집기·NET 수집기 없음과 표시 — 도우미 launch·buildBoth·replay 줄 만들기는 파일 안), `docs/ai/purpose-tree.md`(NET-T 줄·대기 파일), `docs/ai/progress.md` / 하지 않을 것 = 제품 소스, 서비스 등록, 관리자 실행
+- 미확인 항목(O13): 변화 없음(세션 밖 조건).
+- 예상 [추측]:
+  - E734: 테스트 커밋 전 `npm run test:red -- test/net/NET-T.test.ts` → tests 3 / todo 3, 모두 AssertionError, 오류 0 — (1) PKG-T 행동은 통과하고 "수집기 실행 파일(sumun-collector) 빌드"에서 실패 (2) "수집기 확인 실패" 상태 기다리기에서 실패 (3) "수집기 없음" 상태 기다리기에서 실패. 판정: 셋 다 그 자리의 AssertionError·오류 0이면 일치.
+  - E735: 테스트 커밋 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-T-<n>.log"` → **최대 2번 중 한 번** 종료 0, "큰 단위 대기(todo)" NET 실패 3, 그 밖 실패 0(환경 실패·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+- 실측:
+  - **E734 일치**(f818a4f 테스트 커밋 메시지): tests 3 / todo 3, AssertionError 3·오류 0 — 정한 세 자리(last-run 2026-11-27T03:04:24.489Z UTC).
+  - E735 1회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-T-1.log"`(백그라운드) — **세션이 끝나 중간에 멈춤**(로그 1,117줄·마지막 요약 없음, last-run은 그 전 실행 2026-11-27T03:04:58.934Z full false 그대로) → 환경 실패(단언 전), 판정에 안 씀.
+  - E735 2회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-T-2.log"` → 종료 1, total 833, failed 2, bigTodo NET 3(실패 3), Rust 214/0(last-run 2026-11-27T15:37:18.274Z UTC, full true) [확인됨]. 단언 실패 2:
+    - ① `test/app/app8-source.test.mjs` "결정 11: ui/·src/·test/ 소스에 숨은 문자 0" — `actual: [ 'test/net/NET-T.test.ts: U+202E U+202E' ]`. **O26 결함(범위 안 — 이 노드의 테스트 파일)**: NET-T.test.ts 259·264행에 이스케이프 `‮` 대신 **실제 U+202E 글자**가 들어감(Grep `\x{202E}` → 259행 `IMG('gpj.<U+202E>exe.txt')`, 264행 `row.text.includes('<U+202E>')`) [확인됨]. 작업자가 파일을 쓸 때 이스케이프가 글자로 바뀜 [추측: 쓰기 도구가 `‮`를 풀어 씀]. ② 재현 테스트는 기존 `app8-source`가 결함 코드(f818a4f)에서 실패한 위 기록으로 대신한다(O82 — 명령·출력 있음). ③ 고침: 두 곳을 `'‮'` 이스케이프로 — 기대값 그대로(O68 — 고친 뒤 NET-T는 같은 3개 대기 실패, app8-source 통과로 확인). 커밋된 테스트라 **사용자 "테스트 수정 허용" 필요**.
+    - ② `test/app/app7-app.test.ts` "X7·X8 실제 앱" — "상태 글자 x(12)가 URL 끝 x(314.38543701171875)보다 오른쪽"(줄 배치 단언). 단독 `npm test -- test/app/app7-app.test.ts` → 1/1 통과(7,730ms) [확인됨]. 제품 소스는 이 노드에서 안 바꿈 → 병렬 부하 흔들림으로 봄 [추측] — 흔들림 대장 첫 줄.
+  - **E735 불일치**: 정한 2번(1회차 환경 중단·2회차 단언 실패 2) 안에 실패 0이 없음. ①을 고친 뒤 전체 실행은 추가 실측(계획 밖)으로 적는다.
+  - **74af388 허용** — 사용자 메시지 원문 "테스트 수정 허용"(2026-11-28 채팅), `.claude/state/tests-unlock-log.jsonl` unlock at=1795794050922. O26 ③: NET-T.test.ts 실제 U+202E 2곳 → `String.fromCharCode(0x202e)`(기대값 그대로 — O68). 확인: `npm test -- test/app/app8-source.test.mjs test/net/NET-T.test.ts` → app8-source 1/1, NET-T 같은 세 자리 대기 실패(last-run 2026-11-27T15:42:41.105Z UTC).
+  - 추가 실측(계획 밖, 74af388 뒤): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-T-3.log"` → 종료 0, total 833, failed 0, 큰 단위 대기 NET 3(실패 3), Rust 214/0(last-run 2026-11-27T16:15:29.173Z UTC, full true) [확인됨]. app7-app도 통과.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
@@ -2210,6 +2235,7 @@
 | `test/wid/wid2b-app.test.ts` WP11 "줄 그대로" | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
 | `test/wid/wid4-app.test.ts` "쿼리·쌓임·갱신" 건수 | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app8-app.test.ts` "결정 1 실제 앱" | 2026-11-18 | 단언 | 1 | WID-5 E615 | WID-6 5dfcb7f에서 고침 |
+| `test/app/app7-app.test.ts` "X7·X8 실제 앱" 줄 배치(상태 글자 x가 URL 끝 x보다 오른쪽 — 12 vs 314) | 2026-11-27 | 단언 | 1 | NET-T E735 2회차 | 관찰 — 단독 1/1 통과 |
 | `test/core/CORE-T.test.ts` "CORE 시작 거절" | 2026-11-17 | 환경(EADDRINUSE) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/core/query.rs` n10 "tunnel-gone 응답 코드"(118행, 기대 502·실제 200) | 2026-11-23 | 단언 | 1 | INFRA-35 E720 1회차 | 관찰 — 단독 4/4 통과. 원인 [추측]: `closed_port()`로 고른 닫힌 포트를 병렬 실행 중 다른 프로세스가 열어 CONNECT가 성공 |
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
