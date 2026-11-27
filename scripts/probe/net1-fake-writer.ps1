@@ -8,7 +8,9 @@ Add-Type -AssemblyName System.Core
 $dnsGuid = [Guid]'1C95126E-7EEA-49A9-A3FE-A378B03DDB4D'   # Microsoft-Windows-DNS-Client
 $knGuid  = [Guid]'7DD42A49-5329-4832-8DFD-43D979153A88'   # Microsoft-Windows-Kernel-Network
 $dns = New-Object System.Diagnostics.Eventing.EventProvider $dnsGuid
-$kn  = New-Object System.Diagnostics.Eventing.EventProvider $knGuid
+# 95788b9 판본에서 Kernel-Network GUID 등록이 "Access is denied" → 실패를 기록하고 DNS만 계속 쓴다
+$kn = $null; $knError = ''
+try { $kn = New-Object System.Diagnostics.Eventing.EventProvider $knGuid } catch { $knError = $_.Exception.InnerException.Message }
 "$PID" | Set-Content -Encoding ascii (Join-Path $env:TEMP 'sumun-net1-writer.txt')
 
 # EventDescriptor(id, version, channel, level, opcode, task, keywords)
@@ -25,13 +27,13 @@ while ((Get-Date) -lt $end) {
     if ($dns.WriteEvent([ref]$dDesc, [object[]]@('sumun-fake.example', [uint32]1, [uint64]0, [uint32]0, '192.0.2.66;'))) { $okD++ }
     if ($dns.WriteMessageEvent('sumun-fake-msg', 4, 0)) { $okM++ }
   }
-  if ($kn.IsEnabled()) {
+  if ($kn -and $kn.IsEnabled()) {
     $enabledK++
     if ($kn.WriteEvent([ref]$kDesc, [object[]]@([uint32]4242, [uint32]123456789, $daddr, [uint32]0, [uint16]0x5000, [uint16]0x0100, [uint32]0, [uint64]0))) { $okK++ }
   }
   Start-Sleep -Milliseconds 500
 }
-$dns.Dispose(); $kn.Dispose()
+$dns.Dispose(); if ($kn) { $kn.Dispose() }
 "writer_pid=$PID seconds=$Seconds"
 "dns_enabled_ticks=$enabledD dns_write_ok=$okD dns_msg_ok=$okM"
-"kn_enabled_ticks=$enabledK kn_write_ok=$okK"
+"kn_register_error=$knError kn_enabled_ticks=$enabledK kn_write_ok=$okK"
