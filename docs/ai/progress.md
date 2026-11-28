@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-28(열일곱 번째 세션): **[NET-3] 문서** — 849beef..(문서 커밋). E743 불일치(실행기 분류), E744·E745(2회차)·E746 일치, E747 탐색. 허용 ff3b3f7, O26 결함 2건 고침. 다음: 병합 뒤 **NET-3b 실제 수집**(ETW 원천·서비스·LOCAL SERVICE·D2 — 관리자 실측은 사용자).
 - 2026-11-28(열일곱 번째 세션): **[NET-3] 시작** — `feat/NET-3`, 사용자 "진행해". 한 줄 보고: 목표 = 디버그 재생 수집기와 안전한 파이프 통로 / 범위 = 새 `src/core/collector.rs`·`src/core/pipe_server.rs`·`src/collector_main.rs`, `Cargo.toml`, 새 테스트 `test/net/net3_*.rs`·`net3-collector.test.ts`, 실측 `scripts/probe/net3-real.mjs` / 하지 않을 것 = 실제 ETW·서비스·다른 계정 거르기(새 NET-3b), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3-cases.md` M1~M20).
   - ~~사용자 확인 대기(테스트 수정 허용)~~ → 허용(2026-11-28) ff3b3f7. `test/net/net3_pipe.rs` p3·p8·p10의 클라이언트 열기가 231(바쁨)이면 WaitNamedPipe 뒤 다시 열게 — 기대값 그대로. 근거 진단 ab28f5d(다시 시도 없으면 200회 중 115~152회 231, 다시 시도하면 200/200). 같은 테스트 2회 연속 실패라 허용 전에는 다시 돌리지 않는다. 그 밖(E746 실측 일치)은 끝남.
 - **세션 종료(2026-11-28, 열다섯·열여섯 번째 세션 — 2026-11-27~28)**. 사용자: "다음 세션에서 이어서 할게". 브랜치 `main`(fc31c79 — NET-1b 병합 뒤 기록). GitHub push 안 함.
@@ -2302,6 +2303,9 @@
   - **O26 결함(범위 안)**: p8 "긍정 전제: 느린 쪽도 앞부분은 받음" 실패 — 느린 클라이언트를 끊을 때 `src/core/pipe_server.rs` `writer`가 `close()`(DisconnectNamedPipe + CloseHandle)를 불러 파이프에 남은 데이터(판 줄 포함)를 버린다 [추측: MS 문서 "DisconnectNamedPipe — 읽지 않은 데이터는 버려진다"]. 앱 입장에서는 끊기기 전에 이미 보낸 줄을 잃는다. ② 재현 테스트는 기존 p8이 결함 코드(ff3b3f7)에서 실패한 위 기록으로 대신한다(O82 — 명령·출력 있음). ③ 고침: 쓰기 스레드가 끝날 때는 DisconnectNamedPipe 없이 핸들만 닫는다(상한으로 판 줄 없이 끊는 연결은 그대로 Disconnect).
   - E745 1회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3-1.log"`(a738b7d) → 종료 1, total 878, failed 1(Rust 255 중 1), NET 대기 3(실패 3)(last-run 2026-11-28T08:25:00.073Z UTC, full true) [확인됨]. 단언 실패 1: `test/core/defense_regression.rs` `product_source_has_no_print_or_debug_macros`(240행 `assertion failed: !src.contains(m)`).
   - **O26 결함(범위 안)**: `src/collector_main.rs`가 오류 문구를 `eprintln!`으로 낸다 — 제품 코드에 print 계열 매크로 0(C30, 기록 내용이 stdout·stderr로 나가는 길 없음)을 어김. ② 재현은 기존 회귀 테스트가 결함 코드(a738b7d)에서 실패한 위 기록으로 대신(O82). ③ 고침: 문구 없이 종료 코드로만(2 = 인자 거부·실제 수집 없음, 3 = 파이프 열기 실패). 같은 모양 Grep `eprintln!|println!|dbg!\(` src → collector_main.rs 4곳만 [확인됨].
+  - **E745 일치(2회차)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3-2.log"`(c269c66) → 종료 0, total 878, failed 0, NET 대기 3(실패 3), Rust 255/0(last-run 2026-11-28T08:53:57.240Z UTC, full true) [확인됨]. 1회차 실패의 원인 기록(32709a4 — C30 결함)과 그 테스트 단독 통과(`npm test -- test/core/defense_regression.rs test/net/net3-collector.test.ts` 12/12, 08:26:25Z)가 있음(O65). 환경 실패 0·단언 실패 1(1회차)·0(2회차).
+  - 추가 실측(계획 밖, c269c66 — E746 뒤 제품 코드가 a738b7d·c269c66으로 바뀌어 다시 잼): `node scripts/probe/net3-real.mjs` → "결과: 모두 OK" — ①~④ 같음(릴리스 종료 2, 13~69ms), ⑤ 핸들·스레드 82·5 → 87·5(+5, 기준 +20 이하), 연결 200회 7,407ms·다시 시도 0, 64MiB 줄 작업 집합 +0.1MiB·뒤 정상 줄 받음 [확인됨].
+  - 계획과 달라진 점: NET-3b로 나눔(계획 커밋에 적음), 테스트 수정 허용 1건(ff3b3f7 — 231 바쁨 가정), O26 결함 2건(6a87433→a738b7d DisconnectNamedPipe가 남은 데이터를 버림, 32709a4→c269c66 eprintln!), 대기 인스턴스 둘·nudge(설계에 없던 것 — 연속 열기·끊긴 클라이언트 자리 비우기).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
