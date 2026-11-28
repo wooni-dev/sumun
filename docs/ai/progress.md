@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-28(열일곱 번째 세션): **[NET-3] 시작** — `feat/NET-3`, 사용자 "진행해". 한 줄 보고: 목표 = 디버그 재생 수집기와 안전한 파이프 통로 / 범위 = 새 `src/core/collector.rs`·`src/core/pipe_server.rs`·`src/collector_main.rs`, `Cargo.toml`, 새 테스트 `test/net/net3_*.rs`·`net3-collector.test.ts`, 실측 `scripts/probe/net3-real.mjs` / 하지 않을 것 = 실제 ETW·서비스·다른 계정 거르기(새 NET-3b), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3-cases.md` M1~M20).
 - **세션 종료(2026-11-28, 열다섯·열여섯 번째 세션 — 2026-11-27~28)**. 사용자: "다음 세션에서 이어서 할게". 브랜치 `main`(fc31c79 — NET-1b 병합 뒤 기록). GitHub push 안 함.
   - 이번에 한 것: Windows 설치 파일 빌드·설치·실행(사용자 "window용 프로그램 빌드해서 설치 실행해"), **목표 넓힘**(사용자 "그냥 말그대로 현재 pc가 인터넷과 요청을 주고 받는 모든 건 모니터링 되야해" → "(가) Windows 내장 기록", 수집 방식 "(가)로 진행해" — 설치 때 서비스), [NET-0]·[NET-1]·[NET-1b] 실측, NET 사례(`docs/ai/net-cases.md` N1~N40·D1~D15 — 추천대로 자율 승인), [NET-T] 큰 단위 테스트(허용 수정 74af388), [NET-2] 연결 줄 합치기(`src/core/netconn.rs`).
   - **다음 세션 첫 일: NET-3 서비스 실행 파일과 통로** — `sumun-collector` bin(디버그 `--replay=<파일> --pipe=<이름>` — NET-T 계약), 이름 있는 파이프(D1, 원격·낮은 무결성 거부, 첫 인스턴스만 — N2·N4·N5), 명령 거부(N8)·망가진 메시지(N9)·연결 상한(N10), 앱이 붙을 때만 수집(D5·N39), 다른 계정 연결 빼기(D2), 남은 세션 정리(N23), LOCAL SERVICE 전제(NET-1b). 새 공격면이 있으면 O59대로 판단해 계획에 적음.
@@ -2270,6 +2271,25 @@
   - **E741 [탐색]**: 약 4초 .etl 1,179,648바이트, 이벤트 9,948 — Kernel-Network 9,913, DNS-Client 28, Kernel-Process 6(curl 시작 1) [확인됨]. 세 공급자 모두 받음.
   - **E742 일치**: `task_left=False session_left=False dir_left=False temp_other_files=0`, 결과 파일 지운 뒤 `Get-ChildItem $env:TEMP -Filter 'sumun-net1b*'` → 0 [확인됨].
   - 뜻: D4 (나) "낮은 서비스 계정"이 가능 → NET-3 서비스는 LOCAL SERVICE(또는 그 계열 가상 계정 — NET-3에서 실제 서비스로 다시 확인)로. SYSTEM은 쓰지 않는다 [추측: 실제 서비스 등록 시 같은 권한인지 NET-5 설치 실측에서 확인].
+
+### [NET-3] 계획
+- 근거: 사용자 "진행해"(2026-11-28 — 다음 작업 NET-3). 결정 D1 (가) 이름 있는 파이프·D5 (나) 앱이 붙을 때만·D8 (가) 디버그 재생(NET-T 계약), NET-1b(LOCAL SERVICE 가능)에 이어서.
+- 보안 사례(O10·O59): 이 노드는 **새 공격면**(새 입력 경로 = 이름 있는 파이프, 새 바깥 출력 = 앱에 보내는 줄, 새 실행 파일)을 만든다 → 별도 컨텍스트 검토 에이전트에게 사례를 새로 받음: `docs/ai/net3-cases.md`(M1~M20·D-M1~D-M6, 이 커밋에 넣음). 실험 스크립트 `scripts/probe/net3-review/net3-pipe-probe.ps1`은 다음 `[NET-3] 실측` 커밋(O55). 큰 단위 사례 N2·N4·N5·N6·N8·N9·N10·N39도 이 노드에서 씀.
+- 결정(자율 승인 — NET 보고서 결정 항목): D-M1 (가) 재생은 처음 시작만 파일 처음부터, 다시 시작하면 그때 끝부터·늦게 붙은 앱은 붙은 뒤 줄만 / D-M2 (가) 서버→앱 한 방향(outbound) — 앱이 쓰는 길 없음 / D-M3 (나) 이름이 이미 있으면 내보내지 않고 1초마다 첫 인스턴스 다시 시도(인스턴스 추가로 대체하지 않음) / D-M4 (가) / D-M6 (가) Low는 자동(토큰 흉내), AppContainer는 사용자 실측(NET 보고서).
+- **NET-3b로 나눔**(재배정 — O28, NET 보고서 결정 항목): 실제 ETW 원천·서비스 실행(SCM)·LOCAL SERVICE·다른 계정 줄 거르기(D2)·계정마다 연결 상한(D-M5 (나))은 관리자·다른 계정 실측이 필요해 새 노드 NET-3b로. 큰 단위 사례 N3·N19·N20·N23, net3-cases M6·M7, M3·M11·M12의 실제 서비스 부분을 NET-3b로 옮긴다. 이 노드는 재생 원천만이라 릴리스 수집기는 "실제 수집 없음"으로 끝난다(종료 코드 2).
+- 정할 것(설계, [추측]):
+  - 새 `src/core/collector.rs`(OS를 부르지 않음): `parse_args(args, debug)`(릴리스는 인자 0개만, 디버그는 `--pipe=\.\pipe\sumun-<[A-Za-z0-9-]{1,64}>`·`--replay=<X:\…의 보통 파일>` 한 번씩, 릴리스 고정 이름 `\.\pipe\sumun-collector`는 디버그에서 거부), `LineSplitter`(`\n`으로 나눔·끝 `\r` 뺌·처음 BOM 뺌·64KiB 넘는 줄 버림·UTF-8 아님 버림·끝 조각은 다음 바이트까지 기다림), `event_line`(RawEvent로 엄격히 읽고 다시 써서 한 줄 — 날 제어 문자 0), `Hub`(원천 시작·멈춤을 클라이언트 0↔1에서, 세대 번호로 옛 원천 줄 무시, 연결 상한 8, 클라이언트마다 밀린 몫 상한 4MiB 넘으면 그 클라이언트만 끊김, 1초 동안 줄이 없으면 심장 박동 줄), 첫 줄 `{"sumun_collector":1}`·심장 박동 `{"hb":1}`.
+  - 새 `src/core/pipe_server.rs`(Windows): 모든 인스턴스를 `PIPE_ACCESS_OUTBOUND`·`PIPE_REJECT_REMOTE_CLIENTS`·겹침 I/O로, 첫 인스턴스만 `FILE_FLAG_FIRST_PIPE_INSTANCE`. SD = SYSTEM·자기 계정 FA, 인증된 사용자 읽기(+속성 쓰기)만, 무결성 표지 `S:(ML;;NWNRNX;;;ME)`. 연결을 받으면 **다음 인스턴스를 먼저 만든 뒤** 넘김(이름이 풀리는 틈 0 — M2). 상한을 넘는 연결은 첫 줄 없이 끊음. 클라이언트마다 쓰는 스레드(겹침 쓰기 + 끊을 때 CancelIoEx).
+  - 새 `src/collector_main.rs`(bin `sumun-collector`): 인자 → 재생 원천(100ms마다 덧붙은 바이트) → 파이프 서버. Cargo.toml `[[bin]]`과 windows-sys 기능 `Win32_System_Pipes`·`Win32_Storage_FileSystem`·`Win32_System_IO`·`Win32_Security_Authorization`(같은 판 — 새 크레이트 없음).
+- 한 줄 보고: 목표 = 디버그 재생 수집기와 안전한 파이프 통로(서비스 쪽) / 범위 = 새 `src/core/collector.rs`(parse_args·LineSplitter·event_line·Hub), 새 `src/core/pipe_server.rs`(serve·보안 설명자·다음 인스턴스 먼저·쓰기 스레드), `src/core/mod.rs`(두 모듈), 새 `src/collector_main.rs`(재생 원천·main), `Cargo.toml`(`[[bin]] sumun-collector`, windows-sys 기능 4개), 새 테스트 `test/net/net3_args.rs`·`test/net/net3_lines.rs`·`test/net/net3_hub.rs`·`test/net/net3_pipe.rs`·`test/net/net3-collector.test.ts`, 새 `scripts/probe/net3-real.mjs`(실제 클라이언트 실측), `scripts/probe/net3-review/net3-pipe-probe.ps1`(검토자 실험), 문서(`docs/ai/net3-cases.md`·`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/ai/map.md`·`docs/for-me/NET-3.md`) / 하지 않을 것 = 실제 ETW·서비스 등록·다른 계정 거르기(NET-3b), 앱 쪽 접속·화면(NET-4·6), netconn.rs 변경, 관리자 실행
+- 미확인 항목(O13): 변화 없음(세션 밖 조건). 새로: net-cases F14("파이프 기본 보안 Everyone 읽기")는 이 PC 일반 프로세스에서 G1과 다름 — net-cases.md는 고치지 않고 net3-cases G1을 따른다.
+- 테스트 주의: Rust 테스트는 `windows_sys`를 직접 쓴다(Low 토큰 흉내·SMB 경로 열기) — Mac에서는 테스트 묶음이 빌드되지 않는다 [추측] → MAC 때 범위 밖 문제로.
+- 예상 [추측]:
+  - E743: 테스트 커밋 전 stub(collector.rs 함수는 빈 값·Err, pipe_server `serve`는 바로 Err, collector_main은 바로 종료 코드 0)에서 `npm run test:red -- test/net/net3_args.rs test/net/net3_lines.rs test/net/net3_hub.rs test/net/net3_pipe.rs test/net/net3-collector.test.ts` → 새 테스트 모두 assertion 실패, 컴파일 오류 0·그 밖 패닉 0. 판정: 실패 수 = 테스트 수·오류 0이면 일치.
+  - E744: 구현 뒤 `npm test -- <같은 다섯 파일>` → 실패 0. 판정: 0이면 일치.
+  - E745: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+  - E746(O31 실제 클라이언트): `node scripts/probe/net3-real.mjs` — ① 디버그 수집기 `--replay`에 node `net.connect(파이프)`와 PowerShell `NamedPipeClientStream(In)`이 첫 줄·재생 줄·덧붙인 줄을 받음 ② `\127.0.0.1\pipe\…`·`\localhost\pipe\…` 열기 실패 ③ 수집기 PID의 TCP Listen·UDP 끝점 0(M20) ④ `cargo build --release --bin sumun-collector`의 실행 파일에 `--pipe=… --replay=…` → 5초 안에 종료 코드 ≠0·그 이름 파이프 0, 실행 파일 바이트에 `--replay` 0(M16) ⑤ 연결·끊기 200회 뒤 수집기 HandleCount·스레드 수 기준선 +20 이하(M11). 판정: 다섯 다면 일치.
+  - E747 [탐색]: 같은 스크립트에서 연결 200회 동안 걸린 시간, 64MiB 거대 줄 재생 때 수집기 작업 집합 최대 증가(M17③).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
