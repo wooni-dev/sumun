@@ -4,6 +4,12 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-28, 열일곱 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(dd4cfc3 — NET-3 병합 뒤 기록). GitHub push 안 함.
+  - 이번에 한 것: **[NET-3] 수집기와 파이프 통로** 끝(849beef..fec3de8, 병합 556ea48) — 사례 새로 받음(`docs/ai/net3-cases.md` M1~M20·D-M1~D-M6, 추천대로 자율 승인), NET-3b 나눔, 테스트 수정 허용 1건(ff3b3f7 — 사용자 "테스트 수정 허용" 2026-11-28), O26 결함 2건 고침.
+  - **다음 세션 첫 일: NET-3b 실제 수집** — ETW 원천(StartTrace·실시간 소비, Kernel-Network·DNS-Client·Kernel-Process, 남은 세션 정리 N23, 앱이 붙을 때만 D5), 서비스로 실행(SCM, LOCAL SERVICE — NET-1b), 다른 계정 줄 거르기(D2·M6), 계정마다 연결 상한(D-M5·M7), 특권·자식·바깥 연결 없음(N19·N20). 검토할 것: LOCAL SERVICE 공유 계정이면 다른 서비스가 같은 파이프 인스턴스를 더할 수 있음 [추측] → 서비스 SID로 좁히기. 새 공격면(ETW 세션·서비스)이면 O59대로 사례를 새로 받음. 관리자 실측·서비스 등록은 사용자 확인(⑤).
+  - 그 뒤: NET-4(앱 접속 — 231이면 WaitNamedPipe 뒤 다시, 판 줄 확인, 심장 박동 무시, 진짜 서비스 판정 D7, 릴리스 시험 장치 꺼짐 N13) → NET-5(설치·서비스 등록) → NET-6(화면 `ui/net.js` — NET-T 대기 풀림) → NET 보고서.
+  - 방식 관찰 후보: 실행기 red 분류가 메시지 있는 `assert!`를 "그 밖 패닉"으로 셈(E743 불일치), 문서 커밋에서 실측 줄을 progress.md 대신 사용자 문서에만 적어 predictions-measured ❌(병합 뒤 기록에서 채움), 쓰기 도구가 ` `·`‮` 이스케이프를 실제 글자로 푸는 문제 재발(NET-T와 같음), 셸로 test/ 파일을 고치면 hook이 막음(의도한 보수적 동작 — Edit 도구로).
+  - **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③), ai-research 사본 커밋 여부, NET 결정 D1~D15·D-M1~D-M6 사후 검토(자율 승인). 이 PC에 sumun 0.1.0이 설치되어 있음(2026-11-27 빌드 — NET 기능 전).
 - 2026-11-28(열일곱 번째 세션): **[NET-3] 끝** — 849beef..fec3de8, 병합 556ea48. `node scripts/check-method.mjs --id NET-3`(병합 직후) → ✅ 10개, ⚠ 허용됨 1(test-unchanged — ff3b3f7 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ predictions-measured 1(E744 실측 줄을 progress.md에 빠뜨림 — 이 커밋에서 더함) [확인됨]. 다음: **NET-3b 실제 수집**(ETW 원천·서비스 실행·LOCAL SERVICE·D2 다른 계정 거르기·D-M5 계정별 상한 — 관리자 실측은 사용자 확인).
 - 2026-11-28(열일곱 번째 세션): **[NET-3] 문서** — 849beef..(문서 커밋). E743 불일치(실행기 분류), E744·E745(2회차)·E746 일치, E747 탐색. 허용 ff3b3f7, O26 결함 2건 고침. 다음: 병합 뒤 **NET-3b 실제 수집**(ETW 원천·서비스·LOCAL SERVICE·D2 — 관리자 실측은 사용자).
 - 2026-11-28(열일곱 번째 세션): **[NET-3] 시작** — `feat/NET-3`, 사용자 "진행해". 한 줄 보고: 목표 = 디버그 재생 수집기와 안전한 파이프 통로 / 범위 = 새 `src/core/collector.rs`·`src/core/pipe_server.rs`·`src/collector_main.rs`, `Cargo.toml`, 새 테스트 `test/net/net3_*.rs`·`net3-collector.test.ts`, 실측 `scripts/probe/net3-real.mjs` / 하지 않을 것 = 실제 ETW·서비스·다른 계정 거르기(새 NET-3b), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3-cases.md` M1~M20).
