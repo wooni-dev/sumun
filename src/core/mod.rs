@@ -1,6 +1,7 @@
 //! [CORE] 요청을 받아 중계하고 기록하는 엔진.
 pub mod allow;
 pub mod capture;
+pub mod collector;
 pub mod decode;
 pub mod dest;
 pub mod filter;
@@ -10,6 +11,8 @@ mod http1;
 pub mod listen;
 pub mod netconn;
 pub mod origin;
+#[cfg(windows)]
+pub mod pipe_server;
 pub mod port;
 pub mod relay;
 pub mod retention;
