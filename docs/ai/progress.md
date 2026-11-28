@@ -2247,6 +2247,18 @@
   - **E737 일치**(d831614): `npm test -- test/net/net2_table.rs` → 12/12 통과, 첫 실행(last-run 2026-11-28T05:58:00.727Z UTC). 20만 이벤트 테스트 0.860초 [확인됨].
   - **E738 일치(1회차)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-2-1.log"` → 종료 0, total 845, failed 0, NET 대기 3(실패 3), Rust 226/0(last-run 2026-11-28T06:24:11.088Z UTC, full true, 코드 = d831614) [확인됨].
 
+### [NET-1b] 계획
+- 근거: 사용자 "실행해"(2026-11-28 — NET-3 서비스 계정 정하기 전 LOCAL SERVICE 재측정). D4 추천 "(나) 낮은 서비스 계정을 먼저 관리자 실측으로 시험, 안 되면 (가) SYSTEM + 특권 줄이기".
+- NET-1 E732 "결과 파일 없음"의 원인 [추측]: `net1-etw.ps1`이 `Start-ScheduledTask` 직후 상태가 'Running'이 아니면 기다리기를 끝냈다 — 작업이 시작되기 전에 빠져나왔을 수 있다. 이번에는 결과 파일에 마지막 줄 `done`이 생길 때까지(최대 40초) 기다린다. 결과 위치는 관리자가 만든 임시 폴더(`C:\Windows\Temp\sumun-net1b-<난수>`, LOCAL SERVICE `S-1-5-19`에 수정 권한)로 바꿔 쓰기 권한 문제도 가른다.
+- 보안 사례(O10·O59): 실측만이고 D4는 이 실측에 배정된 결정(net-cases §3 "실측 노드") — 새 공격면 없음. PC를 잠깐 바꾸는 것: 임시 예약 작업 `sumun-net1b`(LOCAL SERVICE, 한 번), 임시 폴더, ETW 세션 `sumun-net1b`(약 4초) — 끝에 모두 지우고 남은 것을 출력.
+- 테스트: 실측만이라 테스트 커밋 없음(test-first ❌ 예상 — NET-0·NET-1과 같음).
+- 한 줄 보고: 목표 = LOCAL SERVICE로 수집 가능한지 판정 / 범위 = `docs/ai/purpose-tree.md`(NET-1b), `docs/ai/progress.md`, 새 `scripts/probe/net1b-localservice.ps1`, `docs/for-me/NET-1b.md` / 하지 않을 것 = 그룹 구성원 변경, 서비스 등록, 제품 소스
+- 미확인 항목(O13): 변화 없음.
+- 예상 [추측]:
+  - E740 [탐색]: LOCAL SERVICE 작업의 `whoami`·`logman create trace … -ets` 결과 문구와 종료 코드.
+  - E741 [탐색]: 그 세션이 만든 .etl의 공급자별 이벤트 수(Kernel-Network·DNS-Client·Kernel-Process) — 그 사이 관리자 스크립트가 curl 1회.
+  - E742: 정리 — 예약 작업 없음, 세션 `sumun-net1b` 없음, 임시 폴더 없음, %TEMP%에 결과 파일 말고 sumun-net1b 파일 없음. 판정: 넷 다면 일치.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
