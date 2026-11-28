@@ -2229,6 +2229,19 @@
   - **74af388 허용** — 사용자 메시지 원문 "테스트 수정 허용"(2026-11-28 채팅), `.claude/state/tests-unlock-log.jsonl` unlock at=1795794050922. O26 ③: NET-T.test.ts 실제 U+202E 2곳 → `String.fromCharCode(0x202e)`(기대값 그대로 — O68). 확인: `npm test -- test/app/app8-source.test.mjs test/net/NET-T.test.ts` → app8-source 1/1, NET-T 같은 세 자리 대기 실패(last-run 2026-11-27T15:42:41.105Z UTC).
   - 추가 실측(계획 밖, 74af388 뒤): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-T-3.log"` → 종료 0, total 833, failed 0, 큰 단위 대기 NET 3(실패 3), Rust 214/0(last-run 2026-11-27T16:15:29.173Z UTC, full true) [확인됨]. app7-app도 통과.
 
+### [NET-2] 계획
+- 근거: 사용자 "진행해"(2026-11-28). NET-T 계약의 기록 재생 줄 꼴 `{provider,id,header_pid,data}`(net0·net1 실측 칸)을 연결 줄로 합치는 순수 Rust. 결정 D10·D12·D13 추천대로(자율 승인).
+- 보안 사례(O10·O59): 큰 단위 때 받은 사례 N24·N25②·N26·N27·N28·N29·N30을 쓴다 — net-cases §3에서 이 노드(배정 이름 "NET-1 해석·합치기" → 목적 나무에서 NET-2로 번호 바꿈)에 배정됐고, 이 노드는 새 입력 경로·권한·외부 출력이 없는 순수 함수(파이프·서비스·화면은 NET-3~6)라 새 공격면이 아니다 → 다시 받지 않음. "새 공격면 아님" 판단은 NET 보고서 결정 항목에 올린다(O92).
+- 정할 것(설계, [추측]): 새 `src/core/netconn.rs` — `RawEvent::from_json_line`(문자열 값만, 아니면 None), `Table::new(Limits)`·`push(&RawEvent)`(패닉 없음)·`conns()`(오래된 것부터)·`programs()`(프로그램별 합계 — D13)·`dropped()`(형이 틀린 이벤트 수)·`evicted()`(상한으로 지운 줄 수)·`add_lost(n)`/`lost()`(ETW 버퍼에서 놓친 수). 줄 `ConnRow`(id·pid·prog·path·proto·addr·port·name·sent·recv, `peer()`).
+  - 규칙: Kernel-Network는 **내용 PID**, DNS-Client는 **머리 PID**(NET-1 E729·E730). 이름은 같은 PID의 DNS 답에서만(D12). 보냄 10·26·42·58, 받음 11·27·43·59, 연결 12·28(크기 0), 복사 18·34는 크기에 안 더함(NET-0 2회차: 34가 받음과 같은 바이트를 또 냄). IPv4는 첫 바이트가 낮은 자리 숫자, IPv6는 32자리 16진, 포트는 바이트 뒤집힘. 루프백(127/8·::1·::ffff:127/8) 줄 없음(D10). 프로세스 시작(Kernel-Process 1)으로 이름, 끝(2)에 그 PID의 이름·DNS를 지움(N30). PID 0·4는 "System". 크기 합은 u64 포화.
+  - 상한(Limits 기본, D11 — 숫자는 NET 보고서에서 다시): 줄 10,000·프로그램 1,000·DNS 4,096·한 답의 주소 64·이름 253자(넘으면 잘림 표시 `…`).
+- 한 줄 보고: 목표 = ETW 이벤트 조각을 화면용 연결 줄로 안전하게 합치기 / 범위 = 새 `src/core/netconn.rs`(RawEvent·Table·Limits·ConnRow·ProgSummary), `src/core/mod.rs`(`pub mod netconn`), 새 `test/net/net2_table.rs`, 문서(`docs/for-me/NET-2.md`·`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/ai/map.md`) / 하지 않을 것 = 수집기·파이프·화면·Cargo.toml(새 크레이트 없음 — serde_json 이미 있음)
+- 미확인 항목(O13): 변화 없음(세션 밖 조건).
+- 예상 [추측]:
+  - E736: 테스트 커밋 전 `npm run test:red -- test/net/net2_table.rs`(stub: 함수는 빈 값만 돌려줌) → 새 테스트 모두 assertion 실패, 컴파일 오류 0. 판정: 실패 수 = 테스트 수·컴파일 오류 0이면 일치.
+  - E737: 구현 뒤 `npm test -- test/net/net2_table.rs` → 실패 0. 판정: 0이면 일치.
+  - E738: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-2-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
