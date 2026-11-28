@@ -5,6 +5,7 @@
 
 ## 현재
 - 2026-11-28(열일곱 번째 세션): **[NET-3] 시작** — `feat/NET-3`, 사용자 "진행해". 한 줄 보고: 목표 = 디버그 재생 수집기와 안전한 파이프 통로 / 범위 = 새 `src/core/collector.rs`·`src/core/pipe_server.rs`·`src/collector_main.rs`, `Cargo.toml`, 새 테스트 `test/net/net3_*.rs`·`net3-collector.test.ts`, 실측 `scripts/probe/net3-real.mjs` / 하지 않을 것 = 실제 ETW·서비스·다른 계정 거르기(새 NET-3b), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3-cases.md` M1~M20).
+  - **사용자 확인 대기(테스트 수정 허용)**: `test/net/net3_pipe.rs` p3·p8·p10의 클라이언트 열기가 231(바쁨)이면 WaitNamedPipe 뒤 다시 열게 — 기대값 그대로. 근거 진단 ab28f5d(다시 시도 없으면 200회 중 115~152회 231, 다시 시도하면 200/200). 같은 테스트 2회 연속 실패라 허용 전에는 다시 돌리지 않는다. 그 밖(E746 실측 일치)은 끝남.
 - **세션 종료(2026-11-28, 열다섯·열여섯 번째 세션 — 2026-11-27~28)**. 사용자: "다음 세션에서 이어서 할게". 브랜치 `main`(fc31c79 — NET-1b 병합 뒤 기록). GitHub push 안 함.
   - 이번에 한 것: Windows 설치 파일 빌드·설치·실행(사용자 "window용 프로그램 빌드해서 설치 실행해"), **목표 넓힘**(사용자 "그냥 말그대로 현재 pc가 인터넷과 요청을 주고 받는 모든 건 모니터링 되야해" → "(가) Windows 내장 기록", 수집 방식 "(가)로 진행해" — 설치 때 서비스), [NET-0]·[NET-1]·[NET-1b] 실측, NET 사례(`docs/ai/net-cases.md` N1~N40·D1~D15 — 추천대로 자율 승인), [NET-T] 큰 단위 테스트(허용 수정 74af388), [NET-2] 연결 줄 합치기(`src/core/netconn.rs`).
   - **다음 세션 첫 일: NET-3 서비스 실행 파일과 통로** — `sumun-collector` bin(디버그 `--replay=<파일> --pipe=<이름>` — NET-T 계약), 이름 있는 파이프(D1, 원격·낮은 무결성 거부, 첫 인스턴스만 — N2·N4·N5), 명령 거부(N8)·망가진 메시지(N9)·연결 상한(N10), 앱이 붙을 때만 수집(D5·N39), 다른 계정 연결 빼기(D2), 남은 세션 정리(N23), LOCAL SERVICE 전제(NET-1b). 새 공격면이 있으면 O59대로 판단해 계획에 적음.
@@ -2290,6 +2291,13 @@
   - E745: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
   - E746(O31 실제 클라이언트): `node scripts/probe/net3-real.mjs` — ① 디버그 수집기 `--replay`에 node `net.connect(파이프)`와 PowerShell `NamedPipeClientStream(In)`이 첫 줄·재생 줄·덧붙인 줄을 받음 ② `\127.0.0.1\pipe\…`·`\localhost\pipe\…` 열기 실패 ③ 수집기 PID의 TCP Listen·UDP 끝점 0(M20) ④ `cargo build --release --bin sumun-collector`의 실행 파일에 `--pipe=… --replay=…` → 5초 안에 종료 코드 ≠0·그 이름 파이프 0, 실행 파일 바이트에 `--replay` 0(M16) ⑤ 연결·끊기 200회 뒤 수집기 HandleCount·스레드 수 기준선 +20 이하(M11). 판정: 다섯 다면 일치.
   - E747 [탐색]: 같은 스크립트에서 연결 200회 동안 걸린 시간, 64MiB 거대 줄 재생 때 수집기 작업 집합 최대 증가(M17③).
+- 실측 (명령 원문):
+  - **E743 불일치**(a1f3405 테스트 커밋 메시지): `npm run test:red -- test/net/net3_args.rs test/net/net3_lines.rs test/net/net3_hub.rs test/net/net3_pipe.rs test/net/net3-collector.test.ts` → 33개 모두 실패(last-run 2026-11-28T07:13:42.763Z UTC), Rust "단언 실패 11개, 그 밖 패닉 18개", node AssertionError 4, 컴파일 오류 0. "그 밖" 18개는 모두 메시지를 단 `assert!(조건, "메시지")`(실행기 분류가 "assertion failed" 글자로만 셈) — 뜻으로는 단언이지만 예상 글자("그 밖 패닉 0")와 달라 불일치. 방식 관찰 후보: 실행기 red 분류가 메시지 있는 assert!를 "그 밖"으로 셈.
+  - 구현 1회(8080b9e 전 판 — 기다리는 인스턴스 하나): `npm test -- <다섯 파일>` → node 4/4, Rust 26/29(p3·p8·p10 클라이언트 열기 오류).
+  - 구현 2회(기다리는 인스턴스 둘·nudge): `npm test -- test/net/net3_pipe.rs` → 8/11, 같은 세 자리 열기 오류 231. **같은 테스트 2회 연속 실패 — 3회째는 멈춤 장치라 더 돌리지 않음.** 8080b9e는 그 뒤 serve가 기다리는 인스턴스 둘을 미리 만들게 고친 판(컴파일만 확인).
+  - **테스트 결함(범위 안 — 사용자 확인 대기)**: p3("로컬 연결" 10회 연속 열기)·p8(느린·빠른 클라이언트 연속 열기)·p10(연결 200회 뒤 마지막 열기)이 "열기가 늘 바로 된다"고 가정한다. Windows 파이프 클라이언트는 231(ERROR_PIPE_BUSY)이면 WaitNamedPipe 뒤 다시 열어야 하고(MS 문서), net3-cases M2도 231은 허용했다. 진단(ab28f5d `scripts/probe/net3-busy.ps1`, 실제 8080b9e 디버그 수집기): `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net3-busy.ps1` → 다시 시도 없는 열기 200회 중 231이 115·139·152회, 231이면 WaitNamedPipe(2초) 뒤 다시 여는 클라이언트는 3회 모두 200/200 성공, 정리 `collector_alive=False dir_left=False` [확인됨]. 고칠 방법: net3_pipe.rs의 위 세 곳 열기를 "231이면 WaitNamedPipeW 뒤 다시(최대 5번)" 도우미로 — 기대값(받는 줄·SMB 거부·상한 등)은 그대로, 보안 단언(p3 SMB 거부)은 바꾸지 않음. **사용자 "테스트 수정 허용" 필요.**
+  - **E746 일치**(12f2100): `node scripts/probe/net3-real.mjs` → "결과: 모두 OK" — ① node·PowerShell(NamedPipeClientStream In) 클라이언트가 판 줄·재생 줄·덧붙인 줄 받음 ② 전제 `premise=open`(거부 플래그 없는 PowerShell 5.1 서버는 SMB로 열림), 수집기 `\127.0.0.1`·`\localhost` 경로는 열기 실패 ③ TCP Listen 0·UDP 0 ④ `cargo build --release --bin sumun-collector`의 실행 파일에 인자 네 꼴(`--pipe=… --replay=…`, 띄어 쓴 꼴, `--PIPE=`, 인자 없음) 모두 종료 2(13~88ms), 그 이름 파이프 ENOENT, 실행 파일에 `--replay` 글자 없음(디버그에는 있음 — 긍정 전제) ⑤ 연결 200회 뒤 핸들·스레드 82·4 → 82·4 [확인됨].
+  - **E747 [탐색]**: 연결 200회 7,371ms(node 클라이언트, 다시 시도 0), 64MiB 줄바꿈 없는 줄 재생 동안 작업 집합 증가 0MiB(재서 본 정밀도 안), 뒤 정상 줄 받음, 거대 줄 받은 것 없음 [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
