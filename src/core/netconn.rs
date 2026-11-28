@@ -1,0 +1,431 @@
+//! [NET-2] ETW 이벤트 조각 → 화면용 연결 줄(docs/ai/net-cases.md N24~N30, 결정 D10·D12·D13).
+//! 입력 꼴은 net0·net1 실측의 칸 그대로(NET-T 기록 재생 줄 `{provider,id,header_pid,data}`):
+//! - Kernel-Network: **내용의 PID 칸**이 프로그램(머리 PID는 늘 4 등 — NET-1). 일반 권한은 이 공급자로 쓸 수 없다(NET-1 E730).
+//! - DNS-Client: **머리 PID**가 물어본 프로그램. 아무 프로그램이나 가짜를 쓸 수 있지만 머리 PID가 쓴 프로그램이다(NET-1 E729)
+//!   → 이름은 같은 PID의 연결에만 붙인다(D12).
+//! - Kernel-Process 1(시작)·2(끝): PID → 실행 파일. 끝나면 그 PID의 이름·DNS를 지우고, 다시 쓰인 PID는 새 세대로 센다(N30).
+//! 패닉하지 않는다: 형이 틀린 이벤트는 버리고 센다(N26). 줄·프로그램·DNS 수에 상한(N28·D11), 지운 줄 수와 프로그램 합계는 남긴다(N29·D13).
+use serde::Deserialize;
+use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+const KN: &str = "Microsoft-Windows-Kernel-Network";
+const DNS: &str = "Microsoft-Windows-DNS-Client";
+const KP: &str = "Microsoft-Windows-Kernel-Process";
+/// 기억하는 프로세스 수 상한(시작 기록) — 끝 기록을 놓쳐도 메모리가 늘지 않게
+const MAX_PROCS: usize = 8_192;
+
+/// 수집기가 보내는 이벤트 하나(ETW 칸 이름·글자 그대로)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawEvent {
+    pub provider: String,
+    pub id: u32,
+    pub header_pid: u32,
+    pub data: BTreeMap<String, String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Line {
+    provider: String,
+    id: u32,
+    header_pid: u32,
+    data: BTreeMap<String, String>,
+}
+
+impl RawEvent {
+    /// JSON 한 줄. 칸이 빠지거나 더 있거나, 형이 다르거나(data 값은 글자만), 깨진 유니코드면 None
+    pub fn from_json_line(line: &str) -> Option<RawEvent> {
+        let l: Line = serde_json::from_str(line).ok()?;
+        Some(RawEvent { provider: l.provider, id: l.id, header_pid: l.header_pid, data: l.data })
+    }
+}
+
+/// 상한(D11 — 숫자는 NET 보고서에서 다시 정한다)
+#[derive(Debug, Clone, Copy)]
+pub struct Limits {
+    pub max_conns: usize,
+    pub max_progs: usize,
+    pub max_dns: usize,
+    pub max_answer_addrs: usize,
+    pub max_name: usize,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits { max_conns: 10_000, max_progs: 1_000, max_dns: 4_096, max_answer_addrs: 64, max_name: 253 }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Proto {
+    Tcp,
+    Udp,
+}
+
+/// 화면 한 줄 = 한 연결(같은 프로그램 세대·프로토콜·상대·두 포트)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConnRow {
+    pub id: u64,
+    pub pid: u32,
+    /// 실행 파일 이름(`curl.exe`), 시작 기록이 없으면 `(pid N)`, PID 0·4는 `System`
+    pub prog: String,
+    /// 시작 기록의 전체 경로(장치 경로 꼴, 없으면 빈 글자) — D3
+    pub path: String,
+    pub proto: Proto,
+    pub addr: IpAddr,
+    pub port: u16,
+    /// 같은 PID가 찾은 이름(D12)
+    pub name: Option<String>,
+    pub sent: u64,
+    pub recv: u64,
+}
+
+impl ConnRow {
+    /// `이름:포트`, 이름이 없으면 `주소:포트`(IPv6는 `[주소]:포트`)
+    pub fn peer(&self) -> String {
+        match (&self.name, self.addr) {
+            (Some(n), _) => format!("{n}:{}", self.port),
+            (None, IpAddr::V4(a)) => format!("{a}:{}", self.port),
+            (None, IpAddr::V6(a)) => format!("[{a}]:{}", self.port),
+        }
+    }
+}
+
+/// 프로그램별 합계 — 줄이 밀려나도 남는다(D13)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProgSummary {
+    pub prog: String,
+    pub path: String,
+    pub sent: u64,
+    pub recv: u64,
+    /// 만든 연결 줄 수
+    pub conns: u64,
+}
+
+#[derive(Clone)]
+struct Proc {
+    prog: String,
+    path: String,
+    gen: u64,
+}
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Key {
+    pid: u32,
+    gen: u64,
+    proto: Proto,
+    addr: IpAddr,
+    dport: u16,
+    sport: u16,
+}
+
+enum Dir {
+    Open,
+    Sent,
+    Recv,
+}
+
+pub struct Table {
+    limits: Limits,
+    procs: HashMap<u32, Proc>,
+    proc_order: VecDeque<(u32, u64)>,
+    next_gen: u64,
+    dns: HashMap<(u32, IpAddr), (String, u64)>,
+    dns_order: VecDeque<((u32, IpAddr), u64)>,
+    dns_seq: u64,
+    by_key: HashMap<Key, u64>,
+    rows: BTreeMap<u64, (Key, ConnRow)>,
+    next_id: u64,
+    progs: HashMap<String, (ProgSummary, u64)>,
+    prog_seq: u64,
+    dropped: u64,
+    evicted: u64,
+    lost: u64,
+}
+
+impl Table {
+    pub fn new(limits: Limits) -> Table {
+        Table {
+            limits,
+            procs: HashMap::new(),
+            proc_order: VecDeque::new(),
+            next_gen: 1,
+            dns: HashMap::new(),
+            dns_order: VecDeque::new(),
+            dns_seq: 0,
+            by_key: HashMap::new(),
+            rows: BTreeMap::new(),
+            next_id: 1,
+            progs: HashMap::new(),
+            prog_seq: 0,
+            dropped: 0,
+            evicted: 0,
+            lost: 0,
+        }
+    }
+
+    /// 이벤트 하나를 반영한다. 모르는 공급자·Id는 무시(셈 안 함), 아는 Id의 칸이 틀리면 버리고 센다
+    pub fn push(&mut self, ev: &RawEvent) {
+        let ok = match ev.provider.as_str() {
+            KN => self.net(ev),
+            DNS if ev.id == 3008 => self.dns_answer(ev),
+            KP if ev.id == 1 || ev.id == 2 => self.process(ev),
+            _ => true,
+        };
+        if !ok {
+            self.dropped = self.dropped.saturating_add(1);
+        }
+    }
+
+    /// 오래된 것부터
+    pub fn conns(&self) -> Vec<ConnRow> {
+        self.rows.values().map(|(_, r)| r.clone()).collect()
+    }
+
+    pub fn programs(&self) -> Vec<ProgSummary> {
+        self.progs.values().map(|(p, _)| p.clone()).collect()
+    }
+
+    pub fn dropped(&self) -> u64 {
+        self.dropped
+    }
+
+    pub fn evicted(&self) -> u64 {
+        self.evicted
+    }
+
+    /// ETW 버퍼에서 놓친 이벤트 수(수집기가 알려 줌)
+    pub fn add_lost(&mut self, n: u64) {
+        self.lost = self.lost.saturating_add(n);
+    }
+
+    pub fn lost(&self) -> u64 {
+        self.lost
+    }
+
+    // Kernel-Network. false = 칸이 틀림
+    fn net(&mut self, ev: &RawEvent) -> bool {
+        let (proto, v6, dir) = match ev.id {
+            12 => (Proto::Tcp, false, Dir::Open),
+            10 => (Proto::Tcp, false, Dir::Sent),
+            11 => (Proto::Tcp, false, Dir::Recv),
+            28 => (Proto::Tcp, true, Dir::Open),
+            26 => (Proto::Tcp, true, Dir::Sent),
+            27 => (Proto::Tcp, true, Dir::Recv),
+            42 => (Proto::Udp, false, Dir::Sent),
+            43 => (Proto::Udp, false, Dir::Recv),
+            58 => (Proto::Udp, true, Dir::Sent),
+            59 => (Proto::Udp, true, Dir::Recv),
+            // 복사(18·34)는 받음과 같은 바이트를 또 낸다(NET-0) — 크기에 안 더함. 끊김·재전송 등도 무시
+            _ => return true,
+        };
+        let d = &ev.data;
+        let Some(pid) = d.get("PID").and_then(|v| v.parse::<u32>().ok()) else { return false };
+        let Some(size) = d.get("size").and_then(|v| v.parse::<u64>().ok()) else { return false };
+        let Some(addr) = d.get("daddr").and_then(|v| if v6 { addr6(v) } else { addr4(v) }) else { return false };
+        let Some(dport) = d.get("dport").and_then(|v| port(v)) else { return false };
+        let sport = match d.get("sport") {
+            None => 0,
+            Some(v) => match port(v) {
+                Some(p) => p,
+                None => return false,
+            },
+        };
+        let addr = unmap(addr);
+        if is_loopback(addr) {
+            return true; // D10: 내 PC 안 연결은 줄로 만들지 않는다
+        }
+        let gen = self.procs.get(&pid).map(|p| p.gen).unwrap_or(0);
+        let key = Key { pid, gen, proto, addr, dport, sport };
+        let id = match self.by_key.get(&key) {
+            Some(&id) => id,
+            None => self.open(key.clone()),
+        };
+        let (sent, recv) = match dir {
+            Dir::Open => (0, 0),
+            Dir::Sent => (size, 0),
+            Dir::Recv => (0, size),
+        };
+        let mut prog_key = String::new();
+        if let Some((_, row)) = self.rows.get_mut(&id) {
+            row.sent = row.sent.saturating_add(sent);
+            row.recv = row.recv.saturating_add(recv);
+            prog_key = summary_key(&row.prog, &row.path);
+        }
+        self.prog_seq += 1;
+        if let Some((p, seq)) = self.progs.get_mut(&prog_key) {
+            p.sent = p.sent.saturating_add(sent);
+            p.recv = p.recv.saturating_add(recv);
+            *seq = self.prog_seq;
+        }
+        true
+    }
+
+    // 새 줄. 상한을 넘으면 가장 오래된 줄부터 지운다
+    fn open(&mut self, key: Key) -> u64 {
+        let (prog, path) = match (self.procs.get(&key.pid), key.pid) {
+            (Some(p), _) => (p.prog.clone(), p.path.clone()),
+            (None, 0) | (None, 4) => ("System".to_string(), String::new()),
+            (None, pid) => (format!("(pid {pid})"), String::new()),
+        };
+        let name = self.dns.get(&(key.pid, key.addr)).map(|(n, _)| n.clone());
+        let id = self.next_id;
+        self.next_id += 1;
+        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0 };
+        self.by_key.insert(key.clone(), id);
+        self.rows.insert(id, (key, row));
+        while self.rows.len() > self.limits.max_conns.max(1) {
+            if let Some((_, (k, _))) = self.rows.pop_first() {
+                self.by_key.remove(&k);
+                self.evicted = self.evicted.saturating_add(1);
+            }
+        }
+        // 프로그램 합계: 없으면 만들고, 상한을 넘으면 가장 오래 안 쓴 것부터 지운다
+        let sk = summary_key(&prog, &path);
+        self.prog_seq += 1;
+        let seq = self.prog_seq;
+        let entry = self.progs.entry(sk.clone()).or_insert_with(|| (ProgSummary { prog, path, sent: 0, recv: 0, conns: 0 }, seq));
+        entry.0.conns = entry.0.conns.saturating_add(1);
+        entry.1 = seq;
+        while self.progs.len() > self.limits.max_progs.max(1) {
+            let oldest = self.progs.iter().filter(|(k, _)| **k != sk).min_by_key(|(_, (_, s))| *s).map(|(k, _)| k.clone());
+            match oldest {
+                Some(k) => {
+                    self.progs.remove(&k);
+                }
+                None => break,
+            }
+        }
+        id
+    }
+
+    // DNS-Client 3008(질의 끝남): 머리 PID의 (주소 → 이름)
+    fn dns_answer(&mut self, ev: &RawEvent) -> bool {
+        let Some(qname) = ev.data.get("QueryName") else { return false };
+        let name = normalize(qname, self.limits.max_name);
+        let pid = ev.header_pid;
+        let results = ev.data.get("QueryResults").map(String::as_str).unwrap_or("");
+        let mut taken = 0;
+        for item in results.split(';') {
+            if taken >= self.limits.max_answer_addrs {
+                break;
+            }
+            let item = item.trim();
+            // 빈 조각, CNAME 같은 "type: n 이름" 조각은 주소가 아니다
+            let Ok(addr) = item.parse::<IpAddr>() else { continue };
+            taken += 1;
+            let key = (pid, unmap(addr));
+            self.dns_seq += 1;
+            self.dns.insert(key, (name.clone(), self.dns_seq));
+            self.dns_order.push_back((key, self.dns_seq));
+            while self.dns.len() > self.limits.max_dns.max(1) {
+                let Some((k, s)) = self.dns_order.pop_front() else { break };
+                if self.dns.get(&k).map(|(_, cur)| *cur == s).unwrap_or(false) {
+                    self.dns.remove(&k);
+                }
+            }
+            // 지워진 차례 기록이 쌓이지 않게(같은 열쇠를 여러 번 넣은 경우)
+            if self.dns_order.len() > self.limits.max_dns.max(1) * 4 {
+                let dns = &self.dns;
+                self.dns_order.retain(|(k, s)| dns.get(k).map(|(_, cur)| cur == s).unwrap_or(false));
+            }
+        }
+        true
+    }
+
+    // Kernel-Process 1(시작)·2(끝)
+    fn process(&mut self, ev: &RawEvent) -> bool {
+        let Some(pid) = ev.data.get("ProcessID").and_then(|v| v.parse::<u32>().ok()) else { return false };
+        // 같은 PID의 옛 이름·DNS는 지운다(N30 — 다시 쓰인 PID에 옛 이름이 붙지 않게)
+        self.procs.remove(&pid);
+        self.dns.retain(|(p, _), _| *p != pid);
+        if ev.id == 2 {
+            return true;
+        }
+        let path = ev.data.get("ImageName").cloned().unwrap_or_default();
+        let prog = path.rsplit(['\\', '/']).next().unwrap_or("").to_string();
+        let prog = if prog.is_empty() { format!("(pid {pid})") } else { prog };
+        let gen = self.next_gen;
+        self.next_gen += 1;
+        self.procs.insert(pid, Proc { prog, path, gen });
+        self.proc_order.push_back((pid, gen));
+        while self.procs.len() > MAX_PROCS {
+            let Some((p, g)) = self.proc_order.pop_front() else { break };
+            if self.procs.get(&p).map(|x| x.gen == g).unwrap_or(false) {
+                self.procs.remove(&p);
+            }
+        }
+        if self.proc_order.len() > MAX_PROCS * 4 {
+            let procs = &self.procs;
+            self.proc_order.retain(|(p, g)| procs.get(p).map(|x| x.gen == *g).unwrap_or(false));
+        }
+        true
+    }
+}
+
+fn summary_key(prog: &str, path: &str) -> String {
+    if path.is_empty() { prog.to_string() } else { path.to_string() }
+}
+
+// IPv4: 십진 숫자, 첫 바이트가 낮은 자리(net0 실측)
+fn addr4(v: &str) -> Option<IpAddr> {
+    if v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let n: u32 = v.parse().ok()?;
+    Some(IpAddr::V4(Ipv4Addr::from(n.to_le_bytes())))
+}
+
+// IPv6: 32자리 16진(앞 바이트부터)
+fn addr6(v: &str) -> Option<IpAddr> {
+    if v.len() != 32 || !v.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    let mut b = [0u8; 16];
+    for (i, out) in b.iter_mut().enumerate() {
+        *out = u8::from_str_radix(&v[i * 2..i * 2 + 2], 16).ok()?;
+    }
+    Some(IpAddr::V6(Ipv6Addr::from(b)))
+}
+
+// 포트: 바이트가 뒤집힌 십진 숫자
+fn port(v: &str) -> Option<u16> {
+    if v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let n: u32 = v.parse().ok()?;
+    let p = u16::try_from(n).ok()?;
+    Some(p.swap_bytes())
+}
+
+// ::ffff:a.b.c.d는 IPv4로 본다(DNS 답과 연결 주소를 같은 꼴로)
+fn unmap(a: IpAddr) -> IpAddr {
+    match a {
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => IpAddr::V4(v4),
+            None => IpAddr::V6(v6),
+        },
+        v4 => v4,
+    }
+}
+
+fn is_loopback(a: IpAddr) -> bool {
+    match a {
+        IpAddr::V4(v4) => v4.is_loopback(),
+        IpAddr::V6(v6) => v6.is_loopback(),
+    }
+}
+
+// 소문자·끝 점 없음, 길면 잘림 표시(N27)
+fn normalize(name: &str, max: usize) -> String {
+    let n = name.to_lowercase();
+    let n = n.trim_end_matches('.');
+    if n.chars().count() > max {
+        let mut s: String = n.chars().take(max).collect();
+        s.push('…');
+        s
+    } else {
+        n.to_string()
+    }
+}
