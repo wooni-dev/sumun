@@ -2258,6 +2258,11 @@
   - E740 [탐색]: LOCAL SERVICE 작업의 `whoami`·`logman create trace … -ets` 결과 문구와 종료 코드.
   - E741 [탐색]: 그 세션이 만든 .etl의 공급자별 이벤트 수(Kernel-Network·DNS-Client·Kernel-Process) — 그 사이 관리자 스크립트가 curl 1회.
   - E742: 정리 — 예약 작업 없음, 세션 `sumun-net1b` 없음, 임시 폴더 없음, %TEMP%에 결과 파일 말고 sumun-net1b 파일 없음. 판정: 넷 다면 일치.
+- 실측(사용자 "실행해" 2026-11-28, 68806bf 판본): `Start-Process powershell -Verb RunAs -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','D:\secretary\sumun\scripts\probe\net1b-localservice.ps1' -Wait -PassThru`(UAC 예) → 종료 0, `task_last_result=0` [확인됨].
+  - **E740 [탐색]**: `nt authority\local service | 명령을 실행했습니다. | create_exit=0 | 명령을 실행했습니다. | stop_exit=0 | done` — **LOCAL SERVICE는 그룹 변경 없이 ETW 세션을 열고 닫는다** [확인됨]. NET-1 E732는 기다리기 결함이었던 것으로 본다 [추측: 이번엔 마지막 줄까지 기다림].
+  - **E741 [탐색]**: 약 4초 .etl 1,179,648바이트, 이벤트 9,948 — Kernel-Network 9,913, DNS-Client 28, Kernel-Process 6(curl 시작 1) [확인됨]. 세 공급자 모두 받음.
+  - **E742 일치**: `task_left=False session_left=False dir_left=False temp_other_files=0`, 결과 파일 지운 뒤 `Get-ChildItem $env:TEMP -Filter 'sumun-net1b*'` → 0 [확인됨].
+  - 뜻: D4 (나) "낮은 서비스 계정"이 가능 → NET-3 서비스는 LOCAL SERVICE(또는 그 계열 가상 계정 — NET-3에서 실제 서비스로 다시 확인)로. SYSTEM은 쓰지 않는다 [추측: 실제 서비스 등록 시 같은 권한인지 NET-5 설치 실측에서 확인].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
