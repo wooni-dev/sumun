@@ -17,7 +17,7 @@ use windows_sys::Win32::Security::{
 };
 use windows_sys::Win32::Storage::FileSystem::{CreateFileW, ReadFile, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, OPEN_EXISTING, PIPE_ACCESS_OUTBOUND};
 use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
-use windows_sys::Win32::System::Pipes::{CreateNamedPipeW, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT};
+use windows_sys::Win32::System::Pipes::{CreateNamedPipeW, WaitNamedPipeW, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT};
 use windows_sys::Win32::System::Threading::{CreateEventW, GetCurrentProcess, OpenProcessToken, SetThreadToken, WaitForSingleObject};
 
 const ACCESS_DENIED: u32 = 5;
@@ -133,6 +133,19 @@ fn open(name: &str, access: u32) -> Result<Conn, u32> {
 }
 fn open_r(name: &str) -> Result<Conn, u32> {
     open(name, GENERIC_READ)
+}
+// 보통 클라이언트처럼: 231(바쁨)이면 WaitNamedPipe(2초) 뒤 다시(최대 5번) — 쉬지 않고 열면 서버가 대기 인스턴스를 다시 만들기 전에 231이 온다(net3-busy.ps1)
+fn open_r_wait(name: &str) -> Result<Conn, u32> {
+    let w = wide(name);
+    for _ in 0..5 {
+        match open_r(name) {
+            Err(PIPE_BUSY) => {
+                unsafe { WaitNamedPipeW(w.as_ptr(), 2000) };
+            }
+            other => return other,
+        }
+    }
+    Err(PIPE_BUSY)
 }
 impl Conn {
     // 한 번 읽기: Ok(바이트) / Ok(빈) = 시간 초과 / Err = 끊김
@@ -330,14 +343,14 @@ fn p3_smb_paths_rejected_on_every_instance() {
     let _r = rig(&name, limits());
     assert_smb_rejected(&name, "연결 0번");
     for _ in 0..10 {
-        let c = open_r(&name);
+        let c = open_r_wait(&name);
         assert!(c.is_ok(), "로컬 연결");
         drop(c);
     }
     assert_smb_rejected(&name, "연결·끊기 10번 뒤");
     let mut held = Vec::new();
     for _ in 0..3 {
-        let mut c = open_r(&name).expect("로컬 연결 3개");
+        let mut c = open_r_wait(&name).expect("로컬 연결 3개");
         assert_eq!(c.expect_line(3000, "첫 줄"), HELLO);
         held.push(c);
     }
@@ -491,8 +504,8 @@ fn p7_client_cap_then_slot_frees() {
 fn p8_slow_client_does_not_stall_others_and_gets_only_whole_lines() {
     let name = pipe_name("p8");
     let r = rig(&name, HubLimits { max_queue: 64 * 1024, ..limits() });
-    let mut slow = open_r(&name).expect("느린 클라이언트");
-    let mut fast = open_r(&name).expect("빠른 클라이언트");
+    let mut slow = open_r_wait(&name).expect("느린 클라이언트");
+    let mut fast = open_r_wait(&name).expect("빠른 클라이언트");
     assert_eq!(fast.expect_line(3000, "첫 줄"), HELLO);
     let p = r.publisher();
     let lines: Vec<String> = (0..2000).map(|i| format!("line-{i:05}-{}", "y".repeat(140))).collect();
@@ -547,13 +560,13 @@ fn p10_connect_churn_keeps_one_source_and_delivers_once() {
     let name = pipe_name("p10");
     let r = rig(&name, limits());
     for i in 0..200 {
-        if let Ok(mut c) = open_r(&name) {
+        if let Ok(mut c) = open_r_wait(&name) {
             if i % 3 == 0 {
                 let _ = c.line(2000);
             }
         }
     }
-    let mut f = open_r(&name).expect("마지막 클라이언트");
+    let mut f = open_r_wait(&name).expect("마지막 클라이언트");
     assert_eq!(f.expect_line(3000, "첫 줄"), HELLO);
     wait_until(3000, "원천 돎", || r.hub.running());
     r.publisher().publish("marker-once");
