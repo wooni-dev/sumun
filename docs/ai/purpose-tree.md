@@ -89,6 +89,7 @@
  │        DNS 기록으로 이름. 관리자 권한은 수집에만(2026-11-27 사용자 결정 "(가) Windows 내장 기록")
  │   ├ [NET-0] 실측: 일반 권한 연결 표(프로그램·상대 주소)와 관리자 권한 ETW(프로그램별 송수신 크기·DNS 이름)로 이 PC에서 무엇이 보이는지 — 설계(NET-T·하위 노드)는 이 결과 뒤   ✅ (0.14초 연결도 PID·상대·크기, DNS 답에 PID — docs/for-me/NET-0.md)  → scripts/probe/net0-*.ps1
  │   ├ [NET-1] 실측(관리자 — 사용자가 실행): 일반 권한 프로그램이 DNS-Client·Kernel-Network 이름으로 쓴 가짜 이벤트가 수집에 들어오는지(N25①·D15), Kernel-Process로 짧은 프로그램 이름(N30), LOCAL SERVICE 계정으로 ETW 세션(D4), 만든 프로세스가 끝난 뒤 세션이 남는지(F20)   ✅ (DNS 가짜는 들어오되 머리 PID = 쓴 프로그램, Kernel-Network 가짜는 등록 거부, 프로세스 시작 이름 얻음, 세션 남음, LOCAL SERVICE는 판정 못함 — docs/for-me/NET-1.md)  → scripts/probe/net1-*.ps1
+ │   ├ [NET-1b] 실측(관리자 — 사용자가 실행): LOCAL SERVICE 계정으로 ETW 세션을 열고 세 공급자 이벤트를 받는지(D4 — NET-1 E732 판정 못함의 재측정)   ✅ (그룹 변경 없이 세션 열림, 세 공급자 받음 — docs/for-me/NET-1b.md)  → scripts/probe/net1b-localservice.ps1
  │   ├ [NET-T] 큰 단위 테스트: PKG-T 흐름 행동(웹뷰 폴더·평문 POST·CONNECT·위젯 멈춤·재개)을 다시 한 뒤 → 디버그 수집기(기록 재생)의 curl 연결이 전체 연결 줄로(프로그램·상대 이름·크기, 남의 DNS 이름 안 붙음, 루프백 숨김) /
  │   │          기록 멈춤이 전체 연결에도 / 가짜 수집기 이름 선점 → 가짜 줄 0·"수집기 확인 실패" → 진짜로 다시 붙음 / 수집기 없음 → UAC 0·"수집기 없음" → 붙음 / 숨은 문자·표식 이름   🔨  → test/net/NET-T.test.ts
  │   │          대기 파일 ui/net.js
