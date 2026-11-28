@@ -4,6 +4,12 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-11-28, 열다섯·열여섯 번째 세션 — 2026-11-27~28)**. 사용자: "다음 세션에서 이어서 할게". 브랜치 `main`(fc31c79 — NET-1b 병합 뒤 기록). GitHub push 안 함.
+  - 이번에 한 것: Windows 설치 파일 빌드·설치·실행(사용자 "window용 프로그램 빌드해서 설치 실행해"), **목표 넓힘**(사용자 "그냥 말그대로 현재 pc가 인터넷과 요청을 주고 받는 모든 건 모니터링 되야해" → "(가) Windows 내장 기록", 수집 방식 "(가)로 진행해" — 설치 때 서비스), [NET-0]·[NET-1]·[NET-1b] 실측, NET 사례(`docs/ai/net-cases.md` N1~N40·D1~D15 — 추천대로 자율 승인), [NET-T] 큰 단위 테스트(허용 수정 74af388), [NET-2] 연결 줄 합치기(`src/core/netconn.rs`).
+  - **다음 세션 첫 일: NET-3 서비스 실행 파일과 통로** — `sumun-collector` bin(디버그 `--replay=<파일> --pipe=<이름>` — NET-T 계약), 이름 있는 파이프(D1, 원격·낮은 무결성 거부, 첫 인스턴스만 — N2·N4·N5), 명령 거부(N8)·망가진 메시지(N9)·연결 상한(N10), 앱이 붙을 때만 수집(D5·N39), 다른 계정 연결 빼기(D2), 남은 세션 정리(N23), LOCAL SERVICE 전제(NET-1b). 새 공격면이 있으면 O59대로 판단해 계획에 적음.
+  - 그 뒤: NET-4(앱 접속·진짜 서비스 판정 D7·릴리스에서 시험 장치 꺼짐 N13) → NET-5(설치·서비스 등록 — 설치·UAC는 사용자) → NET-6(화면 `ui/net.js` — NET-T 대기 풀림) → NET 보고서(실제 설치 PC에서 curl·브라우저 실측).
+  - 방식 관찰 후보: 실측만 하는 노드(NET-0·NET-1·NET-1b)의 test-first ❌ 취급, 쓰기 도구가 `\uXXXX` 이스케이프를 글자로 푸는 문제(NET-T O26 — 숨은 문자는 `String.fromCharCode`로), hook 오탐 둘(셸 명령에 `cargo`+test 경로 글자 → Rust 테스트 실행으로 봄, `-replace`가 든 읽기 명령 → 테스트 수정으로 봄 — 둘 다 의도한 보수적 동작으로 기록).
+  - **사용자 확인 대기**: 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③), ai-research 사본 커밋 여부, NET 결정 D1~D15 사후 검토(자율 승인). 이 PC에 sumun 0.1.0이 설치되어 있음(2026-11-27 빌드 — NET 기능 전).
 - 2026-11-28(열여섯 번째 세션): **[NET-1b] 끝** — 5cc9538..be0ee0b, 병합 203b166. `node scripts/check-method.mjs --id NET-1b`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ test-first 1(실측만 — 세 번째; 실측 노드 test-first 취급은 방식 관찰 후보) [확인됨]. 결과: LOCAL SERVICE로 ETW 가능(D4 (나)). 다음: **NET-3 서비스 실행 파일과 통로**(`sumun-collector` bin — 디버그 `--replay`, 이름 있는 파이프, LOCAL SERVICE 계정 전제).
 - 2026-11-28(열여섯 번째 세션): **[NET-2] 끝** — ed6da7f..d9ddedd, 병합 13413e5. `node scripts/check-method.mjs --id NET-2`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-3 서비스 실행 파일과 통로** — 먼저 LOCAL SERVICE(D4) 재측정(관리자 — 사용자 확인 필요), 그다음 `sumun-collector` bin(디버그 `--replay`, 이름 있는 파이프 — N2~N6·N8~N10·N19·N20·N23·N39).
 - 2026-11-28(열여섯 번째 세션): **[NET-T] 끝** — 9ac67f4..e8cbf10, 병합 c6024b8. `node scripts/check-method.mjs --id NET-T`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-unchanged — 74af388 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-2 해석·합치기**(순수 Rust — 기록 재생 줄 꼴 {provider,id,header_pid,data}을 연결 줄로: N24·N25②·N26·N27·N28·N29·N30, D12·D13). 그 뒤 NET-3(LOCAL SERVICE 재측정 먼저)·NET-4·NET-5·NET-6.
