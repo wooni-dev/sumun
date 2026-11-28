@@ -2300,6 +2300,8 @@
   - **E747 [탐색]**: 연결 200회 7,371ms(node 클라이언트, 다시 시도 0), 64MiB 줄바꿈 없는 줄 재생 동안 작업 집합 증가 0MiB(재서 본 정밀도 안), 뒤 정상 줄 받음, 거대 줄 받은 것 없음 [확인됨].
   - **ff3b3f7 허용** — 사용자 메시지 원문 "테스트 수정 허용"(2026-11-28 채팅), `.claude/state/tests-unlock-log.jsonl` unlock at=1795852069433. p3·p8·p10 열기를 `open_r_wait`(231이면 WaitNamedPipeW 뒤 다시)로 — 기대값 그대로, 보안 단언(p3 SMB 거부) 그대로. O44: a1f3405 stub과 같은 serve Err("stub")에서 `npm run test:red -- test/net/net3_pipe.rs` → 11/11 같은 자리 실패. 구현에서 `npm test -- test/net/net3_pipe.rs` → 10/11(last-run 2026-11-28T07:51:31.624Z UTC).
   - **O26 결함(범위 안)**: p8 "긍정 전제: 느린 쪽도 앞부분은 받음" 실패 — 느린 클라이언트를 끊을 때 `src/core/pipe_server.rs` `writer`가 `close()`(DisconnectNamedPipe + CloseHandle)를 불러 파이프에 남은 데이터(판 줄 포함)를 버린다 [추측: MS 문서 "DisconnectNamedPipe — 읽지 않은 데이터는 버려진다"]. 앱 입장에서는 끊기기 전에 이미 보낸 줄을 잃는다. ② 재현 테스트는 기존 p8이 결함 코드(ff3b3f7)에서 실패한 위 기록으로 대신한다(O82 — 명령·출력 있음). ③ 고침: 쓰기 스레드가 끝날 때는 DisconnectNamedPipe 없이 핸들만 닫는다(상한으로 판 줄 없이 끊는 연결은 그대로 Disconnect).
+  - E745 1회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3-1.log"`(a738b7d) → 종료 1, total 878, failed 1(Rust 255 중 1), NET 대기 3(실패 3)(last-run 2026-11-28T08:25:00.073Z UTC, full true) [확인됨]. 단언 실패 1: `test/core/defense_regression.rs` `product_source_has_no_print_or_debug_macros`(240행 `assertion failed: !src.contains(m)`).
+  - **O26 결함(범위 안)**: `src/collector_main.rs`가 오류 문구를 `eprintln!`으로 낸다 — 제품 코드에 print 계열 매크로 0(C30, 기록 내용이 stdout·stderr로 나가는 길 없음)을 어김. ② 재현은 기존 회귀 테스트가 결함 코드(a738b7d)에서 실패한 위 기록으로 대신(O82). ③ 고침: 문구 없이 종료 코드로만(2 = 인자 거부·실제 수집 없음, 3 = 파이프 열기 실패). 같은 모양 Grep `eprintln!|println!|dbg!\(` src → collector_main.rs 4곳만 [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
