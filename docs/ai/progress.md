@@ -2241,6 +2241,10 @@
   - E736: 테스트 커밋 전 `npm run test:red -- test/net/net2_table.rs`(stub: 함수는 빈 값만 돌려줌) → 새 테스트 모두 assertion 실패, 컴파일 오류 0. 판정: 실패 수 = 테스트 수·컴파일 오류 0이면 일치.
   - E737: 구현 뒤 `npm test -- test/net/net2_table.rs` → 실패 0. 판정: 0이면 일치.
   - E738: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-2-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+- 실측:
+  - **E736 일치**(a68d6d8): `npm run test:red -- test/net/net2_table.rs` → 12개 모두 실패, 단언 실패 12·그 밖 패닉 0·컴파일 오류 0(last-run 2026-11-28T05:55:14.433Z UTC). 쓰기 도구가 이스케이프를 글자로 풀지 않았는지 Grep `[\x{0000}\x{202E}]` → 0, `u\{0\}` → 2 [확인됨](NET-T 결함 재발 확인).
+  - **E737 일치**(d831614): `npm test -- test/net/net2_table.rs` → 12/12 통과, 첫 실행(last-run 2026-11-28T05:58:00.727Z UTC). 20만 이벤트 테스트 0.860초 [확인됨].
+  - **E738 일치(1회차)**: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-2-1.log"` → 종료 0, total 845, failed 0, NET 대기 3(실패 3), Rust 226/0(last-run 2026-11-28T06:24:11.088Z UTC, full true, 코드 = d831614) [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
