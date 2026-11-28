@@ -267,7 +267,8 @@ fn writer(p: Pipe, client: Client) {
         }
     }
     drop(client);
-    close(p);
+    // DisconnectNamedPipe는 클라이언트가 아직 읽지 않은 데이터를 버린다 — 이미 보낸 줄은 받게 핸들만 닫는다(O26 결함)
+    unsafe { CloseHandle(p.0) };
 }
 
 /// `name`으로 파이프를 열어 `hub`의 클라이언트에 내보낸다. 돌아오기 전에 첫 인스턴스(되면 기다리는 인스턴스 둘 모두)를 만들어 본다
