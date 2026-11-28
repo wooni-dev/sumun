@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-28(열여섯 번째 세션): **[NET-1b] 끝** — 5cc9538..be0ee0b, 병합 203b166. `node scripts/check-method.mjs --id NET-1b`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ test-first 1(실측만 — 세 번째; 실측 노드 test-first 취급은 방식 관찰 후보) [확인됨]. 결과: LOCAL SERVICE로 ETW 가능(D4 (나)). 다음: **NET-3 서비스 실행 파일과 통로**(`sumun-collector` bin — 디버그 `--replay`, 이름 있는 파이프, LOCAL SERVICE 계정 전제).
 - 2026-11-28(열여섯 번째 세션): **[NET-2] 끝** — ed6da7f..d9ddedd, 병합 13413e5. `node scripts/check-method.mjs --id NET-2`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-3 서비스 실행 파일과 통로** — 먼저 LOCAL SERVICE(D4) 재측정(관리자 — 사용자 확인 필요), 그다음 `sumun-collector` bin(디버그 `--replay`, 이름 있는 파이프 — N2~N6·N8~N10·N19·N20·N23·N39).
 - 2026-11-28(열여섯 번째 세션): **[NET-T] 끝** — 9ac67f4..e8cbf10, 병합 c6024b8. `node scripts/check-method.mjs --id NET-T`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-unchanged — 74af388 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-2 해석·합치기**(순수 Rust — 기록 재생 줄 꼴 {provider,id,header_pid,data}을 연결 줄로: N24·N25②·N26·N27·N28·N29·N30, D12·D13). 그 뒤 NET-3(LOCAL SERVICE 재측정 먼저)·NET-4·NET-5·NET-6.
 - 2026-11-28(열여섯 번째 세션): [NET-T] 테스트 f818a4f(E734 일치), E735 불일치(1회차 세션 종료로 중단, 2회차 app8-source가 NET-T.test.ts의 실제 U+202E 2곳을 잡음 + app7 흔들림). 사용자 "테스트 수정 허용"(2026-11-28) → 74af388(실제 글자 → `String.fromCharCode(0x202e)`). 수정 뒤 전체 실행(추가 실측) 종료 0·실패 0·NET 대기 3.
