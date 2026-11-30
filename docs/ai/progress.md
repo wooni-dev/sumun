@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-30(열아홉 번째 세션): **[INFRA-37] 문서** — cd4d70e..(문서 커밋). E764·E765·E766 일치. 다음: 병합 → check-method → 병합 뒤 기록 → feat/NET-3e로 돌아가 main 병합 → "테스트 수정 허용" 대기.
 - 2026-11-30(열아홉 번째 세션): **[INFRA-37] 시작** — `feat/INFRA-37`(main 68e9550), 사용자 "설정 수정 허용"(2026-11-30, NET-3e 멈춤 뒤). 한 줄 보고: 목표 = check-method가 1MiB 넘는 progress.md·git 출력을 읽게 / 범위 = `scripts/check-method.mjs`(git 호출 전부에 큰 maxBuffer — show·loadCommits·filesOf·git 도우미·큰 단위 log), 새 테스트 `test/infra/check-method-infra37.test.mjs`, 문서(`docs/ai/progress.md`·`docs/for-me/INFRA-37.md`) / 하지 않을 것 = progress.md 줄이기(옛 노드 판정이 HEAD의 progress.md를 읽음), 다른 실행기, 판정 규칙.
 - 2026-11-30(열아홉 번째 세션): **[NET-3c] 끝** — 52a351c..b4c1c8b, 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id NET-3c`(병합 직후) → ✅ 12개(plan-first·test-first·test-commits-test-only·test-unchanged·test-edits·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-3e 지난 세션 이름 기록**(C12~C19·B20 — 레지스트리 값 D-C4 (나), 사례는 net3c-cases에서 이미 배정, 새 공격면(레지스트리 쓰기)이면 O59대로 판단). **사용자 확인 대기**에 더함: NET-3c 실제 서비스 실측(관리자), NET-3c 결정 D-C1~D-C10·NET-3e 나눔·패닉 훅 동작 사후 검토.
 - 2026-11-30(열아홉 번째 세션): **[NET-3c] 문서** — 52a351c..(문서 커밋). E756·E757·E758(1회차)·E759(2회차) 일치. 다음: 병합 뒤 **NET-3e 지난 세션 이름 기록**(서비스 레지스트리 값 — D-C4 (나), C12~C19·B20). **사용자 확인 대기**에 더함: NET-3c 실제 서비스 실측(관리자 — 등록·sc start/stop/control·LS 시험 프로세스, 특권 축소 뒤 ETW·신원 확인, harden 성공 여부), NET-3c 결정 D-C1~D-C10·NET-3e 나눔·패닉 훅 동작 사후 검토.
@@ -2409,6 +2410,11 @@
   - E764: 테스트 커밋 전(지금 코드)에 `npm run test:red -- test/infra/check-method-infra37.test.mjs` → 새 테스트 1개가 단언 실패(전제 "HEAD progress.md > 1MiB"는 통과, NET-3c predictions-measured가 "계획 절 없음"). 판정: 1개 실패·오류 0이면 일치.
   - E765: 구현 뒤 `npm test -- test/infra/check-method-infra37.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra14.test.mjs` → 실패 0(E762 1회차의 check-method 실패 5개 포함). 판정: 0이면 일치.
   - E766: `node scripts/check-method.mjs --id NET-3c` → predictions-measured ✅(근거에 E756~E759), ❌ 0. 판정: 그러면 일치.
+- 실측 기록:
+  - **E764 일치**(테스트 커밋 d9b1cd8 전, cd4d70e 코드): `npm run test:red -- test/infra/check-method-infra37.test.mjs` → "✅ [red] 1개 모두 실패", AssertionError "| predictions-measured | ➖ 건너뜀 | HEAD | progress.md에 이 노드의 계획 절 없음 |"(last-run.json at 2026-11-30T14:33:12.406Z) [확인됨].
+  - **E765 일치**(63b12ce): `npm test -- test/infra/check-method-infra37.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra14.test.mjs` → tests 19·pass 19·fail 0(last-run.json at 2026-11-30T14:35:34.143Z) [확인됨].
+  - **E766 일치**(63b12ce): `node scripts/check-method.mjs --id NET-3c` → predictions-measured ✅ "예상 E756, E757, E758, E759 모두 실측 기록 있음", ❌ 0 [확인됨].
+- hook이 막은 것: 진행 기록을 셸(python heredoc)로 고치려다 "커밋된 테스트 파일 수정"으로 막힘 — 본문에 테스트 경로 글자(의도한 보수적 동작, Edit 도구로).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
