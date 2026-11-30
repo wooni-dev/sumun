@@ -1,11 +1,13 @@
 //! [NET-3] 수집기 파이프 서버(Windows) — docs/ai/net3-cases.md M1~M5·M8·M9·M14·M15, net-cases N2·N4·N5·N8·N9·N10.
 //! - 모든 인스턴스: 서버→클라이언트 한 방향(`PIPE_ACCESS_OUTBOUND` — 앱이 쓸 길이 없음, D-M2), 원격 거부(`PIPE_REJECT_REMOTE_CLIENTS` — M5),
 //!   상속 안 되는 핸들(M15), 겹침 I/O(느린 클라이언트를 끊을 수 있게 — M8).
-//! - 보안 설명자: SYSTEM·수집기 자신의 계정만 전체, 인증된 사용자는 읽기(+속성 쓰기 — node·.NET 클라이언트가 연다)만 —
+//! - 보안 설명자: SYSTEM·수집기 자신의 계정만 전체, 대화형 사용자(IU — 서비스 계정 빼고, D-B11)는 읽기(+속성 쓰기 — node·.NET 클라이언트가 연다)만 —
 //!   인스턴스 추가(FILE_APPEND_DATA)·권한 바꾸기 없음(M3). 무결성 표지 Medium + 읽기·쓰기·실행 올려 보기 금지(Low 읽기도 거부 — M4).
 //! - 첫 인스턴스만 `FILE_FLAG_FIRST_PIPE_INSTANCE`. 이름이 이미 있으면 내보내지 않고 `retry`마다 다시 시도(D-M3 (나)) —
 //!   인스턴스 추가로 대체하지 않는다(공격자 SD를 물려받음 — G3).
 //! - 연결을 받으면 **다음 인스턴스를 먼저 만든 뒤** 넘긴다: 이름이 풀리는 순간이 없다(M2).
+//! - [NET-3b] 앱 신원(docs/ai/net3b-cases.md B1·B24, D-B9): 연결 토큰을 흉내 내어(식별 수준이면 충분) 토큰 사용자 SID를 읽고 바로 되돌린다.
+//!   SQOS 없이 연 클라이언트(1368)·익명(1347)은 신원 모름 — 계정 줄을 받지 않는다. 앱 PID·세션 번호로 찾지 않는다(M6·B2).
 use crate::core::collector::{Client, Hub};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -14,13 +16,15 @@ use std::thread::JoinHandle;
 use std::time::Duration;
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, LocalFree, ERROR_IO_PENDING, ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Security::Authorization::{ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
-use windows_sys::Win32::Security::{GetTokenInformation, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER};
+use windows_sys::Win32::Security::{GetTokenInformation, RevertToSelf, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER};
 use windows_sys::Win32::Storage::FileSystem::{WriteFile, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, PIPE_ACCESS_OUTBOUND};
 use windows_sys::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
+    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, ImpersonateNamedPipeClient, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
     PIPE_WAIT,
 };
-use windows_sys::Win32::System::Threading::{CreateEventW, GetCurrentProcess, OpenProcessToken, WaitForMultipleObjects, WaitForSingleObject};
+use windows_sys::Win32::System::Threading::{
+    CreateEventW, GetCurrentProcess, GetCurrentThread, OpenProcessToken, OpenThreadToken, WaitForMultipleObjects, WaitForSingleObject,
+};
 use windows_sys::Win32::System::IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED};
 
 /// 서버 쪽 내보내기 버퍼(바이트)
@@ -104,11 +108,18 @@ fn own_sid() -> Result<String, String> {
         if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut t) == 0 {
             return Err(format!("프로세스 토큰 열기 실패 {}", GetLastError()));
         }
+        let s = token_user(t);
+        CloseHandle(t);
+        s
+    }
+}
+
+// 토큰의 사용자 SID 글자(토큰은 부르는 쪽이 닫는다)
+fn token_user(t: HANDLE) -> Result<String, String> {
+    unsafe {
         let mut buf = vec![0u8; 512];
         let mut n = 0u32;
-        let ok = GetTokenInformation(t, TokenUser, buf.as_mut_ptr() as *mut c_void, buf.len() as u32, &mut n);
-        CloseHandle(t);
-        if ok == 0 {
+        if GetTokenInformation(t, TokenUser, buf.as_mut_ptr() as *mut c_void, buf.len() as u32, &mut n) == 0 {
             return Err(format!("토큰 사용자 읽기 실패 {}", GetLastError()));
         }
         let tu = &*(buf.as_ptr() as *const TOKEN_USER);
@@ -126,10 +137,31 @@ fn own_sid() -> Result<String, String> {
     }
 }
 
-/// 이 프로세스가 만들 파이프의 보안 설명자(SDDL). AU 0x120189 = FILE_GENERIC_READ | FILE_WRITE_ATTRIBUTES
+/// 이 프로세스가 만들 파이프의 보안 설명자(SDDL). IU 0x120189 = FILE_GENERIC_READ | FILE_WRITE_ATTRIBUTES
 pub fn pipe_sddl() -> Result<String, String> {
     let me = own_sid()?;
-    Ok(format!("D:P(A;;FA;;;SY)(A;;FA;;;{me})(A;;0x120189;;;AU)S:(ML;;NWNRNX;;;ME)"))
+    Ok(format!("D:P(A;;FA;;;SY)(A;;FA;;;{me})(A;;0x120189;;;IU)S:(ML;;NWNRNX;;;ME)"))
+}
+
+// 연결한 앱의 계정 SID(신원을 못 얻으면 None). 흉내 내기는 이 스레드에서만, 끝나면 반드시 되돌린다 —
+// 되돌리지 못하면 다음 인스턴스를 남의 신원으로 만들게 되므로 프로세스를 끝낸다(B24)
+fn client_sid(p: &Pipe) -> Option<String> {
+    unsafe {
+        if ImpersonateNamedPipeClient(p.0) == 0 {
+            return None;
+        }
+        let mut t: HANDLE = std::ptr::null_mut();
+        let opened = OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, 1, &mut t) != 0;
+        if RevertToSelf() == 0 {
+            std::process::abort();
+        }
+        if !opened {
+            return None;
+        }
+        let s = token_user(t).ok();
+        CloseHandle(t);
+        s
+    }
 }
 
 fn security() -> Result<Sd, String> {
@@ -296,8 +328,12 @@ pub fn serve(name: &str, hub: Hub, retry: Duration) -> Result<Server, String> {
 }
 
 // 상한이면 붙은 클라이언트를 한 번 깨워(nudge) 떠난 자리가 비기를 잠깐(최대 500ms) 기다린다
-fn attach_soon(hub: &Hub) -> Option<Client> {
-    if let Some(c) = hub.attach() {
+fn attach_soon(hub: &Hub, who: Option<&str>) -> Option<Client> {
+    let attach = || match who {
+        Some(sid) => hub.attach_account(sid),
+        None => hub.attach_unknown(),
+    };
+    if let Some(c) = attach() {
         return Some(c);
     }
     if hub.is_shut() {
@@ -306,7 +342,7 @@ fn attach_soon(hub: &Hub) -> Option<Client> {
     hub.nudge();
     for _ in 0..25 {
         std::thread::sleep(Duration::from_millis(20));
-        if let Some(c) = hub.attach() {
+        if let Some(c) = attach() {
             return Some(c);
         }
     }
@@ -362,7 +398,7 @@ fn accept_loop(name: Vec<u16>, sd: Sd, mut first: Vec<Pipe>, sh: Arc<Shared>, hu
         let l = ls.swap_remove(i);
         let ok = l.done == Some(true);
         let pipe = l.into_pipe();
-        let client = if ok { attach_soon(&hub) } else { None };
+        let client = if ok { attach_soon(&hub, client_sid(&pipe).as_deref()) } else { None };
         match client {
             Some(client) => {
                 let t = std::thread::spawn(move || writer(pipe, client));

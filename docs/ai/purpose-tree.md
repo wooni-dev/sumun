@@ -95,8 +95,11 @@
  │   │          대기 파일 ui/net.js
  │   ├ [NET-2] 해석·합치기(순수 Rust): N24·N25②·N26·N27·N28·N29·N30   ✅  → src/core/netconn.rs, test/net/net2_table.rs
  │   ├ [NET-3] 수집기 실행 파일과 통로(재생 원천): 이름 있는 파이프 서버(서버→앱 한 방향 D-M2, 첫 인스턴스·선점 때 다시 시도 D-M3, 원격·낮은 무결성 거부, 연결 상한·느린 앱 끊기), 앱이 붙을 때만 원천(D5), 디버그 재생·인자(릴리스 거부) — N2·N4~N6·N8~N10·N39, net3-cases M1~M5·M8~M20   ✅ (실제 클라이언트·SMB 거부·릴리스 인자 거부 실측 — docs/for-me/NET-3.md)  → src/core/collector.rs, src/core/pipe_server.rs, src/collector_main.rs
-│   ├ [NET-3b] 실제 수집: ETW 원천(세션 시작·멈춤·남은 세션 정리)·서비스로 실행(LOCAL SERVICE)·다른 계정 줄 거르기(D2)·계정마다 연결 상한(D-M5) — N3·N19·N20·N23, net3-cases M6·M7, M3·M11·M12의 실제 서비스 부분   ⬜
-│   │         (NET-3b: 2026-11-28 Claude가 NET-3에서 나눔 — 실제 ETW·서비스·다른 계정은 관리자·사용자 실측이 필요해 재생 원천과 따로. 사례 재배정은 NET 보고서 결정 항목(O28))
+│   ├ [NET-3b] 실제 수집(ETW 원천·계정 거르기 자리): 실시간 세션(실행마다 새 이름, 이 실행이 만든 이름만 멈춤 — N23·D-B5, 디버그 이름 앞머리 따로 — B22)·TDH 칸 해석(바이트는 믿지 않음 — B11)·보내는 공급자·Id·칸 목록(B12·B15)·놓친 수와 계정 모름 수(B14·D-B2)·앱 신원 확인(SQOS 식별 — B1·D-B9, 대화형 사용자만 — D-B11)·계정 줄은 그 계정 앱과 시스템 줄만(D2·D-B3, 모르면 보내지 않음 — D-B1 실측 전 규칙 (라))·계정마다 상한·신원 모르는 연결 따로(D-M5·B23)·디버그 `--etw` — N23·N25·N26, net3-cases M6·M7·M11·M12, net3b-cases B1·B3·B5~B8(단위)·B10~B19·B21~B24·B32(인자)   ✅ (일반 권한 --etw 실제 클라이언트·릴리스 인자 0 실측 — 계정 출처는 NET-3d, docs/for-me/NET-3b.md)  → src/core/etw.rs, src/core/etw_decode.rs, src/core/route.rs
+│   │         (NET-3b: 2026-11-28 Claude가 NET-3에서 나눔. 2026-11-30 Claude가 다시 나눔 — 계정 출처는 관리자 실측(NET-1c) 뒤 NET-3d로, 서비스로 실행은 NET-3c로. 사례 재배정은 NET 보고서 결정 항목(O28))
+│   ├ [NET-1c] 실측(관리자 — 사용자가 실행): 계정 출처(D-B1) — LOCAL SERVICE가 사용자 프로세스의 계정을 읽을 수 있는지, Kernel-Process 시작 이벤트의 SID 확장 데이터가 실제 주인과 같은지, 디버그 수집기 `--etw`로 실제 줄·세션 0(B18)·놓친 수   ⬜
+│   ├ [NET-3d] 계정 출처 연결(NET-1c 결과대로): 프로세스 → 계정 — net3b-cases B2·B4·B5·B9, net-cases N3   ⬜
+│   ├ [NET-3c] 서비스로 실행(LOCAL SERVICE·SCM): 서비스 SID로 파이프 좁히기(B25·D-B7)·특권 줄이기(B26·D-B8)·등록 설정 스스로 확인(B27·D-B10)·SCM 밖 실행 거부(B28)·멈춤 요청(B29)·자식·바깥 연결·파일 0(B30)·지난 세션 이름 기록 장소와 시작 때 정리(D-B5·D-B6·B20) — N19·N20, net3-cases M3, net3b-cases B20·B25~B30·B32(ServiceMain)   ⬜
  │   ├ [NET-4] 앱 쪽 접속: N1·N7·N11~N13·N36 — 진짜 서비스 판정(D7)·디버그 전용 가짜 수집기(D8)   ⬜
  │   ├ [NET-5] 설치·업데이트·제거: N14~N18·N21·N22   ⬜
  │   └ [NET-6] 화면: N31~N35·N37, N28 "지운 줄·놓친 이벤트" 표시   ⬜
