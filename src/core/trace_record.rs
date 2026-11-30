@@ -17,6 +17,10 @@ pub const REG_MULTI_SZ: u32 = 7;
 pub const CODE_UNREADABLE: u32 = 0x2000_0001;
 pub const CODE_UNWRITABLE: u32 = 0x2000_0002;
 pub const CODE_FULL: u32 = 0x2000_0003;
+/// [NET-3f] 기록 키 권한이 틀림(F20)
+pub const CODE_KEY_UNSAFE: u32 = 0x2000_0004;
+/// [NET-3f] 기록 키 권한을 확인하지 못함(보안 설명자를 못 읽음·흉내 중 — D-F8·F18)
+pub const CODE_KEY_UNVERIFIED: u32 = 0x2000_0005;
 
 const RELEASE_HEAD: &str = "sumun-collector-";
 const DEBUG_HEAD: &str = "sumun-collector-dbg-";
@@ -87,6 +91,10 @@ pub enum Value {
 pub trait Store: Send {
     fn read(&mut self) -> Result<Value, u32>;
     fn write(&mut self, bytes: &[u8]) -> Result<(), u32>;
+    /// [NET-3f] 저장소 자리의 권한 확인. Err = 시작 못함 번호(`CODE_KEY_UNSAFE`·`CODE_KEY_UNVERIFIED`·`CODE_UNREADABLE`). 메모리 저장소는 확인할 것이 없다
+    fn check(&mut self) -> Result<(), u32> {
+        Ok(())
+    }
 }
 
 /// 메모리 저장소(디버그 `--etw` — D-R3 (가), 시험)
@@ -161,8 +169,14 @@ impl Record {
         self.store.write(&bytes)
     }
 
-    /// 저장소에서 읽는다. 읽지 못하면 `CODE_UNREADABLE`(덮어쓰지 않음 — R9), 믿을 수 없으면 빈 목록으로 덮어씀(D-R1)
+    /// [NET-3f] 키 권한을 확인한 뒤 저장소에서 읽는다. 확인이 틀리면 읽기·쓰기 0(F15 ⓐ).
+    /// 읽지 못하면 `CODE_UNREADABLE`(덮어쓰지 않음 — R9), 믿을 수 없으면 빈 목록으로 덮어씀(D-R1)
     pub fn load(&mut self) -> Result<(), u32> {
+        self.store.check()?;
+        self.read_names()
+    }
+
+    fn read_names(&mut self) -> Result<(), u32> {
         let parsed = match self.store.read() {
             Err(_) => return Err(CODE_UNREADABLE),
             Ok(Value::Missing) => Ok(Vec::new()),
@@ -202,10 +216,11 @@ impl Record {
         }
     }
 
-    /// 새 세션 `name`을 연다: (안 읽었으면 읽고) 남은 것 정리 → 상한 확인 → 이름 적기 → `f()`(세션 만들기). Err = 시작 못함 번호
+    /// 새 세션 `name`을 연다: 키 권한 확인(매번 — D-F4) → (안 읽었으면 읽고) 남은 것 정리 → 상한 확인 → 이름 적기 → `f()`(세션 만들기). Err = 시작 못함 번호
     pub fn start(&mut self, t: &mut dyn Tracer, name: &str, f: &mut dyn FnMut() -> StartOutcome) -> Result<(), u32> {
+        self.store.check()?;
         if !self.loaded {
-            self.load()?;
+            self.read_names()?;
         }
         self.cleanup(t, &|| false);
         if self.names.len() >= MAX_NAMES {
