@@ -101,11 +101,13 @@
 │   ├ [NET-3d] 계정 출처 연결(NET-1c 결과대로): 프로세스 → 계정 — net3b-cases B2·B4·B5·B9, net-cases N3   ⬜
 │   ├ [NET-3c] 서비스로 실행(LOCAL SERVICE·SCM): SCM 밖 실행 거부(정한 종료 코드 — C1·B28)·ServiceMain 인자 거부(C5·B32)·토큰으로 계정·서비스 SID·특권 스스로 확인(C2~C4·B26·B27·D-B10·D-C1·D-C10)·확인 뒤에만 파이프(C25)·제어는 멈춤·끄기만(C6·C7·D-C3)·확인 실패는 STOPPED+1066+정한 번호(C26·D-C9)·파이프 SD는 서비스 SID와 주인 권한 막기(C9·C10·B25·D-B7)·프로세스·기본 DACL(C11)·패닉이면 프로세스 끝(C21·C22·D-C8)·디버그 시험 경로 릴리스 0(C20)·자식·바깥 연결 글자 0(C24·B30) — net3c-cases C1~C11·C20~C26   ✅ (SCM 밖 종료 4·릴리스 바이트·디버그 길 실측 — 실제 서비스 등록은 관리자 실측 대기, docs/for-me/NET-3c.md)  → src/core/service.rs, src/core/svc_win.rs
 │   ├ [NET-3e] 지난 세션 이름 기록과 시작 때 정리(D-B5 (다)·D-B6 (가)·D-C4~D-C7·D-R1~D-R3·D-R6): 서비스 Parameters 값 하나(REG_MULTI_SZ, 키를 만들지 않음·다른 장소로 물러나지 않음 — R3·R5)·값 해석(형·모양·크기·이름 — R6~R8·R10)·읽지 못함과 망가짐 구별(R9·D-R1)·쓰는 차례(이름 먼저 적고 세션 시작 — R11·R13·R14)·Flush 없음(R12)·정리는 확인 뒤·파이프 앞·기록된 이름만(R15)·디버그는 메모리만(D-R3)·시험 저장소 글자 릴리스 0(R17·R19) — net3e-cases R3·R5~R19, net3c-cases C12~C19, net3b-cases B20   ✅ (HKCU 시험 키·실제 클라이언트 실측 — 실제 서비스·HKLM은 관리자 실측 대기, docs/for-me/NET-3e.md)  → src/core/trace_record.rs, src/core/reg_store.rs
-│   ├ [NET-3f] 기록 키 권한 스스로 확인(D-R5): Parameters 주인·쓰기 주체(R1)·서비스 키와 Security 하위 키에 서비스 쓰기 없음(R2)·읽기 열림은 허용(R21) — 틀리면 기록 못 씀과 같이 세션 시작 안 함 — net3e-cases R1·R2·R21   ⬜
+│   ├ [NET-3f] 기록 키 권한 스스로 확인(D-R5·D-F1~D-F5·D-F7~D-F9): Parameters 주인·쓰기 주체(R1)·서비스 키와 Security 하위 키에 서비스 쓰기 없음(R2)·읽기 열림은 허용(R21)·보안 설명자 해석과 자기 시험 둘 다(F13)·표기 정규화(F2·F3)·ACE 종류·거부 ACE·주인·NULL DACL·상속 전용(F4~F8)·못 읽음 구별(F12)·모든 길에서·세션 시작마다(F15·F16)·판정한 키에 씀(F17) — 틀리면 기록 못 씀과 같이 세션 시작 안 함(이유 번호 따로 — F20) — net3e-cases R1·R2·R21, net3f-cases F1~F20·F22   ⬜
 │   │         (NET-3f: 2026-11-30 Claude가 NET-3e에서 나눔 — 키 권한 판정은 SDDL 해석·실효 권한 시험이 따로 묶여서. NET-5 설치는 NET-3f 뒤. 재배정은 NET 보고서 결정 항목(O28))
 │   │         (NET-3e: 2026-11-30 Claude가 NET-3c에서 나눔 — 사례 26개 중 기록 몫이 따로 묶여서. NET-5 설치는 NET-3e 뒤(그 전 서비스 원천은 기록 없이 시작함 — 설치하지 않음). 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-4] 앱 쪽 접속: N1·N7·N11~N13·N36 — 진짜 서비스 판정(D7)·디버그 전용 가짜 수집기(D8)   ⬜
  │   ├ [NET-5] 설치·업데이트·제거: N14~N18·N21·N22   ⬜
+ │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체에 SERVICE_CHANGE_CONFIG·WRITE_DAC·WRITE_OWNER 없음 — net3f-cases F21   ⬜
+ │   │         (NET-5b: 2026-12-01 Claude가 NET-3f 사례에서 나눔 — NET-5가 서비스 SD를 정한 뒤 그것을 기대값으로. 재배정은 NET 보고서 결정 항목(O28))
  │   └ [NET-6] 화면: N31~N35·N37, N28 "지운 줄·놓친 이벤트" 표시   ⬜
  │         (NET-0: 2026-11-27 Claude가 둠 — 새 설계는 작게 먼저 시험(decisions 14행 4))
  │         (NET-1~6: 2026-11-27 Claude가 나눔 — 검토 에이전트 배정 제안(net-cases §3)대로, 실측을 NET-T 앞에(D15). 결정 D1~D15는 추천대로(자율 승인 — NET 보고서 결정 항목). 방식 규칙 N38·N40은 매 실측)

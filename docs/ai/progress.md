@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스무 번째 세션): **[NET-3f] 시작** — `feat/NET-3f`(main c796dd6), 사용자 "진행해". NET-1c 결과 파일 없음 [확인됨: Test-Path False]. 한 줄 보고: 목표 = 서비스가 기록 키 셋(서비스 키·Security·Parameters)의 권한을 스스로 확인하고 틀리면 세션을 시작하지 않음 / 범위 = 새 `src/core/key_acl.rs`(judge_sddl·judge_granted·judge_keys·Kind·Probe), `src/core/reg_store.rs`(check_with·probe_key·판정한 핸들 붙잡기), `src/core/trace_record.rs`(Store::check·Record::load·start·CODE_KEY_UNSAFE·CODE_KEY_UNVERIFIED), `src/core/mod.rs`, 새 테스트 `test/net/net3f_acl.rs`·`test/net/net3f-collector.test.ts`, 실측 `scripts/probe/net3f-review/`·`scripts/probe/net3f-real.mjs`, 문서(`docs/ai/net3f-cases.md`·`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/ai/map.md`·`docs/for-me/NET-3f.md`) / 하지 않을 것 = 키 만들기·ACL 걸기(NET-5), SCM 서비스 보안 설명자 확인(F21 — 새 NET-5b), 실제 서비스·HKLM 쓰기(사용자), 기존 테스트 고치기. 사례 새로 받음(`docs/ai/net3f-cases.md` F1~F22·D-F1~D-F9).
 - **세션 종료(2026-12-01, 열아홉 번째 세션 — 2026-11-30~12-01)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(27058d1 — NET-3e 병합 뒤 기록), 작업 트리 깨끗. `feat/NET-1c`는 그대로 병합 전(관리자 실행 대기). GitHub push 안 함.
   - 이번에 한 것: **[NET-3c] 서비스로 실행**(병합 3905c5c — 사례 net3c-cases C1~C26 새로 받음, 기록 몫을 NET-3e로 나눔), **[INFRA-37] check-method git 읽기 큰 버퍼**(사용자 "설정 수정 허용" — progress.md가 1MiB를 넘어 판정이 틀리던 결함), **[NET-3e] 지난 세션 이름 기록**(병합 c331af7 — 사례 net3e-cases R1~R21 새로 받음, 키 권한 확인을 NET-3f로 나눔, 사용자 "테스트 수정 허용" 9e20c00·884ee37). 마지막 전체 `npm test` = 929개 실패 0·NET 대기 3(2026-11-30T15:06:11Z, 884ee37 코드 — 그 뒤 소스 변경 없음).
   - **다음 세션 첫 일**: NET-1c 결과 파일 `%TEMP%\sumun-net1c-result.txt`가 있으면 그것부터(feat/NET-1c 정리 → NET-3d). 없으면 **[NET-3f] 기록 키 권한 스스로 확인**(net3e-cases R1·R2·R21, D-R5 — Parameters 주인·쓰기 주체 SDDL 판정, 서비스 키·Security 하위 키에 서비스 쓰기 없음(실효 권한 열기 시험 포함), 틀리면 기록 못 씀과 같이 세션 시작 안 함. 새 공격면 여부는 O59로 판단). 그 뒤 NET-4(앱 접속) → NET-5(설치 — NET-3f 뒤) → NET-6 → NET 보고서.
@@ -2464,6 +2465,29 @@
   - **E765 일치**(63b12ce): `npm test -- test/infra/check-method-infra37.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra14.test.mjs` → tests 19·pass 19·fail 0(last-run.json at 2026-11-30T14:35:34.143Z) [확인됨].
   - **E766 일치**(63b12ce): `node scripts/check-method.mjs --id NET-3c` → predictions-measured ✅ "예상 E756, E757, E758, E759 모두 실측 기록 있음", ❌ 0 [확인됨].
 - hook이 막은 것: 진행 기록을 셸(python heredoc)로 고치려다 "커밋된 테스트 파일 수정"으로 막힘 — 본문에 테스트 경로 글자(의도한 보수적 동작, Edit 도구로).
+
+### [NET-3f] 계획
+- 근거: 사용자 "진행해"(2026-12-01, 스무 번째 세션 — 지난 세션이 정한 다음 일: NET-1c 결과 파일이 없으면 NET-3f). 결정 D-R5 (가)(net3e-cases, 자율 승인)에 이어서.
+- 보안 사례(O10·O59): net3e-cases R1·R2·R21이 이미 이 노드에 배정돼 있지만, 이 노드는 **새 입력**(OS가 준 키 보안 설명자를 글자로 해석, 서비스 토큰으로 연 키의 받은 권한)과 **새 거부 경로**를 만든다 → 별도 컨텍스트 검토 에이전트에게 사례를 새로 받음: `docs/ai/net3f-cases.md`(K1~K14·F1~F22·D-F1~D-F9, 이 커밋에 넣음). 실험 스크립트 `scripts/probe/net3f-review/net3f-probe.ps1`은 다음 `[NET-3f] 실측` 커밋(O55). 새 바깥 연결·새 사용자 확인 창은 없음(검토자 §3 — O92).
+- 결정(자율 승인 — NET 보고서 결정 항목): D-F1 (다) 보안 설명자 해석 + 자기 시험 둘 다, 하나라도 틀리면 거부 / D-F2 (가) 상속 전용 CO ACE는 서비스 키·Security 허용, Parameters 거부 / D-F3 (가) 거부 ACE는 막아 준 것으로 치지 않음 / D-F4 (가) 서비스 시작 때 + 세션 시작마다 / D-F5 (가) 서비스는 RUNNING, 앱에 고정 줄 / D-F6 (다) SCM 서비스 보안 설명자(F21)는 **새 NET-5b**(NET-5 뒤)로 재배정(O28) / D-F7 (가) 모르는 권한 비트는 쓰기로 봄 / D-F8 (가) 보안 설명자를 못 읽으면 시작 안 함(Security 없음 2는 통과) / D-F9 (가) TrustedInstaller 허용 안 함.
+- 보안 사례 기대를 계획 단계에서 바꿈(O93 — NET 보고서 결정 항목): net3e R1의 거부 입력 "Services 기본 상속 `(A;CIIOID;KA;;;CO)`"과 R2의 허용 입력 "Services 기본 상속 그대로"가 실제 서비스 키 모양(net3f K1 — 550개가 CO 상속 전용 ACE를 가짐)에서 엇갈림 → D-F2 (가)로 정리: Parameters는 R1대로 거부, 서비스 키·Security는 상속 전용 CO만 허용(원래 R2 기대 "BU KR, SY·BA KA 판 허용"은 그대로).
+- 남은 것(사용자 확인 대기에 올림): 검토 에이전트 1회차 방법 결함으로 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`(빈 키)이 남음 [확인됨: `reg query … /s` 종료 0]. `(A;;RC;;;OW)`만 있어 주인도 DACL을 못 바꿈 — 지우려면 관리자 특권(복원 특권으로 열기)이 필요할 수 있음 [추측: OW ACE는 새 주인에게도 적용되므로 소유권 가져오기만으로는 안 될 수 있음]. 빈 키라 해는 없음.
+- 정할 것(설계, [추측]):
+  - 새 `src/core/key_acl.rs`(OS 안 부름):
+    - `Kind{Service, Security, Parameters}`. 읽기 계열 R = 0x20019(0x1·0x8·0x10·READ_CONTROL), 값 쓰기 0x2.
+    - `judge_sddl(kind, sddl) -> Result<(), &str>`: 칸 O:·G:·D:·S:로 나눔(S:는 보지 않음 — F9). 주인 ∈ {SY, BA}(정규화한 SID로 — F3·F6·D-F9), 주인 없음·DACL 없음·`NO_ACCESS_CONTROL` 거부(F6·F7), 빈 DACL 허용(F7). ACE를 괄호 깊이로 나눔(조건 ACE — F4). 종류 A·OA·XA·ZA = 허용 계열(조건·객체와 상관없이 권한을 준 것으로 봄 — F4), D·OD·XD = 무시(막아 준 것으로 치지 않음 — D-F3·F5), 그 밖 거부. 플래그는 아는 두 글자만(OI·CI·NP·IO·ID·SA·FA), 모르면 거부. 권한은 16진(대소문자 — F2) 또는 두 글자 목록(KA·KR·KW·KX·GA·GR·GW·GX·FA·FR·FW·FX·RC·SD·WD·WO·CC·DC·LC·SW·RP·WP·DT·LO·CR), 일반 권한은 키 권한으로 바꿈, 모르는 글자 거부. 주체는 별칭(대소문자 무시)·`S-`/`s-` 숫자(16진 하위 권한·앞 0 — 정규 십진으로)로 정규화(F3), 망가지면 거부. 주체마다 권한 합침(F10). 판정: SY·BA는 무엇이든, 서비스 SID는 Parameters에서 R|0x2·서비스 키·Security에서 R, CO는 서비스 키·Security에서 **상속 전용(IO)일 때만** 무엇이든(D-F2), 그 밖 주체는 R만(R21 — 읽기는 허용, 모르는 비트는 쓰기 — D-F7). 상속 전용 ACE도 같은 규칙(F8). 글자 길이 상한(256KiB) 넘으면 거부(F22).
+    - `judge_granted(kind, granted) -> Result<(), &str>`: 서비스 자신이 받은 권한 — Parameters는 R|0x2 밖 0, 서비스 키·Security는 R 밖 0(F13).
+    - `Probe{Missing, Unreadable(u32), Seen{sddl, granted}}`, `judge_keys(service, security, parameters) -> Result<(), u32>`: 서비스 키·Parameters 없음 → `CODE_UNREADABLE`(net3e R9 그대로), Security 없음 → 통과(F12), 못 읽음 → `CODE_KEY_UNVERIFIED`(D-F8), 해석·받은 권한 하나라도 틀림 → `CODE_KEY_UNSAFE`(D-F1 (다)).
+  - `src/core/trace_record.rs`: `CODE_KEY_UNSAFE` 0x2000_0004·`CODE_KEY_UNVERIFIED` 0x2000_0005(F20). `Store::check(&mut self) -> Result<(), u32>` 기본 Ok(MemStore·기존 가짜 그대로). `Record::load` = check → 읽기(check 실패면 읽기·쓰기·STOP 0 — F15 ⓐ). `Record::start` = 매번 check(D-F4) → 안 읽었으면 읽기(check는 한 번만 — F16 호출 수) → 정리 → 시작.
+  - `src/core/reg_store.rs`: `check_with(judge)` — 흉내 낸 스레드면 판정 호출 없이 `CODE_KEY_UNVERIFIED`(F18, `OpenThreadToken`), 서비스 키(Parameters의 부모)·Security·Parameters를 각각 READ_CONTROL로 열어 `RegGetKeySecurity`(주인·DACL, 크기 다시 묻기 3번까지 — F22) → `ConvertSecurityDescriptorToStringSecurityDescriptorW`, 받은 권한은 그 핸들에서 빈 하위 이름으로 쓰기 계열 비트마다 다시 열어 봄(열리면 바로 닫음, 쓰기 0 — F13). Parameters는 값 읽기·쓰기 권한까지 연 **한 핸들**로 보안 설명자를 읽고 그 핸들을 붙잡아 다음 읽기·쓰기에 씀(F17 — 판정한 키에 씀). `Store::check` = `check_with(judge_keys)`. `probe_key(root, path)`(시험용 공개). 붙잡은 핸들이 없으면 지금처럼 경로로 엶(net3e 시험 그대로).
+  - `svc_win.rs`·`etw.rs`는 바꾸지 않음: 서비스 시작 정리(`WinEnv::cleanup`)는 `Record::load`를, 원천은 `Record::start`를 이미 부르고, 시작 못함 번호는 `start_failed_line`으로 감 [확인됨: 코드 읽기 `src/core/svc_win.rs:146`·`src/core/etw.rs:364`·`:375`].
+- 미확인 항목(O13): NET-1c 관리자 실행(세션 밖 — 사용자). 세션 안에서 확인할 것 없음.
+- 예상 [추측]:
+  - E767: 테스트 커밋 전 stub(judge_sddl·judge_granted 늘 Ok, judge_keys 늘 Ok, probe_key 늘 Missing, check_with 판정 없이 Ok, 새 번호 상수만, Record·RegStore 동작 그대로)에서 `npm run test:red -- test/net/net3f_acl.rs test/net/net3f-collector.test.ts` → 새 테스트 모두 실패, 컴파일 오류 0. 판정: 실패 수 = 테스트 수이고 컴파일 오류 0이면 일치.
+  - E768: 구현 뒤 `npm test -- test/net/net3f_acl.rs test/net/net3f-collector.test.ts test/net/net3e_record.rs test/net/net3e-collector.test.ts` → 실패 0. 판정: 0이면 일치.
+  - E769: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3f-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+  - E770(O31 실제 클라이언트): `node scripts/probe/net3f-real.mjs` — ① 릴리스 바이트에 `RegGetKeySecurity`·`ConvertSecurityDescriptorToStringSecurityDescriptorW`·`CurrentControlSet\Services\sumun-collector` 각 ≥1, `sumun-net3f-test`·`RegRenameKey`·`ImpersonateSelf`·`RegSetKeySecurity` 각 0 ② 디버그 `--etw`(일반 권한, 메모리 기록 — HKLM 판정 없음)에 node 클라이언트가 판 줄과 시작 못함 번호 5(NET-3e E763과 같음, 0x2000_0004·0x2000_0005 아님)를 5초 안에 받음 ③ 실행 전후 HKLM 서비스 키 없음. 판정: 셋 다면 일치.
+- 실측 기록:
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
