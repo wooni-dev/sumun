@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-30(열여덟 번째 세션): **[NET-1c] 시작** — `feat/NET-1c`, 자율 진행(NET-3b 다음). 한 줄 보고: 목표 = 수집기가 연결 주인 계정을 알 수 있는 길 찾기(D-B1) / 범위 = 새 `scripts/probe/net1c-owner.ps1`(관리자 — 사용자가 실행), 문서 / 하지 않을 것 = 제품 코드 변경(NET-3d), 관리자 실행(사용자 확인 대기).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 끝** — 0c6d09a..9d0dc1e, 병합 68eb1a8. `node scripts/check-method.mjs --id NET-3b`(병합 직후) → ✅ 12개(plan-first·test-first·test-commits-test-only·test-unchanged·test-edits·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-1c 관리자 실측 스크립트**(계정 출처 D-B1 — 실행은 사용자), NET-3c(서비스로 실행 — 관리자 없이 되는 부분부터). **사용자 확인 대기**에 더함: NET-1c 관리자 실행, `test/net/net3b-collector.test.ts:74` whoami 절대 경로("테스트 수정 허용"), NET-3b 결정 D-B1~D-B13·B1 기대 바꿈·재배정 사후 검토(자율 승인).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 문서** — 0c6d09a..(문서 커밋). E748 불일치(실행기 분류), E749·E750(1회차)·E751 일치. 다음: 병합 뒤 **NET-1c 관리자 실측 스크립트**(계정 출처 — 실행은 사용자 확인 대기) → NET-3c(서비스로 실행 — 관리자 없이 할 수 있는 부분부터).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 시작** — `feat/NET-3b`, 사용자 "진행해". 한 줄 보고: 목표 = 실제 ETW 원천과 계정 거르기 자리(앱 신원·계정 줄 거르기·상한) / 범위 = 새 `src/core/etw_decode.rs`·`src/core/route.rs`·`src/core/etw.rs`, `src/core/collector.rs`·`src/core/pipe_server.rs`·`src/collector_main.rs`·`src/core/mod.rs`·`Cargo.toml`, 새 테스트 `test/net/net3b_*.rs`·`net3b-collector.test.ts`, 실측 `scripts/probe/net3b-*` / 하지 않을 것 = 프로세스 → 계정 채우기(새 NET-3d — 관리자 실측 새 NET-1c 뒤), 서비스 실행(새 NET-3c), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3b-cases.md` B1~B32).
@@ -2350,6 +2351,17 @@
   - **E751 일치**(f705e10 판): `node scripts/probe/net3b-real.mjs` → premise_medium_integrity = true, E751-1 OK(node·PowerShell 식별 수준 모두 판 줄 + {"collector_error":"start","code":5}, node 229ms, 수집기 살아 있음), E751-3 OK(TCP Listen 0·UDP 0), E751-2 OK(릴리스 --etw 바이트 0·디버그 2, 릴리스 --etw 종료 2·31ms·파이프 ENOENT, 인자 0개도 종료 2), "E751 overall = all OK" [확인됨]. 1회차 판은 전제 확인 whoami가 Git Bash의 /usr/bin/whoami.exe를 잡아 premise false(세 항목은 그때도 OK) → 절대 경로로 고쳐 다시 잼(O76 — 커밋 메시지에 바꾼 내용).
 - 범위 밖(기록 — O74 같은 모양 Grep): `test/net/net3b-collector.test.ts:74`의 전제 확인이 `spawnSync('whoami.exe', …)`라 Git Bash에서 돌리면 Git 판 whoami가 잡혀 실패한다(npm test는 PowerShell이라 통과). 같은 모양은 test·scripts에서 이 파일 하나(probe는 고침). 고치려면 "테스트 수정 허용" — 사용자 확인 대기에 올림(흐름을 막지 않음).
 - 방식 관찰 후보: 실행기 red 분류가 메시지 있는 assert!를 "그 밖"으로 셈(E743에 이어 두 번째 — 예상에 미리 반영했어야 함), 셸로 test/ 파일 읽기(sed -n)·복사가 hook에 막힘(의도한 보수적 동작 — Read·Write 도구로), node -e 명령 글자에 test/ 경로가 있으면 막힘(의도한 보수적 동작 — 스크립트 파일로).
+
+### [NET-1c] 계획
+- 근거: 자율 진행(2026-11-22 사용자 결정 ①) — NET-3b 다음 단위. NET-3b 결정 D-B1(계정 출처는 관리자 실측 뒤 — `docs/ai/net3b-cases.md` H4·H5·H15가 [추측]).
+- 보안 사례: 제품 코드를 바꾸지 않는 실측 노드(NET-0·NET-1·NET-1b와 같음) — 새 공격면 없음. 방식 규칙 N38(실측이 파일을 남기지 않음)·N40(결과에 사용자 이름·SID·주소 0)을 스크립트가 지킨다. 남이 켜 둔 "NT Kernel Logger"는 끄지 않는다(N23).
+- 한 줄 보고: 목표 = 수집기가 연결 주인 계정을 알 수 있는 길 찾기(D-B1) / 범위 = 새 `scripts/probe/net1c-owner.ps1`(관리자 — 사용자가 실행: LOCAL SERVICE 예약 작업으로 프로세스 토큰 읽기·NT Kernel Logger, 디버그 수집기 --etw 세션 수명), 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/for-me/NET-1c.md`) / 하지 않을 것 = 제품 코드 변경(NET-3d), 관리자 실행(사용자 확인 대기 ⑤)
+- 미확인 항목(O13): 변화 없음(세션 밖 조건).
+- 예상 [추측]:
+  - E752 [탐색]: LOCAL SERVICE 예약 작업이 `OpenProcess(0x1000)`+`OpenProcessToken`으로 계정을 읽은 프로세스 수(종류별 USER·SYSTEM·OTHER, 실패 open_fail·token_fail). 짐작: owner_USER 0(H4).
+  - E753 [탐색]: LOCAL SERVICE의 `logman start "NT Kernel Logger" … (process)` 종료 코드, 켜지면 tracerpt CSV의 Process Start·DCStart 줄 사용자 SID 칸 종류.
+  - E754: 디버그 수집기 `--etw`(관리자)에 식별 수준 클라이언트 → `hello=True`, `status_lines`≥1, `start_failed=0`, `sessions_while_attached=1`, 떠난 뒤 5초 `sessions_5s_after_client_left=0`, `collector_alive=True`. 판정: 여섯 다면 일치.
+  - E755: `task_left=False`, `sumun_sessions_left=0`, `kernel_logger_running`이 시작 전과 같음(`premise kernel_logger_running_before`), `dir_left=False`. 판정: 넷 다면 일치.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
