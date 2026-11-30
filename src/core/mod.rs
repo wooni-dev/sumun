@@ -4,6 +4,9 @@ pub mod capture;
 pub mod collector;
 pub mod decode;
 pub mod dest;
+#[cfg(windows)]
+pub mod etw;
+pub mod etw_decode;
 pub mod filter;
 pub mod flow;
 pub mod guard;
@@ -16,6 +19,7 @@ pub mod pipe_server;
 pub mod port;
 pub mod relay;
 pub mod retention;
+pub mod route;
 pub mod single;
 pub mod sysproxy;
 pub mod tray;
