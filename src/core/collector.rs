@@ -4,7 +4,11 @@
 //!   보이는 ASCII 한 줄로 다시 써서 내보낸다(M10 — 줄 구분 주입 0).
 //! - 허브: 클라이언트가 0→1일 때 원천 시작, 1→0일 때 멈춤(D5·N39). 세대 번호로 멈춘 원천의 줄을 버린다(M11).
 //!   클라이언트마다 밀린 몫 상한을 넘으면 그 클라이언트만 닫는다(M8·M9 — 닫힌 뒤 데이터 0). 첫 줄은 판 줄, 조용하면 심장 박동(M12).
+//! - [NET-3b] 클라이언트 종류(docs/ai/net3b-cases.md B1·B10·B23): 계정(파이프 서버가 연결 토큰으로 확인 — 그 계정 줄·시스템 줄·계정 없는 줄),
+//!   신원 모름(계정 없는 줄만 — 판 줄·재생·상태), 시험(`attach()` — 모두). 거르기는 큐에 넣을 때 한다(남의 줄이 파이프 바이트에 0).
+//!   신원 모르는 연결과 신원 있는 연결은 상한을 따로 센다(B23 ⓒ), 신원 있는 연결은 계정마다 상한(D-M5 (나)).
 use crate::core::netconn::RawEvent;
+use crate::core::route::Owner;
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
@@ -25,6 +29,8 @@ pub const MAX_LINE: usize = 64 * 1024;
 pub struct Args {
     pub pipe: String,
     pub replay: Option<PathBuf>,
+    /// 실제 ETW 원천 — 릴리스는 늘(서비스로만 — NET-3c), 디버그는 `--etw`(NET-3b, 관리자 실측용)
+    pub etw: bool,
 }
 
 /// 인자 읽기. `debug`는 부르는 쪽이 `cfg!(debug_assertions)`를 넘긴다
@@ -33,7 +39,7 @@ pub fn parse_args(args: &[String], debug: bool) -> Result<Args, String> {
         if !args.is_empty() {
             return Err("릴리스 수집기는 인자를 받지 않습니다".to_string());
         }
-        return Ok(Args { pipe: RELEASE_PIPE.to_string(), replay: None });
+        return Ok(Args { pipe: RELEASE_PIPE.to_string(), replay: None, etw: true });
     }
     debug_args(args)
 }
@@ -47,6 +53,7 @@ fn debug_args(_args: &[String]) -> Result<Args, String> {
 fn debug_args(args: &[String]) -> Result<Args, String> {
     let mut pipe = None;
     let mut replay = None;
+    let mut etw = false;
     for a in args {
         if let Some(v) = a.strip_prefix("--pipe=") {
             if pipe.replace(v.to_string()).is_some() {
@@ -56,9 +63,16 @@ fn debug_args(args: &[String]) -> Result<Args, String> {
             if replay.replace(v.to_string()).is_some() {
                 return Err("--replay가 두 번".to_string());
             }
+        } else if a == "--etw" {
+            if std::mem::replace(&mut etw, true) {
+                return Err("--etw가 두 번".to_string());
+            }
         } else {
             return Err("모르는 인자".to_string());
         }
+    }
+    if etw && replay.is_some() {
+        return Err("--etw와 --replay는 함께 쓰지 않습니다".to_string());
     }
     let pipe = pipe.ok_or("디버그 수집기는 --pipe가 필요합니다")?;
     if !test_pipe_name(&pipe) {
@@ -68,7 +82,7 @@ fn debug_args(args: &[String]) -> Result<Args, String> {
         None => None,
         Some(p) => Some(replay_file(&p)?),
     };
-    Ok(Args { pipe, replay })
+    Ok(Args { pipe, replay, etw })
 }
 
 #[cfg(debug_assertions)]
@@ -179,7 +193,11 @@ impl LineSplitter {
 
 /// 재생 줄 하나 → 내보낼 줄(이벤트가 아니면 None). 출력은 0x20~0x7E만(ASCII 밖은 \uXXXX)
 pub fn event_line(line: &str) -> Option<String> {
-    let e = RawEvent::from_json_line(line)?;
+    raw_event_line(&RawEvent::from_json_line(line)?)
+}
+
+/// 이벤트 → 내보낼 줄(0x20~0x7E만 — 줄 구분 주입 0). 실제 ETW 원천도 이것으로 쓴다
+pub fn raw_event_line(e: &RawEvent) -> Option<String> {
     let v = serde_json::json!({ "provider": e.provider, "id": e.id, "header_pid": e.header_pid, "data": e.data });
     let s = serde_json::to_string(&v).ok()?;
     let mut out = String::with_capacity(s.len());
@@ -211,7 +229,17 @@ pub struct Publisher {
 }
 
 impl Publisher {
+    /// 계정 없는 줄(판·재생·상태) — 모든 클라이언트에
     pub fn publish(&self, line: &str) -> bool {
+        self.deliver(line, None)
+    }
+
+    /// 계정 줄: 시스템이면 신원 있는 모든 앱에, 계정이면 그 계정 앱에만. 신원 모르는 연결에는 0(B1)
+    pub fn publish_to(&self, line: &str, owner: &Owner) -> bool {
+        self.deliver(line, Some(owner))
+    }
+
+    fn deliver(&self, line: &str, owner: Option<&Owner>) -> bool {
         let Some(inner) = self.hub.upgrade() else { return false };
         let mut st = inner.st.lock().unwrap();
         if st.gen != self.gen || !st.running {
@@ -219,7 +247,7 @@ impl Publisher {
         }
         let cap = inner.limits.max_queue;
         for q in st.clients.values_mut() {
-            if q.closed {
+            if q.closed || !q.kind.wants(owner) {
                 continue;
             }
             if q.buf.len() + line.len() + 1 > cap {
@@ -238,18 +266,46 @@ impl Publisher {
 
 #[derive(Debug, Clone, Copy)]
 pub struct HubLimits {
+    /// 연결 상한 — 신원 모르는(시험 포함) 연결과 신원 있는 연결을 따로 센다
     pub max_clients: usize,
+    /// 신원 있는 연결의 계정마다 상한(D-M5 (나))
+    pub max_per_account: usize,
     pub max_queue: usize,
     pub heartbeat: Duration,
 }
 
 impl Default for HubLimits {
     fn default() -> HubLimits {
-        HubLimits { max_clients: 8, max_queue: 4 * 1024 * 1024, heartbeat: Duration::from_secs(1) }
+        HubLimits { max_clients: 8, max_per_account: 4, max_queue: 4 * 1024 * 1024, heartbeat: Duration::from_secs(1) }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Kind {
+    /// 시험(`attach()`): 모든 줄
+    Any,
+    /// 신원 모름: 계정 없는 줄만
+    Unknown,
+    /// 그 계정(SID): 그 계정 줄·시스템 줄·계정 없는 줄
+    Account(String),
+}
+
+impl Kind {
+    fn wants(&self, owner: Option<&Owner>) -> bool {
+        match (self, owner) {
+            (_, None) | (Kind::Any, _) => true,
+            (Kind::Unknown, Some(_)) => false,
+            (Kind::Account(_), Some(Owner::System)) => true,
+            (Kind::Account(me), Some(Owner::Account(o))) => me == o,
+        }
+    }
+    fn identified(&self) -> bool {
+        matches!(self, Kind::Account(_))
     }
 }
 
 struct Queue {
+    kind: Kind,
     buf: Vec<u8>,
     closed: bool,
     // 다음 next()가 기다리지 않고 심장 박동을 돌려줌(nudge)
@@ -285,19 +341,40 @@ impl Hub {
         }))
     }
 
-    /// 새 클라이언트(상한이거나 닫혔으면 None). 첫 데이터는 판 줄
+    /// 새 시험 클라이언트 — 모든 줄을 받는다(상한이거나 닫혔으면 None). 첫 데이터는 판 줄
     pub fn attach(&self) -> Option<Client> {
+        self.attach_as(Kind::Any)
+    }
+
+    /// 신원을 모르는 연결(SQOS 없음·익명) — 계정 없는 줄만
+    pub fn attach_unknown(&self) -> Option<Client> {
+        self.attach_as(Kind::Unknown)
+    }
+
+    /// 계정 `sid`로 확인된 연결 — 그 계정 줄·시스템 줄·계정 없는 줄
+    pub fn attach_account(&self, sid: &str) -> Option<Client> {
+        self.attach_as(Kind::Account(sid.to_string()))
+    }
+
+    fn attach_as(&self, kind: Kind) -> Option<Client> {
         let mut src = self.0.life.lock().unwrap();
         let (id, start) = {
             let mut st = self.0.st.lock().unwrap();
-            if st.shut || st.clients.len() >= self.0.limits.max_clients {
+            if st.shut {
+                return None;
+            }
+            let pool = st.clients.values().filter(|q| q.kind.identified() == kind.identified()).count();
+            if pool >= self.0.limits.max_clients {
+                return None;
+            }
+            if kind.identified() && st.clients.values().filter(|q| q.kind == kind).count() >= self.0.limits.max_per_account {
                 return None;
             }
             st.next_id += 1;
             let id = st.next_id;
             let mut buf = HELLO.as_bytes().to_vec();
             buf.push(b'\n');
-            st.clients.insert(id, Queue { buf, closed: false, beat: false });
+            st.clients.insert(id, Queue { kind, buf, closed: false, beat: false });
             let start = !st.running;
             if start {
                 st.gen += 1;
