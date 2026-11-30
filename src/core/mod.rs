@@ -20,7 +20,10 @@ pub mod port;
 pub mod relay;
 pub mod retention;
 pub mod route;
+pub mod service;
 pub mod single;
+#[cfg(windows)]
+pub mod svc_win;
 pub mod sysproxy;
 pub mod tray;
 pub mod tunnel;

@@ -31,6 +31,8 @@ pub struct Args {
     pub replay: Option<PathBuf>,
     /// 실제 ETW 원천 — 릴리스는 늘(서비스로만 — NET-3c), 디버그는 `--etw`(NET-3b, 관리자 실측용)
     pub etw: bool,
+    /// [NET-3c] 디버그 시험 원천: 시작하면 패닉 — 패닉이면 프로세스가 끝나는지 본다(C21·D-C8). 릴리스에는 없음(C20)
+    pub panic_test: bool,
 }
 
 /// 인자 읽기. `debug`는 부르는 쪽이 `cfg!(debug_assertions)`를 넘긴다
@@ -39,7 +41,7 @@ pub fn parse_args(args: &[String], debug: bool) -> Result<Args, String> {
         if !args.is_empty() {
             return Err("릴리스 수집기는 인자를 받지 않습니다".to_string());
         }
-        return Ok(Args { pipe: RELEASE_PIPE.to_string(), replay: None, etw: true });
+        return Ok(Args { pipe: RELEASE_PIPE.to_string(), replay: None, etw: true, panic_test: false });
     }
     debug_args(args)
 }
@@ -54,6 +56,7 @@ fn debug_args(args: &[String]) -> Result<Args, String> {
     let mut pipe = None;
     let mut replay = None;
     let mut etw = false;
+    let mut panic_test = false;
     for a in args {
         if let Some(v) = a.strip_prefix("--pipe=") {
             if pipe.replace(v.to_string()).is_some() {
@@ -67,12 +70,19 @@ fn debug_args(args: &[String]) -> Result<Args, String> {
             if std::mem::replace(&mut etw, true) {
                 return Err("--etw가 두 번".to_string());
             }
+        } else if a == "--panic-test" {
+            if std::mem::replace(&mut panic_test, true) {
+                return Err("--panic-test가 두 번".to_string());
+            }
         } else {
             return Err("모르는 인자".to_string());
         }
     }
     if etw && replay.is_some() {
         return Err("--etw와 --replay는 함께 쓰지 않습니다".to_string());
+    }
+    if panic_test && (etw || replay.is_some()) {
+        return Err("--panic-test는 원천 인자와 함께 쓰지 않습니다".to_string());
     }
     let pipe = pipe.ok_or("디버그 수집기는 --pipe가 필요합니다")?;
     if !test_pipe_name(&pipe) {
@@ -82,7 +92,7 @@ fn debug_args(args: &[String]) -> Result<Args, String> {
         None => None,
         Some(p) => Some(replay_file(&p)?),
     };
-    Ok(Args { pipe, replay, etw })
+    Ok(Args { pipe, replay, etw, panic_test })
 }
 
 #[cfg(debug_assertions)]
@@ -542,4 +552,17 @@ impl Source for ReplaySource {
             s.store(true, Ordering::SeqCst);
         }
     }
+}
+
+/// [NET-3c] 디버그 시험 원천(`--panic-test`): 앱이 붙어 시작되면 패닉한다(C21). 릴리스 빌드에는 없다(C20)
+#[cfg(debug_assertions)]
+pub struct PanicSource;
+
+#[cfg(debug_assertions)]
+impl Source for PanicSource {
+    fn start(&mut self, _out: Publisher) {
+        panic!("시험 원천 패닉");
+    }
+
+    fn stop(&mut self) {}
 }
