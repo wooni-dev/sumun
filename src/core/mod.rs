@@ -11,6 +11,7 @@ pub mod filter;
 pub mod flow;
 pub mod guard;
 mod http1;
+pub mod key_acl;
 pub mod listen;
 pub mod netconn;
 pub mod origin;
