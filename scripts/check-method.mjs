@@ -42,6 +42,8 @@ function selfMatch(x, log) {
 // [INFRA-27] O88: 허용 기록(.claude/state/tests-unlock-log.jsonl, INFRA-25)이 생긴 시각 = INFRA-25 병합 c8af6d7(2026-11-18 17:41:14 +0900). 이보다 앞선 허용 커밋은 대조하지 않는다
 export const UNLOCK_LOG_SINCE = 1794991274000;
 export const UNLOCK_WINDOW_MS = 30 * 60 * 1000;
+// [INFRA-37] git 출력을 읽는 호출의 버퍼 상한 — node 기본 1MiB는 progress.md(68e9550부터 1MiB 넘음)를 ENOBUFS로 못 읽어 판정이 틀린다
+export const GIT_MAX_BUFFER = 256 * 1024 * 1024;
 // 허용 커밋 하나의 대조 결과: 'before'(도입 전) | 'in'(unlock 뒤 30분 안, 사이에 lock 없음) | 'out' | 'none'(기록 없음) | null(시각 모름 — 대조 안 함)
 function unlockMatch(time, log, since) {
   if (typeof time !== 'number') return null;
@@ -300,7 +302,7 @@ export function checkBigUnit({ id, subnodes, reportText, lastRun, beforeReport =
 }
 
 function loadCommits(id, cwd) {
-  const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8' });
+  const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER });
   const esc = id.replace(/[.*[\]\\^$]/g, '\\$&');
   const raw = git('log', '--all', '--no-merges', '--reverse', `--grep=^\\[${esc}\\]`, '--format=%h%x1f%s%x1f%ct%x1f%b%x1e');
   return raw
@@ -317,7 +319,7 @@ function loadCommits(id, cwd) {
 
 // [INFRA-33] 커밋이 바꾼 파일과 그중 새로 더한 파일
 function filesOf(cwd, hash) {
-  const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8' });
+  const git = (...a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER });
   const files = git('diff-tree', '--no-commit-id', '--name-only', '-r', '--root', hash).split('\n').filter(Boolean);
   const added = git('diff-tree', '--no-commit-id', '--name-only', '-r', '--root', '--diff-filter=A', hash).split('\n').filter(Boolean);
   return { files, added };
@@ -359,13 +361,13 @@ if (process.argv[1]?.endsWith('check-method.mjs')) {
   } catch {}
   const show = (spec) => {
     try {
-      return execFileSync('git', ['show', spec], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      return execFileSync('git', ['show', spec], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: GIT_MAX_BUFFER });
     } catch {
       return undefined;
     }
   };
   const progressHead = show(`HEAD:${PROGRESS}`) ?? '';
-  const git = (a) => execFileSync('git', a, { cwd, encoding: 'utf8' });
+  const git = (a) => execFileSync('git', a, { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER });
 
   const checkNode = (nodeId) => {
     const commits = loadCommits(nodeId, cwd);
@@ -459,7 +461,7 @@ if (process.argv[1]?.endsWith('check-method.mjs')) {
   const esc = id.replace(/[.*[\]\\^$]/g, '\\$&');
   const subIds = own.length
     ? []
-    : [...new Set(execFileSync('git', ['log', '--all', '--no-merges', '--reverse', `--grep=^\\[${esc}-`, '--format=%s'], { cwd, encoding: 'utf8' })
+    : [...new Set(execFileSync('git', ['log', '--all', '--no-merges', '--reverse', `--grep=^\\[${esc}-`, '--format=%s'], { cwd, encoding: 'utf8', maxBuffer: GIT_MAX_BUFFER })
         .split('\n')
         .map((l) => l.match(new RegExp(`^\\[(${esc}-[A-Za-z0-9]+)\\]`))?.[1])
         .filter(Boolean))];
