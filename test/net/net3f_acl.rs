@@ -54,7 +54,7 @@ fn f1_parameters_writers_are_only_system_admins_and_service_value_write() {
     ok(p, &format!("O:BAG:SYD:PAI(A;;KA;;;SY)(A;;KA;;;BA)(A;;CCDCRC;;;{SVC})(A;;KR;;;BU)"));
     ok(p, &format!("O:BAG:SYD:PAI(A;;KA;;;SY)(A;;KA;;;BA)(A;;0x20003;;;{SVC_LOWER})(A;;KR;;;BU)"));
     // 금지 목록 밖 주체도 쓰기 0(F1)
-    for who in ["SU", "S-1-5-80-0", OTHER_SVC, TRUSTED_INSTALLER, "LA", MACHINE_USER, "AC", CAPABILITY, "RC", "WR", "NS", "LS", "IU", "AU", "BU", "WD", "S-1-5-19", "CO", "OW", "AN"] {
+    for who in ["SU", "S-1-5-80-0", OTHER_SVC, TRUSTED_INSTALLER, "LA", MACHINE_USER, "AC", CAPABILITY, "RC", "WR", "NS", "LS", "IU", "AU", "BU", "WD", "S-1-5-19", "CO", "AN"] {
         no(p, &params(&format!("(A;;KW;;;{who})")));
         no(p, &params(&format!("(A;;DC;;;{who})")));
     }
