@@ -17,6 +17,8 @@ pub mod origin;
 #[cfg(windows)]
 pub mod pipe_server;
 pub mod port;
+#[cfg(windows)]
+pub mod reg_store;
 pub mod relay;
 pub mod retention;
 pub mod route;
@@ -25,6 +27,7 @@ pub mod single;
 #[cfg(windows)]
 pub mod svc_win;
 pub mod sysproxy;
+pub mod trace_record;
 pub mod tray;
 pub mod tunnel;
 pub mod view;
