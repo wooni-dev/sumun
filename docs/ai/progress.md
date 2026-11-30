@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-30(열여덟 번째 세션): **[NET-3b] 끝** — 0c6d09a..9d0dc1e, 병합 68eb1a8. `node scripts/check-method.mjs --id NET-3b`(병합 직후) → ✅ 12개(plan-first·test-first·test-commits-test-only·test-unchanged·test-edits·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-1c 관리자 실측 스크립트**(계정 출처 D-B1 — 실행은 사용자), NET-3c(서비스로 실행 — 관리자 없이 되는 부분부터). **사용자 확인 대기**에 더함: NET-1c 관리자 실행, `test/net/net3b-collector.test.ts:74` whoami 절대 경로("테스트 수정 허용"), NET-3b 결정 D-B1~D-B13·B1 기대 바꿈·재배정 사후 검토(자율 승인).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 문서** — 0c6d09a..(문서 커밋). E748 불일치(실행기 분류), E749·E750(1회차)·E751 일치. 다음: 병합 뒤 **NET-1c 관리자 실측 스크립트**(계정 출처 — 실행은 사용자 확인 대기) → NET-3c(서비스로 실행 — 관리자 없이 할 수 있는 부분부터).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 시작** — `feat/NET-3b`, 사용자 "진행해". 한 줄 보고: 목표 = 실제 ETW 원천과 계정 거르기 자리(앱 신원·계정 줄 거르기·상한) / 범위 = 새 `src/core/etw_decode.rs`·`src/core/route.rs`·`src/core/etw.rs`, `src/core/collector.rs`·`src/core/pipe_server.rs`·`src/collector_main.rs`·`src/core/mod.rs`·`Cargo.toml`, 새 테스트 `test/net/net3b_*.rs`·`net3b-collector.test.ts`, 실측 `scripts/probe/net3b-*` / 하지 않을 것 = 프로세스 → 계정 채우기(새 NET-3d — 관리자 실측 새 NET-1c 뒤), 서비스 실행(새 NET-3c), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3b-cases.md` B1~B32).
 - **세션 종료(2026-11-28, 열일곱 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(dd4cfc3 — NET-3 병합 뒤 기록). GitHub push 안 함.
