@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스무 번째 세션): **[NET-3f] 멈춤(사용자 확인 대기)** — 구현 끝(key_acl.rs·trace_record.rs·reg_store.rs), E767·E770 일치, E768 2회차 34개 중 33개 통과·1개 테스트 결함(f1의 OW — [NET-3f] 계획 절 "멈춤"). 필요한 것: 사용자 **"테스트 수정 허용"**(f1 금지 목록에서 OW 빼기 — 보안 단언 좁힘 O61). 그 뒤 E768·E769 → 문서 → 병합.
 - 2026-12-01(스무 번째 세션): **[NET-3f] 시작** — `feat/NET-3f`(main c796dd6), 사용자 "진행해". NET-1c 결과 파일 없음 [확인됨: Test-Path False]. 한 줄 보고: 목표 = 서비스가 기록 키 셋(서비스 키·Security·Parameters)의 권한을 스스로 확인하고 틀리면 세션을 시작하지 않음 / 범위 = 새 `src/core/key_acl.rs`(judge_sddl·judge_granted·judge_keys·Kind·Probe), `src/core/reg_store.rs`(check_with·probe_key·판정한 핸들 붙잡기), `src/core/trace_record.rs`(Store::check·Record::load·start·CODE_KEY_UNSAFE·CODE_KEY_UNVERIFIED), `src/core/mod.rs`, 새 테스트 `test/net/net3f_acl.rs`·`test/net/net3f-collector.test.ts`, 실측 `scripts/probe/net3f-review/`·`scripts/probe/net3f-real.mjs`, 문서(`docs/ai/net3f-cases.md`·`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/ai/map.md`·`docs/for-me/NET-3f.md`) / 하지 않을 것 = 키 만들기·ACL 걸기(NET-5), SCM 서비스 보안 설명자 확인(F21 — 새 NET-5b), 실제 서비스·HKLM 쓰기(사용자), 기존 테스트 고치기. 사례 새로 받음(`docs/ai/net3f-cases.md` F1~F22·D-F1~D-F9).
 - **세션 종료(2026-12-01, 열아홉 번째 세션 — 2026-11-30~12-01)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(27058d1 — NET-3e 병합 뒤 기록), 작업 트리 깨끗. `feat/NET-1c`는 그대로 병합 전(관리자 실행 대기). GitHub push 안 함.
   - 이번에 한 것: **[NET-3c] 서비스로 실행**(병합 3905c5c — 사례 net3c-cases C1~C26 새로 받음, 기록 몫을 NET-3e로 나눔), **[INFRA-37] check-method git 읽기 큰 버퍼**(사용자 "설정 수정 허용" — progress.md가 1MiB를 넘어 판정이 틀리던 결함), **[NET-3e] 지난 세션 이름 기록**(병합 c331af7 — 사례 net3e-cases R1~R21 새로 받음, 키 권한 확인을 NET-3f로 나눔, 사용자 "테스트 수정 허용" 9e20c00·884ee37). 마지막 전체 `npm test` = 929개 실패 0·NET 대기 3(2026-11-30T15:06:11Z, 884ee37 코드 — 그 뒤 소스 변경 없음).
@@ -2488,6 +2489,15 @@
   - E769: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3f-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 나눠 셈). 판정: 2번 안에 한 번이면 일치.
   - E770(O31 실제 클라이언트): `node scripts/probe/net3f-real.mjs` — ① 릴리스 바이트에 `RegGetKeySecurity`·`ConvertSecurityDescriptorToStringSecurityDescriptorW`·`CurrentControlSet\Services\sumun-collector` 각 ≥1, `sumun-net3f-test`·`RegRenameKey`·`ImpersonateSelf`·`RegSetKeySecurity` 각 0 ② 디버그 `--etw`(일반 권한, 메모리 기록 — HKLM 판정 없음)에 node 클라이언트가 판 줄과 시작 못함 번호 5(NET-3e E763과 같음, 0x2000_0004·0x2000_0005 아님)를 5초 안에 받음 ③ 실행 전후 HKLM 서비스 키 없음. 판정: 셋 다면 일치.
 - 실측 기록:
+  - **E767 일치**(테스트 커밋 전, stub — 그 커밋 메시지): `npm run test:red -- test/net/net3f_acl.rs test/net/net3f-collector.test.ts` → "✅ [red] 20개 모두 실패", "Rust 실패 유형: 단언 실패 5개, 그 밖 패닉 14개", TS 1개 단언 실패, 컴파일 오류 0(last-run.json at 2026-11-30T15:38:30.891Z) [확인됨]. 첫 red 뒤 f22 메시지만 짧게 고치고 다시 돌림(O48 — 기대 그대로).
+  - E768 1회차(세 구현 파일 커밋 전): `npm test -- test/net/net3f_acl.rs test/net/net3f-collector.test.ts test/net/net3e_record.rs test/net/net3e-collector.test.ts` → 예상 밖 실패 3(컴파일 오류 E0308 — reg_store.rs 비교식, 구현 커밋에서 고침), last-run.json at 2026-11-30T15:43:20.187Z [확인됨].
+  - E768 2회차(reg_store.rs 구현 커밋 판): 같은 명령 → 34개 중 33개 통과, 실패 1 = f1(테스트 결함 — 아래 멈춤), last-run.json at 2026-11-30T15:46:17.222Z [확인됨]. **판정 보류**(테스트 수정 뒤 다시).
+  - **E770 일치**(net3f-real.mjs 실측 커밋 판·reg_store.rs 구현 코드): `node scripts/probe/net3f-real.mjs` → E770-1 OK(RegGetKeySecurity 1·ConvertSecurityDescriptorToStringSecurityDescriptorW 1·`CurrentControlSet\Services\sumun-collector` 1, sumun-net3f-test·RegRenameKey·ImpersonateSelf·RegSetKeySecurity 0), E770-2 OK(두 앱 모두 판 줄 + `{"collector_error":"start","code":5}`, 232ms, 수집기 살아 있음), E770-3 OK(서비스 키 전후 없음), "E770 overall = all OK" [확인됨].
+- **멈춤(사용자 확인 대기 — 테스트 결함, 범위 안)**:
+  - `test/net/net3f_acl.rs` f1(`f1_parameters_writers_are_only_system_admins_and_service_value_write`)의 금지 주체 목록에 작업자가 사례에 없는 `"OW"`(OWNER RIGHTS)를 더했다. 같은 파일 f6은 사례 F6 긍정 전제 `O:BAG:SYD:PAI(A;;KA;;;SY)(A;;KA;;;OW)(A;;0x20003;;;<svc>)` → 허용을 기대한다. 주인이 BA일 때 "OW KA 허용"과 "OW KW 거부"는 함께 성립할 수 없고(KA ⊇ KW), OW ACE는 그 키의 **주인**에게만 권한을 주므로 주인이 SY·BA로 확인되면 해가 없다 — 사례 F6이 맞고 f1의 OW가 틀림 [확인됨: 테스트 코드 두 줄 — f1 금지 목록, f6 긍정 전제. 실행 결과는 E768 2회차 "Parameters 거부여야: …(A;;KW;;;OW)"].
+  - 고칠 방법: f1 금지 목록에서 `"OW"`만 뺀다(기대값 나머지 그대로). 주인이 SY·BA가 아닐 때 OW로 쓰기를 주는 판은 f6 `O:LSD:P(A;;KA;;;OW)` 거부가 계속 잡는다. **보안 단언을 좁히는 것이라 O61·O72**(별도 커밋, 변이 확인 — 주인 확인을 뺀 판에서 f6이 실패하는지, NET 보고서 결정 항목). O44: f1은 테스트 커밋 red 때 stub에서 첫 단언(`(A;;KW;;;SU)`)에서 이미 실패했고 OW는 그 뒤 줄이라, 고친 f1도 그 stub에서 같은 곳에서 실패한다(E767 red 출력 인용).
+  - 사용자 **"테스트 수정 허용"** 필요.
+- 사용자 확인 대기에 더함: 검토 에이전트가 남긴 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`(빈 키 — 관리자 특권 필요할 수 있음), NET-3f 결정 D-F1~D-F9·NET-5b 나눔·D-F2 사례 기대 정리 사후 검토.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
