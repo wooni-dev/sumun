@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-30(열아홉 번째 세션): **[INFRA-37] 문서** — cd4d70e..(문서 커밋). E764·E765·E766 일치. 다음: 병합 → check-method → 병합 뒤 기록 → feat/NET-3e로 돌아가 main 병합 → "테스트 수정 허용" 대기.
+- 2026-11-30(열아홉 번째 세션): **[INFRA-37] 시작** — `feat/INFRA-37`(main 68e9550), 사용자 "설정 수정 허용"(2026-11-30, NET-3e 멈춤 뒤). 한 줄 보고: 목표 = check-method가 1MiB 넘는 progress.md·git 출력을 읽게 / 범위 = `scripts/check-method.mjs`(git 호출 전부에 큰 maxBuffer — show·loadCommits·filesOf·git 도우미·큰 단위 log), 새 테스트 `test/infra/check-method-infra37.test.mjs`, 문서(`docs/ai/progress.md`·`docs/for-me/INFRA-37.md`) / 하지 않을 것 = progress.md 줄이기(옛 노드 판정이 HEAD의 progress.md를 읽음), 다른 실행기, 판정 규칙.
 - 2026-11-30(열아홉 번째 세션): **[NET-3c] 끝** — 52a351c..b4c1c8b, 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id NET-3c`(병합 직후) → ✅ 12개(plan-first·test-first·test-commits-test-only·test-unchanged·test-edits·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-3e 지난 세션 이름 기록**(C12~C19·B20 — 레지스트리 값 D-C4 (나), 사례는 net3c-cases에서 이미 배정, 새 공격면(레지스트리 쓰기)이면 O59대로 판단). **사용자 확인 대기**에 더함: NET-3c 실제 서비스 실측(관리자), NET-3c 결정 D-C1~D-C10·NET-3e 나눔·패닉 훅 동작 사후 검토.
 - 2026-11-30(열아홉 번째 세션): **[NET-3c] 문서** — 52a351c..(문서 커밋). E756·E757·E758(1회차)·E759(2회차) 일치. 다음: 병합 뒤 **NET-3e 지난 세션 이름 기록**(서비스 레지스트리 값 — D-C4 (나), C12~C19·B20). **사용자 확인 대기**에 더함: NET-3c 실제 서비스 실측(관리자 — 등록·sc start/stop/control·LS 시험 프로세스, 특권 축소 뒤 ETW·신원 확인, harden 성공 여부), NET-3c 결정 D-C1~D-C10·NET-3e 나눔·패닉 훅 동작 사후 검토.
 - 2026-11-30(열아홉 번째 세션): **[NET-3c] 시작** — `feat/NET-3c`(main 96e5a8a), 사용자 "진행해". NET-1c 결과 파일 `%TEMP%\sumun-net1c-result.txt` 없음 [확인됨] → 지난 세션이 정한 대로 NET-3c. 한 줄 보고: 목표 = 수집기를 Windows 서비스로 실행(SCM 밖 거부·스스로 확인·제어·서비스 SID 파이프·패닉이면 끝) / 범위 = 새 `src/core/service.rs`(check_args·check_token·service_pipe_sddl·process_sddl·control_action·handle_control·run·StopSignal·ServiceEnv), 새 `src/core/svc_win.rs`(run_dispatcher·own_token_facts·WinEnv), `src/core/pipe_server.rs`(serve_sddl), `src/core/collector.rs`(Args.panic_test·디버그 `--panic-test`·PanicSource), `src/collector_main.rs`(패닉 → 중단, 릴리스 → 디스패처), `src/core/mod.rs`, `Cargo.toml`(windows-sys `Win32_System_Services`), 새 테스트 `test/net/net3c_service.rs`·`test/net/net3c-collector.test.ts`, 실측 `scripts/probe/net3c-review/`·`scripts/probe/net3c-real.mjs`, 문서 / 하지 않을 것 = 지난 세션 이름 기록(새 NET-3e), 실제 서비스 등록·관리자 실행(NET-5·사용자), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3c-cases.md` C1~C26).
@@ -2398,6 +2400,21 @@
   - **E759 일치**(2회차, 8236996 판·f5142c0 코드): `node scripts/probe/net3c-real.mjs` → E759-1 OK(cmd start /wait 종료 4·227ms·파이프 0번, PowerShell Start-Process 종료 4·1557ms(PowerShell 시작 포함)·파이프 0번), E759-2 OK(릴리스 StartServiceCtrlDispatcherW 1·--panic-test 0, 디버그 --panic-test 2), E759-3 OK(판 줄 + 재생 줄·213ms), 정리 temp_left false·release_pipe_left false, "E759 overall = all OK" [확인됨]. 1회차는 스크립트 결함(cmd 인자 따옴표·%errorlevel% 먼저 펼쳐짐)으로 cmd 길 10초 끊김 → 고쳐 다시 잼(O76 — 8236996 메시지에 diff 요지). 손으로 `cmd.exe /d /v:on /c "start "" /wait <릴리스> & exit /b !errorlevel!"` → exit=4 ms=288.
 - hook이 막은 것: ① `node -e …`와 `grep … test/core/_app.mjs`를 한 명령에 → INFRA-32 "테스트 직접 실행"(의도한 보수적 동작 — 둘로 나눔) ② 커밋 메시지 4개를 셸 `printf … > 파일`로 쓰기(메시지에 test/ 경로) → "커밋된 테스트 파일 수정"(O45 의도한 보수적 동작 — Write 도구로) ③ 한 PowerShell 명령에 `git commit -F "$m\…"` 넷 → 규칙 C(변수 경로 — 의도한 보수적 동작, 하나씩).
 - NET 보고서 결정 항목(이 노드): NET-3e 나눔·C12~C19·B20 재배정(O28), D-C1~D-C10 자율 승인, **패닉 훅이 etw.rs 콜백의 catch_unwind보다 먼저라 이벤트 하나의 패닉도 수집기를 끝냄**(NET-3b의 "그 이벤트만 버림"이 바뀜 — 가짜 DNS 이벤트로 반복 종료되는 길이 될 수 있음, 반대면 훅에서 콜백 스레드를 빼야 함), harden·특권 축소 뒤 ETW·신원 확인이 되는지는 관리자 실측 전 [추측].
+
+### [INFRA-37] 계획
+- 근거: NET-3e 전체 npm test(E762 1회차)에서 check-method 시험 5개 실패 — `scripts/check-method.mjs:362` show()가 `git show`를 maxBuffer 없이 불러 1MiB(1,048,576바이트)를 넘은 progress.md(68e9550부터 1,048,970)를 ENOBUFS로 못 읽음(진단 feat/NET-3e 3502123 `scripts/probe/net3e-enobufs.mjs`). 흐름을 막는 도구 결함(O8) — 사용자 "설정 수정 허용"(2026-11-30) 창 안에서 고친다.
+- 보안 사례(O10): 보안·차단 규칙(hook·권한·인증서)이 아니라 기계 검사 도구의 읽기 버퍼 — 사례 받지 않음 [추측: 판정 규칙·허용 조건은 바꾸지 않음]. 새 공격면 없음.
+- 정할 것: check-method의 출력을 읽는 `execFileSync('git', …)` 모두(show·loadCommits·filesOf·368행 git·462행 log)에 같은 큰 maxBuffer(256MiB). 판정 규칙은 그대로.
+- 미확인 항목(O13): NET-1c 관리자 실행(세션 밖). 세션 안에서 확인할 것 없음.
+- 예상 [추측]:
+  - E764: 테스트 커밋 전(지금 코드)에 `npm run test:red -- test/infra/check-method-infra37.test.mjs` → 새 테스트 1개가 단언 실패(전제 "HEAD progress.md > 1MiB"는 통과, NET-3c predictions-measured가 "계획 절 없음"). 판정: 1개 실패·오류 0이면 일치.
+  - E765: 구현 뒤 `npm test -- test/infra/check-method-infra37.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra14.test.mjs` → 실패 0(E762 1회차의 check-method 실패 5개 포함). 판정: 0이면 일치.
+  - E766: `node scripts/check-method.mjs --id NET-3c` → predictions-measured ✅(근거에 E756~E759), ❌ 0. 판정: 그러면 일치.
+- 실측 기록:
+  - **E764 일치**(테스트 커밋 d9b1cd8 전, cd4d70e 코드): `npm run test:red -- test/infra/check-method-infra37.test.mjs` → "✅ [red] 1개 모두 실패", AssertionError "| predictions-measured | ➖ 건너뜀 | HEAD | progress.md에 이 노드의 계획 절 없음 |"(last-run.json at 2026-11-30T14:33:12.406Z) [확인됨].
+  - **E765 일치**(63b12ce): `npm test -- test/infra/check-method-infra37.test.mjs test/infra/check-method-infra10.test.mjs test/infra/check-method-infra12-regression.test.mjs test/infra/check-method-infra14.test.mjs` → tests 19·pass 19·fail 0(last-run.json at 2026-11-30T14:35:34.143Z) [확인됨].
+  - **E766 일치**(63b12ce): `node scripts/check-method.mjs --id NET-3c` → predictions-measured ✅ "예상 E756, E757, E758, E759 모두 실측 기록 있음", ❌ 0 [확인됨].
+- hook이 막은 것: 진행 기록을 셸(python heredoc)로 고치려다 "커밋된 테스트 파일 수정"으로 막힘 — 본문에 테스트 경로 글자(의도한 보수적 동작, Edit 도구로).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
