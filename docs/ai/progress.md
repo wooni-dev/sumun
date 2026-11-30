@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-11-30(열여덟 번째 세션): **[NET-3b] 문서** — 0c6d09a..(문서 커밋). E748 불일치(실행기 분류), E749·E750(1회차)·E751 일치. 다음: 병합 뒤 **NET-1c 관리자 실측 스크립트**(계정 출처 — 실행은 사용자 확인 대기) → NET-3c(서비스로 실행 — 관리자 없이 할 수 있는 부분부터).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 시작** — `feat/NET-3b`, 사용자 "진행해". 한 줄 보고: 목표 = 실제 ETW 원천과 계정 거르기 자리(앱 신원·계정 줄 거르기·상한) / 범위 = 새 `src/core/etw_decode.rs`·`src/core/route.rs`·`src/core/etw.rs`, `src/core/collector.rs`·`src/core/pipe_server.rs`·`src/collector_main.rs`·`src/core/mod.rs`·`Cargo.toml`, 새 테스트 `test/net/net3b_*.rs`·`net3b-collector.test.ts`, 실측 `scripts/probe/net3b-*` / 하지 않을 것 = 프로세스 → 계정 채우기(새 NET-3d — 관리자 실측 새 NET-1c 뒤), 서비스 실행(새 NET-3c), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3b-cases.md` B1~B32).
 - **세션 종료(2026-11-28, 열일곱 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(dd4cfc3 — NET-3 병합 뒤 기록). GitHub push 안 함.
   - 이번에 한 것: **[NET-3] 수집기와 파이프 통로** 끝(849beef..fec3de8, 병합 556ea48) — 사례 새로 받음(`docs/ai/net3-cases.md` M1~M20·D-M1~D-M6, 추천대로 자율 승인), NET-3b 나눔, 테스트 수정 허용 1건(ff3b3f7 — 사용자 "테스트 수정 허용" 2026-11-28), O26 결함 2건 고침.
@@ -2341,6 +2342,13 @@
   - E749: 구현 뒤 `npm test -- <같은 네 파일>` → 실패 0. 판정: 0이면 일치.
   - E750: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3b-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 실패 나눠 셈). 판정: 2번 안에 한 번이면 일치.
   - E751(O31 실제 클라이언트): `node scripts/probe/net3b-real.mjs` — ① 디버그 수집기 `--etw`(일반 권한)에 node `net.connect`와 PowerShell `NamedPipeClientStream`(식별 수준)이 판 줄과 `{"collector_error":"start","code":5}`를 5초 안에 받음, 수집기 살아 있음 ② `cargo build --release --bin sumun-collector`의 실행 파일 바이트에 `--etw` 0(디버그 실행 파일에는 있음 — 긍정 전제), 릴리스에 `--etw` → 5초 안에 종료 코드 ≠0·그 이름 파이프 0 ③ 수집기 PID의 TCP Listen·UDP 끝점 0. 판정: 셋 다면 일치.
+- 실측 기록:
+  - **E748 불일치**(테스트 커밋 ceb84c9 전, stub — 그 커밋 메시지): `npm run test:red -- test/net/net3b_decode.rs test/net/net3b_route.rs test/net/net3b_pipe.rs test/net/net3b-collector.test.ts` → "✅ [red] 20개 모두 실패", "Rust 실패 유형: 단언 실패 14개, 그 밖 패닉 5개", 컴파일 오류 0(last-run.json at 2026-11-30T10:36:49.149Z). 그 밖 5개는 메시지 있는 assert!(s4·h1·h2·r8·s2) — 실행기 분류(NET-3 E743과 같음) [확인됨]. TS E1 red 실패 이유는 따로 한 번 더 돌려 "AssertionError: 10000ms 안에 보이지 않음: 파이프 …에 연결"(stub이 --etw를 거부) [확인됨].
+  - **E749 일치**(5910a85): `npm test -- test/net/net3b_decode.rs test/net/net3b_route.rs test/net/net3b_pipe.rs test/net/net3b-collector.test.ts` → Rust 19 통과·TS 1 통과, 실패 0(last-run.json at 2026-11-30T10:45:35.658Z, total 20·failed 0) [확인됨].
+  - **E750 일치**(1회차, 5910a85): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3b-1.log"` → 종료 0, last-run.json at 2026-11-30T11:17:41.337Z·full true·total 899·failed 0·bigTodo NET todo 3(대기 실패 3 — 대기 파일 ui/net.js 없음) [확인됨]. 환경 실패 0·단언 실패 0.
+  - **E751 일치**(f705e10 판): `node scripts/probe/net3b-real.mjs` → premise_medium_integrity = true, E751-1 OK(node·PowerShell 식별 수준 모두 판 줄 + {"collector_error":"start","code":5}, node 229ms, 수집기 살아 있음), E751-3 OK(TCP Listen 0·UDP 0), E751-2 OK(릴리스 --etw 바이트 0·디버그 2, 릴리스 --etw 종료 2·31ms·파이프 ENOENT, 인자 0개도 종료 2), "E751 overall = all OK" [확인됨]. 1회차 판은 전제 확인 whoami가 Git Bash의 /usr/bin/whoami.exe를 잡아 premise false(세 항목은 그때도 OK) → 절대 경로로 고쳐 다시 잼(O76 — 커밋 메시지에 바꾼 내용).
+- 범위 밖(기록 — O74 같은 모양 Grep): `test/net/net3b-collector.test.ts:74`의 전제 확인이 `spawnSync('whoami.exe', …)`라 Git Bash에서 돌리면 Git 판 whoami가 잡혀 실패한다(npm test는 PowerShell이라 통과). 같은 모양은 test·scripts에서 이 파일 하나(probe는 고침). 고치려면 "테스트 수정 허용" — 사용자 확인 대기에 올림(흐름을 막지 않음).
+- 방식 관찰 후보: 실행기 red 분류가 메시지 있는 assert!를 "그 밖"으로 셈(E743에 이어 두 번째 — 예상에 미리 반영했어야 함), 셸로 test/ 파일 읽기(sed -n)·복사가 hook에 막힘(의도한 보수적 동작 — Read·Write 도구로), node -e 명령 글자에 test/ 경로가 있으면 막힘(의도한 보수적 동작 — 스크립트 파일로).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
