@@ -1,6 +1,7 @@
 //! [NET-3b] 실제 ETW 원천(Windows) — docs/ai/net3b-cases.md. 허브가 앱이 붙을 때 start, 모두 떠나면 stop을 부른다(D5).
 //! - 세션 이름은 실행마다 새 꼬리(`route::trace_name` — 남의 세션과 겹치지 않음, 디버그 앞머리 따로 — B16 ⓐ·B22). 이미 있으면 시작 못함(남의 세션을 쓰지도 멈추지도 않음).
-//!   멈출 수 있는 것은 **이 프로세스가 만든 이름**뿐(D-B5 (다) — 죽은 뒤 남은 세션 정리는 서비스 기록 장소가 생기는 NET-3c).
+//!   멈출 수 있는 것은 **기록된 이름**뿐(D-B5 (다)). [NET-3e] 이름은 세션을 만들기 **전에** 기록(`trace_record::Record`)에 적는다 —
+//!   서비스는 Parameters 값이라 죽은 뒤에도 다음 시작이 치운다(B20), 디버그 `--etw`는 메모리(D-R3 (가)).
 //! - 공급자 셋(NET-1b와 같은 키워드), 실시간 소비(파일 0 — N38). 공급자는 GUID로 가린다(같은 이름 다른 GUID 0 — B17).
 //! - 내용: 매니페스트 설명(TDH)만 쓴다 — 자기 설명형(TraceLogging)·문자열 전용·옛 형식 이벤트는 버린다(가짜 DNS-Client 이벤트가 설명 캐시를 더럽히지 않게 — B11).
 //!   바이트는 `etw_decode::decode`(믿지 않음), 칸은 `route::keep_fields`(목록만 — B12·B15), 계정은 `route::Owners`(모르면 안 보냄 — D-B1·D-B2).
@@ -10,13 +11,14 @@ use crate::core::collector::{raw_event_line, Publisher, Source};
 use crate::core::etw_decode::{decode, in_type, InType, Len, Prop};
 use crate::core::netconn::RawEvent;
 use crate::core::route::{keep_fields, start_failed_line, status_line, trace_name, Owners, DNS, KN, KP};
+use crate::core::trace_record::{MemStore, Record, StartOutcome, StopResult, Tracer};
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use windows_sys::core::GUID;
-use windows_sys::Win32::Foundation::{GetLastError, ERROR_SUCCESS};
+use windows_sys::Win32::Foundation::{GetLastError, ERROR_SUCCESS, ERROR_WMI_INSTANCE_NOT_FOUND};
 use windows_sys::Win32::System::Diagnostics::Etw::{
     CloseTrace, ControlTraceW, EnableTraceEx2, OpenTraceW, ProcessTrace, StartTraceW, TdhGetEventInformation, CONTROLTRACE_HANDLE, DecodingSourceXMLFile,
     EVENT_CONTROL_CODE_ENABLE_PROVIDER, EVENT_HEADER_EXTENDED_DATA_ITEM, EVENT_HEADER_EXT_TYPE_EVENT_SCHEMA_TL, EVENT_HEADER_FLAG_32_BIT_HEADER,
@@ -83,6 +85,12 @@ fn control(name: &str, code: u32) -> Option<Box<Props>> {
     let mut p = props();
     let r = unsafe { ControlTraceW(CONTROLTRACE_HANDLE { Value: 0 }, w.as_ptr(), &mut p.p, code) };
     (r == ERROR_SUCCESS).then_some(p)
+}
+
+fn control_code(name: &str, code: u32) -> u32 {
+    let w = wide(name);
+    let mut p = props();
+    unsafe { ControlTraceW(CONTROLTRACE_HANDLE { Value: 0 }, w.as_ptr(), &mut p.p, code) }
 }
 
 // 실시간 소비 콜백이 쓰는 것(ProcessTrace 스레드만 만짐)
@@ -234,10 +242,23 @@ struct Running {
     stop: Arc<AtomicBool>,
 }
 
+/// [NET-3e] 세션 멈추기: 0 → 멈춤, 4201(ERROR_WMI_INSTANCE_NOT_FOUND) → 이미 없음, 그 밖 → 실패(기록에 남김)
+pub struct EtwTracer;
+
+impl Tracer for EtwTracer {
+    fn stop(&mut self, name: &str) -> StopResult {
+        match control_code(name, EVENT_TRACE_CONTROL_STOP) {
+            ERROR_SUCCESS => StopResult::Stopped,
+            ERROR_WMI_INSTANCE_NOT_FOUND => StopResult::Gone,
+            e => StopResult::Failed(e),
+        }
+    }
+}
+
 pub struct EtwSource {
     debug: bool,
-    /// 이 프로세스가 만든 세션 이름(멈춤이 실패했을 수 있는 것 — 다음 시작 전에 다시 멈춘다)
-    made: Vec<String>,
+    /// [NET-3e] 이 원천이 만든 세션 이름 기록 — 디버그는 메모리(D-R3 (가)), 서비스는 Parameters 값(`with_record`)
+    record: Arc<Mutex<Record>>,
     cur: Option<Running>,
 }
 
@@ -248,8 +269,15 @@ impl Default for EtwSource {
 }
 
 impl EtwSource {
+    /// 기록을 메모리에만(디버그 `--etw`)
     pub fn new() -> EtwSource {
-        EtwSource { debug: cfg!(debug_assertions), made: Vec::new(), cur: None }
+        let debug = cfg!(debug_assertions);
+        EtwSource::with_record(Arc::new(Mutex::new(Record::new(Box::new(MemStore::new()), debug))))
+    }
+
+    /// 기록을 함께 쓴다(서비스 — 시작 때 정리한 같은 기록)
+    pub fn with_record(record: Arc<Mutex<Record>>) -> EtwSource {
+        EtwSource { debug: cfg!(debug_assertions), record, cur: None }
     }
 }
 
@@ -265,9 +293,9 @@ fn nonce() -> u32 {
     (z ^ (z >> 31)) as u32
 }
 
-fn open(debug: bool, out: &Publisher) -> Result<Running, u32> {
-    let name = trace_name(debug, std::process::id(), nonce());
-    let wname = wide(&name);
+// 세션을 만들고 소비를 시작한다. 이름은 부르는 쪽이 미리 기록에 적었다(R11). 실패 뒤 멈춤은 기록(`Record::start`)이 한다
+fn open(name: &str, out: &Publisher) -> Result<Running, StartOutcome> {
+    let wname = wide(name);
     let mut p = props();
     p.p.LogFileMode = EVENT_TRACE_REAL_TIME_MODE;
     p.p.BufferSize = 64;
@@ -277,17 +305,13 @@ fn open(debug: bool, out: &Publisher) -> Result<Running, u32> {
     let mut h = CONTROLTRACE_HANDLE { Value: 0 };
     let r = unsafe { StartTraceW(&mut h, wname.as_ptr(), &mut p.p) };
     if r != ERROR_SUCCESS {
-        // 183 = 이미 있음: 남의 세션 — 쓰지도 멈추지도 않는다(B16 ⓐ)
-        return Err(r);
+        // 183 = 이미 있음: 남의 세션 — 쓰지도 멈추지도 않는다(B16 ⓐ·R13)
+        return Err(StartOutcome::NotCreated(r));
     }
-    let fail = |code: u32| {
-        control(&name, EVENT_TRACE_CONTROL_STOP);
-        Err(code)
-    };
     for (g, kw) in [(&KN_GUID, 0x30u64), (&DNS_GUID, u64::MAX), (&KP_GUID, 0x10)] {
         let r = unsafe { EnableTraceEx2(h, g, EVENT_CONTROL_CODE_ENABLE_PROVIDER, TRACE_LEVEL_VERBOSE as u8, kw, 0, 0, std::ptr::null()) };
         if r != ERROR_SUCCESS {
-            return fail(r);
+            return Err(StartOutcome::CreatedThenFailed(r));
         }
     }
     let unowned = Arc::new(AtomicU64::new(0));
@@ -301,7 +325,7 @@ fn open(debug: bool, out: &Publisher) -> Result<Running, u32> {
     if th.Value == u64::MAX {
         let e = unsafe { GetLastError() };
         drop(unsafe { Box::from_raw(ctx) });
-        return fail(if e == 0 { UNKNOWN_ERROR } else { e });
+        return Err(StartOutcome::CreatedThenFailed(if e == 0 { UNKNOWN_ERROR } else { e }));
     }
     let ctx_addr = ctx as usize;
     std::thread::spawn(move || unsafe {
@@ -310,7 +334,7 @@ fn open(debug: bool, out: &Publisher) -> Result<Running, u32> {
         drop(Box::from_raw(ctx_addr as *mut Ctx));
     });
     let stop = Arc::new(AtomicBool::new(false));
-    let (st, nm, o) = (stop.clone(), name.clone(), out.clone());
+    let (st, nm, o) = (stop.clone(), name.to_string(), out.clone());
     std::thread::spawn(move || {
         let mut last = (0u64, 0u64);
         loop {
@@ -328,18 +352,25 @@ fn open(debug: bool, out: &Publisher) -> Result<Running, u32> {
             }
         }
     });
-    Ok(Running { name, stop })
+    Ok(Running { name: name.to_string(), stop })
 }
 
 impl Source for EtwSource {
     fn start(&mut self, out: Publisher) {
-        // 이 프로세스가 전에 만든 세션이 남아 있으면 멈춘다(남의 세션은 건드리지 않음)
-        self.made.retain(|n| control(n, EVENT_TRACE_CONTROL_STOP).is_none() && control(n, EVENT_TRACE_CONTROL_QUERY).is_some());
-        match open(self.debug, &out) {
+        // 기록이 남은 이름을 먼저 정리하고, 새 이름을 적은 뒤에 세션을 만든다(R11·R15). 남의 세션은 건드리지 않음
+        let name = trace_name(self.debug, std::process::id(), nonce());
+        let mut made = None;
+        let mut rec = self.record.lock().unwrap_or_else(|e| e.into_inner());
+        let res = rec.start(&mut EtwTracer, &name, &mut || match open(&name, &out) {
             Ok(r) => {
-                self.made.push(r.name.clone());
-                self.cur = Some(r);
+                made = Some(r);
+                StartOutcome::Started
             }
+            Err(o) => o,
+        });
+        drop(rec);
+        match res {
+            Ok(()) => self.cur = made,
             Err(code) => {
                 out.publish(&start_failed_line(code));
             }
@@ -349,9 +380,7 @@ impl Source for EtwSource {
     fn stop(&mut self) {
         if let Some(r) = self.cur.take() {
             r.stop.store(true, Ordering::SeqCst);
-            if control(&r.name, EVENT_TRACE_CONTROL_STOP).is_some() {
-                self.made.retain(|n| n != &r.name);
-            }
+            self.record.lock().unwrap_or_else(|e| e.into_inner()).end(&mut EtwTracer, &r.name);
         }
     }
 }

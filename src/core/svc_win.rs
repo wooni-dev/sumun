@@ -2,13 +2,16 @@
 //! 사례 docs/ai/net3c-cases.md C1·C2·C5~C7·C9~C11·C22·C25·C26.
 //! - SCM이 띄우지 않았으면 디스패처가 바로 1063을 돌려준다 → `EXIT_NOT_SCM`(콘솔로 대신 돌지 않는다 — C1·B28).
 //! - 시스템이 부르는 함수(ServiceMain·처리기) 안의 패닉은 밖으로 풀리지 않게 잡고 프로세스를 끝낸다(C22·D-C8).
+//! - [NET-3e] 확인 뒤·파이프 앞에 지난 세션 정리(Parameters 값의 이름만 — R15), 원천은 같은 기록을 씀.
 //! - 계정 이름 찾기(LookupAccountSid — 도메인이면 바깥에 물음)를 쓰지 않는다. 특권 이름은 이 PC 안에서만(`LookupPrivilegeNameW`, 시스템 이름 없음 — C24)
 use crate::core::collector::{Hub, HubLimits, RELEASE_PIPE};
-use crate::core::etw::EtwSource;
+use crate::core::etw::{EtwSource, EtwTracer};
+use crate::core::reg_store::RegStore;
+use crate::core::trace_record::Record;
 use crate::core::pipe_server::{self, Server};
 use crate::core::service::{self, Group, Running, ServiceEnv, State, Status, StopSignal, TokenFacts, EXIT_NOT_SCM, SERVICE_NAME, SERVICE_SID};
 use std::ffi::c_void;
-use std::sync::OnceLock;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, LocalFree, HANDLE, LUID};
 use windows_sys::Win32::Security::Authorization::{
@@ -73,7 +76,7 @@ unsafe extern "system" fn service_main(argc: u32, argv: *mut *mut u16) {
         if h.is_null() {
             return;
         }
-        let mut env = WinEnv { handle: h, checkpoint: 0 };
+        let mut env = WinEnv { handle: h, checkpoint: 0, record: None };
         service::run(&mut env, &args, stop_signal());
     })
 }
@@ -106,6 +109,8 @@ unsafe fn read_args(argc: u32, argv: *mut *mut u16) -> Vec<String> {
 struct WinEnv {
     handle: SERVICE_STATUS_HANDLE,
     checkpoint: u32,
+    /// [NET-3e] 지난 세션 이름 기록(Parameters 값) — cleanup에서 만들어 serve의 원천에 넘김
+    record: Option<Arc<Mutex<Record>>>,
 }
 
 struct PipeRunning(Server);
@@ -136,9 +141,18 @@ impl ServiceEnv for WinEnv {
     fn harden(&mut self) -> Result<(), String> {
         harden(&service::process_sddl(SERVICE_SID)?)
     }
+    fn cleanup(&mut self, stop: &StopSignal) {
+        // 읽지 못하면 정리 없이 계속 — 원천이 앱 연결 때 다시 읽고, 그때도 못 읽으면 세션을 만들지 않는다(R9·D-C5)
+        let mut r = Record::new(Box::new(RegStore::service()), false);
+        if r.load().is_ok() {
+            r.cleanup(&mut EtwTracer, &|| stop.is_requested());
+        }
+        self.record = Some(Arc::new(Mutex::new(r)));
+    }
     fn serve(&mut self) -> Result<Box<dyn Running>, String> {
         let sddl = service::service_pipe_sddl(SERVICE_SID)?;
-        let hub = Hub::new(Box::new(EtwSource::new()), HubLimits::default());
+        let record = self.record.take().unwrap_or_else(|| Arc::new(Mutex::new(Record::new(Box::new(RegStore::service()), false))));
+        let hub = Hub::new(Box::new(EtwSource::with_record(record)), HubLimits::default());
         let server = pipe_server::serve_sddl(RELEASE_PIPE, hub, Duration::from_secs(1), &sddl)?;
         Ok(Box::new(PipeRunning(server)))
     }

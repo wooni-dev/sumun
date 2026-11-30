@@ -1,8 +1,8 @@
 //! [NET-3c] 수집기를 Windows 서비스로 — 판정과 차례(OS를 부르지 않는다. Windows 쪽은 `svc_win`).
 //! 사례 docs/ai/net3c-cases.md C1~C11·C20~C26, net3b-cases B25~B29·B32. 결정 D-B7·D-B8·D-B10, D-C1·D-C3·D-C8·D-C9·D-C10.
 //! - 판정 입력은 **토큰 사실과 ServiceMain 인자뿐**이다. 환경 변수·argv[0]·부모 PID·세션 번호는 남이 바꿀 수 있어 쓰지 않는다(C3).
-//! - 차례: START_PENDING → 인자 → 토큰 → 보호(DACL) → 파이프 → RUNNING. 확인 하나라도 실패하면 그 뒤 일 0번,
-//!   STOPPED + 1066 + 정한 번호(다시 시작 대상 아님 — D-C9). 지난 세션 이름 기록·정리는 NET-3e가 이 차례에 넣는다.
+//! - 차례: START_PENDING → 인자 → 토큰 → 보호(DACL) → 지난 세션 정리(NET-3e) → 파이프 → RUNNING. 확인 하나라도 실패하면 그 뒤 일 0번,
+//!   STOPPED + 1066 + 정한 번호(다시 시작 대상 아님 — D-C9).
 //! - 제어 처리기는 신호만 켜고 바로 돌아온다(잠금을 기다리지 않음 — C7). 받는 제어는 STOP·SHUTDOWN뿐(D-C3).
 use std::sync::{Arc, Condvar, Mutex};
 
@@ -209,6 +209,8 @@ pub trait ServiceEnv {
     fn report(&mut self, s: Status);
     fn token(&mut self) -> Result<TokenFacts, String>;
     fn harden(&mut self) -> Result<(), String>;
+    /// [NET-3e] 지난 세션 정리(확인 뒤·파이프 앞 — R15·C25). 멈춤 요청이 오면 남은 것은 두고 돌아온다. 실패해도 시작은 계속(앱 연결 때 다시 — R9)
+    fn cleanup(&mut self, _stop: &StopSignal) {}
     fn serve(&mut self) -> Result<Box<dyn Running>, String>;
 }
 
@@ -220,6 +222,7 @@ pub fn run(env: &mut dyn ServiceEnv, argv: &[String], stop: &StopSignal) {
         env.report(Status::refused(r));
         return;
     }
+    env.cleanup(stop);
     if stop.is_requested() {
         env.report(Status::of(State::Stopped));
         return;
