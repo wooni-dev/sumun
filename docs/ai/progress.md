@@ -4,6 +4,11 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-12-02, 스물한 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(b9dc9f4 — INFRA-38 병합 뒤 기록), 작업 트리 깨끗. `feat/NET-1c`는 그대로(관리자 실행 대기). GitHub push 안 함.
+  - 이번에 한 것: **[NET-4]** 끝(a9 테스트 수정 허용 fb62a09, 병합 bf582f7). **[NET-4b]** 앱에 붙이기 끝(사례 net4b-cases B1~B31 새로 받음, 새 명령 collector_state main만, 허용 c918c1b, 병합 77e822f). **[NET-4c]** 실제 앱 흐름 회귀 7개·실측 끝(병합 c511090, 제품 코드 변경 0). **[INFRA-38]** 전체 npm test 메모리 부족 원인 실측 — 누수 없음, 변경 0(병합 5ff7ede).
+  - **다음 세션 첫 일**: **NET-4d 앱 부하·시간·경로 시험**(목적 나무 NET-4d 줄 — net4b-cases B3·B5 프로세스·B6 복사본·B12·B14·B17·B19·B23~B28·B31, 일반 권한). 앱을 여러 번·오래 띄우므로 전체 npm test가 메모리 부족으로 멈추면 기록하고 사용자 "다시 돌려"(INFRA-38). 그 뒤 NET-5(설치 — 관리자·UAC, 사용자 확인).
+  - 방식 관찰 후보: 계획 때 기존 테스트 Grep 누락(NET-4b — 권한 목록 고정 테스트 둘), 검토 사례 문서의 Python 셸 편집에서 `\t`·`\f` 이스케이프로 글자 깨짐(NET-4 E773 줄 — 바로잡음), 실측만 하는 노드 test-first ❌(네 번째 — INFRA-38).
+  - **사용자 확인 대기**: Claude Code를 `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`로 시작할지(선택 — INFRA-38), 결정 사후 검토(NET-4 D-A1~D-A9, NET-4b D-B1~D-B10·D-B3 변형, NET-4c B15·B5 기대 바꿈·사례 다시 받지 않음, 나눔 NET-4b·4c·4d·5b, NET-4 코드·NET-2 Table::len 재배정, c918c1b 허용 명령 넓힘), hook 오탐 후보(INFRA-26b 링크 글자가 든 읽기 전용 grep 막힘 — net4b-cases 머리), 검토자가 남긴 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`, NET-3f 결정 사후 검토, NET-1c 관리자 실행, NET-3c·NET-3e·NET-3f 실제 서비스·HKLM 실측(관리자), 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③), ai-research 사본 커밋 여부, NET 결정 D1~D15·D-M1~D-M6. 이 PC에 sumun 0.1.0이 설치되어 있음(NET 기능 전).
 - 2026-12-01(스물한 번째 세션): **[INFRA-38] 끝** — 9ef5506..(문서 커밋), 병합 5ff7ede. `node scripts/check-method.mjs --id INFRA-38`(병합 직후) → ✅ 10개, ➖ tree-updated·merge-record(이 커밋에서 ✅), ❌ test-first 1(실측만 하는 노드 — NET-0·NET-1·NET-1b와 같은 취급, 방식 관찰 후보 그대로) [확인됨]. 다음: **NET-4d**.
 - 2026-12-01(스물한 번째 세션): **[INFRA-38] 문서** — E780 기록·E781 일치. 누수 없음 → 실행기·도우미 변경 0(실측만). 다음: 병합 → NET-4d. 사용자 확인 대기에 더함: `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`로 Claude Code를 시작할지(선택).
 - 2026-12-01(스물한 번째 세션): **[INFRA-38] 시작** — `feat/INFRA-38`(main 9adef67), 사용자 "이어서". 한 줄 보고: 목표 = 전체 `npm test`가 메모리 부족으로 두 번 멈춘 원인 찾기 / 범위 = 새 실측 `scripts/probe/infra38-mem.mjs`(5초마다 여유 메모리·이름별 프로세스 수·MB), 문서(`docs/ai/progress.md`) — 고칠 곳(실행기·도우미)은 실측 뒤 계획에 더함 / 하지 않을 것 = 장치 파일·테스트 수정(허용 전), NET-4d.
