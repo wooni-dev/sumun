@@ -16,6 +16,8 @@ pub mod listen;
 pub mod net_client;
 #[cfg(windows)]
 pub mod net_client_win;
+#[cfg(windows)]
+pub mod net_link;
 pub mod netconn;
 pub mod origin;
 #[cfg(windows)]

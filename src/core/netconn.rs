@@ -191,6 +191,15 @@ impl Table {
         self.dropped
     }
 
+    /// 줄 수(복제하지 않음 — NET-4b B12)
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
     pub fn evicted(&self) -> u64 {
         self.evicted
     }
