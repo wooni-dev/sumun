@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스물한 번째 세션): **[NET-4b] 멈춤(사용자 확인 대기)** — 계획·실측·테스트·구현 3커밋 끝, E774·E775 일치. 기존 테스트 core5-app V1·wid3-static WK1·WK2가 main 권한을 "정확히 다섯"으로 고정해 새 명령 `collector_state`와 충돌([NET-4b] 계획 절 "멈춤"). 필요한 것: 사용자 **"테스트 수정 허용"**(두 목록에 새 명령 하나씩 — 정확히 같음 검사는 그대로). 그 뒤 E776 → 문서 → 병합 → NET-4c.
 - 2026-12-01(스물한 번째 세션): **[NET-4b] 시작** — `feat/NET-4b`(main d20e4f6), 자율 진행(NET-4 뒤 다음 단위). 한 줄 보고: 목표 = 앱 시작 때 수집기 클라이언트를 띄우고 상태·받은 줄을 앱이 보관, 창 명령으로 상태(고정 문구)를 읽음 / 범위 = `src/app.rs`(run·AppState·invoke_handler), 새 `src/core/net_link.rs`(앱 쪽 Sink — 상태·연결 표 보관) [추측 — 사례 뒤 계획에서 확정], 명령 목록(`build.rs`·`capabilities/default.json`), 새 테스트 `test/net/net4b_*`, 문서 / 하지 않을 것 = 연결 표 화면(NET-6), 서비스 설치·UAC(NET-5), 실제 서비스 실측(관리자). 새 창 명령 = 새 공격면이라 사례를 새로 받음(O59·O92).
 - 2026-12-01(스물한 번째 세션): **[NET-4] 끝** — c0ac824..f0a69c8, 병합 bf582f7(progress.md 현재 절 충돌 — 두 쪽 줄 모두 남김). `node scripts/check-method.mjs --id NET-4`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-unchanged — fb62a09 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 사용자 확인 대기에서 "NET-4 테스트 수정 허용"은 처리됨(fb62a09). 다음: **NET-4b 앱에 붙이기**. NET 보고서 결정 항목에 더함: NET-4 D-A1~D-A9 자율 승인·NET-4b 나눔(O28)·NET-4 실제 클라이언트 실측을 NET-4b로(O52).
 - 2026-12-01(스물한 번째 세션): **[NET-4] 멈춤 해제** — 사용자 "테스트 수정 허용" → fb62a09(a9 시험 파이프 준비 기다림, 기대값 그대로), E772·E773 일치, 문서. 다음: 병합 → NET-4b.
@@ -2561,6 +2562,15 @@
 - 범위 밖 기록(O25·O74):
   - 검토 에이전트가 본 hook 두 가지. ⓐ INFRA-26b "링크 만들기" 글자가 든 **읽기 전용 grep**까지 막힘: **수정 대상(오탐) 후보**. 링크 명령 글자를 쓸 때만이라 흐름은 막지 않음 — 다음 INFRA 후보. ⓑ 스크립트 파일 안의 정션 만들기는 hook이 보지 못함: **의도한 한계**(hook은 명령 글자만 봄, 대상이 `%TEMP%`라 장치 파일 아님). 같은 계열: INFRA-9 검토 사례 12(실행되는 코드는 hook이 보지 않음).
   - 작업자: 이 계획을 셸 명령(heredoc)으로 쓰려 하자 hook이 명령 글자의 새 테스트 경로를 보고 "커밋된 테스트 파일 수정"으로 막음 — **의도한 보수적 동작**(O45와 같은 모양). Edit 도구로 씀.
+  - 작업자: PowerShell 한 명령에 `npm test -- <테스트 경로>`와 `node -e …`(실행 기록 읽기)를 함께 넣자 INFRA-32 hook이 "test/ 파일을 node로 직접 실행"으로 막음 — **의도한 보수적 동작**(글자 기준). 둘로 나눔.
+- 실측 기록:
+  - **E774 일치**(테스트 커밋 전, stub — 그 커밋 메시지): `npm run test:red -- test/net/net4b_link.rs test/net/net4b-static.test.ts` → "✅ [red] 12개 모두 실패", "Rust 실패 유형: 단언 실패 4개, 그 밖 패닉 4개", 컴파일 오류 0(last-run.json at 2026-12-01T05:23:58.954Z, mode red, total 12, failed 12) [확인됨]. TS 4개의 실패 유형은 확인하지 못함(출력 끝 40줄만 봄).
+  - **E775 일치**(app.rs 구현 커밋 판): `npm test -- test/net/net4b_link.rs test/net/net4b-static.test.ts test/net/net4_client.rs` → TS 4/4, "Rust 테스트: 21개, 실패 0개"(last-run.json at 2026-12-01T05:28:14.854Z, total 25, failed 0) [확인됨]. 추가 실측(계획 밖): `cargo build` → Finished, 오류·경고 0(앱 바이너리 컴파일 — 위 테스트는 라이브러리만 컴파일함).
+- **멈춤(사용자 확인 대기 — 기존 테스트가 새 명령과 충돌, 범위 안)**:
+  - 기존 테스트 두 개가 main 창 권한·명령 목록을 "정확히 다섯"으로 고정한다: `test/core/core5-app.test.ts` V1(권한 정렬 목록·build.rs 명령 목록), `test/wid/wid3-static.test.ts` WK1·WK2(`MAIN` 상수 — "main 다섯 그대로"). 결정 D-B1(새 명령 main만)과 충돌한다. 계획 때 Grep하지 않아 놓침(계획과 달라진 점).
+  - 근거 실행 [확인됨]: `npm test -- test/core/core5-app.test.ts test/wid/wid3-static.test.ts` → 두 테스트만 실패, 차이는 둘 다 `+ 'allow-collector-state'` 하나(다른 단언은 통과 — core5 1/2 통과, wid3-static 4/5 통과).
+  - 고칠 방법: 두 목록에 `collector_state`·`allow-collector-state`만 더함(정확히 같음 검사는 그대로, widget 목록·core: 없음 검사 그대로). APP-1 `flow_detail` 때와 같은 꼴(core5-app.test.ts 13행 주석 — 2026-11-16 사용자 허용). **보안 단언(허용 명령 집합) 변경이라 별도 커밋(O72)**, NET 보고서 결정 항목. O44: 고친 테스트는 app.rs 구현 커밋 전 코드(net_client_win.rs 구현 커밋 판)에서 권한 목록에 `allow-collector-state`가 없어 실패한다(그 커밋 해시로 확인 예정).
+  - 사용자 **"테스트 수정 허용"** 필요. 그 뒤 E776 전체 → 문서 → 병합.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
