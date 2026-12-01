@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스물한 번째 세션): **[INFRA-38] 끝** — 9ef5506..(문서 커밋), 병합 5ff7ede. `node scripts/check-method.mjs --id INFRA-38`(병합 직후) → ✅ 10개, ➖ tree-updated·merge-record(이 커밋에서 ✅), ❌ test-first 1(실측만 하는 노드 — NET-0·NET-1·NET-1b와 같은 취급, 방식 관찰 후보 그대로) [확인됨]. 다음: **NET-4d**.
 - 2026-12-01(스물한 번째 세션): **[INFRA-38] 문서** — E780 기록·E781 일치. 누수 없음 → 실행기·도우미 변경 0(실측만). 다음: 병합 → NET-4d. 사용자 확인 대기에 더함: `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP=1`로 Claude Code를 시작할지(선택).
 - 2026-12-01(스물한 번째 세션): **[INFRA-38] 시작** — `feat/INFRA-38`(main 9adef67), 사용자 "이어서". 한 줄 보고: 목표 = 전체 `npm test`가 메모리 부족으로 두 번 멈춘 원인 찾기 / 범위 = 새 실측 `scripts/probe/infra38-mem.mjs`(5초마다 여유 메모리·이름별 프로세스 수·MB), 문서(`docs/ai/progress.md`) — 고칠 곳(실행기·도우미)은 실측 뒤 계획에 더함 / 하지 않을 것 = 장치 파일·테스트 수정(허용 전), NET-4d.
 - 2026-12-01(스물한 번째 세션): **[NET-4c] 끝** — dc988a6..(문서 커밋), 병합 c511090. `node scripts/check-method.mjs --id NET-4c`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-4d 앱 부하·시간·경로 시험**(일반 권한, 앱을 여러 번·오래 띄움 — 메모리 주의). NET 보고서 결정 항목에 더함: NET-4c 사례 다시 받지 않음(O92), NET-4d 나눔(O28), B15·B5 기대 바꿈(O93).
