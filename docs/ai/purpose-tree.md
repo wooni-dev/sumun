@@ -104,7 +104,9 @@
 │   ├ [NET-3f] 기록 키 권한 스스로 확인(D-R5·D-F1~D-F5·D-F7~D-F9): Parameters 주인·쓰기 주체(R1)·서비스 키와 Security 하위 키에 서비스 쓰기 없음(R2)·읽기 열림은 허용(R21)·보안 설명자 해석과 자기 시험 둘 다(F13)·표기 정규화(F2·F3)·ACE 종류·거부 ACE·주인·NULL DACL·상속 전용(F4~F8)·못 읽음 구별(F12)·모든 길에서·세션 시작마다(F15·F16)·판정한 키에 씀(F17) — 틀리면 기록 못 씀과 같이 세션 시작 안 함(이유 번호 따로 — F20) — net3e-cases R1·R2·R21, net3f-cases F1~F20·F22   ✅ (판정 함수·HKCU 시험 키·HKLM 읽기·실제 클라이언트 실측 — 실제 서비스는 관리자 실측 대기, docs/for-me/NET-3f.md)  → src/core/key_acl.rs, src/core/reg_store.rs
 │   │         (NET-3f: 2026-11-30 Claude가 NET-3e에서 나눔 — 키 권한 판정은 SDDL 해석·실효 권한 시험이 따로 묶여서. NET-5 설치는 NET-3f 뒤. 재배정은 NET 보고서 결정 항목(O28))
 │   │         (NET-3e: 2026-11-30 Claude가 NET-3c에서 나눔 — 사례 26개 중 기록 몫이 따로 묶여서. NET-5 설치는 NET-3e 뒤(그 전 서비스 원천은 기록 없이 시작함 — 설치하지 않음). 재배정은 NET 보고서 결정 항목(O28))
- │   ├ [NET-4] 앱 쪽 접속: N1·N7·N11~N13·N36 — 진짜 서비스 판정(D7)·디버그 전용 가짜 수집기(D8)   ⬜
+ │   ├ [NET-4] 앱 쪽 수집기 클라이언트(D7·D8·D-A1~D-A9): SQOS 식별·읽기만 열기(A7)·진짜 서비스 판정 = 서비스 PID·파이프 주인·같은 실행 파일(A1~A6)·판정한 핸들로만 읽기(A4·A9)·줄 상한과 이상한 줄 버림(A10·A11)·판 줄(A12)·멈춤 5초(A13)·상태 표(A14)·바쁨(A15)·다시 붙기(A16)·디버그 시험 파이프 대상 고르기(A19·A20) — net4-cases A1 ⓑ·A2~A13·A16·A19~A22, net-cases N1·N7·N11·N12   ✅ (라이브러리·시험 파이프·가짜 OS 사실·실제 OS 읽기 — 실제 서비스·앱 실측은 NET-4b, docs/for-me/NET-4.md)  → src/core/net_client.rs, src/core/net_client_win.rs
+ │   ├ [NET-4b] 앱에 붙이기: 앱 시작 때 클라이언트·상태 보관(UI 전), 창 명령 1초(A15), UAC·자식 프로세스 0(A17), 릴리스 앱이 시험 길을 무시(A18·N13), 실제 클라이언트 실측 — net4-cases A1 ⓐ·A14·A15·A16·A17·A18·A19(앱 쪽), net-cases N13·N36   ⬜
+ │   │         (NET-4b: 2026-12-01 Claude가 NET-4에서 나눔 — 앱 흐름 시험이 따로 묶여서. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-5] 설치·업데이트·제거: N14~N18·N21·N22   ⬜
  │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체에 SERVICE_CHANGE_CONFIG·WRITE_DAC·WRITE_OWNER 없음 — net3f-cases F21   ⬜
  │   │         (NET-5b: 2026-12-01 Claude가 NET-3f 사례에서 나눔 — NET-5가 서비스 SD를 정한 뒤 그것을 기대값으로. 재배정은 NET 보고서 결정 항목(O28))
