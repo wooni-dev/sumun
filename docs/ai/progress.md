@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스물한 번째 세션): **[NET-4b] 문서** — 멈춤 해제(사용자 "테스트 수정 허용" → c918c1b), E774·E775·E776(2회차) 일치. 다음: 병합 → NET-4c.
 - 2026-12-01(스물한 번째 세션): **[NET-4b] 멈춤(사용자 확인 대기)** — 계획·실측·테스트·구현 3커밋 끝, E774·E775 일치. 기존 테스트 core5-app V1·wid3-static WK1·WK2가 main 권한을 "정확히 다섯"으로 고정해 새 명령 `collector_state`와 충돌([NET-4b] 계획 절 "멈춤"). 필요한 것: 사용자 **"테스트 수정 허용"**(두 목록에 새 명령 하나씩 — 정확히 같음 검사는 그대로). 그 뒤 E776 → 문서 → 병합 → NET-4c.
 - 2026-12-01(스물한 번째 세션): **[NET-4b] 시작** — `feat/NET-4b`(main d20e4f6), 자율 진행(NET-4 뒤 다음 단위). 한 줄 보고: 목표 = 앱 시작 때 수집기 클라이언트를 띄우고 상태·받은 줄을 앱이 보관, 창 명령으로 상태(고정 문구)를 읽음 / 범위 = `src/app.rs`(run·AppState·invoke_handler), 새 `src/core/net_link.rs`(앱 쪽 Sink — 상태·연결 표 보관) [추측 — 사례 뒤 계획에서 확정], 명령 목록(`build.rs`·`capabilities/default.json`), 새 테스트 `test/net/net4b_*`, 문서 / 하지 않을 것 = 연결 표 화면(NET-6), 서비스 설치·UAC(NET-5), 실제 서비스 실측(관리자). 새 창 명령 = 새 공격면이라 사례를 새로 받음(O59·O92).
 - 2026-12-01(스물한 번째 세션): **[NET-4] 끝** — c0ac824..f0a69c8, 병합 bf582f7(progress.md 현재 절 충돌 — 두 쪽 줄 모두 남김). `node scripts/check-method.mjs --id NET-4`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-unchanged — fb62a09 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 사용자 확인 대기에서 "NET-4 테스트 수정 허용"은 처리됨(fb62a09). 다음: **NET-4b 앱에 붙이기**. NET 보고서 결정 항목에 더함: NET-4 D-A1~D-A9 자율 승인·NET-4b 나눔(O28)·NET-4 실제 클라이언트 실측을 NET-4b로(O52).
@@ -2571,6 +2572,10 @@
   - 근거 실행 [확인됨]: `npm test -- test/core/core5-app.test.ts test/wid/wid3-static.test.ts` → 두 테스트만 실패, 차이는 둘 다 `+ 'allow-collector-state'` 하나(다른 단언은 통과 — core5 1/2 통과, wid3-static 4/5 통과).
   - 고칠 방법: 두 목록에 `collector_state`·`allow-collector-state`만 더함(정확히 같음 검사는 그대로, widget 목록·core: 없음 검사 그대로). APP-1 `flow_detail` 때와 같은 꼴(core5-app.test.ts 13행 주석 — 2026-11-16 사용자 허용). **보안 단언(허용 명령 집합) 변경이라 별도 커밋(O72)**, NET 보고서 결정 항목. O44: 고친 테스트는 app.rs 구현 커밋 전 코드(net_client_win.rs 구현 커밋 판)에서 권한 목록에 `allow-collector-state`가 없어 실패한다(그 커밋 해시로 확인 예정).
   - 사용자 **"테스트 수정 허용"** 필요. 그 뒤 E776 전체 → 문서 → 병합.
+  - **해제**: c918c1b 허용 — 사용자 메시지 원문 "테스트 수정 허용"(2026-12-01, 스물한 번째 세션). 고친 것: 두 목록에 `collector_state`·`allow-collector-state`만 더함(보안 단언 — 넓힘, O72 별도 커밋, NET 보고서 결정 항목). 고친 뒤 `npm test -- test/core/core5-app.test.ts test/wid/wid3-static.test.ts` → 7/7(last-run.json at 2026-12-01T06:08:13.650Z) [확인됨].
+  - E776 1회차(c918c1b): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4b-1.log"`(백그라운드) → **환경 실패**: Claude Code가 시스템 메모리 부족으로 실행을 멈춤(테스트 결과 없음). 멈춘 뒤 sumun·수집기·node·cargo 프로세스 남음 0, 여유 메모리 5,003MB/16,259MB [확인됨]. 다시 돌리는 것은 사용자 확인 뒤(도구 안내 — 메모리가 아직 부족할 수 있음). 판정 보류(2번 중 1번 사용).
+  - **E776 일치**(2회차, c918c1b — 사용자 "다시 돌려"): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4b-2.log"` → 종료 0, last-run.json at 2026-12-01T06:56:28.350Z·full true·total 974·failed 0, Rust 340개 통과, "큰 단위 대기(todo) NET: 3개" [확인됨]. 환경 실패 1(1회차 메모리 — 원인 기록 위)·단언 실패 0. 1회차는 결과 없이 멈춰 단독 통과 확인할 실패 테스트 없음(O65).
+- 계획과 달라진 점: 기존 테스트 충돌 2개(위 허용 c918c1b — 계획 때 Grep 누락), E776 1회차 메모리 부족. 범위 안 구현 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
