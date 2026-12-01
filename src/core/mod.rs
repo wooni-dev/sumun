@@ -13,6 +13,9 @@ pub mod guard;
 mod http1;
 pub mod key_acl;
 pub mod listen;
+pub mod net_client;
+#[cfg(windows)]
+pub mod net_client_win;
 pub mod netconn;
 pub mod origin;
 #[cfg(windows)]
