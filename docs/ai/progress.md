@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스물한 번째 세션): **[NET-4c] 끝** — dc988a6..(문서 커밋), 병합 c511090. `node scripts/check-method.mjs --id NET-4c`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-4d 앱 부하·시간·경로 시험**(일반 권한, 앱을 여러 번·오래 띄움 — 메모리 주의). NET 보고서 결정 항목에 더함: NET-4c 사례 다시 받지 않음(O92), NET-4d 나눔(O28), B15·B5 기대 바꿈(O93).
 - 2026-12-01(스물한 번째 세션): **[NET-4c] 문서** — E777·E778·E779(2회차) 일치, 제품 코드 변경 0. 다음: 병합 → NET-4d. 사용자 확인 대기에 더함: 전체 npm test 메모리 부족 두 번(INFRA 후보).
 - 2026-12-01(스물한 번째 세션): **[NET-4c] 시작** — `feat/NET-4c`(main 2a37ca9), 사용자 "이어서". 한 줄 보고: 목표 = 실제 디버그 앱으로 수집기 연결 흐름(없음·가짜 선점·붙기·끊김·다시 붙기·멈춤·거부 값·위젯 거절)과 바이너리 글자를 시험하고 실제 클라이언트로 실측 / 범위 = 새 회귀 테스트 `test/net/net4c-app-regression.test.ts`(c1~c7), 새 실측 `scripts/probe/net4c-real.mjs`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/for-me/NET-4c.md`) / 하지 않을 것 = 제품 코드 변경(결함이면 O26), 부하·시간·경로 시험(새 NET-4d), 서비스 설치·관리자 실측.
 - 2026-12-01(스물한 번째 세션): **[NET-4b] 끝** — f1b05d7..(문서 커밋), 병합 77e822f. `node scripts/check-method.mjs --id NET-4b`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-edits — c918c1b 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-4c 앱 흐름 시험과 실측**(일반 권한). NET 보고서 결정 항목에 더함: D-B1~D-B10 자율 승인(D-B3 변형 — O93), NET-4c 나눔·NET-4 코드(D-B6·D-B7)·NET-2 Table::len 재배정(O28), c918c1b 허용 명령 집합 넓힘, O31을 NET-4c로(O52).
