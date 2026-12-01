@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스무 번째 세션): **[NET-4] 멈춤(사용자 확인 대기)** — 구현 끝(net_client.rs·net_client_win.rs), E771 일치, E772 1회차 13개 중 12개 통과·1개 테스트 결함(a9 — 서버 준비 전 열기, [NET-4] 계획 절 "멈춤"). 필요한 것: 사용자 **"테스트 수정 허용"**(a9 첫 연결 앞에 서버 준비 기다림 — 기대 그대로). 그 뒤 E772·E773 → 문서 → 병합 → NET-4b.
 - 2026-12-01(스무 번째 세션): **[NET-4] 시작** — `feat/NET-4`(main 85cbc68), 사용자 "이어서해". 한 줄 보고: 목표 = 앱 쪽 수집기 클라이언트 라이브러리(파이프 열기·진짜 서비스 판정·줄 읽기·상태·다시 붙기) / 범위 = 새 `src/core/net_client.rs`(NetState·Target·target·Service·Facts·judge·closed_state·LineReader·classify·Session), 새 `src/core/net_client_win.rs`(open_pipe·WinOs·connect_once·spawn·Sink), `src/core/mod.rs`, 새 테스트 `test/net/net4_client.rs`, 실측 `scripts/probe/net4-review/`, 문서(`docs/ai/net4-cases.md`·`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/ai/map.md`·`docs/for-me/NET-4.md`) / 하지 않을 것 = 앱에 붙이기·창 명령·UAC·릴리스 앱 시험(새 NET-4b), 화면 문구 표시(NET-6), 서비스 SD(NET-5). 사례 새로 받음(`docs/ai/net4-cases.md` A1~A22·D-A1~D-A9).
 - 2026-12-01(스무 번째 세션): **[NET-3f] 끝** — 6fb9aee..20d81e2, 병합 92cb47a. `node scripts/check-method.mjs --id NET-3f`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-unchanged — a206c79 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-4 앱 쪽 접속**(N1·N7·N11~N13·N36 — 진짜 서비스 판정 D7·디버그 전용 가짜 수집기 D8). **사용자 확인 대기**에 더함: 검토자가 남긴 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`, NET-3f 결정 D-F1~D-F9·NET-5b 나눔·D-F2 사례 기대 정리·a206c79 보안 단언 좁힘 사후 검토.
 - 2026-12-01(스무 번째 세션): **[NET-3f] 문서** — 6fb9aee..(문서 커밋). E767·E768(3회차)·E769(1회차)·E770 일치, 허용 1건(a206c79). 다음: 병합 뒤 **NET-4 앱 쪽 접속**. NET 보고서 결정 항목에 더함: NET-5b 나눔(F21 — O28), D-F2 사례 기대 정리(O93), a206c79 보안 단언 좁힘(O61), D-F1~D-F9 자율 승인.
@@ -2520,6 +2521,12 @@
   - E772: 구현 뒤 `npm test -- test/net/net4_client.rs` → 실패 0. 판정: 0이면 일치.
   - E773: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 나눠 셈). 판정: 2번 안에 한 번이면 일치.
 - 실측 기록:
+  - **E771 일치**(테스트 커밋 0694c78 전, stub — 그 커밋 메시지): `npm run test:red -- test/net/net4_client.rs` → "✅ [red] 13개 모두 실패", "Rust 실패 유형: 단언 실패 7개, 그 밖 패닉 6개", 컴파일 오류 0(last-run.json at 2026-12-01T00:07:13.014Z) [확인됨]. 첫 red의 a7 시간 초과는 차례만 고쳐 다시 돌림(O48).
+  - E772 1회차(295d72a): `npm test -- test/net/net4_client.rs` → 13개 중 12개 통과, 실패 1 = a9(테스트 결함 — 아래 멈춤), last-run.json at 2026-12-01T00:11:00.704Z [확인됨]. **판정 보류**.
+- **멈춤(사용자 확인 대기 — 테스트 결함, 범위 안)**:
+  - `test/net/net4_client.rs` `a9_a4_judged_handle_only_and_no_read_before_judge`는 시험 서버 스레드(`serve_loop`)를 띄운 **바로 다음 줄**에서 `connect_once`를 불러, 서버가 파이프 인스턴스를 만들기 전에 열 수 있다. 출력 "left: NoCollector, right: VerifyFailed"(466행 — 첫 단언) [확인됨: 실행 출력]. 원인은 서버 준비 전 열기(2 = 없음 → 수집기 없음, 구현의 closed_state 표대로) [추측 — 진단 스크립트 없음, O87].
+  - 고칠 방법: 첫 `connect_once` 앞에 "시험 파이프 인스턴스가 생길 때까지 기다림"(`WaitNamedPipeW`로 확인, 2초 상한)을 더한다. 기대값은 그대로(보안 단언을 좁히지 않음 — O68: 같은 코드에서 수정 전과 같은 단언을 같은 결과로 판정). O44: 테스트 커밋 red 때의 stub에서 a9는 같은 첫 단언에서 실패했다(stub connect_once 늘 NoCollector — E771 출력 "a9 … assertion left == right failed").
+  - 사용자 **"테스트 수정 허용"** 필요.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
