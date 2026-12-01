@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스물한 번째 세션): **[NET-4c] 시작** — `feat/NET-4c`(main 2a37ca9), 사용자 "이어서". 한 줄 보고: 목표 = 실제 디버그 앱으로 수집기 연결 흐름(없음·가짜 선점·붙기·끊김·다시 붙기·멈춤·거부 값·위젯 거절)과 바이너리 글자를 시험하고 실제 클라이언트로 실측 / 범위 = 새 회귀 테스트 `test/net/net4c-app-regression.test.ts`(c1~c7), 새 실측 `scripts/probe/net4c-real.mjs`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/for-me/NET-4c.md`) / 하지 않을 것 = 제품 코드 변경(결함이면 O26), 부하·시간·경로 시험(새 NET-4d), 서비스 설치·관리자 실측.
 - 2026-12-01(스물한 번째 세션): **[NET-4b] 끝** — f1b05d7..(문서 커밋), 병합 77e822f. `node scripts/check-method.mjs --id NET-4b`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-edits — c918c1b 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-4c 앱 흐름 시험과 실측**(일반 권한). NET 보고서 결정 항목에 더함: D-B1~D-B10 자율 승인(D-B3 변형 — O93), NET-4c 나눔·NET-4 코드(D-B6·D-B7)·NET-2 Table::len 재배정(O28), c918c1b 허용 명령 집합 넓힘, O31을 NET-4c로(O52).
 - 2026-12-01(스물한 번째 세션): **[NET-4b] 문서** — 멈춤 해제(사용자 "테스트 수정 허용" → c918c1b), E774·E775·E776(2회차) 일치. 다음: 병합 → NET-4c.
 - 2026-12-01(스물한 번째 세션): **[NET-4b] 멈춤(사용자 확인 대기)** — 계획·실측·테스트·구현 3커밋 끝, E774·E775 일치. 기존 테스트 core5-app V1·wid3-static WK1·WK2가 main 권한을 "정확히 다섯"으로 고정해 새 명령 `collector_state`와 충돌([NET-4b] 계획 절 "멈춤"). 필요한 것: 사용자 **"테스트 수정 허용"**(두 목록에 새 명령 하나씩 — 정확히 같음 검사는 그대로). 그 뒤 E776 → 문서 → 병합 → NET-4c.
@@ -2577,6 +2578,27 @@
   - E776 1회차(c918c1b): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4b-1.log"`(백그라운드) → **환경 실패**: Claude Code가 시스템 메모리 부족으로 실행을 멈춤(테스트 결과 없음). 멈춘 뒤 sumun·수집기·node·cargo 프로세스 남음 0, 여유 메모리 5,003MB/16,259MB [확인됨]. 다시 돌리는 것은 사용자 확인 뒤(도구 안내 — 메모리가 아직 부족할 수 있음). 판정 보류(2번 중 1번 사용).
   - **E776 일치**(2회차, c918c1b — 사용자 "다시 돌려"): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4b-2.log"` → 종료 0, last-run.json at 2026-12-01T06:56:28.350Z·full true·total 974·failed 0, Rust 340개 통과, "큰 단위 대기(todo) NET: 3개" [확인됨]. 환경 실패 1(1회차 메모리 — 원인 기록 위)·단언 실패 0. 1회차는 결과 없이 멈춰 단독 통과 확인할 실패 테스트 없음(O65).
 - 계획과 달라진 점: 기존 테스트 충돌 2개(위 허용 c918c1b — 계획 때 Grep 누락), E776 1회차 메모리 부족. 범위 안 구현 결함 없음.
+
+### [NET-4c] 계획
+- 근거: 사용자 "이어서"(2026-12-01, 스물한 번째 세션 — NET-4b 뒤 다음 작업 NET-4c).
+- 보안 사례(O59·O92): NET-4c는 제품 코드를 바꾸지 않는 시험·실측 단위다(결함이 나오면 O26으로). 사례 net4b-cases B1·B2·B4·B5·B6·B7·B8·B9·B15·B21·B29·B30은 NET-4b 나눔으로 이 노드에 이미 배정됐고, 새 입력 경로·권한·바깥 출력·바깥 연결 시도·사용자 확인 창을 만들지 않는다 → **사례를 다시 받지 않음**. "새 공격면 아님" 판단은 NET 보고서 결정 항목(O92).
+- **나눔**(재배정 — O28, NET 보고서 결정 항목): 앱을 여러 번·오래 띄우는 시험(B3·B5 프로세스 60초·B12·B14·B17·B19·B23~B28·B31, B6의 릴리스 복사본 ①②)은 **새 NET-4d**. 이유: E776 1회차가 메모리 부족으로 멈췄고, 한 파일에 앱 실행을 십여 번 넣으면 같은 일이 생길 수 있다 [추측].
+- 기대값을 바꾼 것(O93 — NET 보고서 결정 항목): B15의 "시작 직후 0.1초마다"는 **main 화면이 뜬 뒤부터**(CDP로 붙을 수 있는 때 — 그 전에는 명령을 부를 수 없음), "3초 안 수집기 없음"은 **화면이 뜬 뒤 10초 안**으로(병렬 부하 — O43). B5는 이 노드에서 **글자만**(StartServiceW·CreateServiceW·ChangeServiceConfig 0, `ShellExecuteW`는 0이 아니라 **기준선 1 이하** — L4, 긍정 전제 QueryServiceStatusEx ≥1).
+- 정할 것(시험, [추측]): 새 `test/net/net4c-app-regression.test.ts`(제품 코드가 이미 있어 구현 전에도 통과해야 정상 → 회귀 파일, red 대상 아님 — O9. `_app.mjs`를 import해 실행기가 따로 하나씩 돌림). NET-T와 같은 방식: 디버그 앱을 원격 디버깅 포트·임시 LOCALAPPDATA로 직접 띄우고 CDP로 main 창에서 `window.__TAURI_INTERNALS__.invoke('collector_state')`. 디버그 수집기 `--replay --pipe`. 가짜 서버는 Node `net.createServer().listen('\\\\.\\pipe\\…')`.
+  - c1(B15·B8·B2 1060 칸): 시험 환경 변수 없음 → 화면 뒤 "연결됨" 0번·빈 글자 0번, 10초 안 "수집기 없음 ·", 프록시 평문 GET 1회 → flows_since 1줄.
+  - c2(B1·B2 가짜 칸·A1 ⓐ·A14): `sc query sumun-collector`가 1060이 아니면 건너뜀(출력). 가짜가 릴리스 이름을 열고 판 줄 + 표식 줄 → 10초 안 "수집기 확인 실패", 연결 0, 응답에 표식 0, 가짜가 받은 연결 ≥1(긍정 전제)·앱에게서 읽은 바이트 0. 가짜를 닫으면 30초 안 "수집기 없음", 이름이 파이프 목록에서 사라짐(B31 일부).
+  - c3(B2 연결됨·B4): 시험 이름 + 디버그 수집기(프로세스 시작 + 연결 줄) → 30초 안 "연결됨"·연결 ≥1. 수집기 끝냄 → 10초 안 "연결됨" 아님·연결 수 그대로. 다시 띄움 → 30초 안 "연결됨".
+  - c4(B21): 연결됨에서 set_paused(true) → 새 연결 줄 덧붙임 → 3초 뒤 연결 수 그대로, set_paused(false) → 덧붙임 → 10초 안 늘어남(긍정 전제).
+  - c5(B7·B2 거부 값): 시험 환경 변수 `\\.\pipe\SUMUN-COLLECTOR`, `\\127.0.0.1\pipe\sumun-x` 각각 → 10초 안 "수집기 확인 실패", 응답에 값 글자(`127.0.0.1`·`SUMUN-COLLECTOR`) 0.
+  - c6(B9): 위젯 창에서 invoke('collector_state') → 거절, 같은 방법으로 invoke('flow_detail') → 거절(긍정 전제), main에서 collector_state → 글자(긍정 전제).
+  - c7(B5·B6·B29·B30 글자): `cargo build --release --bin sumun`(이번 실행 출력의 실행 파일) → `SUMUN_TEST_` 0, StartServiceW·CreateServiceW·ChangeServiceConfig 0, ShellExecuteW ≤ 1, QueryServiceStatusEx ≥ 1. 디버그 sumun.exe `SUMUN_TEST_COLLECTOR_PIPE` ≥ 1(긍정 전제).
+  - 계획 전 확인(O17 — 명령 원문, NET-4b 병합 판 빌드): `grep -c -a <글자> target/{debug,release}/sumun.exe` → 디버그 SUMUN_TEST_COLLECTOR_PIPE 1·QueryServiceStatusEx 1·ShellExecuteW 0, 릴리스 SUMUN_TEST_ 0·QueryServiceStatusEx 1·StartServiceW·CreateServiceW·ChangeServiceConfig 0·ShellExecuteW 1 [확인됨]. 그래서 c7은 결과를 알고 둔 회귀 검사다.
+  - 실제 클라이언트(O31): 새 `scripts/probe/net4c-real.mjs` — 디버그 앱 + 디버그 수집기로 c3 흐름을 돌리며 `collector_state` 글자를 차례대로 출력(보고서 실행 증거).
+- 미확인 항목(O13): NET-1c 관리자 실행(세션 밖 — 사용자). 세션 안에서 확인할 것 없음.
+- 예상 [추측]:
+  - E777: `npm test -- test/net/net4c-app-regression.test.ts` → 7개 모두 통과(c2는 이 PC 1060이라 실제로 돎). 판정: 실패 0이고 건너뜀 0이면 일치.
+  - E778(O31): `node scripts/probe/net4c-real.mjs` → 출력 차례: "수집기 확인 중" 또는 "수집기 없음"으로 시작 → "연결됨 · 연결 n"(n ≥ 1) → 수집기 끝낸 뒤 "연결됨"이 아닌 고정 문구 · 연결 n(같은 n) → 다시 "연결됨". 판정: 이 차례가 모두 보이면 일치.
+  - E779: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4c-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 나눠 셈). 판정: 2번 안에 한 번이면 일치.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
