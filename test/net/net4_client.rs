@@ -25,8 +25,8 @@ use windows_sys::Win32::Storage::FileSystem::{
     CreateFileW, ReadFile, WriteFile, FILE_GENERIC_READ, FILE_GENERIC_WRITE, OPEN_EXISTING, PIPE_ACCESS_DUPLEX, SECURITY_IMPERSONATION, SECURITY_SQOS_PRESENT,
 };
 use windows_sys::Win32::System::Pipes::{
-    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, ImpersonateNamedPipeClient, PeekNamedPipe, PIPE_READMODE_BYTE, PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES,
-    PIPE_WAIT,
+    ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, ImpersonateNamedPipeClient, PeekNamedPipe, WaitNamedPipeW, PIPE_READMODE_BYTE, PIPE_TYPE_BYTE,
+    PIPE_UNLIMITED_INSTANCES, PIPE_WAIT,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcessId, GetCurrentThread, OpenThreadToken};
 
@@ -458,6 +458,9 @@ fn a9_a4_judged_handle_only_and_no_read_before_judge() {
         put(s, &buf);
         thread::sleep(Duration::from_millis(1500));
     });
+    // 시험 서버가 파이프 인스턴스를 만들 때까지 기다림(서버 준비 전 열기 방지 — 기대값 그대로)
+    let wn = wide(&name);
+    assert!(wait_until(2000, || unsafe { WaitNamedPipeW(wn.as_ptr(), 0) } != 0), "시험 파이프 준비");
     // 거부 판정: 표식 0, 상태 확인 실패, 연결 하나에 판정 하나
     let os = FakeOs::new(false);
     let mut o = os.clone();
