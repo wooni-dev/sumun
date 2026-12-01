@@ -4,6 +4,9 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-01(스물한 번째 세션): **[NET-4b] 문서** — 멈춤 해제(사용자 "테스트 수정 허용" → c918c1b), E774·E775·E776(2회차) 일치. 다음: 병합 → NET-4c.
+- 2026-12-01(스물한 번째 세션): **[NET-4b] 멈춤(사용자 확인 대기)** — 계획·실측·테스트·구현 3커밋 끝, E774·E775 일치. 기존 테스트 core5-app V1·wid3-static WK1·WK2가 main 권한을 "정확히 다섯"으로 고정해 새 명령 `collector_state`와 충돌([NET-4b] 계획 절 "멈춤"). 필요한 것: 사용자 **"테스트 수정 허용"**(두 목록에 새 명령 하나씩 — 정확히 같음 검사는 그대로). 그 뒤 E776 → 문서 → 병합 → NET-4c.
+- 2026-12-01(스물한 번째 세션): **[NET-4b] 시작** — `feat/NET-4b`(main d20e4f6), 자율 진행(NET-4 뒤 다음 단위). 한 줄 보고: 목표 = 앱 시작 때 수집기 클라이언트를 띄우고 상태·받은 줄을 앱이 보관, 창 명령으로 상태(고정 문구)를 읽음 / 범위 = `src/app.rs`(run·AppState·invoke_handler), 새 `src/core/net_link.rs`(앱 쪽 Sink — 상태·연결 표 보관) [추측 — 사례 뒤 계획에서 확정], 명령 목록(`build.rs`·`capabilities/default.json`), 새 테스트 `test/net/net4b_*`, 문서 / 하지 않을 것 = 연결 표 화면(NET-6), 서비스 설치·UAC(NET-5), 실제 서비스 실측(관리자). 새 창 명령 = 새 공격면이라 사례를 새로 받음(O59·O92).
 - 2026-12-01(스물한 번째 세션): **[NET-4] 끝** — c0ac824..f0a69c8, 병합 bf582f7(progress.md 현재 절 충돌 — 두 쪽 줄 모두 남김). `node scripts/check-method.mjs --id NET-4`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-unchanged — fb62a09 허용 기록 안), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 사용자 확인 대기에서 "NET-4 테스트 수정 허용"은 처리됨(fb62a09). 다음: **NET-4b 앱에 붙이기**. NET 보고서 결정 항목에 더함: NET-4 D-A1~D-A9 자율 승인·NET-4b 나눔(O28)·NET-4 실제 클라이언트 실측을 NET-4b로(O52).
 - 2026-12-01(스물한 번째 세션): **[NET-4] 멈춤 해제** — 사용자 "테스트 수정 허용" → fb62a09(a9 시험 파이프 준비 기다림, 기대값 그대로), E772·E773 일치, 문서. 다음: 병합 → NET-4b.
 - 2026-12-01(스무 번째 세션): **[NET-4] 멈춤(사용자 확인 대기)** — 구현 끝(net_client.rs·net_client_win.rs), E771 일치, E772 1회차 13개 중 12개 통과·1개 테스트 결함(a9 — 서버 준비 전 열기, [NET-4] 계획 절 "멈춤"). 필요한 것: 사용자 **"테스트 수정 허용"**(a9 첫 연결 앞에 서버 준비 기다림 — 기대 그대로). 그 뒤 E772·E773 → 문서 → 병합 → NET-4b.
@@ -2538,6 +2541,41 @@
   - E772 **일치**(fb62a09, 커밋 직전 같은 작업 트리): `npm test -- test/net/net4_client.rs` → "Rust 테스트: 13개, 실패 0개", last-run.json at 2026-12-01T04:36:35.836Z [확인됨].
   - **E773 일치**(1회차, fb62a09): `npm test *> "$env:CLAUDE_JOB_DIR	mpull-NET-4-1.log"` → 종료 0, last-run.json at 2026-12-01T05:03:29.335Z·full true·total 962·failed 0, Rust 332개 통과, "큰 단위 대기(todo) NET: 3개" [확인됨]. 환경 실패 0·단언 실패 0.
 - 계획과 달라진 점: a9 테스트 결함 1건(위 허용 fb62a09). 범위 안 구현 결함 없음.
+  - (NET-4b 계획 커밋에서 바로잡음) 위 E773 줄의 로그 경로는 기록할 때 글자가 깨졌다. 원래 명령: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4-1.log"`.
+
+### [NET-4b] 계획
+- 근거: 자율 진행(NET-4 병합 d20e4f6 뒤 다음 단위). 결정 D7·D8·D-A1~D-A9(NET-4)에 이어서.
+- 보안 사례(O10·O59·O92): 새 창 명령·앱 시작 스레드·보관 메모리 = **새 공격면** → 별도 컨텍스트 검토 에이전트에게 새로 받음: `docs/ai/net4b-cases.md`(L1~L15·B1~B31·D-B1~D-B10, 이 커밋). 실험 스크립트 `scripts/probe/net4b-review/net4b-probe.ps1`은 다음 `[NET-4b] 실측` 커밋(O55). 검토자 보고 중 L4(릴리스 sumun.exe `ShellExecuteW` 1·디버그 0)·L7(`net_client_win.rs:315` 판 줄 전 닫힘 → 수집기 없음)·L5(`Table::add_lost` 더하기)는 작업자가 다시 확인함 [확인됨: grep·코드].
+- 결정(자율 승인 — NET 보고서 결정 항목): D-B1 (가) 새 명령 `collector_state` 하나·main만, 시작 전 문구 "수집기 확인 중" / D-B2 (가) 숫자만(줄 내용은 NET-6) / D-B3 (나)의 변형 — 멈춤 중 Kernel-Network 이벤트는 표에 넣지 않음(새 줄·크기 모두), 프로세스·DNS 기억과 상태·놓친 수는 계속(HTTP 기록과 달리 기존 줄 크기도 멈춤 — 표 모듈을 바꾸지 않으려고. 사례 B21·B22 기대 범위 안이지만 D-B3 이유와 다르므로 결정 항목에 적음 — O93) / D-B4 (가) 경로 글자 상한 1024자(넘으면 앞을 자르고 "…" — 프로그램 이름이 끝에 남게), **앱 보관 층에서** 자름(NET-2 표 모듈의 이름 처리는 바꾸지 않음) / D-B5 (가) / D-B6 (가) 판정 통과 뒤 판 줄 전 닫힘 → "수집기 바쁨"(**NET-4 코드 `read_loop` 변경 — 재배정 O28**) / D-B7 (가) 실행 스레드 한 바퀴를 `guard::isolate`로 감싸 패닉이면 "수집기 확인 실패" 뒤 1초 다시(**NET-4 코드 `spawn` 변경 — O28**) / D-B8 (가) 기록 / D-B9 (가) / D-B10 (가)(NET-4c에서).
+- **나눔**(재배정 — O28, NET 보고서 결정 항목): 사례 31개를 둘로. **NET-4b** = 앱 보관 층·앱 연결·새 명령과 Rust·정적 시험: B9(정적)·B10·B11(인자 없는 명령)·B15(보관 층)·B16(정적 + 주입)·B18(보관 층)·B20·B21·B22(보관 층)·B24의 문구(D-B6)·B29·B30(정적 소스·Cargo.toml). **새 NET-4c** = 실제 앱 프로세스 흐름 시험·릴리스 빌드 글자·실제 클라이언트 실측: B1~B8·B12·B14·B17·B19·B23~B28·B31, B6·B29·B30의 릴리스 바이너리 글자, B9의 widget 거절 실관찰.
+  - O31: NET-4b의 실제 클라이언트(앱) 실측은 NET-4c 흐름 시험과 함께 한다(보고서 결정 항목 — O52).
+- 정할 것(설계, [추측]):
+  - 새 `src/core/net_link.rs`(OS 안 부름): `NetLink`(복제해 나눠 쓰는 손잡이 — 안에 잠금 하나: 상태, 연결 표, 놓친 수 앞 연결 합·지금 연결 값, 버린 수, + 멈춤 질문 함수), `sink()`(→ `Sink` 구현), `status()`(→ `"<문구> · 연결 n · 놓친 n · 버린 n"`, 고정 글자·숫자만, 256바이트 이하), `conn_count()`, 시험용 `conns()`. 잠금 독은 `into_inner`(`.lock().unwrap()` 0 — B16). 경로 상한은 표에 넣기 전 `ImageName`에 적용.
+  - `src/core/netconn.rs`: `Table::len()`(줄 수 — 명령이 줄을 복제하지 않게, B12) 한 함수만 더함(**NET-2 모듈 변경 — O28**).
+  - `src/core/net_client_win.rs`: `read_loop` 판 줄 전 끊김 → Busy(D-B6), `spawn` 한 바퀴 isolate(D-B7).
+  - `src/app.rs`: `AppState`에 `net: NetLink`, `collector_state` 명령, `run()`에서 Builder 전에 `spawn`(시험 환경 변수는 `#[cfg(debug_assertions)]` 안에서만 읽음 — 릴리스 글자 0, B6), `ClientHandle`은 들고 있되 종료 때 기다리지 않음(B23). `build.rs` 명령 목록, `capabilities/default.json`에 `allow-collector-state`(widget.json 그대로).
+- 새 테스트: Rust `test/net/net4b_link.rs`(보관 층·D-B6·D-B7), 정적 `test/net/net4b-static.test.ts`(명령 목록·권한·소스 글자·Cargo.toml).
+- 미확인 항목(O13): NET-1c 관리자 실행(세션 밖 — 사용자). 세션 안에서 확인할 것 없음.
+- 예상 [추측]:
+  - E774: 테스트 커밋 전 stub(`NetLink` 모든 함수가 기본값 — status 빈 글자, sink는 아무것도 안 함, `Table::len` 0, `collector_state` 없음, read_loop·spawn 그대로)에서 `npm run test:red -- test/net/net4b_link.rs test/net/net4b-static.test.ts` → 새 테스트 모두 실패, 컴파일 오류 0. 판정: 실패 수 = 테스트 수이고 컴파일 오류 0이면 일치.
+  - E775: 구현 뒤 `npm test -- test/net/net4b_link.rs test/net/net4b-static.test.ts test/net/net4_client.rs` → 실패 0. 판정: 0이면 일치.
+  - E776: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4b-<n>.log"` → **최대 2번 중 한 번** 종료 0·실패 0·NET 대기 3(환경·단언 나눠 셈). 판정: 2번 안에 한 번이면 일치.
+- 범위 밖 기록(O25·O74):
+  - 검토 에이전트가 본 hook 두 가지. ⓐ INFRA-26b "링크 만들기" 글자가 든 **읽기 전용 grep**까지 막힘: **수정 대상(오탐) 후보**. 링크 명령 글자를 쓸 때만이라 흐름은 막지 않음 — 다음 INFRA 후보. ⓑ 스크립트 파일 안의 정션 만들기는 hook이 보지 못함: **의도한 한계**(hook은 명령 글자만 봄, 대상이 `%TEMP%`라 장치 파일 아님). 같은 계열: INFRA-9 검토 사례 12(실행되는 코드는 hook이 보지 않음).
+  - 작업자: 이 계획을 셸 명령(heredoc)으로 쓰려 하자 hook이 명령 글자의 새 테스트 경로를 보고 "커밋된 테스트 파일 수정"으로 막음 — **의도한 보수적 동작**(O45와 같은 모양). Edit 도구로 씀.
+  - 작업자: PowerShell 한 명령에 `npm test -- <테스트 경로>`와 `node -e …`(실행 기록 읽기)를 함께 넣자 INFRA-32 hook이 "test/ 파일을 node로 직접 실행"으로 막음 — **의도한 보수적 동작**(글자 기준). 둘로 나눔.
+- 실측 기록:
+  - **E774 일치**(테스트 커밋 전, stub — 그 커밋 메시지): `npm run test:red -- test/net/net4b_link.rs test/net/net4b-static.test.ts` → "✅ [red] 12개 모두 실패", "Rust 실패 유형: 단언 실패 4개, 그 밖 패닉 4개", 컴파일 오류 0(last-run.json at 2026-12-01T05:23:58.954Z, mode red, total 12, failed 12) [확인됨]. TS 4개의 실패 유형은 확인하지 못함(출력 끝 40줄만 봄).
+  - **E775 일치**(app.rs 구현 커밋 판): `npm test -- test/net/net4b_link.rs test/net/net4b-static.test.ts test/net/net4_client.rs` → TS 4/4, "Rust 테스트: 21개, 실패 0개"(last-run.json at 2026-12-01T05:28:14.854Z, total 25, failed 0) [확인됨]. 추가 실측(계획 밖): `cargo build` → Finished, 오류·경고 0(앱 바이너리 컴파일 — 위 테스트는 라이브러리만 컴파일함).
+- **멈춤(사용자 확인 대기 — 기존 테스트가 새 명령과 충돌, 범위 안)**:
+  - 기존 테스트 두 개가 main 창 권한·명령 목록을 "정확히 다섯"으로 고정한다: `test/core/core5-app.test.ts` V1(권한 정렬 목록·build.rs 명령 목록), `test/wid/wid3-static.test.ts` WK1·WK2(`MAIN` 상수 — "main 다섯 그대로"). 결정 D-B1(새 명령 main만)과 충돌한다. 계획 때 Grep하지 않아 놓침(계획과 달라진 점).
+  - 근거 실행 [확인됨]: `npm test -- test/core/core5-app.test.ts test/wid/wid3-static.test.ts` → 두 테스트만 실패, 차이는 둘 다 `+ 'allow-collector-state'` 하나(다른 단언은 통과 — core5 1/2 통과, wid3-static 4/5 통과).
+  - 고칠 방법: 두 목록에 `collector_state`·`allow-collector-state`만 더함(정확히 같음 검사는 그대로, widget 목록·core: 없음 검사 그대로). APP-1 `flow_detail` 때와 같은 꼴(core5-app.test.ts 13행 주석 — 2026-11-16 사용자 허용). **보안 단언(허용 명령 집합) 변경이라 별도 커밋(O72)**, NET 보고서 결정 항목. O44: 고친 테스트는 app.rs 구현 커밋 전 코드(net_client_win.rs 구현 커밋 판)에서 권한 목록에 `allow-collector-state`가 없어 실패한다(그 커밋 해시로 확인 예정).
+  - 사용자 **"테스트 수정 허용"** 필요. 그 뒤 E776 전체 → 문서 → 병합.
+  - **해제**: c918c1b 허용 — 사용자 메시지 원문 "테스트 수정 허용"(2026-12-01, 스물한 번째 세션). 고친 것: 두 목록에 `collector_state`·`allow-collector-state`만 더함(보안 단언 — 넓힘, O72 별도 커밋, NET 보고서 결정 항목). 고친 뒤 `npm test -- test/core/core5-app.test.ts test/wid/wid3-static.test.ts` → 7/7(last-run.json at 2026-12-01T06:08:13.650Z) [확인됨].
+  - E776 1회차(c918c1b): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4b-1.log"`(백그라운드) → **환경 실패**: Claude Code가 시스템 메모리 부족으로 실행을 멈춤(테스트 결과 없음). 멈춘 뒤 sumun·수집기·node·cargo 프로세스 남음 0, 여유 메모리 5,003MB/16,259MB [확인됨]. 다시 돌리는 것은 사용자 확인 뒤(도구 안내 — 메모리가 아직 부족할 수 있음). 판정 보류(2번 중 1번 사용).
+  - **E776 일치**(2회차, c918c1b — 사용자 "다시 돌려"): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4b-2.log"` → 종료 0, last-run.json at 2026-12-01T06:56:28.350Z·full true·total 974·failed 0, Rust 340개 통과, "큰 단위 대기(todo) NET: 3개" [확인됨]. 환경 실패 1(1회차 메모리 — 원인 기록 위)·단언 실패 0. 1회차는 결과 없이 멈춰 단독 통과 확인할 실패 테스트 없음(O65).
+- 계획과 달라진 점: 기존 테스트 충돌 2개(위 허용 c918c1b — 계획 때 Grep 누락), E776 1회차 메모리 부족. 범위 안 구현 결함 없음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |

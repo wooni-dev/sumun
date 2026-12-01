@@ -4,7 +4,7 @@
 fn main() {
     tauri_build::try_build(
         tauri_build::Attributes::new()
-            .app_manifest(tauri_build::AppManifest::new().commands(&["proxy_state", "flows_since", "set_paused", "paused", "flow_detail"])),
+            .app_manifest(tauri_build::AppManifest::new().commands(&["proxy_state", "flows_since", "set_paused", "paused", "flow_detail", "collector_state"])),
     )
     .expect("tauri-build 실패");
 }
