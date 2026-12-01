@@ -5,6 +5,9 @@
 //! - 판정은 **연 그 핸들로**, 사실은 연 뒤에 묻고(A4), 통과하기 전에는 한 바이트도 읽지 않는다(A9). 거부한 핸들은 바로 닫는다(A16).
 //! - 같은 파일: 서버 프로세스 실행 파일과 기대 파일을 열어 볼륨 번호·파일 번호로 비교한다(경로 글자 비교가 아님 — D-A3).
 //! - 실행 스레드: 1초 간격으로 다시 붙고, 5초 동안 아무 바이트도 없으면 끊는다(A13). 서비스를 켜거나 권한을 올리는 일은 하지 않는다(A17).
+//! - [NET-4b] 판정을 통과했는데 판 줄 전에 닫히면 "수집기 바쁨"(자리 없음 — D-B6·B24). 한 바퀴를 패닉 격리로 감싸
+//!   Sink 등에서 패닉이 나면 "수집기 확인 실패"로 두고 1초 뒤 다시 붙는다(D-B7·B16).
+use crate::core::guard;
 use crate::core::net_client::{closed_state, judge, classify, Facts, LineReader, NetState, Service, Session, Step, Target, RETRY, STALL};
 use crate::core::netconn::RawEvent;
 use crate::core::service::SERVICE_NAME;
@@ -310,10 +313,13 @@ fn read_loop(h: &PipeHandle, run: &mut Run, stop: &AtomicBool) {
     let mut seen = 0u64;
     let mut last_byte = Instant::now();
     let mut buf = vec![0u8; READ_CHUNK as usize];
+    // 판 줄을 받았는가 — 받기 전에 닫히면 자리 없음(D-B6)
+    let mut hello = false;
+    let closed = |hello: bool| if hello { NetState::NoCollector } else { NetState::Busy };
     while !stop.load(Ordering::SeqCst) {
         let mut avail = 0u32;
         if unsafe { PeekNamedPipe(h.h(), std::ptr::null_mut(), 0, std::ptr::null_mut(), &mut avail, std::ptr::null_mut()) } == 0 {
-            run.set(NetState::NoCollector);
+            run.set(closed(hello));
             return;
         }
         if avail == 0 {
@@ -326,7 +332,7 @@ fn read_loop(h: &PipeHandle, run: &mut Run, stop: &AtomicBool) {
         }
         let mut n = 0u32;
         if unsafe { ReadFile(h.h(), buf.as_mut_ptr(), avail.min(READ_CHUNK), &mut n, std::ptr::null_mut()) } == 0 {
-            run.set(NetState::NoCollector);
+            run.set(closed(hello));
             return;
         }
         last_byte = Instant::now();
@@ -335,7 +341,10 @@ fn read_loop(h: &PipeHandle, run: &mut Run, stop: &AtomicBool) {
         seen = reader.dropped();
         for line in lines {
             match session.take(classify(&line)) {
-                Step::Hello => run.set(NetState::Connected),
+                Step::Hello => {
+                    hello = true;
+                    run.set(NetState::Connected)
+                }
                 Step::Ignore => {}
                 Step::Event(e) => run.sink.event(e),
                 Step::Status { lost, unowned } => run.sink.status(lost, unowned),
@@ -359,12 +368,15 @@ pub fn spawn(target: Target, expected: PathBuf, mut os: Box<dyn Os>, sink: Box<d
     let thread = thread::spawn(move || {
         let mut run = Run { sink, last: None, dropped: 0, reported: 0 };
         while !flag.load(Ordering::SeqCst) {
-            match connect_once(&target, &expected, os.as_mut()) {
+            let turn = guard::isolate(|| match connect_once(&target, &expected, os.as_mut()) {
                 Outcome::State(s) => run.set(s),
                 Outcome::Accepted(h) => {
                     read_loop(&h, &mut run, &flag);
                     drop(h);
                 }
+            });
+            if turn.is_err() {
+                run.set(NetState::VerifyFailed);
             }
             wait(&flag, RETRY);
         }
