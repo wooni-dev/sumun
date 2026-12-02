@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-03(스물세 번째 세션): **[NET-6] 시작** — `feat/NET-6`(main 3313226), 사용자 "이어서". 한 줄 보고: 목표 = 수집기에서 받은 전체 연결 줄을 main 창에 보이기(N31~N35·N37, N28 지운 줄·놓친 이벤트) — NET-T 대기 파일 `ui/net.js` / 범위 = 새 `ui/net.js`, `ui/index.html`·`ui/main.js`·`ui/style.css`(연결 칸), `src/app.rs`(새 창 명령), `src/core/net_link.rs`(창에 보낼 줄 모양), `capabilities/default.json`(main만), `build.rs`·`permissions`(새 명령 권한 — 있으면), 새 테스트(사례 문서 뒤 정함), 사례 문서 `docs/ai/net6-cases.md`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/ai/map.md`·`docs/for-me/NET-6.md`) / 하지 않을 것 = 수집기·서비스 변경, 위젯에 연결 줄(사례에서 정함), 관리자 실측(NET-1c·NET-5).
+- NET-6 보안 사례(O10·O59·O92): 새 창 명령·새 화면 출력 = 새 공격면 → 검토 에이전트(새 컨텍스트)에게 사례를 새로 받는 중.
 - 2026-12-03(스물세 번째 세션): **[INFRA-39] 끝** — 608c212(문서 커밋), 병합 커밋(main). `node scripts/check-method.mjs --id INFRA-39`(병합 직후) → ✅ 9개, ⚠ 허용됨 test-edits 1(67107cf·47156e7 모두 허용 기록 안 — O88), ➖ tree-updated·merge-record(이 커밋에서 ✅), ❌ test-first 1(새 테스트 없이 허용 테스트 수정만 있는 노드 — 첫 커밋이 테스트 수정 커밋. 실측만 하는 노드의 test-first ❌와 같은 모양, 방식 관찰 후보에 더함) [확인됨]. **사용자 확인 대기**: ① E787(NET-4d) 남은 실행(5번 중 3번 사용 — "다시 돌려") ② NET-5 설치(관리자·UAC) ③ NET-1c 관리자 실측 ④ 앞 세션 대기 목록. 메모리: 전체 npm test 전에 쓰지 않는 Claude 세션을 정리하면 끝까지 돎(INFRA-39 E790 3회차).
 - 2026-12-03(스물세 번째 세션): **[INFRA-39] 문서** — E788~E790 일치(E790은 3회차 — 1·2회차 메모리 중단, 원인 조사: 백그라운드 Claude 세션 7개 약 5.1GB). 허용 커밋 67107cf·47156e7. 다음: 병합 → 사용자 확인 대기 목록(E787 남은 실행, NET-5, NET-1c).
 - 2026-12-02(스물세 번째 세션): **[INFRA-39] 시작** — `feat/INFRA-39`(main c9d4399), 사용자 "테스트 수정 허용"(2026-12-02). 한 줄 보고: 목표 = n10 흔들림(닫힌 포트를 다른 프로세스가 엶) 없애기 / 범위 = `test/core/query.rs`·`test/core/pause.rs`의 `closed_port()`(bind만 한 소켓을 들고 있게)와 그 호출(n10·v3d), 문서(`docs/ai/progress.md`·`docs/for-me/INFRA-39.md`·`docs/ai/purpose-tree.md`) / 하지 않을 것 = 기대값 변경, 제품 코드·장치 파일 변경, E787 다시 돌리기(사용자 "다시 돌려" 뒤).
@@ -2714,6 +2716,28 @@
   - 추가 실측(계획 밖, 사용자 "도대체 어디서 메모리를 사용하는지 파악해봐"): PowerShell `Get-Process | Group-Object ProcessName`(PrivateMemorySize64 합)·`Get-CimInstance Win32_OperatingSystem`·`Win32_Process`(명령 줄·부모) → 시험 안 도는 지금 총 16,259MB 중 여유 4,188MB, 커밋 18,331/21,325MB [확인됨]. 이름별 개인 메모리 상위: claude 17개 5,127MB(백그라운드 Claude 세션 7개 — platform-revenue·libido·anthropic·ai-image·ai-research·website-analysis·sumun, 세션마다 본체 약 440~560MB + pty 호스트 약 110MB, 데몬·agents·VS Code 확장 각 300~370MB), Code 11개 1,206MB, chrome 15개 1,060MB, svchost 90개 617MB, chrome-headless-shell 4개 489MB(다른 폴더의 Python `autoatch_drafts.py` → `research/place_research.py` → Playwright), MsMpEng 390MB, msedgewebview2 12개 234MB [확인됨]. INFRA-38 E780과 합치면: 시험이 더 쓰는 몫은 최대 약 1.4GB(여유 4,447 → 최저 3,086MB), 나머지 약 12GB는 시험 전부터 다른 프로그램 — 가장 큰 몫은 Claude 세션들 [추측: Claude Code의 백그라운드 정리 기준이 여유 메모리 몇 MB인지는 모름].
   - E790 3회차(47156e7 — 사용자 "다시 돌려", 2026-12-03, 사용자가 Claude 세션을 정리한 뒤 — 시작 전 여유 5,525MB·claude 프로세스 9개): `npm test *> "$env:CLAUDE_JOB_DIR	mpull-INFRA-39-3.log"` → 끝까지 돎, 종료 0. last-run.json at 2026-12-02T16:15:13.681Z·full true·total 996·failed 0·exemptFailed 3(NET-T 대기 — ui/net.js 없음), Rust 343/343 통과(query::n10·pause::v3d 포함) [확인됨]. **E790 일치**(3번 안에 끝까지 돈 1번이 단언 실패 0, 메모리 중단 2는 환경 실패).
 - 판정 정리: E788·E789·E790 일치. 계획과 달라진 점: 메모리 중단 2(환경 — 사용자가 Claude 세션을 정리한 뒤 통과).
+
+### [NET-6] 계획
+- 근거: 사용자 "이어서"(2026-12-03, 스물세 번째 세션) — INFRA-39 뒤 사용자 확인 없이 할 수 있는 일.
+- 보안 사례(O10·O59·O92): 새 창 명령·새 화면 출력 = 새 공격면 → 검토 에이전트(새 컨텍스트)에게 새로 받음 — `docs/ai/net6-cases.md` V1~V27·D-V1~D-V9.
+- 나눔(O28 — NET 보고서 결정 항목): **새 NET-6b** = V6·V10·V12·V13·V21·V26, V5·V11의 앱 1만 줄 폭주 부분, D-V2(프록시 중계 표시)·D-V7(프로그램 합계). 이 단위 = V1~V5·V7~V9·V11·V14~V20·V22~V25·V27(층은 사례 문서 4절).
+- 결정(자율 승인 — NET 보고서 결정 항목): 사례 문서 5절(D-V1 (가) conns_since·struct 인자·500줄·4MiB·rev / D-V3 (나) + sent·recv 글자 / D-V4 (가) / D-V5 (나) 숫자 칸 / D-V6 (가) / D-V8 (가) / D-V9 (나) 보고서).
+- 대기 파일(INFRA-19): NET-T의 P = `ui/net.js`를 이 단위가 만든다 → 이 단위 뒤 NET-T 3개는 대기가 풀려 실제 검사가 된다(통과해야 함 — E795). NET-6b는 있는 파일을 고친다(P 그대로 — NET 보고서 결정 항목).
+- 계약(테스트가 보는 것):
+  - Rust `sumun::core::net_link`: `ConnQuery { after: u64 }`(Deserialize, 모르는 칸 거부), `NetLink::page(after)`가 `ConnPage { head, rows: Vec<ConnView>, evicted, lost, dropped, unowned, paused }`를 돌려줌, `ConnView` 칸 = id·rev·pid·prog·path·proto·peer·sent·recv(sent·recv는 10진 글자), `PAGE_ROWS = 500`·`PAGE_BYTES = 4 MiB`. `netconn::ConnRow`에 `rev`(줄이 생기거나 크기가 바뀔 때마다 새 번호).
+  - 창 명령 `conns_since(q)` — main만(build.rs·generate_handler·default.json `allow-conns-since`), widget.json 그대로.
+  - 화면(main): `[data-net-state]`(머리 문구 + ` · 연결 n · 지운 줄 n · 놓친 n · 버린 n · 계정 모름 n`), `[data-net-paused]`(멈춤이면 "기록 멈춤"), `ol[data-net-list]`(`#flows` 밖)의 `li[data-conn]`(data-prog·data-peer·data-sent·data-recv·data-pid·data-path — 모두 숨은 문자 표시 거친 글자) 안 `[data-kind]`("연결")·`[data-col=prog|pid|peer|sent|recv|path]`(방향 격리). 경로가 없으면 path 칸 "시작 기록 없음". 프로그램 이름이 80자를 넘으면 앞을 자르고 "…"(끝이 보이게). 상대 칸에 HTTP 줄과 같은 hostNote.
+- 기존 테스트 수정(허용 필요 — O78): 명령 목록을 고정한 core5-app V1·net4b-static B9·wid3-static MAIN에 conns_since를 더함. 새 테스트 커밋 뒤 "테스트 수정 허용"을 받아 30분 안에(사용자 확인 대기).
+- 미확인 항목(O13): NET-1c 관리자 실행(세션 밖 — 사용자). 세션 안에서 확인할 것 없음.
+- 예상:
+  - E791: 새 테스트 red — `npm run test:red`로 net6_conns.rs·net6-static.test.ts·net6-app.test.ts(stub: 빈 page·빈 net.js) → 새 동작 테스트 전부 실패. 판정: 실패 유형이 단언 실패만(컴파일·로드 오류 0)이면 일치.
+  - E792: 구현 뒤 net6_conns.rs 단독 → 전부 통과. 판정: 실패 0이면 일치.
+  - E793: 구현 뒤 net6-static.test.ts(허용 수정 뒤 core5-app·net4b-static·wid3-static도) → 전부 통과. 판정: 실패 0이면 일치.
+  - E794: 구현 뒤 net6-app.test.ts → 전부 통과. 판정: 실패 0이면 일치(최대 2번 — 환경 실패는 따로 셈).
+  - E795: NET-T.test.ts 단독 → 3개 통과·대기 0. 판정: 대기 0·실패 0이면 일치.
+  - E796: 전체 `npm test` 출력 파일 `full-NET-6-<n>.log` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번** 안에 끝까지 돈 1번이 실패 0이면 일치. 메모리 부족 중단은 환경 실패(다시 돌리는 것은 사용자 "다시 돌려" 뒤).
+  - E797 [탐색]: 실제 클라이언트(O31) — 디버그 앱 + 디버그 수집기(`--replay`)와 프록시를 거친 `curl.exe`, 그리고 일반 권한 디버그 수집기 `--etw`로 실제 `curl.exe --noproxy * http://example.com`을 띄웠을 때 main 화면의 연결 칸 글자를 기록(일반 권한 ETW가 안 되면 그 상태 문구를 기록).
+- 실측 기록:
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
