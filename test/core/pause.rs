@@ -56,11 +56,13 @@ fn dest_listener() -> TcpListener {
     panic!("목적지 포트를 찾지 못함");
 }
 
-fn closed_port() -> u16 {
-    let l = dest_listener();
-    let p = l.local_addr().map(|a| a.port()).unwrap_or(0);
-    drop(l);
-    p
+// [INFRA-39] 닫힌 포트: bind만 하고 listen하지 않은 소켓을 시험 끝까지 들고 있는다 —
+// 들고 있는 동안 다른 프로세스가 같은 포트를 열 수 없고(병렬 실행 흔들림 — query.rs n10과 같은 모양), 연결은 거절된다
+fn closed_port() -> (u16, socket2::Socket) {
+    let s = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None).unwrap_or_else(|e| panic!("소켓: {e}"));
+    s.bind(&SocketAddr::from(([127, 0, 0, 1], 0)).into()).unwrap_or_else(|e| panic!("bind: {e}"));
+    let port = s.local_addr().ok().and_then(|a| a.as_socket()).map(|a| a.port()).unwrap_or(0);
+    (port, s)
 }
 
 // 머리(\r\n\r\n까지)를 읽고 (경로, Content-Length, 머리 뒤에 이미 읽은 바이트)
@@ -310,7 +312,7 @@ fn v3b_tunnel_opened_before_pause_gets_size_tunnel_during_pause_has_no_row() {
 fn v3d_rejections_and_errors_during_pause_make_no_rows() {
     let p = proxy();
     let (dport, _got) = dest_slow(Duration::from_millis(0));
-    let gone = closed_port();
+    let (gone, _hold) = closed_port();
     let many: String = (0..150).map(|i| format!("X-H{i}: v\r\n")).collect();
     let inputs: Vec<(&str, Vec<u8>, u16)> = vec![
         ("bad-request", b"NOT-HTTP\r\n\r\n".to_vec(), 400),

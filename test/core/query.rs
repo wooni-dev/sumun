@@ -64,9 +64,13 @@ fn dest_ok() -> u16 {
     port
 }
 
-fn closed_port() -> u16 {
-    let l = (0..200u32).find_map(|i| TcpListener::bind(("127.0.0.1", pick(i + 2000))).ok()).unwrap_or_else(|| panic!("포트"));
-    l.local_addr().map(|a| a.port()).unwrap_or(0)
+// [INFRA-39] 닫힌 포트: bind만 하고 listen하지 않은 소켓을 시험 끝까지 들고 있는다 —
+// 들고 있는 동안 다른 프로세스가 같은 포트를 열 수 없고(병렬 실행 흔들림 n10), 연결은 거절된다
+fn closed_port() -> (u16, socket2::Socket) {
+    let s = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None).unwrap_or_else(|e| panic!("소켓: {e}"));
+    s.bind(&SocketAddr::from(([127, 0, 0, 1], 0)).into()).unwrap_or_else(|e| panic!("bind: {e}"));
+    let port = s.local_addr().ok().and_then(|a| a.as_socket()).map(|a| a.port()).unwrap_or(0);
+    (port, s)
 }
 
 fn send(port: u16, raw: &[u8]) -> u16 {
@@ -102,7 +106,7 @@ fn drain(log: &FlowLog, f: &Filter, rows: usize, bytes: usize) -> Vec<Vec<Flow>>
 fn n10_proxy_sent_codes_are_recorded_as_local_and_filterable() {
     let (port, log) = proxy();
     let d = dest_ok();
-    let gone = closed_port();
+    let (gone, _hold) = closed_port();
     let many: String = (0..150).map(|i| format!("X-H{i}: v\r\n")).collect();
     let cases: Vec<(&str, Vec<u8>, u16)> = vec![
         ("ok", format!("GET http://127.0.0.1:{d}/ok HTTP/1.1\r\nHost: 127.0.0.1:{d}\r\n\r\n").into_bytes(), 200),
