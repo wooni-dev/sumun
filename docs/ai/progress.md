@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-02(스물두 번째 세션): **[NET-4d] 문서** — E782~E785 일치, E786 기록, E787 불일치(끝까지 돈 1번에 무관한 n10 흔들림 1, 메모리 중단 2 — 사용자 "다시 돌려" 뒤 2회차). 제품 코드 변경 0. 다음: 병합 → 사용자 확인 대기 목록(INFRA-39 n10 "테스트 수정 허용", E787 남은 실행, NET-5).
 - 2026-12-02(스물두 번째 세션): **[NET-4d] 시작** — `feat/NET-4d`(main 781e62c), 사용자 "이어서". 한 줄 보고: 목표 = 실제 앱을 여러 번·오래 띄워 수집기 연결의 부하·시간·경로 사례(B3·B5·B6·B12·B14·B17·B19·B23~B28·B31)를 시험 / 범위 = 새 회귀 테스트 `test/net/net4d-load-regression.test.ts`(d1~d3)·`test/net/net4d-proc-regression.test.ts`(p1~p6)·`test/net/net4d-path-regression.test.ts`(q1~q3)·`test/net/net4d_judge.rs`(느린 OS·릴리스 판정), 새 실측 `scripts/probe/net4d-rename.mjs`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/for-me/NET-4d.md`) / 하지 않을 것 = 제품 코드 변경(결함이면 O26), 서비스 설치·관리자 실측(NET-5), 트레이 메뉴 클릭.
 - **세션 종료(2026-12-02, 스물한 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(b9dc9f4 — INFRA-38 병합 뒤 기록), 작업 트리 깨끗. `feat/NET-1c`는 그대로(관리자 실행 대기). GitHub push 안 함.
   - 이번에 한 것: **[NET-4]** 끝(a9 테스트 수정 허용 fb62a09, 병합 bf582f7). **[NET-4b]** 앱에 붙이기 끝(사례 net4b-cases B1~B31 새로 받음, 새 명령 collector_state main만, 허용 c918c1b, 병합 77e822f). **[NET-4c]** 실제 앱 흐름 회귀 7개·실측 끝(병합 c511090, 제품 코드 변경 0). **[INFRA-38]** 전체 npm test 메모리 부족 원인 실측 — 누수 없음, 변경 0(병합 5ff7ede).
@@ -2674,6 +2675,17 @@
   - E785: `npm test -- test/net/net4d_judge.rs` → 모두 통과. 판정: 실패 0이면 일치.
   - E786 [탐색]: `node scripts/probe/net4d-rename.mjs` → 디버그 앱 실행 중 그 폴더 이름 바꾸기가 되는지, 되면 옛 경로의 가짜 수집기를 받는지 기록.
   - E787(B31): 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4d-<n>.log"` → **끝까지 돈 실행 3번** 모두 종료 0·실패 0·NET 대기 3(net3c 전제 실패 0 포함). 판정: **최대 5번 실행** 안에 끝까지 돈 3번이 모두 실패 0이면 일치. 메모리 부족 중단은 환경 실패로 따로 셈(INFRA-38), 단언 실패가 하나라도 있으면 불일치.
+- 실측 기록:
+  - 첫 실행 실패와 진단(커밋 전 시험 구조 — O48, 테스트 커밋 6224415에 적음): d3(끝 = 6 가정, 실측 13b5043 `node scripts/probe/net4d-flood.mjs 20 0` → 끝 11, 연결 안 끊김), p1(PowerShell 해시표 키 형, 실측 5fae1d7 `node scripts/probe/net4d-proc.mjs webview` → 웹뷰는 앱 자식), p6(Node 클라이언트는 계정 자리를 차지 안 함, 실측 5fae1d7 `fill-node` → 연결됨, `fill-dotnet` → 바쁨) [확인됨]. 각 1회 실패 뒤 고쳐 통과(같은 테스트 연속 실패 2회 이상 없음).
+  - **E782·E783·E784·E785 일치**(6224415, 코드 = main 781e62c 그대로): `npm test -- test/net/net4d-load-regression.test.ts test/net/net4d-proc-regression.test.ts test/net/net4d-path-regression.test.ts test/net/net4d_judge.rs` → 종료 0, Node 12개 통과·건너뜀 0, Rust 3개 통과, last-run.json at 2026-12-01T23:17:49.659Z [확인됨]. 값: d1 명령 중앙값 3.6~5.1ms(기준선 4.2~4.6), 최대 55.9ms, GET 중앙값 4.8~8.5ms(기준선 7.5) / d2 0줄 3.20·9,000줄 2.90ms, 10초 8,340번(초당 약 830 — 목표 1,000 미만, 단언 ≥5,000), 작업 집합 35.0→35.1MB / d3 30.0→32.3MB, 명령 최대 16.2ms, 끝 11 / p1 새 consent 0·앱 자손 웹뷰뿐 / p2 듣기 36 vs 38ms·페이지 821 vs 786ms / q3 짧은 경로 `SU8E5E~1` 실제로 돎.
+  - **E786 [탐색] 기록**(735d971): `node scripts/probe/net4d-rename.mjs` → 실행 중 폴더 이름 바꾸기 **성공**, 옛 경로 가짜(node.exe 복사본)를 디버그 앱이 1.3s "연결됨"으로 받음(판 줄만 보내 5초 뒤 끊기·다시 붙기 반복) [확인됨]. D8 범위 — 기록만, NET 보고서 결정 항목("폴더 이름 바꾸기도 같은 범위", 릴리스는 b27로 막힘, 사용자 쓰기 폴더 설치 여부는 NET-5).
+  - E787 1회차(6224415): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4d-1.log"`(백그라운드) → **환경 실패**: Claude Code가 시스템 메모리 부족으로 멈춤(결과 없음 — 로그 끝은 따로 묶음 app4-regression 근처). 멈춘 뒤 sumun·수집기·드라이버·cargo 남음 0, 여유 메모리 2,940MB/16,259MB [확인됨]. 5번 중 1번 사용, 끝까지 돈 실행 0. **다시 돌리는 것은 사용자 확인 뒤**(사용자 확인 대기).
+  - E787 2회차(6224415 — 사용자 "다시 돌려", 2026-12-02): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4d-2.log"` → 끝까지 돎, 종료 1. Node 실패 0(NET-T 대기 3개는 대기 — ui/net.js 없음), Rust 343개 중 **1개 단언 실패**: `test/core/query.rs:118` n10 "tunnel-gone 응답 코드" left 200·right 502 [확인됨]. 같은 실행의 B31 항목: net3c_service 전부 통과, c2(릴리스 이름 선점)·p4(릴리스 이름 시험 뒤 남지 않음) 통과 [확인됨]. 원인 [추측]: `closed_port()`(query.rs:67)가 고른 포트를 닫은 뒤 병렬 실행의 다른 프로세스가 열어 CONNECT 성공 — INFRA-35 E720 1회차와 같은 모양(흔들림 대장 **둘째 줄** → O65 작은 단위 필요). 단독: `npm test -- test/core/query.rs` → 4개 통과, last-run.json at 2026-12-02T00:29:10.609Z [확인됨]. **E787 불일치**(계획 기준: 단언 실패가 하나라도 있으면 불일치 — 실패한 시험은 NET-4d와 무관한 CORE 시험). B31 근거를 모으려고 남은 횟수(최대 5번) 안에서 계속 돌림.
+  - E787 3회차(6224415): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-4d-3.log"` → **환경 실패**(메모리 부족으로 Claude Code가 멈춤 — 로그 끝은 따로 묶음 APP 흐름 근처), 남음 0, 여유 3,248MB [확인됨]. 5번 중 3번 사용, 끝까지 돈 실행 1번.
+- 판정 정리: E782~E785 일치, E786 기록, **E787 불일치**(끝까지 돈 1번에 무관한 CORE 시험 n10 단언 실패 1, 메모리 부족 중단 2). B31 근거는 끝까지 돈 1번뿐(그 실행에서 net3c 전제·릴리스 이름 시험 통과) — 남은 2번은 사용자 "다시 돌려" 뒤(NET 보고서 결정 항목: B31 "3회"를 메모리 형편상 채우지 못함).
+- 범위 밖(O8·O74): n10 흔들림 둘째 줄 → **INFRA-39**(query.rs `closed_port()`를 결정적으로 — "테스트 수정 허용" 필요). 같은 모양 Grep: `closed_port`가 있는 다른 시험 `test/core/pause.rs:59`(리스너를 닫고 번호만 돌려줌 — 같은 경쟁). 흐름을 막지 않음(다시 돌리면 통과) → 사용자 확인 대기에 올림.
+- 계획과 달라진 점: 시험 구조 결함 3(d3·p1·p6 — 실측으로 원인 확인 뒤 고침), E787 메모리 중단 2·무관 흔들림 1. 범위 안 제품 결함 없음(제품 코드 변경 0).
+  - 추가 실측(계획 밖): Node `net.connect` 클라이언트는 수집기의 계정당 상한(4)에 들지 않음(신원 없는 연결 쪽 상한 8) [확인됨: 5fae1d7]. 같은 사용자 악성 프로그램이 신원 없는 연결 8개로 다른 신원 없는 연결을 막을 수 있으나 앱(식별 수준)은 영향 없음 [추측] — 보고서 기록.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
@@ -2684,7 +2696,7 @@
 | `test/app/app8-app.test.ts` "결정 1 실제 앱" | 2026-11-18 | 단언 | 1 | WID-5 E615 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app7-app.test.ts` "X7·X8 실제 앱" 줄 배치(상태 글자 x가 URL 끝 x보다 오른쪽 — 12 vs 314) | 2026-11-27 | 단언 | 1 | NET-T E735 2회차 | 관찰 — 단독 1/1 통과 |
 | `test/core/CORE-T.test.ts` "CORE 시작 거절" | 2026-11-17 | 환경(EADDRINUSE) | 1 | INFRA-22 범위 밖 | 관찰 |
-| `test/core/query.rs` n10 "tunnel-gone 응답 코드"(118행, 기대 502·실제 200) | 2026-11-23 | 단언 | 1 | INFRA-35 E720 1회차 | 관찰 — 단독 4/4 통과. 원인 [추측]: `closed_port()`로 고른 닫힌 포트를 병렬 실행 중 다른 프로세스가 열어 CONNECT가 성공 |
+| `test/core/query.rs` n10 "tunnel-gone 응답 코드"(118행, 기대 502·실제 200) | 2026-11-23, 2026-12-02 | 단언 | 2 | INFRA-35 E720 1회차, NET-4d E787 2회차 | **둘째 줄 → O65 작은 단위(새 INFRA-39 후보 — "테스트 수정 허용" 필요)**. 단독 4/4 통과(두 번 다). 원인 [추측]: `closed_port()`로 고른 닫힌 포트를 병렬 실행 중 다른 프로세스가 열어 CONNECT가 성공 |
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
 | `test/app/app5-regression.test.ts` X5 | 2026-11-17 | 단언(10초 안 100줄) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/app/app2-app.test.ts` X12 | 2026-11-16 | 단언(시간, 기준선 +1,500ms) | 1 | INFRA-20 범위 밖 | 관찰 |
