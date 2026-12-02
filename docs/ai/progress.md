@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-02(스물두 번째 세션): **[NET-4d] 끝** — 6fa44cf(문서 커밋), 병합 36a26c6. `node scripts/check-method.mjs --id NET-4d`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. NET 보고서 결정 항목에 더함: NET-4d 사례 다시 받지 않음(O92), O93 기대 바꿈(B3·B6·B12·B17·B19·B23·B24·B26·B27), E786 폴더 이름 바꾸기(D8 범위), B31 "3회"를 메모리 형편상 1회만 끝까지(E787 불일치). **사용자 확인 대기**: ① INFRA-39 — `test/core/query.rs` n10 흔들림 둘째 줄(`closed_port()` 결정적으로, 같은 모양 `test/core/pause.rs:59`) — "테스트 수정 허용" 필요 ② E787 남은 실행(5번 중 3번 사용)은 "다시 돌려" 뒤 ③ NET-5 설치(관리자·UAC) ④ 앞 세션의 대기 목록(아래 세션 종료 줄).
 - 2026-12-02(스물두 번째 세션): **[NET-4d] 문서** — E782~E785 일치, E786 기록, E787 불일치(끝까지 돈 1번에 무관한 n10 흔들림 1, 메모리 중단 2 — 사용자 "다시 돌려" 뒤 2회차). 제품 코드 변경 0. 다음: 병합 → 사용자 확인 대기 목록(INFRA-39 n10 "테스트 수정 허용", E787 남은 실행, NET-5).
 - 2026-12-02(스물두 번째 세션): **[NET-4d] 시작** — `feat/NET-4d`(main 781e62c), 사용자 "이어서". 한 줄 보고: 목표 = 실제 앱을 여러 번·오래 띄워 수집기 연결의 부하·시간·경로 사례(B3·B5·B6·B12·B14·B17·B19·B23~B28·B31)를 시험 / 범위 = 새 회귀 테스트 `test/net/net4d-load-regression.test.ts`(d1~d3)·`test/net/net4d-proc-regression.test.ts`(p1~p6)·`test/net/net4d-path-regression.test.ts`(q1~q3)·`test/net/net4d_judge.rs`(느린 OS·릴리스 판정), 새 실측 `scripts/probe/net4d-rename.mjs`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/for-me/NET-4d.md`) / 하지 않을 것 = 제품 코드 변경(결함이면 O26), 서비스 설치·관리자 실측(NET-5), 트레이 메뉴 클릭.
 - **세션 종료(2026-12-02, 스물한 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(b9dc9f4 — INFRA-38 병합 뒤 기록), 작업 트리 깨끗. `feat/NET-1c`는 그대로(관리자 실행 대기). GitHub push 안 함.
