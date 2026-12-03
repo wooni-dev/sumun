@@ -15,10 +15,10 @@ test('B9·D-B1: collector_state는 main 창에만, widget·core: 묶음은 그�
   const list = build.match(/commands\(&\[([^\]]*)\]\)/);
   assert.ok(list, 'build.rs 명령 목록');
   const names = [...list[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(names, ['proxy_state', 'flows_since', 'set_paused', 'paused', 'flow_detail', 'collector_state']);
+  assert.deepEqual(names, ['proxy_state', 'flows_since', 'set_paused', 'paused', 'flow_detail', 'collector_state', 'conns_since']);
   const main = JSON.parse(read('capabilities/default.json'));
   assert.deepEqual(main.windows, ['main']);
-  assert.deepEqual(main.permissions, ['allow-proxy-state', 'allow-flows-since', 'allow-set-paused', 'allow-paused', 'allow-flow-detail', 'allow-collector-state']);
+  assert.deepEqual(main.permissions, ['allow-proxy-state', 'allow-flows-since', 'allow-set-paused', 'allow-paused', 'allow-flow-detail', 'allow-collector-state', 'allow-conns-since']);
   const widget = JSON.parse(read('capabilities/widget.json'));
   assert.deepEqual(widget.permissions, ['allow-proxy-state', 'allow-flows-since', 'allow-paused', 'allow-set-paused'], 'widget은 그대로');
   for (const f of ['capabilities/default.json', 'capabilities/widget.json']) assert.equal(read(f).includes('"core:'), false, `${f}에 core: 없음`);
