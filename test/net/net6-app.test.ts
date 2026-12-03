@@ -40,7 +40,7 @@ const EVENTS = [
   proc(5112, IMG('h.exe')), dns(5112, 'GET http://bank.example/ 200', '192.0.2.24;'), ...conn(5112, '192.0.2.24', 80, 1, 2),
   proc(5113, IMG('plain.exe')), ...conn(5113, '192.0.2.25', 80, 3, 4),
 ];
-const EXPECT = 17; // 위 줄 수
+const EXPECT = 16; // 위 연결 수(pid 5000·5100~5113·4)
 
 let d, app, m, w, col;
 const conns = async () => {
