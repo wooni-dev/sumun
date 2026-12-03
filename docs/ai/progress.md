@@ -2738,6 +2738,14 @@
   - E796: 전체 `npm test` 출력 파일 `full-NET-6-<n>.log` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번** 안에 끝까지 돈 1번이 실패 0이면 일치. 메모리 부족 중단은 환경 실패(다시 돌리는 것은 사용자 "다시 돌려" 뒤).
   - E797 [탐색]: 실제 클라이언트(O31) — 디버그 앱 + 디버그 수집기(`--replay`)와 프록시를 거친 `curl.exe`, 그리고 일반 권한 디버그 수집기 `--etw`로 실제 `curl.exe --noproxy * http://example.com`을 띄웠을 때 main 화면의 연결 칸 글자를 기록(일반 권한 ETW가 안 되면 그 상태 문구를 기록).
 - 실측 기록:
+  - E791(221c338): `npm run test:red`로 net6_conns.rs → 9개 실패·단언 9·그 밖 패닉 0(2026-12-03T00:00:18.774Z), net6-static.test.ts → 3개 실패·단언 3(00:00:23.888Z), net6-app.test.ts → 8개 실패·단언 8(00:01:07.380Z — 모두 연결 줄 기다림) [확인됨]. **일치**.
+  - 구현 중 net6_conns.rs(e3cbe24 코드): 8/9 통과, v22 "칸 목록" 실패 — 정렬한 칸 이름과 비교하는 기대 배열이 정렬 차례가 아님(prog < proto, 칸 집합은 같음) → **테스트 결함**(허용 대기) [확인됨: last-run 2026-12-03T00:03:40.388Z, left/right 출력은 e3cbe24 메시지].
+  - 회귀: net2_table.rs 12/12(00:04:10.934Z)·net4b_link.rs 8/8(00:04:19.696Z) [확인됨].
+  - 구현 중 net6-static.test.ts(09f9267 파일까지): 3/3 통과(00:06:03.919Z) [확인됨].
+  - 구현 중 net6-app.test.ts(09f9267 파일까지): 8개 실패 — 모두 "연결 줄 17개" 기다림. 재생 사건의 연결은 16개 → **테스트 결함**(EXPECT 17, 허용 대기) [확인됨: 00:07:40.393Z].
+  - 근거 진단(O87, 7087e35): `node scripts/probe/net6-dump.mjs *> "$env:CLAUDE_JOB_DIR\tmp\net6-dump-1.json"` → 종료 0, events(열림) 16, count 16, state "연결됨 · 연결 16 · 지운 줄 0 · 놓친 0 · 버린 0 · 계정 모름 0", scroll [885, 885], 줄 16개 모두 h 23·kids 7, rtl(5104) 칸 6개 unicode-bidi isolate·보냄 innerText "123", 5110 sent "18446744073709551615", 5111 recv "9007199254740993", 5100 prog "gpj.⟨U+202E⟩exe.txt", 5103 peer "a⟨U+200B⟩b.example:80 [punycode ab.example]", 5105 peer "… [유니코드 аррӏе.com]", 5106 peer 끝 "…:443 ⚠ 이름이 DNS 길이 제한을 넘음", 5107·5108 path "…Program Files…"·"…Temp\x\chrome.exe", 5109 path "\Device\HarddiskVolume9\Test\System"·4 path "시작 기록 없음" [확인됨]. → 나머지 단언은 화면 결과와 맞음(요약 스크립트는 작업 임시 폴더 — 결과 대조는 [추측]).
+  - **E795 일치**: `npm test -- test/net/NET-T.test.ts` → 3/3 통과, todo 0(2026-12-03T00:10:09.372Z) [확인됨].
+  - **사용자 확인 대기**: "테스트 수정 허용" — ① net6_conns.rs v22 기대 배열 정렬 차례 ② net6-app.test.ts EXPECT 17→16 ③ core5-app V1·net4b-static B9·wid3-static MAIN에 conns_since(계획). ①②는 기대값이 아니라 시험 결함(칸 집합·단언 내용 그대로) — O68로 확인.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
