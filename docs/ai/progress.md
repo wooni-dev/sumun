@@ -2754,6 +2754,10 @@
   - **E792 일치**: `npm test -- test/net/net6_conns.rs test/net/net6-static.test.ts` → Rust 9/9, node 3/3, 실패 0(2026-12-03T03:37:41.292Z) [확인됨]. (허용 수정 중 `npm run test:red -- test/net/net6_conns.rs` 9/9도 03:33:43.591Z.)
   - **E793 일치**: 위 net6-static 3/3 + `npm test -- test/core/core5-app.test.ts test/net/net4b-static.test.ts test/wid/wid3-static.test.ts` → 5/5·2/2·4/4, 실패 0(03:37:04.200Z) [확인됨].
   - **E794 불일치**: `npm run test:red -- test/net/net6-app.test.ts`(271da9c 시험) 1회차 7/8(03:34:28.819Z), 2회차(메시지 보기) 같은 1개 실패 — V7·V8·V9 긍정 전제(위 ②-2 시험 결함). 환경 실패 0. 최대 2번 안에 실패 0이 없음 → 불일치. 추가 실측(계획 밖): 5b0d3e2 시험으로 3회차 8/8 통과(03:36:10.158Z) [확인됨].
+  - **E797 [탐색]**(0993060): `node scripts/probe/net6-real.mjs *> "$env:CLAUDE_JOB_DIR\tmp\net6-real-1.log"` → 종료 0 [확인됨]:
+    - A(재생 수집기 + 프록시 거친 실제 curl.exe): curl 종료 0·200. HTTP 목록 "GET http://127.0.0.1:63614/net6-real 200 → 127.0.0.1:63614 요청 0B 응답 15B" 한 줄, 연결 칸은 따로 한 줄 — 종류 "연결", prog "curl.exe", pid 6000, peer "example.com:80", sent "77", recv "1234", path "\Device\HarddiskVolume9\Test\curl.exe". 상태 "연결됨 · 연결 1 · 지운 줄 0 · 놓친 0 · 버린 0 · 계정 모름 0", 멈춤 표시 "".
+    - B(일반 권한 디버그 수집기 `--etw` + 실제 `curl.exe --noproxy * http://example.com`): 수집기는 5초 뒤에도 살아 있고 출력 0, curl 종료 0·200. 상태 curl 전·뒤 모두 "수집기 시작 못함 · 연결 0 · …", 연결 줄 0 — 일반 권한으로는 커널 ETW 세션을 못 엶 [추측: 관리자 필요 — NET-1c 관리자 실측(사용자 확인 대기)에서 볼 것]. 실제 ETW 연결이 연결 칸에 보이는지는 관리자 실측 때 → NET 보고서 결정 항목(O52).
+    - 끝난 뒤 sumun·sumun-collector 남음 0 [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
