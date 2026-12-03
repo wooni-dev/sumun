@@ -4,6 +4,10 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-12-03, 스물세 번째 세션)**. 사용자: "다음 세션에 진행할게". 브랜치 `main`(3313226 — INFRA-39 병합 뒤 기록), **`feat/NET-6`은 병합 전**(ed0f9ff까지 — 계획·테스트·구현 4커밋·실측·기록), 작업 트리 깨끗. GitHub push 안 함.
+  - 이번에 한 것: **[INFRA-39]** n10 흔들림 고침(테스트 수정 허용 67107cf·47156e7, 병합 dfc1fcf — E790은 메모리 중단 2번 뒤 사용자가 Claude 세션을 정리하고 3회차 통과). 메모리 사용처 조사: 백그라운드 Claude 세션 7개 약 5.1GB가 가장 큼. **[NET-6]** 연결 칸 화면 — 사례 net6-cases V1~V27 새로 받음, NET-6b 나눔, 구현 끝(NET-T 3/3·todo 0 — E795 일치).
+  - **다음 세션 첫 일**: `feat/NET-6`에서 사용자 "테스트 수정 허용"을 받아 ① net6_conns.rs v22 기대 배열 정렬 차례 ② net6-app.test.ts EXPECT 17→16 ③ core5-app V1·net4b-static B9·wid3-static MAIN에 conns_since — 목적별 커밋(O68·O72). 그 뒤 E792~E794·E796(전체 npm test 전 Claude 세션 정리)·E797 실제 클라이언트 실측 → NET-6.md·map.md → 병합 → check-method. 장치 파일 아닌 브랜치라 checkout 허용 불필요.
+  - 사용자 확인 대기(그 밖): E787(NET-4d) 남은 실행, NET-5 설치(관리자·UAC), NET-1c 관리자 실측, NET-6 결정 D-V1~D-V9·NET-6b 나눔·V4 기대 바꿈(O93) 사후 검토, 앞 세션 목록.
 - 2026-12-03(스물세 번째 세션): **[INFRA-39] 끝** — 608c212(문서 커밋), 병합 커밋(main). `node scripts/check-method.mjs --id INFRA-39`(병합 직후) → ✅ 9개, ⚠ 허용됨 test-edits 1(67107cf·47156e7 모두 허용 기록 안 — O88), ➖ tree-updated·merge-record(이 커밋에서 ✅), ❌ test-first 1(새 테스트 없이 허용 테스트 수정만 있는 노드 — 첫 커밋이 테스트 수정 커밋. 실측만 하는 노드의 test-first ❌와 같은 모양, 방식 관찰 후보에 더함) [확인됨]. **사용자 확인 대기**: ① E787(NET-4d) 남은 실행(5번 중 3번 사용 — "다시 돌려") ② NET-5 설치(관리자·UAC) ③ NET-1c 관리자 실측 ④ 앞 세션 대기 목록. 메모리: 전체 npm test 전에 쓰지 않는 Claude 세션을 정리하면 끝까지 돎(INFRA-39 E790 3회차).
 - 2026-12-03(스물세 번째 세션): **[INFRA-39] 문서** — E788~E790 일치(E790은 3회차 — 1·2회차 메모리 중단, 원인 조사: 백그라운드 Claude 세션 7개 약 5.1GB). 허용 커밋 67107cf·47156e7. 다음: 병합 → 사용자 확인 대기 목록(E787 남은 실행, NET-5, NET-1c).
 - 2026-12-02(스물세 번째 세션): **[INFRA-39] 시작** — `feat/INFRA-39`(main c9d4399), 사용자 "테스트 수정 허용"(2026-12-02). 한 줄 보고: 목표 = n10 흔들림(닫힌 포트를 다른 프로세스가 엶) 없애기 / 범위 = `test/core/query.rs`·`test/core/pause.rs`의 `closed_port()`(bind만 한 소켓을 들고 있게)와 그 호출(n10·v3d), 문서(`docs/ai/progress.md`·`docs/for-me/INFRA-39.md`·`docs/ai/purpose-tree.md`) / 하지 않을 것 = 기대값 변경, 제품 코드·장치 파일 변경, E787 다시 돌리기(사용자 "다시 돌려" 뒤).
