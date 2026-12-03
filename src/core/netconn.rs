@@ -79,6 +79,8 @@ pub struct ConnRow {
     pub name: Option<String>,
     pub sent: u64,
     pub recv: u64,
+    /// [NET-6] 바뀜 번호: 줄이 생기거나 크기가 바뀔 때마다 표 전체에서 새 번호(창이 바뀐 줄만 이어 받게 — D-V1)
+    pub rev: u64,
 }
 
 impl ConnRow {
@@ -137,6 +139,7 @@ pub struct Table {
     by_key: HashMap<Key, u64>,
     rows: BTreeMap<u64, (Key, ConnRow)>,
     next_id: u64,
+    next_rev: u64,
     progs: HashMap<String, (ProgSummary, u64)>,
     prog_seq: u64,
     dropped: u64,
@@ -157,6 +160,7 @@ impl Table {
             by_key: HashMap::new(),
             rows: BTreeMap::new(),
             next_id: 1,
+            next_rev: 1,
             progs: HashMap::new(),
             prog_seq: 0,
             dropped: 0,
@@ -181,6 +185,20 @@ impl Table {
     /// 오래된 것부터
     pub fn conns(&self) -> Vec<ConnRow> {
         self.rows.values().map(|(_, r)| r.clone()).collect()
+    }
+
+    /// [NET-6] rev가 after보다 큰 줄을 rev 차례로, `keep(줄)`이 false를 돌려주면 거기서 멈춘다(창 명령의 줄 수·바이트 상한 — D-V1)
+    pub fn changed_since(&self, after: u64, mut keep: impl FnMut(&ConnRow) -> bool) -> Vec<ConnRow> {
+        let mut hit: Vec<&ConnRow> = self.rows.values().map(|(_, r)| r).filter(|r| r.rev > after).collect();
+        hit.sort_unstable_by_key(|r| r.rev);
+        let mut out = Vec::new();
+        for r in hit {
+            if !keep(r) {
+                break;
+            }
+            out.push(r.clone());
+        }
+        out
     }
 
     pub fn programs(&self) -> Vec<ProgSummary> {
@@ -258,8 +276,13 @@ impl Table {
         };
         let mut prog_key = String::new();
         if let Some((_, row)) = self.rows.get_mut(&id) {
+            let (s0, r0) = (row.sent, row.recv);
             row.sent = row.sent.saturating_add(sent);
             row.recv = row.recv.saturating_add(recv);
+            if (row.sent, row.recv) != (s0, r0) {
+                row.rev = self.next_rev;
+                self.next_rev += 1;
+            }
             prog_key = summary_key(&row.prog, &row.path);
         }
         self.prog_seq += 1;
@@ -281,7 +304,9 @@ impl Table {
         let name = self.dns.get(&(key.pid, key.addr)).map(|(n, _)| n.clone());
         let id = self.next_id;
         self.next_id += 1;
-        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0 };
+        let rev = self.next_rev;
+        self.next_rev += 1;
+        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev };
         self.by_key.insert(key.clone(), id);
         self.rows.insert(id, (key, row));
         while self.rows.len() > self.limits.max_conns.max(1) {
