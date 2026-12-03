@@ -2745,7 +2745,15 @@
   - 구현 중 net6-app.test.ts(09f9267 파일까지): 8개 실패 — 모두 "연결 줄 17개" 기다림. 재생 사건의 연결은 16개 → **테스트 결함**(EXPECT 17, 허용 대기) [확인됨: 00:07:40.393Z].
   - 근거 진단(O87, 7087e35): `node scripts/probe/net6-dump.mjs *> "$env:CLAUDE_JOB_DIR\tmp\net6-dump-1.json"` → 종료 0, events(열림) 16, count 16, state "연결됨 · 연결 16 · 지운 줄 0 · 놓친 0 · 버린 0 · 계정 모름 0", scroll [885, 885], 줄 16개 모두 h 23·kids 7, rtl(5104) 칸 6개 unicode-bidi isolate·보냄 innerText "123", 5110 sent "18446744073709551615", 5111 recv "9007199254740993", 5100 prog "gpj.⟨U+202E⟩exe.txt", 5103 peer "a⟨U+200B⟩b.example:80 [punycode ab.example]", 5105 peer "… [유니코드 аррӏе.com]", 5106 peer 끝 "…:443 ⚠ 이름이 DNS 길이 제한을 넘음", 5107·5108 path "…Program Files…"·"…Temp\x\chrome.exe", 5109 path "\Device\HarddiskVolume9\Test\System"·4 path "시작 기록 없음" [확인됨]. → 나머지 단언은 화면 결과와 맞음(요약 스크립트는 작업 임시 폴더 — 결과 대조는 [추측]).
   - **E795 일치**: `npm test -- test/net/NET-T.test.ts` → 3/3 통과, todo 0(2026-12-03T00:10:09.372Z) [확인됨].
-  - **사용자 확인 대기**: "테스트 수정 허용" — ① net6_conns.rs v22 기대 배열 정렬 차례 ② net6-app.test.ts EXPECT 17→16 ③ core5-app V1·net4b-static B9·wid3-static MAIN에 conns_since(계획). ①②는 기대값이 아니라 시험 결함(칸 집합·단언 내용 그대로) — O68로 확인.
+  - **사용자 확인 대기**: "테스트 수정 허용" — ① net6_conns.rs v22 기대 배열 정렬 차례 ② net6-app.test.ts EXPECT 17→16 ③ core5-app V1·net4b-static B9·wid3-static MAIN에 conns_since(계획). ①②는 기대값이 아니라 시험 결함(칸 집합·단언 내용 그대로) — O68로 확인. → **풀림**(아래 허용 줄).
+  - **테스트 수정 허용**: 사용자 채팅 원문 "테스트 수정 허용"(2026-12-03, unlock 기록 2026-12-03T03:32:26.251Z — tests-unlock-log.jsonl). 커밋 넷 모두 30분 안(03:34~03:37Z):
+    - 2037149 허용 — ① net6_conns.rs v22 기대 칸 목록 정렬 차례(prog < proto). O68·O44는 커밋 메시지.
+    - 271da9c 허용 — ② net6-app.test.ts EXPECT 17→16.
+    - 5b0d3e2 허용 — ②-2 **예상 밖 시험 결함**(허용 요청 목록에 없던 것): net6-app의 flow_detail 호출 세기가 `__TAURI_INTERNALS__.invoke` 바꿔 끼우기였는데 Tauri 2.12.5가 invoke를 쓰기 금지로 정의(scripts/core.js:81) → 대입이 무시되어 V7·V8·V9 긍정 전제 "호출을 셈(0)" 실패. 전역 fetch(ipc-protocol.js:37 — 부를 때마다 찾음)를 감싸 세도록. 단언·기대값 그대로. 근거는 Tauri 소스 읽기 [확인됨: 파일 줄], 진단 스크립트 없음(O87). → NET 보고서 결정 항목에 올림(같은 허용 안에서 요청 목록 밖 수정).
+    - 0032e99 허용 — ③ core5-app V1·net4b-static B9·wid3-static WK1(MAIN)에 conns_since(보안 assertion — 따로 커밋, O72). 넓힘이며 위젯 권한 단언은 그대로.
+  - **E792 일치**: `npm test -- test/net/net6_conns.rs test/net/net6-static.test.ts` → Rust 9/9, node 3/3, 실패 0(2026-12-03T03:37:41.292Z) [확인됨]. (허용 수정 중 `npm run test:red -- test/net/net6_conns.rs` 9/9도 03:33:43.591Z.)
+  - **E793 일치**: 위 net6-static 3/3 + `npm test -- test/core/core5-app.test.ts test/net/net4b-static.test.ts test/wid/wid3-static.test.ts` → 5/5·2/2·4/4, 실패 0(03:37:04.200Z) [확인됨].
+  - **E794 불일치**: `npm run test:red -- test/net/net6-app.test.ts`(271da9c 시험) 1회차 7/8(03:34:28.819Z), 2회차(메시지 보기) 같은 1개 실패 — V7·V8·V9 긍정 전제(위 ②-2 시험 결함). 환경 실패 0. 최대 2번 안에 실패 0이 없음 → 불일치. 추가 실측(계획 밖): 5b0d3e2 시험으로 3회차 8/8 통과(03:36:10.158Z) [확인됨].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
