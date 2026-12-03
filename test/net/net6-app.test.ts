@@ -65,8 +65,9 @@ before(async () => {
   await waitFor(async () => (await proxyState()).includes('켜짐'), 20000, 'main 켜짐');
   // alert·flow_detail 호출을 센다(V7·V14). 감싸기가 되는지는 시험 안에서 긍정 전제로 본다
   await m.ev(`(() => { window.__n6 = { alert: 0, detail: 0 }; window.alert = () => { window.__n6.alert++; };
-    const t = window.__TAURI_INTERNALS__; const orig = t.invoke.bind(t);
-    t.invoke = (c, a, o) => { if (c === 'flow_detail') window.__n6.detail++; return orig(c, a, o); }; return true; })()`);
+    // Tauri 2.12.5는 __TAURI_INTERNALS__.invoke를 쓰기 금지로 둔다(scripts/core.js:81) — IPC가 부를 때마다 찾는 전역 fetch(ipc-protocol.js:37)로 센다
+    const orig = window.fetch.bind(window);
+    window.fetch = (u, o) => { if (/\\/flow_detail(\\?|$)/.test(String(u))) window.__n6.detail++; return orig(u, o); }; return true; })()`);
   const post = await curl(['-x', x(app.port), '-H', 'Cookie: sid=net6mark', '--data-binary', 'hello-net6', `http://127.0.0.1:${d.port}/submit`]);
   assert.equal(post.code, '200', `평문 POST ${post.code}`);
   await waitFor(async () => (await mainRows()).some((t) => t.includes('/submit')), 5000, 'HTTP 줄');
