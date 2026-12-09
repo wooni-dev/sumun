@@ -5,11 +5,13 @@
 //! - 기록 멈춤 중에는 Kernel-Network 이벤트를 표에 넣지 않는다(새 줄·크기). 프로세스·DNS 기억과 상태·셈은 계속(D-B3 변형·B21·B22)
 //! - 경로 글자 1024자 상한(앞을 자르고 "…" — 프로그램 이름이 끝에 남게, D-B4·B18)
 //! - 잠금 독은 넘긴다(B16) — 실행 스레드의 패닉이 창 명령을 멈추지 않게
+//! - [NET-6b] 창에 보내는 줄의 "프록시 중계" 표시는 줄 PID = 이 프로세스(앱)의 PID일 때만(D-V2 — 이름·경로는 보지 않음, V21).
+//!   프로그램 합계는 줄과 같은 rev로 함께 보낸다(D-V7·V12)
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::core::net_client::NetState;
 use crate::core::net_client_win::Sink;
-use crate::core::netconn::{ConnRow, Limits, Proto, RawEvent, Table};
+use crate::core::netconn::{ConnRow, Limits, ProgSummary, Proto, RawEvent, Table};
 
 /// 첫 판정 결과 전 문구(D-B1·B15)
 pub const START_TEXT: &str = "수집기 확인 중";
@@ -35,13 +37,15 @@ struct Inner {
 pub struct NetLink {
     inner: Arc<Mutex<Inner>>,
     paused: Arc<dyn Fn() -> bool + Send + Sync>,
+    // [NET-6b] 앱 자신의 PID(중계 표시 — D-V2)
+    own_pid: u32,
 }
 
 impl NetLink {
     /// `paused` = 기록 멈춤인가(앱의 FlowLog와 같은 깃발)
     pub fn new(paused: impl Fn() -> bool + Send + Sync + 'static) -> NetLink {
         let inner = Inner { state: None, table: Table::new(Limits::default()), lost_base: 0, lost_cur: 0, dropped: 0, unowned: 0 };
-        NetLink { inner: Arc::new(Mutex::new(inner)), paused: Arc::new(paused) }
+        NetLink { inner: Arc::new(Mutex::new(inner)), paused: Arc::new(paused), own_pid: std::process::id() }
     }
 
     fn lock(&self) -> MutexGuard<'_, Inner> {
@@ -102,6 +106,19 @@ pub struct ConnView {
     pub peer: String,
     pub sent: String,
     pub recv: String,
+    /// [NET-6b] 줄 PID가 앱 자신의 PID(프록시가 바깥으로 맺은 연결 — D-V2)
+    pub relay: bool,
+}
+
+/// [NET-6b] 창에 보내는 프로그램 합계 하나(D-V7). conns·sent·recv는 10진 글자(V24와 같은 이유)
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct ProgView {
+    pub rev: u64,
+    pub prog: String,
+    pub path: String,
+    pub conns: String,
+    pub sent: String,
+    pub recv: String,
 }
 
 /// [NET-6] 창에 보내는 한 번 몫. 머리는 고정 문구, 지운 줄·놓친·버린·계정 모름은 숫자 칸(D-V5·D-V6 — 글자 해석 충돌 없음, V10)
@@ -114,9 +131,10 @@ pub struct ConnPage {
     pub dropped: u64,
     pub unowned: u64,
     pub paused: bool,
+    pub progs: Vec<ProgView>,
 }
 
-fn view(r: &ConnRow) -> ConnView {
+fn view(r: &ConnRow, own_pid: u32) -> ConnView {
     ConnView {
         id: r.id,
         rev: r.rev,
@@ -130,29 +148,55 @@ fn view(r: &ConnRow) -> ConnView {
         peer: r.peer(),
         sent: r.sent.to_string(),
         recv: r.recv.to_string(),
+        relay: r.pid == own_pid,
     }
+}
+
+fn prog_view(rev: u64, p: &ProgSummary) -> ProgView {
+    ProgView { rev, prog: p.prog.clone(), path: p.path.clone(), conns: p.conns.to_string(), sent: p.sent.to_string(), recv: p.recv.to_string() }
+}
+
+fn json_len<T: serde::Serialize>(v: &T) -> usize {
+    serde_json::to_string(v).map(|s| s.len() + 1).unwrap_or(usize::MAX)
 }
 
 impl NetLink {
     /// [NET-6] rev가 after보다 큰 줄을 rev 차례로 — 한 번에 PAGE_ROWS줄·대략 PAGE_BYTES(JSON) 이하(D-V1·V5).
-    /// 창은 받은 줄의 가장 큰 rev로 이어 받는다
+    /// 창은 받은 줄의 가장 큰 rev로 이어 받는다.
+    /// [NET-6b] 프로그램 합계는 rev가 (after, 이번 몫 마지막 줄의 rev] 안인 것을 줄과 섞어 차례대로 넣는다 — 바이트 상한도 함께 센다.
+    /// 합계의 rev는 늘 표에 남은 줄의 가장 큰 rev 이하라, 끝까지 이어 받으면 바뀐 합계를 모두 받는다(V12)
     pub fn page(&self, after: u64) -> ConnPage {
         let g = self.lock();
+        let own = self.own_pid;
+        let cand = g.table.programs_between(after, u64::MAX);
+        let mut ci = 0usize;
         // 머리·숫자 칸 몫을 먼저 빼 둔다
         let mut bytes = 512usize;
         let mut views = Vec::new();
+        let mut progs = Vec::new();
         g.table.changed_since(after, |r| {
             if views.len() >= PAGE_ROWS {
                 return false;
             }
-            let v = view(r);
-            let n = serde_json::to_string(&v).map(|s| s.len() + 1).unwrap_or(usize::MAX);
-            // 한 줄만으로 넘으면 그 줄은 보낸다(빈 몫으로 이어 받기가 멈추지 않게) — 줄 하나는 경로 1024자·이름 253자라 4MiB를 넘지 않는다
+            let v = view(r, own);
+            let mut n = json_len(&v);
+            // 이 줄의 rev 이하인 합계를 함께
+            let mut add = Vec::new();
+            let mut j = ci;
+            while j < cand.len() && cand[j].0 <= r.rev {
+                let pv = prog_view(cand[j].0, &cand[j].1);
+                n = n.saturating_add(json_len(&pv));
+                add.push(pv);
+                j += 1;
+            }
+            // 한 줄(과 그 합계)만으로 넘으면 그것은 보낸다(빈 몫으로 이어 받기가 멈추지 않게)
             if !views.is_empty() && bytes.saturating_add(n) > PAGE_BYTES {
                 return false;
             }
             bytes = bytes.saturating_add(n);
             views.push(v);
+            progs.extend(add);
+            ci = j;
             true
         });
         ConnPage {
@@ -163,6 +207,7 @@ impl NetLink {
             dropped: g.dropped.saturating_add(g.table.dropped()),
             unowned: g.unowned,
             paused: (self.paused)(),
+            progs,
         }
     }
 }
