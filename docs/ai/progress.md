@@ -2820,6 +2820,14 @@
     - V5·V11 앱 부분을 새 동작 파일 `test/net/net6b-flood.test.ts`로 옮김(E798에 더해 red, E802는 "대상 바꿈" — 원래 대상인 V5·V11 앱 부분은 net6b-flood에서 함께 잰다). 주 검사는 결정적 지표 "한 작업(MutationObserver 콜백 한 번)에 다시 그린 연결 줄 ≤ 100"(O43), 사례 기대 "긴 작업 ≤ 200ms"도 함께. 구현: `ui/net.js`가 한 작업에 100줄까지만 그리고 다음 작업으로 넘김.
     - 회귀 파일은 짧은 이름(긴 이름 폭주는 flood 파일)으로 R2~R4만. R3은 after 0 대신 창의 마지막 rev부터 겹침 4개로 부름(기대·전제 수 200 그대로 — after 0은 한 번 약 1.3MB라 같은 창이 1만 줄을 다시 그리는 동안 5초 74번).
     - 고친 회귀 파일을 stub에서 다시: 3/3 통과(2026-12-09T16:19:23.485Z) [확인됨].
+  - **E798 일치**(85d99ce, stub): `npm run test:red -- test/net/net6b_view.rs` → 5개 실패·단언 5·그 밖 패닉 0(16:04:49.704Z), `npm run test:red -- test/net/net6b-app.test.ts` → 2개 실패·AssertionError 2·오류 0, 더해 `npm run test:red -- test/net/net6b-flood.test.ts` → 1개 실패·AssertionError 1(16:17:59.442Z — 계획 보정으로 더한 파일) [확인됨].
+  - **E799 일치**(52dca30): `npm test -- test/net/net6b_view.rs test/net/net6b_page_regression.rs test/net/net2_table.rs test/net/net4b_link.rs` → Rust 26/26(16:23:28.745Z) [확인됨].
+  - **E801 일치**(c639670, 1번째): `npm test -- test/net/net6b-app.test.ts test/net/net6b-flood.test.ts test/net/net6-app.test.ts test/net/net6-perf.test.ts test/net/net6-static.test.ts` → 2/2·1/1·8/8·2/2·3/3, 실패 0(16:26:09.700Z) [확인됨].
+  - **E802 일치(대상 바꿈 — 계획 보정)**: `npm test -- test/net/net6b-load-regression.test.ts test/net/NET-T.test.ts` → R2·R3·R4 3/3(16:28:17.563Z). 원래 대상 중 V5·V11 앱 부분은 net6b-flood(위 E801 실행에서 1/1 — 한 작업에 다시 그린 줄 ≤ 100·긴 작업 ≤ 200ms·몫 상한·지운 줄 50·버린 5) [확인됨].
+  - **E803 일치**: 같은 실행에서 NET-T 3/3·todo 0 [확인됨].
+  - **E805 [탐색]**(1db6984): `node scripts/probe/net6b-real.mjs *> "$env:CLAUDE_JOB_DIR\tmp\net6b-real-1.log"` → 종료 0 [확인됨]. curl.exe 200, HTTP 줄 1. 연결 줄 3 — 앱 자신(pid 16740)만 중계 칸 "프록시 중계"·data-relay "1", 이름 "(pid 16740)"·경로 "시작 기록 없음"(앱이 수집기보다 먼저 켜져 시작 기록 없음), curl.exe(6000)·%TEMP% sumun.exe(6002)는 중계 칸 "". 합계 3(각 연결 1). 남은 프로세스 0. → 앱 자신의 줄 이름이 "(pid N)"으로 보이는 것은 NET 보고서 결정 항목(이름을 "sumun(이 앱)"처럼 고정 표시할지).
+  - 허용 수정 근거(O87 — 진단 대신 실행 기록): `npm test -- test/net/net6_conns.rs`(c639670) → 8/9, v22 "칸 목록" 실패 left `[…, "recv", "relay", "rev", "sent"]` right `[…, "recv", "rev", "sent"]`(16:30:02.456Z) [확인됨]. 몫 칸 목록(progs)도 같은 이유로 실패할 것 [추측: 앞 단언에서 멈춤].
+  - **사용자 확인 대기**: "테스트 수정 허용" — `test/net/net6_conns.rs` v22 칸 목록 두 줄(줄 칸에 `relay`, 몫 칸에 `progs`). 계획대로(D-V2·D-V7 결정으로 칸이 늘어남), 보안 assertion 넓힘 → 따로 커밋·NET 보고서 결정 항목.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
