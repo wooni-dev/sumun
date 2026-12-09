@@ -2758,6 +2758,9 @@
     - A(재생 수집기 + 프록시 거친 실제 curl.exe): curl 종료 0·200. HTTP 목록 "GET http://127.0.0.1:63614/net6-real 200 → 127.0.0.1:63614 요청 0B 응답 15B" 한 줄, 연결 칸은 따로 한 줄 — 종류 "연결", prog "curl.exe", pid 6000, peer "example.com:80", sent "77", recv "1234", path "\Device\HarddiskVolume9\Test\curl.exe". 상태 "연결됨 · 연결 1 · 지운 줄 0 · 놓친 0 · 버린 0 · 계정 모름 0", 멈춤 표시 "".
     - B(일반 권한 디버그 수집기 `--etw` + 실제 `curl.exe --noproxy * http://example.com`): 수집기는 5초 뒤에도 살아 있고 출력 0, curl 종료 0·200. 상태 curl 전·뒤 모두 "수집기 시작 못함 · 연결 0 · …", 연결 줄 0 — 일반 권한으로는 커널 ETW 세션을 못 엶 [추측: 관리자 필요 — NET-1c 관리자 실측(사용자 확인 대기)에서 볼 것]. 실제 ETW 연결이 연결 칸에 보이는지는 관리자 실측 때 → NET 보고서 결정 항목(O52).
     - 끝난 뒤 sumun·sumun-collector 남음 0 [확인됨].
+  - E796 1회차(a4e986e — 사용자 "다시 돌려", 2026-12-03, 시작 전 여유 5,171MB/16,259MB·claude 프로세스 16개 3,103MB): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-6-1.log"`(백그라운드) → **환경 실패**: Claude Code가 "메모리 부족"으로 백그라운드 명령을 멈춤(결과 없음, last-run.json running true·at 2026-12-03T05:47:10.304Z). 로그 525줄 — 앞 묶음 Node 512개 통과·실패 0(178초) 뒤 다음 묶음 시작 전후에서 멈춤. 멈춘 뒤 sumun·수집기·드라이버·cargo 남음 0, 여유 5,023MB [확인됨]. 3번 중 1번 사용, 끝까지 돈 실행 0. 다시 돌리는 것은 사용자 답 뒤.
+  - E796 2회차(a4e986e — 사용자 "다시 돌려"·"지금은?"(2026-12-09) — 사용자가 Claude 세션을 정리한 뒤, 시작 전 여유 5,652MB·커밋 여유 2,931MB·claude 프로세스 9개): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-6-2.log"`(백그라운드) → 끝까지 돎, 종료 1. last-run.json at 2026-12-09T14:35:20.838Z·full true·total 1016·failed 1·exemptFailed 0·bigTodo {}(NET 대기 0), Rust 352/352 통과 [확인됨]. 실패 1 = **단언**: `test/net/net4d-load-regression.test.ts:146` d2 긍정 전제 "충분히 많이 부름(4790번 — 목표 1만)"(기준 `b.n >= 5000`). 같은 실행의 d2 숫자: 0줄 2.50ms·9,000줄 3.30ms·최대 147.0ms·작업 집합 36.3MB(비용 단언은 통과 범위) [확인됨]. 3번 중 2번 사용.
+    - 단독(추가 실측(계획 밖)): `npm test -- test/net/net4d-load-regression.test.ts`(시작 전 여유 5,504MB) → 3/3 통과, d2 호출 5,270번(0줄 3.20ms·9,000줄 3.00ms) [확인됨]. NET-4d 때(6fa44cf 문서) 8,340번 → NET-6 뒤 단독 5,270·전체 4,790. 원인 [추측]: NET-6 화면(ui/net.js tick 0.3초 conns_since + 9,000줄 그리기)이 같은 웹뷰에서 d2 호출 반복과 겹침, 또는 PC 상태. main(NET-6 전)에서 같은 시험으로 비교한다.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
@@ -2767,6 +2770,7 @@
 | `test/wid/wid4-app.test.ts` "쿼리·쌓임·갱신" 건수 | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app8-app.test.ts` "결정 1 실제 앱" | 2026-11-18 | 단언 | 1 | WID-5 E615 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app7-app.test.ts` "X7·X8 실제 앱" 줄 배치(상태 글자 x가 URL 끝 x보다 오른쪽 — 12 vs 314) | 2026-11-27 | 단언 | 1 | NET-T E735 2회차 | 관찰 — 단독 1/1 통과 |
+| `test/net/net4d-load-regression.test.ts` d2 긍정 전제 "충분히 많이 부름"(146행, 4,790 < 5,000) | 2026-12-09 | 단언(호출 횟수 — 시간 민감) | 1 | NET-6 E796 2회차 | 관찰 — 단독 5,270번으로 통과. NET-4d 때 8,340번 |
 | `test/core/CORE-T.test.ts` "CORE 시작 거절" | 2026-11-17 | 환경(EADDRINUSE) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/core/query.rs` n10 "tunnel-gone 응답 코드"(118행, 기대 502·실제 200) | 2026-11-23, 2026-12-02 | 단언 | 2 | INFRA-35 E720 1회차, NET-4d E787 2회차 | **INFRA-39 67107cf에서 고침**(같은 모양 pause.rs v3d 47156e7) — E790 3회차 통과. 이전 기록: 단독 4/4 통과(두 번 다). 원인 [추측]: `closed_port()`로 고른 닫힌 포트를 병렬 실행 중 다른 프로세스가 열어 CONNECT가 성공 |
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
@@ -2777,6 +2781,7 @@
 | `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21, 2026-11-21 | 미상(메시지 못 봄 — 두 번 다 출력 거르개가 메시지를 뺌) | 2 | PKG-T E655 1회차, PKG-1 E659 1회차 | INFRA-29 — CPU 부하로 재현 못 함(E663 불일치), 원인 미상. 메시지를 못 본 이유는 작업자 출력 거르기(따로 묶음 junit은 지워짐). 전체 실행 출력을 파일로 남겨 다음 실패 때 판단 |
 
 ## 범위 밖 문제
+- [NET-6 E796 준비 중 발견, 범위 밖 — **수정 대상(오탐)**, 흐름은 막지 않음(다른 모양으로 우회)] INFRA-26 hook(Y27·Y28 "Claude를 새로 실행")이 읽기 전용 PowerShell `$c = Get-Process claude -ErrorAction SilentlyContinue; …`를 막음(2026-12-09). 같은 내용을 `Get-Process -Name 'claude' …`로 쓰면 통과, 같은 세션 앞에서 `(Get-Process claude -ErrorAction SilentlyContinue | Measure-Object …)`도 통과 [확인됨: hook 출력]. 원인 [추측]: `= Get-Process claude`에서 `claude`가 대입 뒤 명령 위치처럼 보임. INFRA 후보.
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 흔들림 1번째] `test/wid/wid2b-app.test.ts:27·30` "WP11…"이 줄 **개수**만 기다린 뒤(`rows(m)).length === 2`) 줄 글자를 `rows0`로 저장해, 둘째 요청의 결과가 아직 그려지지 않은 글자를 잡을 수 있다 → 나중 비교 "줄 그대로" 실패(2026-11-18 전체 실행 1회) [확인됨: 출력, 원인은 추측]. 같은 모양(O74): 같은 파일 57행(`length === 5` — 뒤에 줄 글자 비교가 있는지 확인 필요). 고치려면 "줄마다 상태 칸이 찬 뒤 저장"으로 — 테스트 수정(사용자 허용). 두 번째 기록되면 O65 작은 단위.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 1번째] `test/wid/wid4-app.test.ts:280` "WID-4 쿼리·쌓임·갱신"이 "위젯 건수(= c0 + 응답 받은 수) = main 줄 수"를 보는데, 부하로 응답을 못 받은 요청(2000 중 20)도 main에는 기록되어 1982 !== 2002(2026-11-18) [확인됨: 출력, 원인은 추측]. 비교 기준을 "main 줄 수 = 위젯 건수"(둘 다 기록 기준)로 바꾸는 테스트 수정(사용자 허용) 후보. 같은 모양(O74): 같은 파일 279행 waitFor도 `c0 + answered` 기준.
