@@ -96,8 +96,11 @@
       }
       dropEvicted(Number(p.evicted) || 0);
       trim();
-      stateEl.textContent = `${p.head} · 연결 ${rows.size} · 지운 줄 ${num(p.evicted)} · 놓친 ${num(p.lost)} · 버린 ${num(p.dropped)} · 계정 모름 ${num(p.unowned)}`;
-      pausedEl.textContent = p.paused ? '기록 멈춤 — 새 연결·크기는 다시 시작한 뒤부터' : '';
+      // 바뀌었을 때만 쓴다 — 0.3초마다 같은 글자를 다시 쓰면 main 창의 다른 명령이 느려진다(O26 결함, net6-perf P1)
+      const st = `${p.head} · 연결 ${rows.size} · 지운 줄 ${num(p.evicted)} · 놓친 ${num(p.lost)} · 버린 ${num(p.dropped)} · 계정 모름 ${num(p.unowned)}`;
+      if (stateEl.textContent !== st) stateEl.textContent = st;
+      const pz = p.paused ? '기록 멈춤 — 새 연결·크기는 다시 시작한 뒤부터' : '';
+      if (pausedEl.textContent !== pz) pausedEl.textContent = pz;
       if (p.rows.length >= 500) return setTimeout(tick, 0);
     } catch (e) {
       stateEl.textContent = '수집기 상태 모름(앱과 연결 안 됨)';
