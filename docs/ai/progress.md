@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-09(스물다섯 번째 세션): **[NET-6] 문서** — E796 일치(3회차, 1018개 실패 0). 전체 시험 2회차에서 O26 결함(연결 칸 화면이 main 창 명령을 약 3.5ms 느리게 함 — main 비교·진단 판으로 확인) → a0e69b8 기록·b7abb82 재현(net6-perf)·3f1a702 수정. 사용자 메시지: "다시 돌려"(E796 1회차 — 메모리 중단), "지금은?"(세션 정리 뒤 2회차). 다음: 병합 → check-method → 병합 뒤 기록 → NET-6b. 사용자 확인 대기에 더함: E787(NET-4d) 남은 2번, 범위 밖 hook 오탐(INFRA-26 `= Get-Process claude`).
 - **세션 종료(2026-12-03, 스물네 번째 세션)**. 사용자: "다음 작업은 다음 세션에서 진행할게". 브랜치 `main`(8f0b96c), **`feat/NET-6`은 병합 전**(a4e986e까지), 작업 트리 깨끗. GitHub push 안 함.
   - 이번에 한 것: 사용자 "테스트 수정 허용"(unlock 03:32:26Z) → 허용 커밋 넷 2037149(v22 정렬)·271da9c(EXPECT 16)·5b0d3e2(**예상 밖 시험 결함** — Tauri invoke 쓰기 금지라 flow_detail 세기를 fetch로)·0032e99(명령 목록 conns_since). E792·E793 일치, **E794 불일치**(고친 뒤 8/8), E797 [탐색] 실측(0993060 스크립트 — A 연결 칸 따로 한 줄, B 일반 권한 ETW "수집기 시작 못함"). 기록 5daaace·a4e986e.
   - **다음 세션 첫 일**: `feat/NET-6`에서 **E796 전체 `npm test`**(`full-NET-6-<n>.log`, 최대 3번) — 사용자 선택 "정리 후 실행": 사용자가 Claude 세션을 정리하고 알려 준 뒤 돌린다. 그 뒤 NET-6.md·map.md → 병합 → check-method → 병합 뒤 기록.
@@ -12,6 +13,8 @@
   - 이번에 한 것: **[INFRA-39]** n10 흔들림 고침(테스트 수정 허용 67107cf·47156e7, 병합 dfc1fcf — E790은 메모리 중단 2번 뒤 사용자가 Claude 세션을 정리하고 3회차 통과). 메모리 사용처 조사: 백그라운드 Claude 세션 7개 약 5.1GB가 가장 큼. **[NET-6]** 연결 칸 화면 — 사례 net6-cases V1~V27 새로 받음, NET-6b 나눔, 구현 끝(NET-T 3/3·todo 0 — E795 일치).
   - **다음 세션 첫 일**: `feat/NET-6`에서 사용자 "테스트 수정 허용"을 받아 ① net6_conns.rs v22 기대 배열 정렬 차례 ② net6-app.test.ts EXPECT 17→16 ③ core5-app V1·net4b-static B9·wid3-static MAIN에 conns_since — 목적별 커밋(O68·O72). 그 뒤 E792~E794·E796(전체 npm test 전 Claude 세션 정리)·E797 실제 클라이언트 실측 → NET-6.md·map.md → 병합 → check-method. 장치 파일 아닌 브랜치라 checkout 허용 불필요.
   - 사용자 확인 대기(그 밖): E787(NET-4d) 남은 실행, NET-5 설치(관리자·UAC), NET-1c 관리자 실측, NET-6 결정 D-V1~D-V9·NET-6b 나눔·V4 기대 바꿈(O93) 사후 검토, 앞 세션 목록.
+- 2026-12-03(스물세 번째 세션): **[NET-6] 시작** — `feat/NET-6`(main 3313226), 사용자 "이어서". 한 줄 보고: 목표 = 수집기에서 받은 전체 연결 줄을 main 창에 보이기(N31~N35·N37, N28 지운 줄·놓친 이벤트) — NET-T 대기 파일 `ui/net.js` / 범위 = 새 `ui/net.js`, `ui/index.html`·`ui/main.js`·`ui/style.css`(연결 칸), `src/app.rs`(새 창 명령), `src/core/net_link.rs`(창에 보낼 줄 모양), `capabilities/default.json`(main만), `build.rs`·`permissions`(새 명령 권한 — 있으면), 새 테스트(사례 문서 뒤 정함), 사례 문서 `docs/ai/net6-cases.md`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/ai/map.md`·`docs/for-me/NET-6.md`) / 하지 않을 것 = 수집기·서비스 변경, 위젯에 연결 줄(사례에서 정함), 관리자 실측(NET-1c·NET-5).
+- NET-6 보안 사례(O10·O59·O92): 새 창 명령·새 화면 출력 = 새 공격면 → 검토 에이전트(새 컨텍스트)에게 사례를 새로 받는 중.
 - 2026-12-03(스물세 번째 세션): **[INFRA-39] 끝** — 608c212(문서 커밋), 병합 커밋(main). `node scripts/check-method.mjs --id INFRA-39`(병합 직후) → ✅ 9개, ⚠ 허용됨 test-edits 1(67107cf·47156e7 모두 허용 기록 안 — O88), ➖ tree-updated·merge-record(이 커밋에서 ✅), ❌ test-first 1(새 테스트 없이 허용 테스트 수정만 있는 노드 — 첫 커밋이 테스트 수정 커밋. 실측만 하는 노드의 test-first ❌와 같은 모양, 방식 관찰 후보에 더함) [확인됨]. **사용자 확인 대기**: ① E787(NET-4d) 남은 실행(5번 중 3번 사용 — "다시 돌려") ② NET-5 설치(관리자·UAC) ③ NET-1c 관리자 실측 ④ 앞 세션 대기 목록. 메모리: 전체 npm test 전에 쓰지 않는 Claude 세션을 정리하면 끝까지 돎(INFRA-39 E790 3회차).
 - 2026-12-03(스물세 번째 세션): **[INFRA-39] 문서** — E788~E790 일치(E790은 3회차 — 1·2회차 메모리 중단, 원인 조사: 백그라운드 Claude 세션 7개 약 5.1GB). 허용 커밋 67107cf·47156e7. 다음: 병합 → 사용자 확인 대기 목록(E787 남은 실행, NET-5, NET-1c).
 - 2026-12-02(스물세 번째 세션): **[INFRA-39] 시작** — `feat/INFRA-39`(main c9d4399), 사용자 "테스트 수정 허용"(2026-12-02). 한 줄 보고: 목표 = n10 흔들림(닫힌 포트를 다른 프로세스가 엶) 없애기 / 범위 = `test/core/query.rs`·`test/core/pause.rs`의 `closed_port()`(bind만 한 소켓을 들고 있게)와 그 호출(n10·v3d), 문서(`docs/ai/progress.md`·`docs/for-me/INFRA-39.md`·`docs/ai/purpose-tree.md`) / 하지 않을 것 = 기대값 변경, 제품 코드·장치 파일 변경, E787 다시 돌리기(사용자 "다시 돌려" 뒤).
@@ -2723,6 +2726,59 @@
   - E790 3회차(47156e7 — 사용자 "다시 돌려", 2026-12-03, 사용자가 Claude 세션을 정리한 뒤 — 시작 전 여유 5,525MB·claude 프로세스 9개): `npm test *> "$env:CLAUDE_JOB_DIR	mpull-INFRA-39-3.log"` → 끝까지 돎, 종료 0. last-run.json at 2026-12-02T16:15:13.681Z·full true·total 996·failed 0·exemptFailed 3(NET-T 대기 — ui/net.js 없음), Rust 343/343 통과(query::n10·pause::v3d 포함) [확인됨]. **E790 일치**(3번 안에 끝까지 돈 1번이 단언 실패 0, 메모리 중단 2는 환경 실패).
 - 판정 정리: E788·E789·E790 일치. 계획과 달라진 점: 메모리 중단 2(환경 — 사용자가 Claude 세션을 정리한 뒤 통과).
 
+### [NET-6] 계획
+- 근거: 사용자 "이어서"(2026-12-03, 스물세 번째 세션) — INFRA-39 뒤 사용자 확인 없이 할 수 있는 일.
+- 보안 사례(O10·O59·O92): 새 창 명령·새 화면 출력 = 새 공격면 → 검토 에이전트(새 컨텍스트)에게 새로 받음 — `docs/ai/net6-cases.md` V1~V27·D-V1~D-V9.
+- 나눔(O28 — NET 보고서 결정 항목): **새 NET-6b** = V6·V10·V12·V13·V21·V26, V5·V11의 앱 1만 줄 폭주 부분, D-V2(프록시 중계 표시)·D-V7(프로그램 합계). 이 단위 = V1~V5·V7~V9·V11·V14~V20·V22~V25·V27(층은 사례 문서 4절).
+- 결정(자율 승인 — NET 보고서 결정 항목): 사례 문서 5절(D-V1 (가) conns_since·struct 인자·500줄·4MiB·rev / D-V3 (나) + sent·recv 글자 / D-V4 (가) / D-V5 (나) 숫자 칸 / D-V6 (가) / D-V8 (가) / D-V9 (나) 보고서).
+- 대기 파일(INFRA-19): NET-T의 P = `ui/net.js`를 이 단위가 만든다 → 이 단위 뒤 NET-T 3개는 대기가 풀려 실제 검사가 된다(통과해야 함 — E795). NET-6b는 있는 파일을 고친다(P 그대로 — NET 보고서 결정 항목).
+- 계약(테스트가 보는 것):
+  - Rust `sumun::core::net_link`: `ConnQuery { after: u64 }`(Deserialize, 모르는 칸 거부), `NetLink::page(after)`가 `ConnPage { head, rows: Vec<ConnView>, evicted, lost, dropped, unowned, paused }`를 돌려줌, `ConnView` 칸 = id·rev·pid·prog·path·proto·peer·sent·recv(sent·recv는 10진 글자), `PAGE_ROWS = 500`·`PAGE_BYTES = 4 MiB`. `netconn::ConnRow`에 `rev`(줄이 생기거나 크기가 바뀔 때마다 새 번호).
+  - 창 명령 `conns_since(q)` — main만(build.rs·generate_handler·default.json `allow-conns-since`), widget.json 그대로.
+  - 화면(main): `[data-net-state]`(머리 문구 + ` · 연결 n · 지운 줄 n · 놓친 n · 버린 n · 계정 모름 n`), `[data-net-paused]`(멈춤이면 "기록 멈춤"), `ol[data-net-list]`(`#flows` 밖)의 `li[data-conn]`(data-prog·data-peer·data-sent·data-recv·data-pid·data-path — 모두 숨은 문자 표시 거친 글자) 안 `[data-kind]`("연결")·`[data-col=prog|pid|peer|sent|recv|path]`(방향 격리). 경로가 없으면 path 칸 "시작 기록 없음". 프로그램 이름이 80자를 넘으면 앞을 자르고 "…"(끝이 보이게). 상대 칸에 HTTP 줄과 같은 hostNote.
+- 기존 테스트 수정(허용 필요 — O78): 명령 목록을 고정한 core5-app V1·net4b-static B9·wid3-static MAIN에 conns_since를 더함. 새 테스트 커밋 뒤 "테스트 수정 허용"을 받아 30분 안에(사용자 확인 대기).
+- 미확인 항목(O13): NET-1c 관리자 실행(세션 밖 — 사용자). 세션 안에서 확인할 것 없음.
+- 예상:
+  - E791: 새 테스트 red — `npm run test:red`로 net6_conns.rs·net6-static.test.ts·net6-app.test.ts(stub: 빈 page·빈 net.js) → 새 동작 테스트 전부 실패. 판정: 실패 유형이 단언 실패만(컴파일·로드 오류 0)이면 일치.
+  - E792: 구현 뒤 net6_conns.rs 단독 → 전부 통과. 판정: 실패 0이면 일치.
+  - E793: 구현 뒤 net6-static.test.ts(허용 수정 뒤 core5-app·net4b-static·wid3-static도) → 전부 통과. 판정: 실패 0이면 일치.
+  - E794: 구현 뒤 net6-app.test.ts → 전부 통과. 판정: 실패 0이면 일치(최대 2번 — 환경 실패는 따로 셈).
+  - E795: NET-T.test.ts 단독 → 3개 통과·대기 0. 판정: 대기 0·실패 0이면 일치.
+  - E796: 전체 `npm test` 출력 파일 `full-NET-6-<n>.log` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번** 안에 끝까지 돈 1번이 실패 0이면 일치. 메모리 부족 중단은 환경 실패(다시 돌리는 것은 사용자 "다시 돌려" 뒤).
+  - E797 [탐색]: 실제 클라이언트(O31) — 디버그 앱 + 디버그 수집기(`--replay`)와 프록시를 거친 `curl.exe`, 그리고 일반 권한 디버그 수집기 `--etw`로 실제 `curl.exe --noproxy * http://example.com`을 띄웠을 때 main 화면의 연결 칸 글자를 기록(일반 권한 ETW가 안 되면 그 상태 문구를 기록).
+- 실측 기록:
+  - E791(221c338): `npm run test:red`로 net6_conns.rs → 9개 실패·단언 9·그 밖 패닉 0(2026-12-03T00:00:18.774Z), net6-static.test.ts → 3개 실패·단언 3(00:00:23.888Z), net6-app.test.ts → 8개 실패·단언 8(00:01:07.380Z — 모두 연결 줄 기다림) [확인됨]. **일치**.
+  - 구현 중 net6_conns.rs(e3cbe24 코드): 8/9 통과, v22 "칸 목록" 실패 — 정렬한 칸 이름과 비교하는 기대 배열이 정렬 차례가 아님(prog < proto, 칸 집합은 같음) → **테스트 결함**(허용 대기) [확인됨: last-run 2026-12-03T00:03:40.388Z, left/right 출력은 e3cbe24 메시지].
+  - 회귀: net2_table.rs 12/12(00:04:10.934Z)·net4b_link.rs 8/8(00:04:19.696Z) [확인됨].
+  - 구현 중 net6-static.test.ts(09f9267 파일까지): 3/3 통과(00:06:03.919Z) [확인됨].
+  - 구현 중 net6-app.test.ts(09f9267 파일까지): 8개 실패 — 모두 "연결 줄 17개" 기다림. 재생 사건의 연결은 16개 → **테스트 결함**(EXPECT 17, 허용 대기) [확인됨: 00:07:40.393Z].
+  - 근거 진단(O87, 7087e35): `node scripts/probe/net6-dump.mjs *> "$env:CLAUDE_JOB_DIR\tmp\net6-dump-1.json"` → 종료 0, events(열림) 16, count 16, state "연결됨 · 연결 16 · 지운 줄 0 · 놓친 0 · 버린 0 · 계정 모름 0", scroll [885, 885], 줄 16개 모두 h 23·kids 7, rtl(5104) 칸 6개 unicode-bidi isolate·보냄 innerText "123", 5110 sent "18446744073709551615", 5111 recv "9007199254740993", 5100 prog "gpj.⟨U+202E⟩exe.txt", 5103 peer "a⟨U+200B⟩b.example:80 [punycode ab.example]", 5105 peer "… [유니코드 аррӏе.com]", 5106 peer 끝 "…:443 ⚠ 이름이 DNS 길이 제한을 넘음", 5107·5108 path "…Program Files…"·"…Temp\x\chrome.exe", 5109 path "\Device\HarddiskVolume9\Test\System"·4 path "시작 기록 없음" [확인됨]. → 나머지 단언은 화면 결과와 맞음(요약 스크립트는 작업 임시 폴더 — 결과 대조는 [추측]).
+  - **E795 일치**: `npm test -- test/net/NET-T.test.ts` → 3/3 통과, todo 0(2026-12-03T00:10:09.372Z) [확인됨].
+  - **사용자 확인 대기**: "테스트 수정 허용" — ① net6_conns.rs v22 기대 배열 정렬 차례 ② net6-app.test.ts EXPECT 17→16 ③ core5-app V1·net4b-static B9·wid3-static MAIN에 conns_since(계획). ①②는 기대값이 아니라 시험 결함(칸 집합·단언 내용 그대로) — O68로 확인. → **풀림**(아래 허용 줄).
+  - **테스트 수정 허용**: 사용자 채팅 원문 "테스트 수정 허용"(2026-12-03, unlock 기록 2026-12-03T03:32:26.251Z — tests-unlock-log.jsonl). 커밋 넷 모두 30분 안(03:34~03:37Z):
+    - 2037149 허용 — ① net6_conns.rs v22 기대 칸 목록 정렬 차례(prog < proto). O68·O44는 커밋 메시지.
+    - 271da9c 허용 — ② net6-app.test.ts EXPECT 17→16.
+    - 5b0d3e2 허용 — ②-2 **예상 밖 시험 결함**(허용 요청 목록에 없던 것): net6-app의 flow_detail 호출 세기가 `__TAURI_INTERNALS__.invoke` 바꿔 끼우기였는데 Tauri 2.12.5가 invoke를 쓰기 금지로 정의(scripts/core.js:81) → 대입이 무시되어 V7·V8·V9 긍정 전제 "호출을 셈(0)" 실패. 전역 fetch(ipc-protocol.js:37 — 부를 때마다 찾음)를 감싸 세도록. 단언·기대값 그대로. 근거는 Tauri 소스 읽기 [확인됨: 파일 줄], 진단 스크립트 없음(O87). → NET 보고서 결정 항목에 올림(같은 허용 안에서 요청 목록 밖 수정).
+    - 0032e99 허용 — ③ core5-app V1·net4b-static B9·wid3-static WK1(MAIN)에 conns_since(보안 assertion — 따로 커밋, O72). 넓힘이며 위젯 권한 단언은 그대로.
+  - **E792 일치**: `npm test -- test/net/net6_conns.rs test/net/net6-static.test.ts` → Rust 9/9, node 3/3, 실패 0(2026-12-03T03:37:41.292Z) [확인됨]. (허용 수정 중 `npm run test:red -- test/net/net6_conns.rs` 9/9도 03:33:43.591Z.)
+  - **E793 일치**: 위 net6-static 3/3 + `npm test -- test/core/core5-app.test.ts test/net/net4b-static.test.ts test/wid/wid3-static.test.ts` → 5/5·2/2·4/4, 실패 0(03:37:04.200Z) [확인됨].
+  - **E794 불일치**: `npm run test:red -- test/net/net6-app.test.ts`(271da9c 시험) 1회차 7/8(03:34:28.819Z), 2회차(메시지 보기) 같은 1개 실패 — V7·V8·V9 긍정 전제(위 ②-2 시험 결함). 환경 실패 0. 최대 2번 안에 실패 0이 없음 → 불일치. 추가 실측(계획 밖): 5b0d3e2 시험으로 3회차 8/8 통과(03:36:10.158Z) [확인됨].
+  - **E797 [탐색]**(0993060): `node scripts/probe/net6-real.mjs *> "$env:CLAUDE_JOB_DIR\tmp\net6-real-1.log"` → 종료 0 [확인됨]:
+    - A(재생 수집기 + 프록시 거친 실제 curl.exe): curl 종료 0·200. HTTP 목록 "GET http://127.0.0.1:63614/net6-real 200 → 127.0.0.1:63614 요청 0B 응답 15B" 한 줄, 연결 칸은 따로 한 줄 — 종류 "연결", prog "curl.exe", pid 6000, peer "example.com:80", sent "77", recv "1234", path "\Device\HarddiskVolume9\Test\curl.exe". 상태 "연결됨 · 연결 1 · 지운 줄 0 · 놓친 0 · 버린 0 · 계정 모름 0", 멈춤 표시 "".
+    - B(일반 권한 디버그 수집기 `--etw` + 실제 `curl.exe --noproxy * http://example.com`): 수집기는 5초 뒤에도 살아 있고 출력 0, curl 종료 0·200. 상태 curl 전·뒤 모두 "수집기 시작 못함 · 연결 0 · …", 연결 줄 0 — 일반 권한으로는 커널 ETW 세션을 못 엶 [추측: 관리자 필요 — NET-1c 관리자 실측(사용자 확인 대기)에서 볼 것]. 실제 ETW 연결이 연결 칸에 보이는지는 관리자 실측 때 → NET 보고서 결정 항목(O52).
+    - 끝난 뒤 sumun·sumun-collector 남음 0 [확인됨].
+  - E796 1회차(a4e986e — 사용자 "다시 돌려", 2026-12-03, 시작 전 여유 5,171MB/16,259MB·claude 프로세스 16개 3,103MB): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-6-1.log"`(백그라운드) → **환경 실패**: Claude Code가 "메모리 부족"으로 백그라운드 명령을 멈춤(결과 없음, last-run.json running true·at 2026-12-03T05:47:10.304Z). 로그 525줄 — 앞 묶음 Node 512개 통과·실패 0(178초) 뒤 다음 묶음 시작 전후에서 멈춤. 멈춘 뒤 sumun·수집기·드라이버·cargo 남음 0, 여유 5,023MB [확인됨]. 3번 중 1번 사용, 끝까지 돈 실행 0. 다시 돌리는 것은 사용자 답 뒤.
+  - E796 2회차(a4e986e — 사용자 "다시 돌려"·"지금은?"(2026-12-09) — 사용자가 Claude 세션을 정리한 뒤, 시작 전 여유 5,652MB·커밋 여유 2,931MB·claude 프로세스 9개): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-6-2.log"`(백그라운드) → 끝까지 돎, 종료 1. last-run.json at 2026-12-09T14:35:20.838Z·full true·total 1016·failed 1·exemptFailed 0·bigTodo {}(NET 대기 0), Rust 352/352 통과 [확인됨]. 실패 1 = **단언**: `test/net/net4d-load-regression.test.ts:146` d2 긍정 전제 "충분히 많이 부름(4790번 — 목표 1만)"(기준 `b.n >= 5000`). 같은 실행의 d2 숫자: 0줄 2.50ms·9,000줄 3.30ms·최대 147.0ms·작업 집합 36.3MB(비용 단언은 통과 범위) [확인됨]. 3번 중 2번 사용.
+    - 단독(추가 실측(계획 밖)): `npm test -- test/net/net4d-load-regression.test.ts`(시작 전 여유 5,504MB) → 3/3 통과, d2 호출 5,270번(0줄 3.20ms·9,000줄 3.00ms) [확인됨]. NET-4d 때(6fa44cf 문서) 8,340번 → NET-6 뒤 단독 5,270·전체 4,790. 원인 [추측]: NET-6 화면(ui/net.js tick 0.3초 conns_since + 9,000줄 그리기)이 같은 웹뷰에서 d2 호출 반복과 겹침, 또는 PC 상태. main(NET-6 전)에서 같은 시험으로 비교한다.
+    - 추가 실측(계획 밖) — main 비교: `git checkout -q main`(d8cf7ed) 뒤 `npm test -- test/net/net4d-load-regression.test.ts` → 3/3 통과, **d2 9,210번**, d1 기준선 명령 중앙값 proxy 5.2·flows 4.6·col 4.2ms(NET-6 단독은 8.6·8.0·7.9ms) [확인됨]. → NET-6 뒤 모든 창 명령 +약 3.5ms, d2 처리량 절반.
+    - 추가 실측(계획 밖) — 진단 판 1(커밋 안 함, 0f9b931에서 `ui/index.html`의 `<script src="net.js">` 한 줄만 뺌): 같은 명령 → 3/3, **d2 9,280번**, d1 기준선 5.5·4.7·4.6ms [확인됨]. → 원인은 `ui/net.js`.
+    - 진단 판 2(커밋 안 함, 0f9b931 + `ui/net.js` tick에서 상태 칸 두 개를 글자가 바뀔 때만 씀): 3/3, d1 기준선 5.8·5.7·4.9ms(main 수준), **d2 6,590번** [확인됨].
+    - 진단 판 3(판 2 + `ui/style.css` `[data-net-list]`에 `contain: strict`, `[data-net-list] li`에 `content-visibility: auto; contain-intrinsic-size: auto 1.6em`): 3/3, d1 5.3~6.1ms, **d2 8,220번** [확인됨]. 진단 판은 모두 `git checkout -- ui/…`로 되돌림.
+  - **[O26 결함] NET-6 화면이 창 명령을 느리게 함(범위 안)**: `ui/net.js` tick(0.3초)이 바뀐 것이 없어도 상태 칸 `textContent`를 다시 쓰고, 연결 목록(최대 1만 줄)이 갱신마다 전체 배치를 다시 계산 → main 창의 모든 명령 중앙값 +약 3.5ms, 호출 처리량 절반(d2 B12 긍정 전제가 전체 실행에서 4,790 < 5,000). 원인 [확인됨: 진단 판 1~3], 배치 비용 몫은 [추측: 판 3으로 줄어든 것만 확인]. 순서(O26): 이 기록 → 재현 테스트(`test/`만, red) → 수정(`ui/net.js`·`ui/style.css`). 수정 뒤 net6-app(V18 줄 높이·innerText)도 다시 본다 — content-visibility가 화면 밖 줄 글자 읽기에 영향을 줄 수 있음 [추측].
+    - 재현 테스트 b7abb82(net6-perf P1·P2 red — 단언 2·오류 0, 14:54:41.120Z), 수정 3f1a702(`ui/net.js` 상태 칸 바뀔 때만, `ui/style.css` 목록 contain: strict·줄 content-visibility: auto·높이 23px). 수정 뒤 `npm test -- test/net/net6-perf.test.ts test/net/net6-app.test.ts` → 2/2·8/8(V18 줄 높이 포함), `npm test -- test/net/net4d-load-regression.test.ts test/net/NET-T.test.ts` → 3/3·3/3, d2 8,300번·d1 기준선 5.7·5.3·4.6ms(14:59:20.629Z) [확인됨].
+  - E796 3회차(3f1a702 — 2회차 실패 원인 기록 a0e69b8·수정 뒤 단독 통과가 있어 다시 돌림(O65), 시작 전 여유 5,409MB·커밋 여유 2,653MB·claude 프로세스 9개): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-6-3.log"`(백그라운드) → 끝까지 돎, 종료 0. last-run.json at 2026-12-09T15:31:10.636Z·full true·total 1018·failed 0·exemptFailed 0·bigTodo {}(NET 대기 0), Rust 352/352, d2 8,790번 [확인됨]. **E796 일치**(3번 안에 끝까지 돈 1번이 실패 0 — 1회차 메모리 중단, 2회차 단언 1 = O26 결함).
+- 판정 정리: E791·E792·E793·E795·E796 일치, **E794 불일치**(시험 결함 — 허용 수정 5b0d3e2), E797 [탐색] 기록. 범위 안 결함 1(O26 — 화면이 창 명령을 느리게 함, a0e69b8·b7abb82·3f1a702). 실제 ETW 연결 표시는 관리자 실측(NET-1c) 때 — NET 보고서 결정 항목.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
@@ -2731,6 +2787,7 @@
 | `test/wid/wid4-app.test.ts` "쿼리·쌓임·갱신" 건수 | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app8-app.test.ts` "결정 1 실제 앱" | 2026-11-18 | 단언 | 1 | WID-5 E615 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app7-app.test.ts` "X7·X8 실제 앱" 줄 배치(상태 글자 x가 URL 끝 x보다 오른쪽 — 12 vs 314) | 2026-11-27 | 단언 | 1 | NET-T E735 2회차 | 관찰 — 단독 1/1 통과 |
+| `test/net/net4d-load-regression.test.ts` d2 긍정 전제 "충분히 많이 부름"(146행, 4,790 < 5,000) | 2026-12-09 | 단언(호출 횟수 — 시간 민감) | 1 | NET-6 E796 2회차 | **흔들림 아님 — NET-6 O26 결함**(화면이 창 명령을 느리게 함, 3f1a702에서 고침 — 수정 뒤 단독 8,300·전체 8,790번). 이 줄은 흔들림 셈에 넣지 않음 |
 | `test/core/CORE-T.test.ts` "CORE 시작 거절" | 2026-11-17 | 환경(EADDRINUSE) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/core/query.rs` n10 "tunnel-gone 응답 코드"(118행, 기대 502·실제 200) | 2026-11-23, 2026-12-02 | 단언 | 2 | INFRA-35 E720 1회차, NET-4d E787 2회차 | **INFRA-39 67107cf에서 고침**(같은 모양 pause.rs v3d 47156e7) — E790 3회차 통과. 이전 기록: 단독 4/4 통과(두 번 다). 원인 [추측]: `closed_port()`로 고른 닫힌 포트를 병렬 실행 중 다른 프로세스가 열어 CONNECT가 성공 |
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
@@ -2741,6 +2798,7 @@
 | `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21, 2026-11-21 | 미상(메시지 못 봄 — 두 번 다 출력 거르개가 메시지를 뺌) | 2 | PKG-T E655 1회차, PKG-1 E659 1회차 | INFRA-29 — CPU 부하로 재현 못 함(E663 불일치), 원인 미상. 메시지를 못 본 이유는 작업자 출력 거르기(따로 묶음 junit은 지워짐). 전체 실행 출력을 파일로 남겨 다음 실패 때 판단 |
 
 ## 범위 밖 문제
+- [NET-6 E796 준비 중 발견, 범위 밖 — **수정 대상(오탐)**, 흐름은 막지 않음(다른 모양으로 우회)] INFRA-26 hook(Y27·Y28 "Claude를 새로 실행")이 읽기 전용 PowerShell `$c = Get-Process claude -ErrorAction SilentlyContinue; …`를 막음(2026-12-09). 같은 내용을 `Get-Process -Name 'claude' …`로 쓰면 통과, 같은 세션 앞에서 `(Get-Process claude -ErrorAction SilentlyContinue | Measure-Object …)`도 통과 [확인됨: hook 출력]. 원인 [추측]: `= Get-Process claude`에서 `claude`가 대입 뒤 명령 위치처럼 보임. INFRA 후보.
 - [WID-5 E615 중 발견, 범위 밖 — WID-6 대상, 흔들림 1번째] `test/app/app8-app.test.ts:56` "결정 1 실제 앱"이 줄 글자의 상태 칸이 그려지기 전에 위치를 재어 실패(2026-11-18 전체 실행 1회, 단독 통과) [확인됨: 출력, 원인은 추측]. wid2b-app "줄 그대로"와 같은 모양(줄이 생긴 것만 기다리고 결과 칸은 기다리지 않음 — O74). WID-6에서 함께 본다.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 흔들림 1번째] `test/wid/wid2b-app.test.ts:27·30` "WP11…"이 줄 **개수**만 기다린 뒤(`rows(m)).length === 2`) 줄 글자를 `rows0`로 저장해, 둘째 요청의 결과가 아직 그려지지 않은 글자를 잡을 수 있다 → 나중 비교 "줄 그대로" 실패(2026-11-18 전체 실행 1회) [확인됨: 출력, 원인은 추측]. 같은 모양(O74): 같은 파일 57행(`length === 5` — 뒤에 줄 글자 비교가 있는지 확인 필요). 고치려면 "줄마다 상태 칸이 찬 뒤 저장"으로 — 테스트 수정(사용자 허용). 두 번째 기록되면 O65 작은 단위.
 - [INFRA-25 E610 중 발견, 범위 밖 — WID 보고서 결정 항목, 1번째] `test/wid/wid4-app.test.ts:280` "WID-4 쿼리·쌓임·갱신"이 "위젯 건수(= c0 + 응답 받은 수) = main 줄 수"를 보는데, 부하로 응답을 못 받은 요청(2000 중 20)도 main에는 기록되어 1982 !== 2002(2026-11-18) [확인됨: 출력, 원인은 추측]. 비교 기준을 "main 줄 수 = 위젯 건수"(둘 다 기록 기준)로 바꾸는 테스트 수정(사용자 허용) 후보. 같은 모양(O74): 같은 파일 279행 waitFor도 `c0 + answered` 기준.

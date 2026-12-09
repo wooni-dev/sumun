@@ -1,6 +1,6 @@
 //! [CORE-1] Tauri 창: 프록시 상태와 기록을 보여 준다.
 //! 창이 부를 수 있는 명령은 proxy_state·flows_since·set_paused·paused뿐이다(build.rs 목록 + capabilities/default.json, R3·V1).
-//! [APP-1] flow_detail, [NET-4b] collector_state(main만 — D-B1)를 더했다.
+//! [APP-1] flow_detail, [NET-4b] collector_state(main만 — D-B1), [NET-6] conns_since(main만 — net6-cases V1)를 더했다.
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -11,7 +11,7 @@ use sumun::core::dest::Net;
 use sumun::core::filter::Filter;
 use sumun::core::flow::{Flow, FlowLog, WINDOW_BYTES, WINDOW_ROWS};
 use sumun::core::net_client_win::WinOs;
-use sumun::core::net_link::NetLink;
+use sumun::core::net_link::{ConnPage, ConnQuery, NetLink};
 use sumun::core::view::{view, view_decoded, DetailView};
 use sumun::core::{guard, listen, net_client, net_client_win, port, relay, sysproxy, webview_env, widget};
 use tauri::webview::PageLoadEvent;
@@ -134,6 +134,13 @@ fn flow_detail(id: u64, decode: Option<bool>, st: tauri::State<'_, AppState>) ->
 #[tauri::command]
 fn collector_state(st: tauri::State<'_, AppState>) -> String {
     st.net.status()
+}
+
+// [NET-6] 연결 칸(main 창만 — net6-cases V1·V2). 인자는 정해진 칸 하나(ConnQuery — 모르는 칸 거부, V3·N35),
+// 보관 층을 읽기만 한다(수집기로 가는 길 없음). 한 번에 500줄·약 4MiB, 창은 받은 줄의 가장 큰 rev로 이어 받는다(D-V1)
+#[tauri::command]
+fn conns_since(q: ConnQuery, st: tauri::State<'_, AppState>) -> ConnPage {
+    st.net.page(q.after)
 }
 
 // 앱 자신의 화면(http://tauri.localhost/…)만 허용한다(R4 — 외부 페이지 이동 차단)
@@ -293,7 +300,7 @@ pub fn run() {
     let on = state.starts_with("켜짐");
     let result = tauri::Builder::default()
         .manage(AppState { log, state, remote_debug, data_folder: risk.data_folder, held, stale, foreign, net })
-        .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail, collector_state])
+        .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail, collector_state, conns_since])
         .setup(move |app| {
             // 두 겹: on_navigation은 창이 바깥 페이지로 바뀌지 않게, block_outside_requests는 요청 머리가 나가지 않게(WID-1 WD1)
             // [WID-3] 위젯은 main 화면을 다 읽은 뒤에 한 번 만든다 — 시험 도구가 첫 창(main)에 붙을 여유(progress "[WID-3] 계획" 추가 실측).

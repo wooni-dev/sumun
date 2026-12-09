@@ -21,7 +21,28 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex
 [data-detail] h3 button, [data-detail] h4 button, [data-detail] .tools button { font-size: 11px; padding: 0 6px; }
 [data-detail] .tools { margin: 4px 0; }
 [data-detail] pre { margin: 4px 0; white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, Consolas, monospace; }
+/* [NET-6] 연결 칸: HTTP 목록 아래 따로. 줄은 한 줄 높이(넘치면 칸마다 잘림 — V18), 칸마다 방향 격리(V16), 가로 스크롤 없음 */
+.net { flex: 0 0 34%; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid #ddd; }
+.net-head { padding: 4px 12px; color: #555; }
+[data-net-paused] { color: #b06000; }
+/* 목록은 최대 1만 줄 — 목록 밖 배치와 떼고(contain), 화면 밖 줄은 그리지 않는다(content-visibility). 줄 높이를 고정해 화면 밖 줄도 같은 높이(V18). O26 결함, net6-perf P2 */
+[data-net-list] { margin: 0; padding: 0; list-style: none; overflow-y: auto; overflow-x: hidden; flex: 1; min-height: 0; contain: strict; }
+[data-net-list] li { display: flex; gap: 8px; padding: 2px 12px; border-bottom: 1px solid #f0f0f0; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden;
+  box-sizing: border-box; height: 23px; content-visibility: auto; contain-intrinsic-size: auto 23px; }
+[data-net-list] [data-kind] { flex: none; color: #777; }
+[data-net-list] [data-col] { unicode-bidi: isolate; direction: ltr; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+[data-net-list] [data-col="prog"] { flex: 0 1 14em; }
+[data-net-list] [data-col="pid"] { flex: none; color: #777; }
+[data-net-list] [data-col="pid"]::before { content: "pid "; }
+[data-net-list] [data-col="peer"] { flex: 0 1 22em; }
+[data-net-list] [data-col="sent"], [data-net-list] [data-col="recv"] { flex: none; }
+[data-net-list] [data-col="sent"]::before { content: "↑"; }
+[data-net-list] [data-col="recv"]::before { content: "↓"; }
+[data-net-list] [data-col="sent"]::after, [data-net-list] [data-col="recv"]::after { content: "B"; }
+[data-net-list] [data-col="path"] { flex: 1 1 0; color: #777; }
 @media (prefers-color-scheme: dark) {
+  .net, [data-net-list] li { border-color: #2a2a2a; }
+  .net-head, [data-net-list] [data-col="path"] { color: #aaa; }
   #flows li.selected { background: #26324a; }
   [data-detail] { border-color: #333; }
   body { background: #1b1b1b; color: #eee; }

@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::core::net_client::NetState;
 use crate::core::net_client_win::Sink;
-use crate::core::netconn::{ConnRow, Limits, RawEvent, Table};
+use crate::core::netconn::{ConnRow, Limits, Proto, RawEvent, Table};
 
 /// 첫 판정 결과 전 문구(D-B1·B15)
 pub const START_TEXT: &str = "수집기 확인 중";
@@ -26,6 +26,8 @@ struct Inner {
     lost_base: u64,
     lost_cur: u64,
     dropped: u64,
+    // [NET-6] 수집기가 알린 계정 모름 수(마지막 값 — D-V6)
+    unowned: u64,
 }
 
 /// 복제해 나눠 쓰는 손잡이(앱 상태·실행 스레드)
@@ -38,7 +40,7 @@ pub struct NetLink {
 impl NetLink {
     /// `paused` = 기록 멈춤인가(앱의 FlowLog와 같은 깃발)
     pub fn new(paused: impl Fn() -> bool + Send + Sync + 'static) -> NetLink {
-        let inner = Inner { state: None, table: Table::new(Limits::default()), lost_base: 0, lost_cur: 0, dropped: 0 };
+        let inner = Inner { state: None, table: Table::new(Limits::default()), lost_base: 0, lost_cur: 0, dropped: 0, unowned: 0 };
         NetLink { inner: Arc::new(Mutex::new(inner)), paused: Arc::new(paused) }
     }
 
@@ -77,6 +79,94 @@ impl NetLink {
     }
 }
 
+/// [NET-6] 한 번에 보내는 줄 수·대략 바이트 상한(D-V1)
+pub const PAGE_ROWS: usize = 500;
+pub const PAGE_BYTES: usize = 4 * 1024 * 1024;
+
+/// [NET-6] 창 명령 conns_since의 인자 — 정해진 칸 하나(after)만, 모르는 칸은 거부(V3·N35)
+#[derive(serde::Deserialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct ConnQuery {
+    pub after: u64,
+}
+
+/// [NET-6] 창에 보내는 줄 하나(D-V3). sent·recv는 10진 글자 — 2^53을 넘어도 창에서 반올림되지 않게(V24)
+#[derive(serde::Serialize, Debug, Clone)]
+pub struct ConnView {
+    pub id: u64,
+    pub rev: u64,
+    pub pid: u32,
+    pub prog: String,
+    pub path: String,
+    pub proto: &'static str,
+    pub peer: String,
+    pub sent: String,
+    pub recv: String,
+}
+
+/// [NET-6] 창에 보내는 한 번 몫. 머리는 고정 문구, 지운 줄·놓친·버린·계정 모름은 숫자 칸(D-V5·D-V6 — 글자 해석 충돌 없음, V10)
+#[derive(serde::Serialize, Debug, Clone, Default)]
+pub struct ConnPage {
+    pub head: &'static str,
+    pub rows: Vec<ConnView>,
+    pub evicted: u64,
+    pub lost: u64,
+    pub dropped: u64,
+    pub unowned: u64,
+    pub paused: bool,
+}
+
+fn view(r: &ConnRow) -> ConnView {
+    ConnView {
+        id: r.id,
+        rev: r.rev,
+        pid: r.pid,
+        prog: r.prog.clone(),
+        path: r.path.clone(),
+        proto: match r.proto {
+            Proto::Tcp => "TCP",
+            Proto::Udp => "UDP",
+        },
+        peer: r.peer(),
+        sent: r.sent.to_string(),
+        recv: r.recv.to_string(),
+    }
+}
+
+impl NetLink {
+    /// [NET-6] rev가 after보다 큰 줄을 rev 차례로 — 한 번에 PAGE_ROWS줄·대략 PAGE_BYTES(JSON) 이하(D-V1·V5).
+    /// 창은 받은 줄의 가장 큰 rev로 이어 받는다
+    pub fn page(&self, after: u64) -> ConnPage {
+        let g = self.lock();
+        // 머리·숫자 칸 몫을 먼저 빼 둔다
+        let mut bytes = 512usize;
+        let mut views = Vec::new();
+        g.table.changed_since(after, |r| {
+            if views.len() >= PAGE_ROWS {
+                return false;
+            }
+            let v = view(r);
+            let n = serde_json::to_string(&v).map(|s| s.len() + 1).unwrap_or(usize::MAX);
+            // 한 줄만으로 넘으면 그 줄은 보낸다(빈 몫으로 이어 받기가 멈추지 않게) — 줄 하나는 경로 1024자·이름 253자라 4MiB를 넘지 않는다
+            if !views.is_empty() && bytes.saturating_add(n) > PAGE_BYTES {
+                return false;
+            }
+            bytes = bytes.saturating_add(n);
+            views.push(v);
+            true
+        });
+        ConnPage {
+            head: g.state.map(NetState::text).unwrap_or(START_TEXT),
+            rows: views,
+            evicted: g.table.evicted(),
+            lost: g.lost_base.saturating_add(g.lost_cur),
+            dropped: g.dropped.saturating_add(g.table.dropped()),
+            unowned: g.unowned,
+            paused: (self.paused)(),
+        }
+    }
+}
+
 // 1024자를 넘는 경로는 앞을 잘라 "…" + 끝 1023자
 fn cap_path(e: &mut RawEvent) {
     if let Some(p) = e.data.get_mut("ImageName") {
@@ -109,8 +199,10 @@ impl Sink for NetLink {
         self.lock().table.push(&e);
     }
 
-    fn status(&self, lost: u64, _unowned: u64) {
-        self.lock().lost_cur = lost;
+    fn status(&self, lost: u64, unowned: u64) {
+        let mut g = self.lock();
+        g.lost_cur = lost;
+        g.unowned = unowned;
     }
 
     fn dropped(&self, n: u64) {

@@ -1,6 +1,6 @@
 {
   "identifier": "main-window",
-  "description": "[CORE-1] 창 main이 부를 수 있는 것: 앱 명령 여섯 개뿐(R3·V1 — core:default를 쓰지 않는다). [CORE-5] set_paused·paused = 기록 멈춤. [APP-1] flow_detail = 상세. [NET-4b] collector_state = 수집기 상태(main만 — D-B1)",
+  "description": "[CORE-1] 창 main이 부를 수 있는 것: 앱 명령뿐(R3·V1 — core:default를 쓰지 않는다). [CORE-5] set_paused·paused = 기록 멈춤. [APP-1] flow_detail = 상세. [NET-4b] collector_state = 수집기 상태(main만 — D-B1). [NET-6] conns_since = 연결 칸(main만 — net6-cases V1)",
   "windows": ["main"],
-  "permissions": ["allow-proxy-state", "allow-flows-since", "allow-set-paused", "allow-paused", "allow-flow-detail", "allow-collector-state"]
+  "permissions": ["allow-proxy-state", "allow-flows-since", "allow-set-paused", "allow-paused", "allow-flow-detail", "allow-collector-state", "allow-conns-since"]
 }
