@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-09(스물다섯 번째 세션): **[NET-6] 문서** — E796 일치(3회차, 1018개 실패 0). 전체 시험 2회차에서 O26 결함(연결 칸 화면이 main 창 명령을 약 3.5ms 느리게 함 — main 비교·진단 판으로 확인) → a0e69b8 기록·b7abb82 재현(net6-perf)·3f1a702 수정. 사용자 메시지: "다시 돌려"(E796 1회차 — 메모리 중단), "지금은?"(세션 정리 뒤 2회차). 다음: 병합 → check-method → 병합 뒤 기록 → NET-6b. 사용자 확인 대기에 더함: E787(NET-4d) 남은 2번, 범위 밖 hook 오탐(INFRA-26 `= Get-Process claude`).
 - 2026-12-03(스물세 번째 세션): **[NET-6] 시작** — `feat/NET-6`(main 3313226), 사용자 "이어서". 한 줄 보고: 목표 = 수집기에서 받은 전체 연결 줄을 main 창에 보이기(N31~N35·N37, N28 지운 줄·놓친 이벤트) — NET-T 대기 파일 `ui/net.js` / 범위 = 새 `ui/net.js`, `ui/index.html`·`ui/main.js`·`ui/style.css`(연결 칸), `src/app.rs`(새 창 명령), `src/core/net_link.rs`(창에 보낼 줄 모양), `capabilities/default.json`(main만), `build.rs`·`permissions`(새 명령 권한 — 있으면), 새 테스트(사례 문서 뒤 정함), 사례 문서 `docs/ai/net6-cases.md`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/ai/map.md`·`docs/for-me/NET-6.md`) / 하지 않을 것 = 수집기·서비스 변경, 위젯에 연결 줄(사례에서 정함), 관리자 실측(NET-1c·NET-5).
 - NET-6 보안 사례(O10·O59·O92): 새 창 명령·새 화면 출력 = 새 공격면 → 검토 에이전트(새 컨텍스트)에게 사례를 새로 받는 중.
 - 2026-12-03(스물세 번째 세션): **[INFRA-39] 끝** — 608c212(문서 커밋), 병합 커밋(main). `node scripts/check-method.mjs --id INFRA-39`(병합 직후) → ✅ 9개, ⚠ 허용됨 test-edits 1(67107cf·47156e7 모두 허용 기록 안 — O88), ➖ tree-updated·merge-record(이 커밋에서 ✅), ❌ test-first 1(새 테스트 없이 허용 테스트 수정만 있는 노드 — 첫 커밋이 테스트 수정 커밋. 실측만 하는 노드의 test-first ❌와 같은 모양, 방식 관찰 후보에 더함) [확인됨]. **사용자 확인 대기**: ① E787(NET-4d) 남은 실행(5번 중 3번 사용 — "다시 돌려") ② NET-5 설치(관리자·UAC) ③ NET-1c 관리자 실측 ④ 앞 세션 대기 목록. 메모리: 전체 npm test 전에 쓰지 않는 Claude 세션을 정리하면 끝까지 돎(INFRA-39 E790 3회차).
@@ -2766,6 +2767,9 @@
     - 진단 판 2(커밋 안 함, 0f9b931 + `ui/net.js` tick에서 상태 칸 두 개를 글자가 바뀔 때만 씀): 3/3, d1 기준선 5.8·5.7·4.9ms(main 수준), **d2 6,590번** [확인됨].
     - 진단 판 3(판 2 + `ui/style.css` `[data-net-list]`에 `contain: strict`, `[data-net-list] li`에 `content-visibility: auto; contain-intrinsic-size: auto 1.6em`): 3/3, d1 5.3~6.1ms, **d2 8,220번** [확인됨]. 진단 판은 모두 `git checkout -- ui/…`로 되돌림.
   - **[O26 결함] NET-6 화면이 창 명령을 느리게 함(범위 안)**: `ui/net.js` tick(0.3초)이 바뀐 것이 없어도 상태 칸 `textContent`를 다시 쓰고, 연결 목록(최대 1만 줄)이 갱신마다 전체 배치를 다시 계산 → main 창의 모든 명령 중앙값 +약 3.5ms, 호출 처리량 절반(d2 B12 긍정 전제가 전체 실행에서 4,790 < 5,000). 원인 [확인됨: 진단 판 1~3], 배치 비용 몫은 [추측: 판 3으로 줄어든 것만 확인]. 순서(O26): 이 기록 → 재현 테스트(`test/`만, red) → 수정(`ui/net.js`·`ui/style.css`). 수정 뒤 net6-app(V18 줄 높이·innerText)도 다시 본다 — content-visibility가 화면 밖 줄 글자 읽기에 영향을 줄 수 있음 [추측].
+    - 재현 테스트 b7abb82(net6-perf P1·P2 red — 단언 2·오류 0, 14:54:41.120Z), 수정 3f1a702(`ui/net.js` 상태 칸 바뀔 때만, `ui/style.css` 목록 contain: strict·줄 content-visibility: auto·높이 23px). 수정 뒤 `npm test -- test/net/net6-perf.test.ts test/net/net6-app.test.ts` → 2/2·8/8(V18 줄 높이 포함), `npm test -- test/net/net4d-load-regression.test.ts test/net/NET-T.test.ts` → 3/3·3/3, d2 8,300번·d1 기준선 5.7·5.3·4.6ms(14:59:20.629Z) [확인됨].
+  - E796 3회차(3f1a702 — 2회차 실패 원인 기록 a0e69b8·수정 뒤 단독 통과가 있어 다시 돌림(O65), 시작 전 여유 5,409MB·커밋 여유 2,653MB·claude 프로세스 9개): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-6-3.log"`(백그라운드) → 끝까지 돎, 종료 0. last-run.json at 2026-12-09T15:31:10.636Z·full true·total 1018·failed 0·exemptFailed 0·bigTodo {}(NET 대기 0), Rust 352/352, d2 8,790번 [확인됨]. **E796 일치**(3번 안에 끝까지 돈 1번이 실패 0 — 1회차 메모리 중단, 2회차 단언 1 = O26 결함).
+- 판정 정리: E791·E792·E793·E795·E796 일치, **E794 불일치**(시험 결함 — 허용 수정 5b0d3e2), E797 [탐색] 기록. 범위 안 결함 1(O26 — 화면이 창 명령을 느리게 함, a0e69b8·b7abb82·3f1a702). 실제 ETW 연결 표시는 관리자 실측(NET-1c) 때 — NET 보고서 결정 항목.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
@@ -2775,7 +2779,7 @@
 | `test/wid/wid4-app.test.ts` "쿼리·쌓임·갱신" 건수 | 2026-11-18 | 단언 | 1 | INFRA-25 E610 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app8-app.test.ts` "결정 1 실제 앱" | 2026-11-18 | 단언 | 1 | WID-5 E615 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app7-app.test.ts` "X7·X8 실제 앱" 줄 배치(상태 글자 x가 URL 끝 x보다 오른쪽 — 12 vs 314) | 2026-11-27 | 단언 | 1 | NET-T E735 2회차 | 관찰 — 단독 1/1 통과 |
-| `test/net/net4d-load-regression.test.ts` d2 긍정 전제 "충분히 많이 부름"(146행, 4,790 < 5,000) | 2026-12-09 | 단언(호출 횟수 — 시간 민감) | 1 | NET-6 E796 2회차 | 관찰 — 단독 5,270번으로 통과. NET-4d 때 8,340번 |
+| `test/net/net4d-load-regression.test.ts` d2 긍정 전제 "충분히 많이 부름"(146행, 4,790 < 5,000) | 2026-12-09 | 단언(호출 횟수 — 시간 민감) | 1 | NET-6 E796 2회차 | **흔들림 아님 — NET-6 O26 결함**(화면이 창 명령을 느리게 함, 3f1a702에서 고침 — 수정 뒤 단독 8,300·전체 8,790번). 이 줄은 흔들림 셈에 넣지 않음 |
 | `test/core/CORE-T.test.ts` "CORE 시작 거절" | 2026-11-17 | 환경(EADDRINUSE) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/core/query.rs` n10 "tunnel-gone 응답 코드"(118행, 기대 502·실제 200) | 2026-11-23, 2026-12-02 | 단언 | 2 | INFRA-35 E720 1회차, NET-4d E787 2회차 | **INFRA-39 67107cf에서 고침**(같은 모양 pause.rs v3d 47156e7) — E790 3회차 통과. 이전 기록: 단독 4/4 통과(두 번 다). 원인 [추측]: `closed_port()`로 고른 닫힌 포트를 병렬 실행 중 다른 프로세스가 열어 CONNECT가 성공 |
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
