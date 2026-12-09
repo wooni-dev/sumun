@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-10(스물여섯 번째 세션): **[NET-6b] 시작** — `feat/NET-6b`(main 3f97324), 사용자 "진행". 한 줄 보고: 목표 = 연결 칸에 프로그램별 합계(D-V7)와 앱 자신의 연결 "프록시 중계" 표시(D-V2)를 더하고, 앱 1만 줄 폭주·호출 폭주·갱신 비용을 실제 앱으로 시험(net6-cases V5·V6·V10~V13·V21·V26) / 범위 = `src/core/netconn.rs`(프로그램 합계 rev·`programs_between`), `src/core/net_link.rs`(`ConnView.relay`·`ConnPage.progs`·`ProgView`·자기 PID), `ui/net.js`(합계 목록·중계 칸), `ui/index.html`(`ol[data-net-progs]`), `ui/style.css`(합계 목록), 새 테스트 `test/net/net6b_view.rs`·`test/net/net6b-app.test.ts`, 회귀 `test/net/net6b_page_regression.rs`·`test/net/net6b-load-regression.test.ts`, 기존 테스트 허용 수정 `test/net/net6_conns.rs` v22(칸 목록), 실측 `scripts/probe/net6b-real.mjs`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/ai/map.md`·`docs/for-me/NET-6b.md`) / 하지 않을 것 = 새 창 명령·권한(capabilities·build.rs), 수집기·서비스 변경, 위젯에 연결·합계, 관리자 실측(NET-1c·NET-5), 바이트 상한(D-V9 — NET 보고서).
 - **세션 종료(2026-12-10, 스물다섯 번째 세션)**. 사용자: "다음 세션에서 이어서 진행하자". 브랜치 `main`(c16efe5 — NET-6 병합 뒤 기록), 작업 트리 깨끗. GitHub push 안 함.
   - 이번에 한 것: **[NET-6] 끝** — E796 일치(3회차 1018개 실패 0, 1회차 메모리 중단·2회차 O26 결함). O26 결함(연결 칸 화면이 main 창 명령 +약 3.5ms·처리량 절반) a0e69b8·b7abb82·3f1a702로 고침. 병합 0ed09f7, check-method ❌ 0.
   - 메모리: 전체 npm test는 시작 전 여유 약 5,400MB 이상·claude 프로세스 9개 안팎에서 끝까지 돎(2·3회차). 사용자가 다른 Claude 세션을 닫아 맞춤.
@@ -2784,6 +2785,35 @@
     - 재현 테스트 b7abb82(net6-perf P1·P2 red — 단언 2·오류 0, 14:54:41.120Z), 수정 3f1a702(`ui/net.js` 상태 칸 바뀔 때만, `ui/style.css` 목록 contain: strict·줄 content-visibility: auto·높이 23px). 수정 뒤 `npm test -- test/net/net6-perf.test.ts test/net/net6-app.test.ts` → 2/2·8/8(V18 줄 높이 포함), `npm test -- test/net/net4d-load-regression.test.ts test/net/NET-T.test.ts` → 3/3·3/3, d2 8,300번·d1 기준선 5.7·5.3·4.6ms(14:59:20.629Z) [확인됨].
   - E796 3회차(3f1a702 — 2회차 실패 원인 기록 a0e69b8·수정 뒤 단독 통과가 있어 다시 돌림(O65), 시작 전 여유 5,409MB·커밋 여유 2,653MB·claude 프로세스 9개): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-6-3.log"`(백그라운드) → 끝까지 돎, 종료 0. last-run.json at 2026-12-09T15:31:10.636Z·full true·total 1018·failed 0·exemptFailed 0·bigTodo {}(NET 대기 0), Rust 352/352, d2 8,790번 [확인됨]. **E796 일치**(3번 안에 끝까지 돈 1번이 실패 0 — 1회차 메모리 중단, 2회차 단언 1 = O26 결함).
 - 판정 정리: E791·E792·E793·E795·E796 일치, **E794 불일치**(시험 결함 — 허용 수정 5b0d3e2), E797 [탐색] 기록. 범위 안 결함 1(O26 — 화면이 창 명령을 느리게 함, a0e69b8·b7abb82·3f1a702). 실제 ETW 연결 표시는 관리자 실측(NET-1c) 때 — NET 보고서 결정 항목.
+
+### [NET-6b] 계획
+- 근거: 사용자 "진행"(2026-12-10, 스물여섯 번째 세션) — 세션 종료 기록의 다음 일.
+- 보안 사례(O59·O92): **다시 받지 않음**. V5·V6·V10~V13·V21·V26은 이미 이 노드에 배정됨(`docs/ai/net6-cases.md` 4절). 새 창 명령·권한·입력 경로·바깥 연결·확인 창이 없고, 새 칸(중계 표시·프로그램 합계)은 이미 검토한 main 전용 `conns_since` 응답 안이며 검토 에이전트가 그 기능 자체(D-V2·D-V7)를 사례 V12·V21로 정해 두었다 → 새 공격면 아님 [추측] — NET 보고서 결정 항목에 올림(O92).
+- 결정(자율 승인 — NET 보고서 결정 항목):
+  - D-V2 (가): 중계 표시는 **PID로만** 판정 — 줄 PID = 앱 자신의 PID(`std::process::id()`)이면 `relay: true`. 이름·경로는 보지 않음(V21).
+  - D-V7 (가): 프로그램 합계를 `conns_since` 응답 `progs`로. 새 명령은 만들지 않음. 합계마다 rev = 그 합계를 마지막으로 바꾼 줄 변경의 rev(같은 번호) → `page(after)`는 rev가 (after, 이번 몫 줄의 가장 큰 rev] 안인 합계를 함께 보냄. 바뀐 것이 없으면 합계도 0개(V26). 줄이 밀려나도 합계는 남음(V12).
+  - 합계에는 PID가 없어 중계 표시를 하지 않음(줄에만).
+- 사례 입력·기대 바꿈(O93 — NET 보고서 결정 항목):
+  - V5 입력: "1023자 이름을 `\u0000`·RLO로 채움" → **1023자 이름 중 32자마다 하나를 NUL·RLO로**. 원래 입력이면 창이 숨은 문자 표시(⟨U+0000⟩ 8자)를 data-prog·data-path·경로 칸에 들고 있어 약 490MB [추측: 1만 줄 × 글자 약 24,500 × 2바이트] — 이 PC는 전체 시험 중 메모리가 빠듯함(INFRA-38·NET-6 E796). 기대(응답 상한·이어 받기·긴 작업 ≤ 200ms)는 그대로. 원래 입력의 메모리는 D-V9(바이트 상한) 결정 때 NET 보고서에서.
+  - V11 앱 부분: 재생 수집기는 이벤트 줄만 보냄(`collector.rs` `event_line`) → "놓친 7"·"계정 모름 3"은 앱에서 만들 수 없음. 앱 시험은 "지운 줄 50"·"버린 5"·id 1~50 사라짐·51 남음만. 놓친·계정 모름은 NET-6 `net6_conns.rs` v11(Rust)이 덮음.
+  - V6 "기준선 대비": 기준선 실행 대신 **결정적 기대**(O43) — 폭주 뒤 지운 줄 수·줄 수·버린 수가 넣은 이벤트로 계산한 값과 같음, 놓친 0.
+  - V10 반대 방향(HTTP 지운 기록이 연결 줄을 지우지 않음)은 HTTP 1만 건 넘게 넣어야 함 → 앱 시험에서 빼고, 두 화면 스크립트가 지운 수를 서로 다른 곳(main.js = proxy_state 글자, net.js = `ConnPage.evicted` 숫자)에서 읽는다는 정적 검사로 덮음.
+- 계약(테스트가 보는 것):
+  - Rust `sumun::core::net_link`: `ConnView.relay: bool`, `ConnPage.progs: Vec<ProgView>`, `ProgView` 칸 = rev·prog·path·conns·sent·recv(conns·sent·recv는 10진 글자 — V24와 같은 이유). `netconn::Table::programs_between(lo, hi) -> Vec<(u64, ProgSummary)>`(rev가 (lo, hi] 안, rev 차례).
+  - 화면(main): `ol[data-net-progs]`(`[data-net-list]`·`#flows` 밖)의 `li[data-prog-sum]`(data-prog·data-path·data-conns·data-sent·data-recv — 숨은 문자 표시 거친 글자) 안 `[data-col=prog|conns|sent|recv|path]`. 연결 줄 `li[data-conn]`에 `[data-col=relay]`(중계면 "프록시 중계", 아니면 빈 글자 — 줄마다 요소 수 같게)와 중계면 `data-relay="1"`.
+- 기존 테스트 수정(허용 필요 — O78·O72): `test/net/net6_conns.rs` v22의 칸 목록 두 줄(줄 칸에 `relay`, 몫 칸에 `progs`). 보안 assertion(V22 — 칸 목록 고정)을 **넓히는** 수정 → 따로 커밋, NET 보고서 결정 항목(O61에 준해). 새 테스트 커밋 뒤 "테스트 수정 허용"을 받아 30분 안에(사용자 확인 대기).
+- 미확인 항목(O13): 변화 없음 — NET-1c 관리자 실행(세션 밖 — 사용자). 세션 안에서 확인할 것 없음.
+- 대기 파일(INFRA-19): NET-T의 P = `ui/net.js` 그대로(있는 파일을 고침).
+- 예상:
+  - E798: 새 테스트 red — stub(`relay` 늘 false, `progs` 늘 빈 목록, net.js 그대로)에서 `npm run test:red -- test/net/net6b_view.rs`와 `npm run test:red -- test/net/net6b-app.test.ts` → 새 동작 테스트 전부 실패. 판정: 실패 수 = 테스트 수이고 실패 유형이 단언 실패만(컴파일·로드 오류 0)이면 일치.
+  - E799: 구현 뒤 `npm test -- test/net/net6b_view.rs test/net/net6b_page_regression.rs` → 전부 통과. 판정: 실패 0이면 일치.
+  - E800: 허용 수정 뒤 `npm test -- test/net/net6_conns.rs test/net/net2_table.rs test/net/net4b_link.rs` → 전부 통과. 판정: 실패 0이면 일치.
+  - E801: 구현 뒤 `npm test -- test/net/net6b-app.test.ts test/net/net6-app.test.ts test/net/net6-perf.test.ts test/net/net6-static.test.ts` → 전부 통과. 판정: 최대 2번 안에 실패 0이 한 번이면 일치(환경 실패는 따로 셈).
+  - E802: `npm test -- test/net/net6b-load-regression.test.ts` → 전부 통과(V5 응답마다 500줄·4MiB 이하·1만 줄 모두 받음·긴 작업 최대 200ms 이하, V6 명령 응답 1초 안·결정적 셈, V10·V13 HTTP 5줄·상세, V11 지운 줄 50·버린 5, V26 바뀐 것 없는 응답 1KiB 이하·DOM 변경 0·60초 긴 작업(>50ms) 0). 판정: 최대 2번 안에 실패 0이 한 번이면 일치.
+  - E803: `npm test -- test/net/NET-T.test.ts` → 3/3·대기 0. 판정: 실패 0·대기 0이면 일치.
+  - E804: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-6b-<n>.log"` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번** 안에 끝까지 돈 1번이 실패 0이면 일치. 메모리 부족 중단은 환경 실패(다시 돌리는 것은 사용자 "다시 돌려" 뒤 — 시작 전 여유 약 5,400MB 이상).
+  - E805 [탐색]: 실제 클라이언트(O31) — 디버그 앱 + 재생 수집기(앱 자신의 PID 연결 1개·이름만 같은 `%TEMP%`풍 sumun.exe 다른 PID 연결 1개)와 프록시를 거친 실제 `curl.exe`로, main 화면의 HTTP 줄·연결 줄의 중계 칸·프로그램 합계 글자를 기록.
+- 실측 기록:
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
