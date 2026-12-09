@@ -5,12 +5,20 @@
 // - HTTP 목록(#flows) 밖의 따로 목록, data-flow 없음·누르기 없음(상세 없음 — D-V8, V7·V8). HTTP 필터는 걸지 않는다(D-V4).
 // - 칸마다 방향 격리(style.css — V16). 프로그램 이름이 길면 앞을 잘라 끝(확장자)이 보이게(V18). 경로가 없으면 "시작 기록 없음"(V20).
 // - 상태 칸: 고정 문구 + 숫자(연결·지운 줄·놓친·버린·계정 모름 — D-V5·D-V6, V11·V23). 코어가 지운 줄(id 1..지운 줄 수)은 창에서도 지운다.
+// [NET-6b] - 중계 칸: 코어가 relay(줄 PID = 앱 자신의 PID — D-V2)라고 한 줄만 "프록시 중계". 칸은 모든 줄에 두어 줄마다 요소 수가 같다(V21).
+//   - 프로그램 합계(D-V7): 응답의 progs를 따로 목록 [data-net-progs]에 — 줄이 밀려나도 남는다(V12). 글자 규칙은 줄과 같다.
+//   - 한 작업에 100개(줄·합계)까지만 그리고 다음 작업으로 넘긴다 — 긴 이름 500줄을 한 번에 그리면 긴 작업 92~164ms(V5, 실측 e73c1c8).
 (() => {
   const call = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
   const stateEl = document.querySelector('[data-net-state]');
   const pausedEl = document.querySelector('[data-net-paused]');
   const list = document.querySelector('[data-net-list]');
+  const progList = document.querySelector('[data-net-progs]');
   const rows = new Map();
+  // 합계: 열쇠(경로, 없으면 이름) → { li, rev }
+  const sums = new Map();
+  const MAX_SUMS = 1000;
+  const CHUNK = 100;
   let after = 0;
   let evictedUpTo = 0;
   // 창도 코어와 같은 10,000줄까지만(넘으면 id가 작은 줄부터)
@@ -45,6 +53,8 @@
     li.dataset.recv = String(c.recv);
     li.dataset.pid = String(c.pid);
     li.dataset.path = path;
+    if (c.relay === true) li.dataset.relay = '1';
+    else delete li.dataset.relay;
     const kind = document.createElement('span');
     kind.dataset.kind = '';
     kind.textContent = '연결';
@@ -56,6 +66,7 @@
       span('sent', String(c.sent)),
       span('recv', String(c.recv)),
       span('path', path || '시작 기록 없음'),
+      span('relay', c.relay === true ? '프록시 중계' : ''),
     ];
     const kids = [];
     parts.forEach((p, i) => {
@@ -64,6 +75,45 @@
     });
     li.replaceChildren(...kids);
   }
+
+  // 프로그램 합계 한 개(D-V7). 같은 열쇠는 rev가 더 큰 것만 반영
+  function drawSum(g) {
+    const key = g.path ? `p:${g.path}` : `n:${g.prog}`;
+    let s = sums.get(key);
+    if (s && !(g.rev > s.rev)) return;
+    if (!s) {
+      const li = document.createElement('li');
+      li.dataset.progSum = '';
+      s = { li, rev: 0 };
+      sums.set(key, s);
+      progList.append(li);
+    }
+    s.rev = g.rev;
+    const prog = visible(String(g.prog));
+    const path = g.path ? visible(String(g.path)) : '';
+    const li = s.li;
+    li.dataset.prog = prog;
+    li.dataset.path = path;
+    li.dataset.conns = String(g.conns);
+    li.dataset.sent = String(g.sent);
+    li.dataset.recv = String(g.recv);
+    const parts = [span('prog', cut(prog)), span('conns', `연결 ${g.conns}`), span('sent', String(g.sent)), span('recv', String(g.recv)), span('path', path || '시작 기록 없음')];
+    const kids = [];
+    parts.forEach((p, i) => {
+      if (i) kids.push(document.createTextNode(' '));
+      kids.push(p);
+    });
+    li.replaceChildren(...kids);
+    if (sums.size > MAX_SUMS) {
+      const old = [...sums.entries()].sort((a, b) => a[1].rev - b[1].rev).slice(0, sums.size - MAX_SUMS);
+      for (const [k, v] of old) {
+        v.li.remove();
+        sums.delete(k);
+      }
+    }
+  }
+
+  const yieldTask = () => new Promise((r) => setTimeout(r, 0));
 
   function dropEvicted(n) {
     if (!(n > evictedUpTo)) return;
@@ -90,9 +140,17 @@
   async function tick() {
     try {
       const p = await call('conns_since', { q: { after } });
-      for (const c of p.rows) {
-        if (c.id > evictedUpTo) draw(c);
-        if (c.rev > after) after = c.rev;
+      // 줄과 합계를 한 작업에 CHUNK개까지(V5)
+      const work = [...p.rows.map((c) => [0, c]), ...(Array.isArray(p.progs) ? p.progs : []).map((g) => [1, g])];
+      for (let i = 0; i < work.length; i++) {
+        if (i && i % CHUNK === 0) await yieldTask();
+        const [k, v] = work[i];
+        if (k === 1) {
+          drawSum(v);
+          continue;
+        }
+        if (v.id > evictedUpTo) draw(v);
+        if (v.rev > after) after = v.rev;
       }
       dropEvicted(Number(p.evicted) || 0);
       trim();
