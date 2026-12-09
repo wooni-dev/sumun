@@ -2832,7 +2832,10 @@
   - **E803 일치**: 같은 실행에서 NET-T 3/3·todo 0 [확인됨].
   - **E805 [탐색]**(1db6984): `node scripts/probe/net6b-real.mjs *> "$env:CLAUDE_JOB_DIR\tmp\net6b-real-1.log"` → 종료 0 [확인됨]. curl.exe 200, HTTP 줄 1. 연결 줄 3 — 앱 자신(pid 16740)만 중계 칸 "프록시 중계"·data-relay "1", 이름 "(pid 16740)"·경로 "시작 기록 없음"(앱이 수집기보다 먼저 켜져 시작 기록 없음), curl.exe(6000)·%TEMP% sumun.exe(6002)는 중계 칸 "". 합계 3(각 연결 1). 남은 프로세스 0. → 앱 자신의 줄 이름이 "(pid N)"으로 보이는 것은 NET 보고서 결정 항목(이름을 "sumun(이 앱)"처럼 고정 표시할지).
   - 허용 수정 근거(O87 — 진단 대신 실행 기록): `npm test -- test/net/net6_conns.rs`(c639670) → 8/9, v22 "칸 목록" 실패 left `[…, "recv", "relay", "rev", "sent"]` right `[…, "recv", "rev", "sent"]`(16:30:02.456Z) [확인됨]. 몫 칸 목록(progs)도 같은 이유로 실패할 것 [추측: 앞 단언에서 멈춤].
-  - **사용자 확인 대기**: "테스트 수정 허용" — `test/net/net6_conns.rs` v22 칸 목록 두 줄(줄 칸에 `relay`, 몫 칸에 `progs`). 계획대로(D-V2·D-V7 결정으로 칸이 늘어남), 보안 assertion 넓힘 → 따로 커밋·NET 보고서 결정 항목.
+  - **사용자 확인 대기**: "테스트 수정 허용" — `test/net/net6_conns.rs` v22 칸 목록 두 줄(줄 칸에 `relay`, 몫 칸에 `progs`). 계획대로(D-V2·D-V7 결정으로 칸이 늘어남), 보안 assertion 넓힘 → 따로 커밋·NET 보고서 결정 항목. → **풀림**(아래 허용 줄).
+  - 허용 줄: **44f8388 허용** — 사용자 메시지 원문 "테스트 수정 허용"(2026-12-10, 스물일곱 번째 세션; unlock 기록 2026-12-09T23:35:16.967Z, 커밋 30분 안). `test/net/net6_conns.rs` v22 칸 목록에 줄 `relay`·몫 `progs`만 더함(보안 assertion 넓힘 — 따로 커밋 O72, NET 보고서 결정 항목). O44: 구현 전 코드 0afe4e3·3f97324에는 두 칸이 없어 고친 단언이 실패할 것 [추측 — 그 src는 현재 테스트 묶음과 컴파일되지 않아 실행 불가, git show로 칸 없음 확인]. 85d99ce stub에서는 칸이 있어 통과(새 동작 red는 net6b_view.rs·net6b-app이 맡음).
+  - **E800 일치**(44f8388): `npm test -- test/net/net6_conns.rs test/net/net2_table.rs test/net/net4b_link.rs` → Rust 29/29, 실패 0(last-run 2026-12-09T23:37:13.782Z) [확인됨]. 허용 커밋 전 `npm run test:red -- test/net/net6_conns.rs` → 9/9 통과(23:36:23.453Z).
+  - **사용자 확인 대기**: E804 전체 `npm test` — 사용자가 쓰지 않는 Claude 세션을 정리한 뒤 "다시 돌려"(시작 전 여유 약 5,400MB 이상).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
