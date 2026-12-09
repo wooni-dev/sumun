@@ -4,6 +4,11 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- **세션 종료(2026-12-10, 스물여섯 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 **`feat/NET-6b`**(이 기록 커밋까지, main 병합 전), 작업 트리 깨끗. GitHub push 안 함.
+  - 이번에 한 것: **[NET-6b]** 계획 19153c5 → 실측 e73c1c8(긴 이름 폭주 진단) → 계획 보정 1df78b9 → 테스트 85d99ce → 구현 0afe4e3·52dca30·1e1cd00·3f4c90d·c639670(중계 표시·프로그램 합계·한 작업 100개씩 그리기) → 실측 1db6984(E805) → 기록 1e72a41. E798·E799·E801·E802(대상 바꿈)·E803 일치, E805 기록.
+  - **다음 세션 첫 일**: ① 사용자 "테스트 수정 허용"(채팅 따로) → 30분 안에 `test/net/net6_conns.rs` v22 칸 목록 두 줄(줄 `relay`, 몫 `progs`) 따로 커밋(보안 assertion 넓힘 — O72, O44는 구현 전 코드에 relay·progs가 없음을 적되 stub 상태에서는 칸이 있어 통과함도 적음) → E800 ② 사용자가 Claude 세션 정리 뒤 "다시 돌려" → E804 전체 `npm test`(`full-NET-6b-<n>.log`, 최대 3번, 시작 전 여유 약 5,400MB — 이번 세션 끝 3,418MB) ③ NET-6b.md·map.md·목적 나무 → 병합 → check-method → 병합 뒤 기록. 장치 파일 아닌 브랜치라 checkout 허용 불필요.
+  - NET 보고서 결정 항목에 더할 것: 사례 다시 받지 않음(O92), 사례 입력·기대 바꿈 넷(V5·V11·V6·V10 — 계획 절), V26 반영 2초, v22 넓힘, 앱 자신의 줄 이름 "(pid N)"(E805).
+  - 사용자 확인 대기(그 밖): 앞 세션 목록과 같음(E787·NET-5·NET-1c·hook 오탐 INFRA-26 — 이번에도 `Get-Process claude`가 막힘·NET-6 결정 사후 검토).
 - 2026-12-10(스물여섯 번째 세션): **[NET-6b] 시작** — `feat/NET-6b`(main 3f97324), 사용자 "진행". 한 줄 보고: 목표 = 연결 칸에 프로그램별 합계(D-V7)와 앱 자신의 연결 "프록시 중계" 표시(D-V2)를 더하고, 앱 1만 줄 폭주·호출 폭주·갱신 비용을 실제 앱으로 시험(net6-cases V5·V6·V10~V13·V21·V26) / 범위 = `src/core/netconn.rs`(프로그램 합계 rev·`programs_between`), `src/core/net_link.rs`(`ConnView.relay`·`ConnPage.progs`·`ProgView`·자기 PID), `ui/net.js`(합계 목록·중계 칸), `ui/index.html`(`ol[data-net-progs]`), `ui/style.css`(합계 목록), 새 테스트 `test/net/net6b_view.rs`·`test/net/net6b-app.test.ts`, 회귀 `test/net/net6b_page_regression.rs`·`test/net/net6b-load-regression.test.ts`, 기존 테스트 허용 수정 `test/net/net6_conns.rs` v22(칸 목록), 실측 `scripts/probe/net6b-real.mjs`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/ai/map.md`·`docs/for-me/NET-6b.md`) / 하지 않을 것 = 새 창 명령·권한(capabilities·build.rs), 수집기·서비스 변경, 위젯에 연결·합계, 관리자 실측(NET-1c·NET-5), 바이트 상한(D-V9 — NET 보고서).
 - **세션 종료(2026-12-10, 스물다섯 번째 세션)**. 사용자: "다음 세션에서 이어서 진행하자". 브랜치 `main`(c16efe5 — NET-6 병합 뒤 기록), 작업 트리 깨끗. GitHub push 안 함.
   - 이번에 한 것: **[NET-6] 끝** — E796 일치(3회차 1018개 실패 0, 1회차 메모리 중단·2회차 O26 결함). O26 결함(연결 칸 화면이 main 창 명령 +약 3.5ms·처리량 절반) a0e69b8·b7abb82·3f1a702로 고침. 병합 0ed09f7, check-method ❌ 0.
