@@ -115,7 +115,11 @@ try {
   Set-Content -Encoding ascii (Join-Path $dir 'run.cmd') $runCmd
   $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c `"$dir\run.cmd`""
   $pr = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\LOCALSERVICE' -LogonType ServiceAccount
-  Register-ScheduledTask -TaskName $task -Action $act -Principal $pr -Force | Out-Null
+  # 3회차(진단 b5323d3 뒤): 기본 설정은 배터리일 때 시작하지 않음(DisallowStartIfOnBatteries) — 1·2회차는 노트북 배터리라 작업이 대기열(Queued)에만 있었다
+  $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+  $pwr = Get-CimInstance -Namespace root/wmi -ClassName BatteryStatus -ErrorAction SilentlyContinue | Select-Object -First 1
+  $lines.Add("power_online=" + $(if ($pwr) { $pwr.PowerOnline } else { 'unknown' }))
+  Register-ScheduledTask -TaskName $task -Action $act -Principal $pr -Settings $set -Force | Out-Null
   Start-ScheduledTask -TaskName $task
   # 커널 로거가 도는 동안 짧은 프로세스 하나(사용자 계정 — 시작 줄이 생김)
   $deadline = (Get-Date).AddSeconds(60)
@@ -127,7 +131,7 @@ try {
     Start-Sleep -Milliseconds 500
   }
   $info = Get-ScheduledTaskInfo -TaskName $task
-  $lines.Add("task_last_result=$($info.LastTaskResult) ran=$($info.LastRunTime -gt (Get-Date).AddMinutes(-10))")
+  $lines.Add("task_state=$((Get-ScheduledTask -TaskName $task).State) task_last_result=$($info.LastTaskResult) ran=$($info.LastRunTime -gt (Get-Date).AddMinutes(-10))")
   # 계정 이름(서비스 계정 — 사용자 이름 아님)과 PowerShell 출력 앞 8줄(사용자 이름은 가림 — N40)
   $who = Join-Path $dir 'who.txt'
   $lines.Add("run_account=" + $(if (Test-Path $who) { ((Get-Content $who) -join ' ').Trim() } else { '(who.txt 없음)' }))
