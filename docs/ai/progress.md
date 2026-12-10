@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-10(스물여덟 번째 세션): **[NET-3d] 멈춤(사용자 확인 대기)** — 계획 e809c66(사례 net3d-cases U1~U24·D-U1~D-U13 자율 승인, 구현은 NET-3g로 나눔)·실측 078260b·0580a3d. 일반 권한 E807·E808·E810·E811 일치, E806·E809·E812 기록. 필요한 것: 관리자 PowerShell에서 `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net3d-owner.ps1 -LocalService`(E813 — LOCAL SERVICE가 남의 세션 사용자·서비스 설정을 읽는지). 그 뒤 결과 기록 → NET-3d.md → 병합 → NET-3g 계획(E813대로). 사용자 확인 대기(그 밖): 앞 세션 목록 + NET-3g의 "테스트 수정 허용"(C24 `LookupAccountNameW` — 나중).
 - 2026-12-10(스물여덟 번째 세션): **[NET-3d] 시작** — `feat/NET-3d`(main 228f572), 사용자 "이어서". 한 줄 보고: 목표 = 계정 출처 "세션 길"에 쓸 OS 정보(프로세스 목록의 세션 번호, 세션 사용자 이름 → SID, SCM 서비스 시작 계정, 시작 이벤트 SessionID)를 일반 권한·LOCAL SERVICE로 실측하고 보안 사례를 받음 / 범위 = 새 `scripts/probe/net3d-owner.ps1`(일반 + `-LocalService` 관리자 — 사용자가 실행), 검토자 `scripts/probe/net3d-review/net3d-probe.ps1`, 새 `docs/ai/net3d-cases.md`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/for-me/NET-3d.md`) / 하지 않을 것 = 제품 코드 변경(새 NET-3g), 관리자 실행(사용자 확인 대기 ⑤), 수집기 권한 키우기.
 - **세션 종료(2026-12-10, 스물일곱 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋), 작업 트리 깨끗. GitHub push 안 함.
   - 이번에 한 것: **[NET-6b] 끝** — 사용자 "테스트 수정 허용" → 44f8388(v22 relay·progs), E800·E804 일치(1회차 1,030개 실패 0), 병합 4f14a09. **[NET-1c] 끝** — 사용자 "설정 수정 허용" → main 따라잡기, 관리자 실측 3회+진단 1회(배터리라 예약 작업 Queued — 4d738b6에서 고침), LOCAL SERVICE는 사용자 계정을 못 읽고 커널 로거 거부, E754·E755 일치, 병합 c670edd.
@@ -2904,6 +2905,17 @@
   - E812 [탐색]: 세션 0 프로세스 중 서비스 PID가 아닌 수.
   - E813 [탐색] (관리자 — 사용자가 실행, `-LocalService`): 위 E806~E812를 LOCAL SERVICE 예약 작업으로 — 주 관심: 목록이 일반 권한과 같은 수인지, 세션 사용자 이름 → SID가 사용자 세션에서 `OWN`인지(못 읽으면 D-U5 (다)), 서비스 설정 조회 오류 수. 정리 `task_left=False dir_left=False`.
 - 실측 기록:
+  - **1차 판**(078260b, 2026-12-10 스물여덟 번째 세션, 일반 권한 `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net3d-owner.ps1`) [확인됨]: E806~E808·E810·E811은 아래 2차와 같은 값(프로세스 220). `E809 scm_err=1783 running_services=-1 service_pids=0` — 스크립트 결함(버퍼 1MiB > 상한 256KiB), 그래서 `E812 session0_service_pid=0`도 틀림 → 0580a3d에서 고침(O76 — 커밋 메시지에 diff 요지).
+  - **2차 판**(0580a3d, 같은 명령, 2026-12-10T13:56:37Z) [확인됨]:
+    - `E806 ntqsi_status=0 processes=220 get_process=220 sessions=s0:121,s2:99 create_time_zero=0` — **E806 [탐색] 기록**: 일반 권한 목록이 모든 프로세스의 세션·생성 시각을 줌(프로세스를 열지 않음).
+    - `E807 wts_total=220 with_sid=94 token_opens=94 sid_without_token=0 sid_kinds=OWN:94` — **E807 일치**.
+    - `E808 session=0 mine=False state=4 owner=!no_user`, `E808 session=2 mine=True state=0 owner=OWN,use=1` — **E808 일치**(일반 권한, 내 세션만 — 남의 세션은 이 PC에 없음).
+    - `E809 scm_err=0 running_services=120 service_pids=110 account_kinds=empty:9,system:111 pids_with_mixed_kinds=0` — **E809 [탐색] 기록**: 설정 조회 오류 0, 빈 시작 계정 9(사용자 서비스 인스턴스 — 사례 K6·U14), 한 PID에 종류가 섞인 것 0.
+    - `E810 event1_version=0..4 has_SessionID=True`(다섯 판 모두) — **E810 일치**.
+    - `E811 compared=95 mismatch=0` — **E811 일치**.
+    - `E812 session0=119 session0_service_pid=103 session0_not_service=16` — **E812 [탐색] 기록**: 세션 0의 서비스 아닌 16개는 세션 길에서 "모름"(D-U9 (가) — 검토자 실험 17개와 비슷).
+    - `left_tmp=False`.
+  - E813: **사용자 확인 대기**(관리자 PowerShell에서 `-LocalService` 실행 — ⑤ PC를 잠깐 바꿈: 예약 작업·임시 폴더, 끝에 지움).
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
