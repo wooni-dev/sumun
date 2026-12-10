@@ -157,9 +157,10 @@ if (Test-Path $exe) {
     }
     $hello = ($got.Count -gt 0 -and $got[0] -eq '{"sumun_collector":1}')
     $status = @($got | Where-Object { $_ -like '{"lost":*' })
-    $events = @($got | Where-Object { $_ -like '{"provider":*' })
+    $events = @($got | Where-Object { $_ -like '*"provider":*' -and $_ -notlike '{"sumun_collector"*' })
+    $netEvents = @($events | Where-Object { $_ -like '*"provider":"Microsoft-Windows-Kernel-Network"*' })
     $failed = @($got | Where-Object { $_ -like '{"collector_error"*' })
-    $lines.Add("E754 hello=$hello status_lines=$($status.Count) last_status=$(if ($status.Count) { $status[-1] } else { '-' }) event_lines=$($events.Count) start_failed=$($failed.Count) sessions_while_attached=$sessWhile")
+    $lines.Add("E754 hello=$hello status_lines=$($status.Count) last_status=$(if ($status.Count) { $status[-1] } else { '-' }) event_lines=$($events.Count) net_event_lines=$($netEvents.Count) start_failed=$($failed.Count) sessions_while_attached=$sessWhile")
     $cl.Dispose()
     Start-Sleep -Seconds 5
     $after = @(logman query -ets | Select-String -SimpleMatch 'sumun-collector-dbg-').Count
