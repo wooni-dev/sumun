@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-11(스물여덟 번째 세션): **[NET-3h] 시작** — `feat/NET-3h`(main f1e224f), 자율 진행(NET-3g 다음). 한 줄 보고: 목표 = 판정 층을 실제 Windows 정보로 수집기 ETW 원천에 붙여, 관리자 수집기가 실제 연결 줄을 그 계정 앱에 보냄 / 범위 = 새 `src/core/owner_win.rs`(프로세스 목록·세션 표·서비스 표·시각), `src/core/etw.rs`(Ctx에 Tracker·조회 스레드 `resolver`·놓침 신호, handle은 칸 거르기 전 data로 판정), `src/core/mod.rs`, `Cargo.toml`(windows-sys 기능 `Win32_System_RemoteDesktop`·`Wdk_System_SystemInformation`), 새 `test/net/net3h_owner_win.rs`·`test/net/net3h-static.test.ts`, 허용 수정 `test/net/net3c-collector.test.ts`(C24), 새 `scripts/probe/net3h-real.ps1`(관리자 — 사용자가 실행), 문서 / 하지 않을 것 = 수집기 권한 키우기, 설치(NET-5).
 - 2026-12-11(스물여덟 번째 세션): **[NET-3g] 끝** — e23e446(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id NET-3g`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. hook 막힘 1번(문서 커밋·브랜치 전환·병합을 한 명령에 — 규칙 D, 의도한 보수적 동작 — 나눠서 다시 함). NET 보고서 결정 항목에 더함: NET-3h 나눔(O28), 사례 다시 받지 않음(O92), 판정 대기 상한(64·4,096·2초)·시작으로 배운 계정은 다음 틱부터. 다음: **NET-3h**(Windows 연결 — 새 테스트 커밋 뒤 C24 "테스트 수정 허용", 관리자 실측).
 - 2026-12-11(스물여덟 번째 세션): **[NET-3g] 문서** — E814·E815·E816(1회차 1,044개 실패 0) 일치. 다음: 병합 → check-method → 병합 뒤 기록 → NET-3h(Windows 연결 — C24 "테스트 수정 허용"·관리자 실측 필요).
 - 2026-12-10(스물여덟 번째 세션): **[NET-3g] 시작** — `feat/NET-3g`(main 0d4e9ff), 자율 진행(NET-3d 다음). 한 줄 보고: 목표 = 계정 출처 판정 층(프로세스 → 세션 → 세션 사용자 SID, 세션 0 → 서비스 시작 계정)을 OS 없이 상태 기계로 / 범위 = 새 `src/core/owner.rs`(`Tracker`·`system_start_name`·`account_query`·`person_sid`·`parse_session`), `src/core/route.rs`(`Owners::forget`·`owner_at`·`clear` 더함), `src/core/mod.rs`(모듈 선언), 새 `test/net/net3g_owner.rs`, 문서 / 하지 않을 것 = Windows 조회·ETW 연결·C24 테스트 수정(NET-3h), 관리자 실행.
@@ -2963,6 +2964,23 @@
   - **E814 일치**(dd2510b, stub): `npm run test:red -- test/net/net3g_owner.rs` → 14개 모두 실패(last-run 2026-12-10T14:22:48.961Z), 분류 "단언 11·그 밖 패닉 3" — 그 밖 3(g9:263·g12:311·g13:340)은 메시지를 붙인 assert!라 분류기의 "assertion failed" 글자가 없을 뿐 모두 단언 [확인됨]. 방식 관찰 후보: 실행기 분류가 메시지 붙은 assert!를 "그 밖"으로 셈.
   - **E815 일치**(5d0f026): `npm test -- test/net/net3g_owner.rs test/net/net3b_route.rs test/net/net3b_decode.rs` → Rust 30개 실패 0(last-run 2026-12-10T14:28:41.143Z) [확인됨]. 구현 중 hook 막힘 1번: 파일 덧붙이기와 테스트 경로를 한 명령에 섞음 — 의도한 보수적 동작(둘로 나눔).
   - **E816 일치**(5d0f026, 1회차): 시작 전 여유 10,056MB. `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3g-1.log"` → 종료 0, last-run 2026-12-10T15:02:51.573Z full·total 1044·failed 0·bigTodo {}·Rust 372/372 [확인됨].
+### [NET-3h] 계획
+- 근거: 자율 진행(2026-11-22 사용자 결정 ①) — NET-3g 다음 단위. 결정 D-U5 (가)·D-U6 (가)·D-U13 (나)(NET-3d 계획에서 자율 승인).
+- 보안 사례(O59·O92): **다시 받지 않음** — 이 노드가 만드는 새 입력 경로(프로세스 목록·WTS 세션 정보·LookupAccountNameW·SCM)와 새 바깥 연결(도메인 PC의 DC)은 NET-3d에서 검토 에이전트가 **바로 이 구조를 대상으로** 공격한 것이고(net3d-cases U3·U8·U13·U19·U21, K1~K14), NET-3g 계획에서 이 노드에 배정됨. 그 밖의 새 공격면(새 권한·확인 창·창 명령)은 없음 [추측] — O59 문구("새 공격면을 만들지 않을 때만")와 다르게 판단했으므로 NET 보고서 결정 항목에 올림(O92).
+- 정할 것(설계, [추측]):
+  - 새 `src/core/owner_win.rs`(Windows): `now()`(GetSystemTimePreciseAsFileTime — ETW 머리와 같은 100ns 시스템 시각), `proc_snapshot()`(NtQuerySystemInformation 5 — 버퍼 다시 잡기 8번·64MiB 상한 U22), `session_table()`(WTSEnumerateSessionsW + WTSQuerySessionInformationW(WTSSessionInfo — 로그온 시각·이름·도메인) → `account_query` → LookupAccountNameW → (SID, 종류)), `service_table()`(EnumServicesStatusExW 256KiB·이어 받기 + QueryServiceConfigW). 조회 시각은 조회 **시작 전** `now()`(표가 그 뒤 상태).
+  - `src/core/etw.rs`: Ctx에 `Tracker`·받는 통로. 새 스레드 `resolver`가 100ms마다 공유된 `Want`를 보고 표를 조회해 통로로 보냄(D-U13 — 콜백은 OS를 부르지 않음). 상태 스레드가 놓친 수가 늘면 통로로 "놓침"(D-U3). handle은 칸 거르기 **전** data로 `Tracker::event`, 내보낼 때 `keep_fields`(SessionID는 앱으로 안 감 — U24). 계정 모름 수 = `Tracker::unknown`. ETW를 켠 **뒤** 처음 목록(D-U2).
+  - C24 기대 바꿈(O93 — NET-3d 계획에 원래 기대·이유): `test/net/net3c-collector.test.ts` C24 목록에서 `LookupAccountNameW`만 뺌(`LookupAccountSidW`는 그대로). 보안 assertion 좁힘 → 새 테스트 커밋 뒤 사용자 **"테스트 수정 허용"**, 따로 커밋(O72), 변이 확인(O86 — 좁힌 뒤에도 남은 이름(`LookupAccountSidW`)을 부르는 릴리스 판에서 실패), NET 보고서 결정 항목(O61).
+- 계약(테스트가 보는 것): `sumun::core::owner_win::{now, proc_snapshot, session_table, service_table}` — `proc_snapshot() -> Result<Vec<ProcFact>, u32>`, `session_table() -> Vec<SessionFact>`, `service_table() -> Vec<ServiceFact>`. 정적: `src/core/etw.rs`의 `owner_win::` 부르기는 `fn resolver` 안에만, `handle`에 `tracker.event(`.
+- 미확인 항목(O13): 변화 없음(세션 밖 — 다른 사용자 세션 실측).
+- 대기 파일(INFRA-19): NET-T의 P = `ui/net.js` 그대로.
+- 예상:
+  - E817: 새 테스트 red — stub(`owner_win` 함수는 빈 목록·Err, etw.rs 그대로)에서 `npm run test:red -- test/net/net3h_owner_win.rs`와 `npm run test:red -- test/net/net3h-static.test.ts` → 새 동작 테스트 전부 실패. 판정: 실패 수 = 테스트 수이고 컴파일·로드 오류 0이면 일치.
+  - E818: 구현 뒤 `npm test -- test/net/net3h_owner_win.rs test/net/net3h-static.test.ts test/net/net3g_owner.rs test/net/net3b_route.rs test/net/net3b_decode.rs test/net/net3b-collector.test.ts` → 전부 통과. 판정: 실패 0이면 일치.
+  - E819: 허용 수정 전(구현 뒤) `npm test -- test/net/net3c-collector.test.ts` → C24 하나만 실패(`LookupAccountNameW` ≥ 1), 허용 수정 뒤 같은 명령 → 전부 통과. 판정: 앞은 C24만 실패·뒤는 실패 0이면 일치.
+  - E820: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3h-<n>.log"` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번** 안에 끝까지 돈 1번이 실패 0이면 일치.
+  - E821: 실제 클라이언트(O31 — 관리자, 사용자가 실행 `scripts/probe/net3h-real.ps1`): 디버그 수집기 `--etw` + 식별 수준 클라이언트 + `curl.exe --noproxy * http://example.com` → 클라이언트가 받은 Kernel-Network 줄 중 curl PID 줄 ≥ 1, 받은 줄에 `SessionID` 칸 0, 정리(세션·프로세스 0). 판정: 셋 다면 일치(NET-6 E797 B의 앞 단계).
+- 실측 기록:
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
