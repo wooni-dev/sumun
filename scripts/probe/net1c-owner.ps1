@@ -110,7 +110,10 @@ Set-Content -Encoding utf8 (Join-Path $dir 'ls.ps1') $ls
 
 $outTxt = Join-Path $dir 'out.txt'
 try {
-  $act = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$dir\ls.ps1`" -Dir `"$dir`""
+  # 2회차(c0bc88a 뒤): 1회차에 powershell.exe를 바로 돌린 작업은 결과 0인데 out.txt가 없었다 → NET-1b처럼 cmd로 감싸 계정·PowerShell 출력·종료 코드를 남긴다
+  $runCmd = "@echo off`r`nwhoami > `"$dir\who.txt`" 2>&1`r`npowershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$dir\ls.ps1`" -Dir `"$dir`" > `"$dir\ps-out.txt`" 2>&1`r`necho exit=%errorlevel%>> `"$dir\ps-out.txt`"`r`n"
+  Set-Content -Encoding ascii (Join-Path $dir 'run.cmd') $runCmd
+  $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument "/c `"$dir\run.cmd`""
   $pr = New-ScheduledTaskPrincipal -UserId 'NT AUTHORITY\LOCALSERVICE' -LogonType ServiceAccount
   Register-ScheduledTask -TaskName $task -Action $act -Principal $pr -Force | Out-Null
   Start-ScheduledTask -TaskName $task
@@ -124,7 +127,17 @@ try {
     Start-Sleep -Milliseconds 500
   }
   $info = Get-ScheduledTaskInfo -TaskName $task
-  $lines.Add("task_last_result=$($info.LastTaskResult)")
+  $lines.Add("task_last_result=$($info.LastTaskResult) ran=$($info.LastRunTime -gt (Get-Date).AddMinutes(-10))")
+  # 계정 이름(서비스 계정 — 사용자 이름 아님)과 PowerShell 출력 앞 8줄(사용자 이름은 가림 — N40)
+  $who = Join-Path $dir 'who.txt'
+  $lines.Add("run_account=" + $(if (Test-Path $who) { ((Get-Content $who) -join ' ').Trim() } else { '(who.txt 없음)' }))
+  $psOut = Join-Path $dir 'ps-out.txt'
+  if (Test-Path $psOut) {
+    Get-Content $psOut | Where-Object { $_.Trim() } | Select-Object -First 8 | ForEach-Object {
+      $t = $_ -replace [regex]::Escape($env:USERNAME), '<user>' -replace [regex]::Escape($userSid), '<sid>'
+      $lines.Add("ps_out: " + $t.Substring(0, [Math]::Min(200, $t.Length)))
+    }
+  } else { $lines.Add("ps_out: (ps-out.txt 없음)") }
   if (Test-Path $outTxt) { Get-Content $outTxt | ForEach-Object { $lines.Add($_) } } else { $lines.Add("E752 out.txt 없음 — 작업이 스크립트를 돌리지 못함") }
 } finally {
   Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
