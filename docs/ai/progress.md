@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-10(스물일곱 번째 세션): **[NET-1c] 끝** — 8f628e2(문서 커밋), 병합 c670edd. `node scripts/check-method.mjs --id NET-1c`(병합 직후) → ✅ 10개, ➖ merge-record, ❌ test-first 1(실측만 하는 노드 — NET-0·NET-1·NET-1b·INFRA-38과 같은 모양, 방식 관찰 후보 그대로), ❌ predictions-measured 1(실측 기록을 계획 절 밖 `### [NET-1c] 실측 기록` 제목 아래 적음 — 이 커밋에서 계획 절 안 `- 실측 기록…` 줄로 바꿈, 결과는 아래 다시 검사) [확인됨]. 방식 관찰 후보: 실측 기록 자리를 새 제목으로 열지 않기, 진단 스크립트 "실행됨" 판정(LastRunTime만 봄). NET 보고서 결정 항목에 더함: 계정 출처 선택(세션 번호 추천), E797 B를 NET-3d 뒤로, 실측 Kernel-Process SID 확장 데이터 못 잼(NET-3d). 다음: **NET-3d**(계정 출처 연결 — 세션 번호 길 조사·실측부터).
 - 2026-12-10(스물일곱 번째 세션): **[NET-1c] 문서** — 사용자 "설정 수정 허용"(2026-12-10) → main 따라잡기 e64a53f, 관리자 실측 3회(1·2회차는 배터리라 예약 작업이 Queued — 진단 b5323d3로 찾음, 4d738b6에서 고침). E752·E753 [탐색] 기록(LOCAL SERVICE는 사용자 계정을 읽지 못함·커널 로거 거부), E754·E755 일치. 다음: 병합 → check-method → 병합 뒤 기록 → NET-3d(계정 출처 — 세션 번호 길 추천).
 - 2026-12-10(스물일곱 번째 세션): **[NET-6b] 끝** — 73779a7(문서 커밋), 병합 4f14a09. `node scripts/check-method.mjs --id NET-6b`(병합 직후) → ✅ 10개, ⚠ 허용됨 test-edits(44f8388 허용 기록 안 — O88), ➖ merge-record(이 커밋에서 ✅), ❌ test-first 1 [확인됨]: 첫 커밋이 계획 보정 기록 1df78b9(docs/만 — 회귀 첫 판 실패 진단 뒤, 테스트 커밋 85d99ce 전). 테스트 커밋 전에 계획을 고친 기록이 docs 커밋으로 끼면 생기는 모양 → 방식 관찰 후보(계획 보정은 계획 커밋 모양 `[ID] 계획: …`으로 쓸지). NET 보고서 결정 항목에 더함: 사례 다시 받지 않음(O92), 사례 입력·기대 바꿈 넷(V5·V11·V6·V10), V26 반영 2초, v22 넓힘(44f8388), 앱 자신의 줄 이름 "(pid N)"(E805). 다음: 목적 나무의 다음 ⬜(NET-5 설치는 관리자·UAC — 사용자 확인). 사용자 확인 대기: E787(NET-4d) 남은 2번, NET-5 설치, NET-1c 관리자 실측(E797 B 포함), hook 오탐(INFRA-26 `= Get-Process claude`), NET-6·NET-6b 결정 사후 검토, 앞 세션 목록.
 - 2026-12-10(스물일곱 번째 세션): **[NET-6b] 문서** — 사용자 "테스트 수정 허용" → 44f8388(v22 relay·progs 넓힘), E800 일치, E804 일치(1회차 1,030개 실패 0). NET-6b.md·map.md·목적 나무 ✅. 다음: 병합 → check-method → 병합 뒤 기록.
@@ -2446,7 +2447,7 @@
   - E753 [탐색]: LOCAL SERVICE의 `logman start "NT Kernel Logger" … (process)` 종료 코드, 켜지면 tracerpt CSV의 Process Start·DCStart 줄 사용자 SID 칸 종류.
   - E754: 디버그 수집기 `--etw`(관리자)에 식별 수준 클라이언트 → `hello=True`, `status_lines`≥1, `start_failed=0`, `sessions_while_attached=1`, 떠난 뒤 5초 `sessions_5s_after_client_left=0`, `collector_alive=True`. 판정: 여섯 다면 일치.
   - E755: `task_left=False`, `sumun_sessions_left=0`, `kernel_logger_running`이 시작 전과 같음(`premise kernel_logger_running_before`), `dir_left=False`. 판정: 넷 다면 일치.
-### [NET-1c] 실측 기록
+- 실측 기록(2026-12-10, 스물일곱 번째 세션 — 병합 뒤 기록에서 제목 줄을 이 줄로 바꿈: check-method가 계획 절 안의 `- 실측` 줄 뒤를 봄):
 - 2026-12-10(스물일곱 번째 세션): 사용자 "설정 수정 허용"(2026-12-10) → main 따라잡기 e64a53f(장치 파일 scripts/check-method.mjs를 main 판으로), `cargo build --bin sumun-collector`. 실행 전 스크립트 결함 c0bc88a(사건 줄이 `{"data":…`로 시작 — 키 정렬, 재생 수집기로 [확인됨]) 고침 + net_event_lines 칸.
 - **1회차**(c0bc88a, 사용자 관리자 PowerShell `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net1c-owner.ps1`, 결과 파일 2026-12-10T12:16:38Z — 읽고 지움) [확인됨]:
   - `premise kernel_logger_running_before=False`, `task_last_result=0`, `E752 out.txt 없음 — 작업이 스크립트를 돌리지 못함`(E753 줄도 없음)
