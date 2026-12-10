@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-11(스물여덟 번째 세션): **[NET-3g] 문서** — E814·E815·E816(1회차 1,044개 실패 0) 일치. 다음: 병합 → check-method → 병합 뒤 기록 → NET-3h(Windows 연결 — C24 "테스트 수정 허용"·관리자 실측 필요).
 - 2026-12-10(스물여덟 번째 세션): **[NET-3g] 시작** — `feat/NET-3g`(main 0d4e9ff), 자율 진행(NET-3d 다음). 한 줄 보고: 목표 = 계정 출처 판정 층(프로세스 → 세션 → 세션 사용자 SID, 세션 0 → 서비스 시작 계정)을 OS 없이 상태 기계로 / 범위 = 새 `src/core/owner.rs`(`Tracker`·`system_start_name`·`account_query`·`person_sid`·`parse_session`), `src/core/route.rs`(`Owners::forget`·`owner_at`·`clear` 더함), `src/core/mod.rs`(모듈 선언), 새 `test/net/net3g_owner.rs`, 문서 / 하지 않을 것 = Windows 조회·ETW 연결·C24 테스트 수정(NET-3h), 관리자 실행.
 - 2026-12-10(스물여덟 번째 세션): **[NET-3d] 끝** — 50b3d79(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id NET-3d`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ test-first 1(실측만 하는 노드 — NET-0·NET-1·NET-1b·NET-1c·INFRA-38과 같은 모양, 방식 관찰 후보 그대로) [확인됨]. NET 보고서 결정 항목에 더함: NET-3g 나눔(O28), D-U1~D-U13 자율 승인, B2 ①·C24 기대 바꿈(O93), 다른 사용자 세션 조회 못 잼(빠른 사용자 전환), 방식 관찰 후보: 사용자에게 준 관리자 확인 명령이 틀림(`IsInRole('Administrator')` 글자 꼴), 실측 스크립트 BOM(한글 안내). 다음: **NET-3g 계정 출처 연결**(계획 — 사례 재사용 판단 O59, C24 "테스트 수정 허용" 필요).
 - 2026-12-10(스물여덟 번째 세션): **[NET-3d] 문서** — E813 [탐색] 기록(사용자 관리자 실행 — LOCAL SERVICE가 사용자 세션의 주인 SID·프로세스 목록·서비스 시작 계정을 모두 얻음). 다음: 병합 → check-method → 병합 뒤 기록 → NET-3g 계획(구조 그대로).
@@ -2958,6 +2959,9 @@
   - E816: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3g-<n>.log"` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번** 안에 끝까지 돈 1번이 실패 0이면 일치(메모리 부족 중단은 환경 실패).
   - 실제 클라이언트(O31): 이 노드는 앱·수집기에 붙지 않는 판정 층이라 없음 — NET-3h에서 관리자 실측(보고서 결정 항목, O52).
 - 실측 기록:
+  - **E814 일치**(dd2510b, stub): `npm run test:red -- test/net/net3g_owner.rs` → 14개 모두 실패(last-run 2026-12-10T14:22:48.961Z), 분류 "단언 11·그 밖 패닉 3" — 그 밖 3(g9:263·g12:311·g13:340)은 메시지를 붙인 assert!라 분류기의 "assertion failed" 글자가 없을 뿐 모두 단언 [확인됨]. 방식 관찰 후보: 실행기 분류가 메시지 붙은 assert!를 "그 밖"으로 셈.
+  - **E815 일치**(5d0f026): `npm test -- test/net/net3g_owner.rs test/net/net3b_route.rs test/net/net3b_decode.rs` → Rust 30개 실패 0(last-run 2026-12-10T14:28:41.143Z) [확인됨]. 구현 중 hook 막힘 1번: 파일 덧붙이기와 테스트 경로를 한 명령에 섞음 — 의도한 보수적 동작(둘로 나눔).
+  - **E816 일치**(5d0f026, 1회차): 시작 전 여유 10,056MB. `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3g-1.log"` → 종료 0, last-run 2026-12-10T15:02:51.573Z full·total 1044·failed 0·bigTodo {}·Rust 372/372 [확인됨].
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
