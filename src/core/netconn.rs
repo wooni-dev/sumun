@@ -79,6 +79,8 @@ pub struct ConnRow {
     pub name: Option<String>,
     pub sent: u64,
     pub recv: u64,
+    /// [NET-6] 바뀜 번호: 줄이 생기거나 크기가 바뀔 때마다 표 전체에서 새 번호(창이 바뀐 줄만 이어 받게 — D-V1)
+    pub rev: u64,
 }
 
 impl ConnRow {
@@ -137,7 +139,9 @@ pub struct Table {
     by_key: HashMap<Key, u64>,
     rows: BTreeMap<u64, (Key, ConnRow)>,
     next_id: u64,
-    progs: HashMap<String, (ProgSummary, u64)>,
+    next_rev: u64,
+    // 프로그램 합계 → (합계, 마지막으로 쓴 차례(지울 때), rev(마지막으로 바꾼 줄 변경의 rev — NET-6b))
+    progs: HashMap<String, (ProgSummary, u64, u64)>,
     prog_seq: u64,
     dropped: u64,
     evicted: u64,
@@ -157,6 +161,7 @@ impl Table {
             by_key: HashMap::new(),
             rows: BTreeMap::new(),
             next_id: 1,
+            next_rev: 1,
             progs: HashMap::new(),
             prog_seq: 0,
             dropped: 0,
@@ -183,12 +188,43 @@ impl Table {
         self.rows.values().map(|(_, r)| r.clone()).collect()
     }
 
+    /// [NET-6] rev가 after보다 큰 줄을 rev 차례로, `keep(줄)`이 false를 돌려주면 거기서 멈춘다(창 명령의 줄 수·바이트 상한 — D-V1)
+    pub fn changed_since(&self, after: u64, mut keep: impl FnMut(&ConnRow) -> bool) -> Vec<ConnRow> {
+        let mut hit: Vec<&ConnRow> = self.rows.values().map(|(_, r)| r).filter(|r| r.rev > after).collect();
+        hit.sort_unstable_by_key(|r| r.rev);
+        let mut out = Vec::new();
+        for r in hit {
+            if !keep(r) {
+                break;
+            }
+            out.push(r.clone());
+        }
+        out
+    }
+
     pub fn programs(&self) -> Vec<ProgSummary> {
-        self.progs.values().map(|(p, _)| p.clone()).collect()
+        self.progs.values().map(|(p, _, _)| p.clone()).collect()
+    }
+
+    /// [NET-6b] rev가 (lo, hi] 안인 프로그램 합계를 rev 차례로(D-V7). 합계의 rev는 그 합계를 마지막으로 바꾼 줄 변경의 rev와 같은 번호라,
+    /// 창이 줄의 rev로 이어 받으면 합계도 빠짐없이 받는다 — 그 줄이 밀려나 없어져도(V12)
+    pub fn programs_between(&self, lo: u64, hi: u64) -> Vec<(u64, ProgSummary)> {
+        let mut out: Vec<(u64, ProgSummary)> = self.progs.values().filter(|(_, _, r)| *r > lo && *r <= hi).map(|(p, _, r)| (*r, p.clone())).collect();
+        out.sort_unstable_by_key(|(r, _)| *r);
+        out
     }
 
     pub fn dropped(&self) -> u64 {
         self.dropped
+    }
+
+    /// 줄 수(복제하지 않음 — NET-4b B12)
+    pub fn len(&self) -> usize {
+        self.rows.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
     }
 
     pub fn evicted(&self) -> u64 {
@@ -248,16 +284,28 @@ impl Table {
             Dir::Recv => (0, size),
         };
         let mut prog_key = String::new();
+        let mut new_rev = None;
         if let Some((_, row)) = self.rows.get_mut(&id) {
+            let (s0, r0) = (row.sent, row.recv);
             row.sent = row.sent.saturating_add(sent);
             row.recv = row.recv.saturating_add(recv);
+            if (row.sent, row.recv) != (s0, r0) {
+                row.rev = self.next_rev;
+                self.next_rev += 1;
+                new_rev = Some(row.rev);
+            }
             prog_key = summary_key(&row.prog, &row.path);
         }
         self.prog_seq += 1;
-        if let Some((p, seq)) = self.progs.get_mut(&prog_key) {
+        if let Some((p, seq, rev)) = self.progs.get_mut(&prog_key) {
+            let (s0, r0) = (p.sent, p.recv);
             p.sent = p.sent.saturating_add(sent);
             p.recv = p.recv.saturating_add(recv);
             *seq = self.prog_seq;
+            // 합계가 실제로 바뀌었을 때만 줄과 같은 rev로(포화로 그대로면 다시 보내지 않음)
+            if let (Some(r), true) = (new_rev, (p.sent, p.recv) != (s0, r0)) {
+                *rev = r;
+            }
         }
         true
     }
@@ -272,7 +320,9 @@ impl Table {
         let name = self.dns.get(&(key.pid, key.addr)).map(|(n, _)| n.clone());
         let id = self.next_id;
         self.next_id += 1;
-        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0 };
+        let rev = self.next_rev;
+        self.next_rev += 1;
+        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev };
         self.by_key.insert(key.clone(), id);
         self.rows.insert(id, (key, row));
         while self.rows.len() > self.limits.max_conns.max(1) {
@@ -285,11 +335,12 @@ impl Table {
         let sk = summary_key(&prog, &path);
         self.prog_seq += 1;
         let seq = self.prog_seq;
-        let entry = self.progs.entry(sk.clone()).or_insert_with(|| (ProgSummary { prog, path, sent: 0, recv: 0, conns: 0 }, seq));
+        let entry = self.progs.entry(sk.clone()).or_insert_with(|| (ProgSummary { prog, path, sent: 0, recv: 0, conns: 0 }, seq, rev));
         entry.0.conns = entry.0.conns.saturating_add(1);
         entry.1 = seq;
+        entry.2 = rev;
         while self.progs.len() > self.limits.max_progs.max(1) {
-            let oldest = self.progs.iter().filter(|(k, _)| **k != sk).min_by_key(|(_, (_, s))| *s).map(|(k, _)| k.clone());
+            let oldest = self.progs.iter().filter(|(k, _)| **k != sk).min_by_key(|(_, (_, s, _))| *s).map(|(k, _)| k.clone());
             match oldest {
                 Some(k) => {
                     self.progs.remove(&k);

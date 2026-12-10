@@ -14,17 +14,18 @@ const read = (f) => (fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.jo
 const srcFiles = () => fs.globSync('src/**/*.rs', { cwd: ROOT }).map((f) => f.replaceAll('\\', '/'));
 // 주석 줄은 보지 않는다
 const code = (t) => t.split('\n').filter((l) => !l.trim().startsWith('//')).join('\n');
-const MAIN = ['allow-proxy-state', 'allow-flows-since', 'allow-set-paused', 'allow-paused', 'allow-flow-detail'];
+// [NET-4b] main에 allow-collector-state를 더함(net4b-cases D-B1 — widget은 그대로, 2026-12-01 사용자 "테스트 수정 허용")
+const MAIN = ['allow-proxy-state', 'allow-flows-since', 'allow-set-paused', 'allow-paused', 'allow-flow-detail', 'allow-collector-state', 'allow-conns-since'];
 const WIDGET = ['allow-proxy-state', 'allow-flows-since', 'allow-paused', 'allow-set-paused'];
 const sorted = (a) => [...a].sort();
 
-test('WK1·WK2: capability 파일은 main·widget 둘, 창 이름 글자 그대로, 위젯 권한은 정확히 넷(core: 없음), main 다섯 그대로', () => {
+test('WK1·WK2: capability 파일은 main·widget 둘, 창 이름 글자 그대로, 위젯 권한은 정확히 넷(core: 없음), main 일곱(NET-6 conns_since 더함)', () => {
   const files = fs.globSync('capabilities/**/*', { cwd: ROOT, withFileTypes: true }).filter((d) => d.isFile()).map((d) => path.relative(path.join(ROOT, 'capabilities'), path.join(d.parentPath, d.name)).replaceAll('\\', '/'));
   assert.deepEqual(sorted(files), ['default.json', 'widget.json'], `capabilities 파일 목록: ${JSON.stringify(files)}`);
   const main = JSON.parse(read('capabilities/default.json'));
   const widget = JSON.parse(read('capabilities/widget.json') || '{}');
   assert.deepEqual(main.windows, ['main'], 'main capability 창 이름');
-  assert.deepEqual(sorted(main.permissions), sorted(MAIN), 'main 권한 다섯 그대로');
+  assert.deepEqual(sorted(main.permissions), sorted(MAIN), 'main 권한 일곱(NET-6 conns_since 더함)');
   assert.deepEqual(widget.windows, ['widget'], '위젯 capability 창 이름(글자 그대로)');
   assert.deepEqual(sorted(widget.permissions ?? []), sorted(WIDGET), '위젯 권한 = 명령 넷');
   for (const [name, c] of [['default', main], ['widget', widget]]) {

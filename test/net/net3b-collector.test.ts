@@ -71,7 +71,8 @@ async function connectWithin(pipe, ms) {
 }
 
 test('E1 일반 권한 --etw: 판 줄 뒤 "시작 못함" 고정 줄, 수집기는 살아 있고 다음 앱에게 다시 시도', async () => {
-  const groups = spawnSync('whoami.exe', ['/groups'], { encoding: 'utf8' }).stdout ?? '';
+  const whoami = path.join(process.env.SystemRoot ?? String.raw`C:\Windows`, 'System32', 'whoami.exe'); // Git Bash의 whoami가 잡히지 않게
+  const groups = spawnSync(whoami, ['/groups'], { encoding: 'utf8' }).stdout ?? '';
   assert.ok(groups.includes('S-1-16-8192') && !groups.includes('S-1-16-12288'), '전제: 일반 권한(Medium)에서 실행 — 관리자면 실제 세션이 열림');
   const pipe = pipeName('e1');
   const col = startCollector(['--etw', `--pipe=${pipe}`]);

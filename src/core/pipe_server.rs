@@ -164,8 +164,8 @@ fn client_sid(p: &Pipe) -> Option<String> {
     }
 }
 
-fn security() -> Result<Sd, String> {
-    let w = wide(&pipe_sddl()?);
+fn security(sddl: &str) -> Result<Sd, String> {
+    let w = wide(sddl);
     let mut sd: PSECURITY_DESCRIPTOR = std::ptr::null_mut();
     if unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(w.as_ptr(), SDDL_REVISION_1, &mut sd, std::ptr::null_mut()) } == 0 {
         return Err(format!("보안 설명자 만들기 실패 {}", unsafe { GetLastError() }));
@@ -303,9 +303,15 @@ fn writer(p: Pipe, client: Client) {
     unsafe { CloseHandle(p.0) };
 }
 
-/// `name`으로 파이프를 열어 `hub`의 클라이언트에 내보낸다. 돌아오기 전에 첫 인스턴스(되면 기다리는 인스턴스 둘 모두)를 만들어 본다
+/// `name`으로 파이프를 열어 `hub`의 클라이언트에 내보낸다. 돌아오기 전에 첫 인스턴스(되면 기다리는 인스턴스 둘 모두)를 만들어 본다.
+/// 보안 설명자는 이 프로세스 계정 기준(`pipe_sddl` — 디버그·시험)
 pub fn serve(name: &str, hub: Hub, retry: Duration) -> Result<Server, String> {
-    let sd = security()?;
+    serve_sddl(name, hub, retry, &pipe_sddl()?)
+}
+
+/// [NET-3c] `serve`와 같되 보안 설명자를 받는다(서비스 — `service::service_pipe_sddl`)
+pub fn serve_sddl(name: &str, hub: Hub, retry: Duration, sddl: &str) -> Result<Server, String> {
+    let sd = security(sddl)?;
     let wname = wide(name);
     let mut first = Vec::new();
     if let Ok(p) = create(&wname, &sd, true) {

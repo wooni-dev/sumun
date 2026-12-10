@@ -11,15 +11,16 @@ const BTN = 'button[data-action="pause"]';
 
 // V1: 창이 부를 수 있는 명령의 집합이 정확히 정한 것뿐(core:default 같은 넓은 묶음 없음)
 // [APP-1] flow_detail(상세 — app-cases.md X1)을 더함(2026-11-16 사용자 "테스트 수정 허용"). 정확히 같음은 그대로
-test('V1: capability permissions와 build.rs 명령 목록이 정확히 proxy_state·flows_since·set_paused·paused·flow_detail', () => {
+// [NET-4b] collector_state(수집기 상태 — net4b-cases D-B1, main만)를 더함(2026-12-01 사용자 "테스트 수정 허용"). 정확히 같음은 그대로
+test('V1: capability permissions와 build.rs 명령 목록이 정확히 proxy_state·flows_since·set_paused·paused·flow_detail·collector_state·conns_since', () => {
   const cap = JSON.parse(fs.readFileSync(path.join(ROOT, 'capabilities', 'default.json'), 'utf8'));
-  assert.deepEqual([...cap.permissions].sort(), ['allow-flow-detail', 'allow-flows-since', 'allow-paused', 'allow-proxy-state', 'allow-set-paused']);
+  assert.deepEqual([...cap.permissions].sort(), ['allow-collector-state', 'allow-conns-since', 'allow-flow-detail', 'allow-flows-since', 'allow-paused', 'allow-proxy-state', 'allow-set-paused']);
   assert.deepEqual(cap.windows, ['main']);
   const src = fs.readFileSync(path.join(ROOT, 'build.rs'), 'utf8');
   const m = src.match(/\.commands\(&\[([^\]]*)\]\)/);
   assert.ok(m, 'build.rs에 명령 목록이 있음');
   const cmds = [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]).sort();
-  assert.deepEqual(cmds, ['flow_detail', 'flows_since', 'paused', 'proxy_state', 'set_paused']);
+  assert.deepEqual(cmds, ['collector_state', 'conns_since', 'flow_detail', 'flows_since', 'paused', 'proxy_state', 'set_paused']);
   const conf = JSON.parse(fs.readFileSync(path.join(ROOT, 'tauri.conf.json'), 'utf8'));
   assert.equal(conf.app.withGlobalTauri, false, 'withGlobalTauri 꺼짐 그대로');
   assert.match(conf.app.security.csp, /script-src 'self';/, 'CSP 그대로');

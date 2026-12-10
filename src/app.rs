@@ -1,5 +1,6 @@
 //! [CORE-1] Tauri 창: 프록시 상태와 기록을 보여 준다.
 //! 창이 부를 수 있는 명령은 proxy_state·flows_since·set_paused·paused뿐이다(build.rs 목록 + capabilities/default.json, R3·V1).
+//! [APP-1] flow_detail, [NET-4b] collector_state(main만 — D-B1), [NET-6] conns_since(main만 — net6-cases V1)를 더했다.
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
@@ -9,8 +10,10 @@ use sumun::core::allow::Settings;
 use sumun::core::dest::Net;
 use sumun::core::filter::Filter;
 use sumun::core::flow::{Flow, FlowLog, WINDOW_BYTES, WINDOW_ROWS};
+use sumun::core::net_client_win::WinOs;
+use sumun::core::net_link::{ConnPage, ConnQuery, NetLink};
 use sumun::core::view::{view, view_decoded, DetailView};
-use sumun::core::{guard, listen, port, relay, sysproxy, webview_env, widget};
+use sumun::core::{guard, listen, net_client, net_client_win, port, relay, sysproxy, webview_env, widget};
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -27,6 +30,8 @@ struct AppState {
     stale: bool,
     // [PKG-7] 시스템 프록시가 가리키는 이 PC 포트를 sumun이 아닌 프로그램이 받음(F4)
     foreign: bool,
+    // [NET-4b] 수집기 상태와 받은 연결 줄(실행 스레드가 채움)
+    net: NetLink,
 }
 
 // [PKG-2] 웹뷰 폴더: 설정과 같은 기준 `<LOCALAPPDATA>\sumun\webview`(F5·K36). 기준이 이상하면 Tauri 기본(app_local_data_dir).
@@ -122,6 +127,20 @@ fn flows_since(after: u64, filter: Option<FilterArgs>, st: tauri::State<'_, AppS
 fn flow_detail(id: u64, decode: Option<bool>, st: tauri::State<'_, AppState>) -> Option<DetailView> {
     let d = st.log.detail(id)?;
     Some(if decode == Some(true) { view_decoded(&d) } else { view(&d) })
+}
+
+// [NET-4b] 수집기 상태(D-B1 — main 창만). 고정 문구와 숫자만(B10 — 서버 글자·오류 번호 없음), 인자 없음(B11).
+// 줄을 복제하지 않고 수만 센다(B12). 줄 내용은 NET-6
+#[tauri::command]
+fn collector_state(st: tauri::State<'_, AppState>) -> String {
+    st.net.status()
+}
+
+// [NET-6] 연결 칸(main 창만 — net6-cases V1·V2). 인자는 정해진 칸 하나(ConnQuery — 모르는 칸 거부, V3·N35),
+// 보관 층을 읽기만 한다(수집기로 가는 길 없음). 한 번에 500줄·약 4MiB, 창은 받은 줄의 가장 큰 rev로 이어 받는다(D-V1)
+#[tauri::command]
+fn conns_since(q: ConnQuery, st: tauri::State<'_, AppState>) -> ConnPage {
+    st.net.page(q.after)
 }
 
 // 앱 자신의 화면(http://tauri.localhost/…)만 허용한다(R4 — 외부 페이지 이동 차단)
@@ -260,12 +279,28 @@ pub fn run() {
     let asked = port::port_from_args(&args).ok().or(tray_port);
     let foreign = sysproxy::foreign_port(&sp, asked, &crate::app_single::port_owners_sumun).is_some();
 
+    // [NET-4b] 수집기 클라이언트(D7·D8): 창·트레이보다 먼저 실행 스레드로 띄운다(시작을 늦추지 않음 — B14).
+    // 같은 포트 두 번째 실행·릴리스 시작 거부는 위에서 이미 끝났다(L12). 기록 멈춤은 HTTP 기록과 같은 깃발(D-B3)
+    let net = {
+        let l = log.clone();
+        NetLink::new(move || l.paused())
+    };
+    // 시험 이름은 디버그 빌드에서만 읽는다 — 릴리스에는 환경 변수 이름 글자도 남지 않는다(B6·D-B9)
+    #[cfg(debug_assertions)]
+    let test_pipe = std::env::var_os(net_client::TEST_PIPE_ENV);
+    #[cfg(not(debug_assertions))]
+    let test_pipe: Option<std::ffi::OsString> = None;
+    let target = net_client::target(cfg!(debug_assertions), test_pipe.as_deref());
+    let expected = net_client_win::expected_collector().unwrap_or_default();
+    // 종료 때 실행 스레드를 기다리지 않는다(B23) — 프로세스가 끝나면 함께 끝난다
+    let _client = net_client_win::spawn(target, expected, Box::new(WinOs), Box::new(net.clone()));
+
     // [WID-2] 트레이가 같은 기록을 본다(멈춤·건수)
     let tray_log = log.clone();
     let on = state.starts_with("켜짐");
     let result = tauri::Builder::default()
-        .manage(AppState { log, state, remote_debug, data_folder: risk.data_folder, held, stale, foreign })
-        .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail])
+        .manage(AppState { log, state, remote_debug, data_folder: risk.data_folder, held, stale, foreign, net })
+        .invoke_handler(tauri::generate_handler![proxy_state, flows_since, set_paused, paused, flow_detail, collector_state, conns_since])
         .setup(move |app| {
             // 두 겹: on_navigation은 창이 바깥 페이지로 바뀌지 않게, block_outside_requests는 요청 머리가 나가지 않게(WID-1 WD1)
             // [WID-3] 위젯은 main 화면을 다 읽은 뒤에 한 번 만든다 — 시험 도구가 첫 창(main)에 붙을 여유(progress "[WID-3] 계획" 추가 실측).
