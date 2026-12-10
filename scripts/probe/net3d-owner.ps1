@@ -115,10 +115,19 @@ public static class N3d {
     var d = new Dictionary<uint, List<string>>(); count = -1;
     IntPtr scm = OpenSCManagerW(null, null, 0x0004 | 0x0001);
     if (scm == IntPtr.Zero) { LastErr = Marshal.GetLastWin32Error(); return d; }
-    int need, n, resume = 0; IntPtr buf = Marshal.AllocHGlobal(1 << 20);
-    if (!EnumServicesStatusExW(scm, 0, 0x30, 1, buf, 1 << 20, out need, out n, ref resume, null)) { LastErr = Marshal.GetLastWin32Error(); Marshal.FreeHGlobal(buf); CloseServiceHandle(scm); return d; }
-    count = n; int sz = IntPtr.Size == 8 ? 56 : 44; int pidOff = IntPtr.Size == 8 ? 16 + 28 : 8 + 28;
+    // 1차 판(078260b)은 버퍼 1MiB를 줘 1783(RPC_X_BAD_STUB_DATA) — 문서상 상한 256KiB, 넘치면 resume으로 이어 받음(234)
+    int need, n, resume = 0; const int CB = 256 * 1024; IntPtr buf = Marshal.AllocHGlobal(CB);
+    int sz = IntPtr.Size == 8 ? 56 : 44; int pidOff = IntPtr.Size == 8 ? 16 + 28 : 8 + 28;
     IntPtr cfg = Marshal.AllocHGlobal(8192);
+    count = 0;
+    while (true) {
+    bool more = false;
+    if (!EnumServicesStatusExW(scm, 0, 0x30, 1, buf, CB, out need, out n, ref resume, null)) {
+      int err = Marshal.GetLastWin32Error();
+      if (err != 234) { LastErr = err; count = -1; break; }
+      more = true;
+    }
+    count += n;
     for (int i = 0; i < n; i++) {
       IntPtr e = new IntPtr(buf.ToInt64() + (long)i * sz);
       string name = Marshal.PtrToStringUni(Marshal.ReadIntPtr(e, 0));
@@ -135,6 +144,8 @@ public static class N3d {
       }
       if (!d.ContainsKey(pid)) d[pid] = new List<string>();
       d[pid].Add(acct);
+    }
+    if (!more) break;
     }
     Marshal.FreeHGlobal(cfg); Marshal.FreeHGlobal(buf); CloseServiceHandle(scm);
     return d;
