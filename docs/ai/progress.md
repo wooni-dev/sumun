@@ -2445,6 +2445,16 @@
   - E753 [탐색]: LOCAL SERVICE의 `logman start "NT Kernel Logger" … (process)` 종료 코드, 켜지면 tracerpt CSV의 Process Start·DCStart 줄 사용자 SID 칸 종류.
   - E754: 디버그 수집기 `--etw`(관리자)에 식별 수준 클라이언트 → `hello=True`, `status_lines`≥1, `start_failed=0`, `sessions_while_attached=1`, 떠난 뒤 5초 `sessions_5s_after_client_left=0`, `collector_alive=True`. 판정: 여섯 다면 일치.
   - E755: `task_left=False`, `sumun_sessions_left=0`, `kernel_logger_running`이 시작 전과 같음(`premise kernel_logger_running_before`), `dir_left=False`. 판정: 넷 다면 일치.
+### [NET-1c] 실측 기록
+- 2026-12-10(스물일곱 번째 세션): 사용자 "설정 수정 허용"(2026-12-10) → main 따라잡기 e64a53f(장치 파일 scripts/check-method.mjs를 main 판으로), `cargo build --bin sumun-collector`. 실행 전 스크립트 결함 c0bc88a(사건 줄이 `{"data":…`로 시작 — 키 정렬, 재생 수집기로 [확인됨]) 고침 + net_event_lines 칸.
+- **1회차**(c0bc88a, 사용자 관리자 PowerShell `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net1c-owner.ps1`, 결과 파일 2026-12-10T12:16:38Z — 읽고 지움) [확인됨]:
+  - `premise kernel_logger_running_before=False`, `task_last_result=0`, `E752 out.txt 없음 — 작업이 스크립트를 돌리지 못함`(E753 줄도 없음)
+  - `E754 hello=True status_lines=4 last_status={"lost":0,"unowned":33} event_lines=0 net_event_lines=0 start_failed=0 sessions_while_attached=1`, `E754 sessions_5s_after_client_left=0 collector_alive=True`
+  - `E755 task_left=False sumun_sessions_left=0 kernel_logger_running=False dir_left=False`
+  - **E754 일치**(여섯 다), **E755 일치**(넷 다 — 커널 로거 시작 전과 같이 꺼짐).
+  - E752·E753 [탐색]: 기록 못 함(LOCAL SERVICE 작업이 결과 0인데 out.txt 없음) → 081cad1로 cmd 감싸기·계정·PowerShell 출력 수집 뒤 2회차(사용자 확인 대기).
+  - 해석 [확인됨: 코드] — event_lines 0·unowned 33: 수집기는 사건마다 주인 계정을 `Owners::route`(src/core/route.rs)로 찾고 못 찾으면 보내지 않고 셈만 한다. `Owners::learn`을 부르는 곳이 src에 없다(계정 출처 연결은 NET-3d — 이 실측 결과대로). 그래서 관리자 ETW에서도 실제 연결 줄이 앱에 오지 않는 것은 지금 설계대로다 → NET-6 E797 B "실제 ETW 연결이 연결 칸에 보이는가"는 NET-3d 뒤로(NET 보고서 결정 항목, O52).
+  - **사용자 확인 대기**: 2회차 관리자 실행(같은 명령).
 ### [NET-3c] 계획
 - 근거: 사용자 "진행해"(2026-11-30, 열아홉 번째 세션 — 다음 작업 NET-3c). NET-1c 관리자 실측 결과 없음 → 관리자 없이 되는 부분부터. 결정 D4 (나) LOCAL SERVICE, D-B6~D-B8·D-B10 (가)(net3b-cases, 자율 승인)에 이어서.
 - 보안 사례(O10·O59): net3b-cases B25~B30·B32(ServiceMain)가 이미 이 노드에 배정돼 있지만, 이 노드는 **새 공격면**(새 입력 = SCM의 ServiceMain 인자·제어 코드, 새 권한 = 서비스 계정·서비스 SID·특권, 새 바깥 출력 = 지난 세션 이름 기록)을 만든다 → 별도 컨텍스트 검토 에이전트에게 사례를 새로 받음: `docs/ai/net3c-cases.md`(J1~J13·C1~C26·D-C1~D-C10, 이 커밋에 넣음). 검토자에게는 요구·고른 구조·읽을 파일·B 사례만 주고 해결안은 주지 않음. 검토자 실험 스크립트 `scripts/probe/net3c-review/`는 다음 `[NET-3c] 실측` 커밋(O55).
