@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-10(스물일곱 번째 세션): **[NET-1c] 문서** — 사용자 "설정 수정 허용"(2026-12-10) → main 따라잡기 e64a53f, 관리자 실측 3회(1·2회차는 배터리라 예약 작업이 Queued — 진단 b5323d3로 찾음, 4d738b6에서 고침). E752·E753 [탐색] 기록(LOCAL SERVICE는 사용자 계정을 읽지 못함·커널 로거 거부), E754·E755 일치. 다음: 병합 → check-method → 병합 뒤 기록 → NET-3d(계정 출처 — 세션 번호 길 추천).
 - 2026-12-10(스물일곱 번째 세션): **[NET-6b] 끝** — 73779a7(문서 커밋), 병합 4f14a09. `node scripts/check-method.mjs --id NET-6b`(병합 직후) → ✅ 10개, ⚠ 허용됨 test-edits(44f8388 허용 기록 안 — O88), ➖ merge-record(이 커밋에서 ✅), ❌ test-first 1 [확인됨]: 첫 커밋이 계획 보정 기록 1df78b9(docs/만 — 회귀 첫 판 실패 진단 뒤, 테스트 커밋 85d99ce 전). 테스트 커밋 전에 계획을 고친 기록이 docs 커밋으로 끼면 생기는 모양 → 방식 관찰 후보(계획 보정은 계획 커밋 모양 `[ID] 계획: …`으로 쓸지). NET 보고서 결정 항목에 더함: 사례 다시 받지 않음(O92), 사례 입력·기대 바꿈 넷(V5·V11·V6·V10), V26 반영 2초, v22 넓힘(44f8388), 앱 자신의 줄 이름 "(pid N)"(E805). 다음: 목적 나무의 다음 ⬜(NET-5 설치는 관리자·UAC — 사용자 확인). 사용자 확인 대기: E787(NET-4d) 남은 2번, NET-5 설치, NET-1c 관리자 실측(E797 B 포함), hook 오탐(INFRA-26 `= Get-Process claude`), NET-6·NET-6b 결정 사후 검토, 앞 세션 목록.
 - 2026-12-10(스물일곱 번째 세션): **[NET-6b] 문서** — 사용자 "테스트 수정 허용" → 44f8388(v22 relay·progs 넓힘), E800 일치, E804 일치(1회차 1,030개 실패 0). NET-6b.md·map.md·목적 나무 ✅. 다음: 병합 → check-method → 병합 뒤 기록.
 - **세션 종료(2026-12-10, 스물여섯 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 **`feat/NET-6b`**(이 기록 커밋까지, main 병합 전), 작업 트리 깨끗. GitHub push 안 함.
@@ -87,6 +88,7 @@
   - **다음 세션 첫 일**: 사용자가 관리자 PowerShell에서 `scripts/probe/net1c-owner.ps1`을 실행했으면(먼저 일반 PowerShell에서 `cargo build --bin sumun-collector`) 결과 `%TEMP%\sumun-net1c-result.txt`를 읽고 지운 뒤 `feat/NET-1c`에서 실측 기록·NET-1c.md·병합 → 결과대로 NET-3d(계정 출처). 실행 전이면 NET-3c(서비스로 실행 — net3b-cases B25~B30, 관리자 없이 되는 부분부터).
   - 방식 관찰 후보: 실행기 red 분류가 메시지 있는 assert!를 "그 밖"으로 셈(E743·E748 두 번째 — 예상에 미리 반영할 것), 셸로 test/ 파일 읽기(sed)·복사가 hook에 막힘, node -e 명령 글자에 test/ 경로가 있으면 막힘(둘 다 의도한 보수적 동작 — Read·Write 도구와 스크립트 파일로), Git Bash에서 whoami.exe가 Git 판으로 잡힘.
   - **사용자 확인 대기**: NET-1c 관리자 실행, `test/net/net3b-collector.test.ts:74` whoami 절대 경로("테스트 수정 허용"), NET-3b 결정 D-B1~D-B13·B1 기대 바꿈·재배정 사후 검토, 트레이 "종료" 확인 창, 제거기 시스템 프록시 경고, 옛 항목(INFRA-25 E612·WID 결정 10·18·19 ③), ai-research 사본 커밋 여부, NET 결정 D1~D15·D-M1~D-M6 사후 검토. 이 PC에 sumun 0.1.0이 설치되어 있음(NET 기능 전).
+- 2026-11-30(열여덟 번째 세션): **[NET-1c] 시작** — `feat/NET-1c`, 자율 진행(NET-3b 다음). 한 줄 보고: 목표 = 수집기가 연결 주인 계정을 알 수 있는 길 찾기(D-B1) / 범위 = 새 `scripts/probe/net1c-owner.ps1`(관리자 — 사용자가 실행), 문서 / 하지 않을 것 = 제품 코드 변경(NET-3d), 관리자 실행(사용자 확인 대기).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 끝** — 0c6d09a..9d0dc1e, 병합 68eb1a8. `node scripts/check-method.mjs --id NET-3b`(병합 직후) → ✅ 12개(plan-first·test-first·test-commits-test-only·test-unchanged·test-edits·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. 다음: **NET-1c 관리자 실측 스크립트**(계정 출처 D-B1 — 실행은 사용자), NET-3c(서비스로 실행 — 관리자 없이 되는 부분부터). **사용자 확인 대기**에 더함: NET-1c 관리자 실행, `test/net/net3b-collector.test.ts:74` whoami 절대 경로("테스트 수정 허용"), NET-3b 결정 D-B1~D-B13·B1 기대 바꿈·재배정 사후 검토(자율 승인).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 문서** — 0c6d09a..(문서 커밋). E748 불일치(실행기 분류), E749·E750(1회차)·E751 일치. 다음: 병합 뒤 **NET-1c 관리자 실측 스크립트**(계정 출처 — 실행은 사용자 확인 대기) → NET-3c(서비스로 실행 — 관리자 없이 할 수 있는 부분부터).
 - 2026-11-30(열여덟 번째 세션): **[NET-3b] 시작** — `feat/NET-3b`, 사용자 "진행해". 한 줄 보고: 목표 = 실제 ETW 원천과 계정 거르기 자리(앱 신원·계정 줄 거르기·상한) / 범위 = 새 `src/core/etw_decode.rs`·`src/core/route.rs`·`src/core/etw.rs`, `src/core/collector.rs`·`src/core/pipe_server.rs`·`src/collector_main.rs`·`src/core/mod.rs`·`Cargo.toml`, 새 테스트 `test/net/net3b_*.rs`·`net3b-collector.test.ts`, 실측 `scripts/probe/net3b-*` / 하지 않을 것 = 프로세스 → 계정 채우기(새 NET-3d — 관리자 실측 새 NET-1c 뒤), 서비스 실행(새 NET-3c), 앱 쪽(NET-4). 사례 새로 받음(`docs/ai/net3b-cases.md` B1~B32).
@@ -2434,6 +2436,42 @@
 - 범위 밖(기록 — O74 같은 모양 Grep): `test/net/net3b-collector.test.ts:74`의 전제 확인이 `spawnSync('whoami.exe', …)`라 Git Bash에서 돌리면 Git 판 whoami가 잡혀 실패한다(npm test는 PowerShell이라 통과). 같은 모양은 test·scripts에서 이 파일 하나(probe는 고침). 고치려면 "테스트 수정 허용" — 사용자 확인 대기에 올림(흐름을 막지 않음).
 - 방식 관찰 후보: 실행기 red 분류가 메시지 있는 assert!를 "그 밖"으로 셈(E743에 이어 두 번째 — 예상에 미리 반영했어야 함), 셸로 test/ 파일 읽기(sed -n)·복사가 hook에 막힘(의도한 보수적 동작 — Read·Write 도구로), node -e 명령 글자에 test/ 경로가 있으면 막힘(의도한 보수적 동작 — 스크립트 파일로).
 
+### [NET-1c] 계획
+- 근거: 자율 진행(2026-11-22 사용자 결정 ①) — NET-3b 다음 단위. NET-3b 결정 D-B1(계정 출처는 관리자 실측 뒤 — `docs/ai/net3b-cases.md` H4·H5·H15가 [추측]).
+- 보안 사례: 제품 코드를 바꾸지 않는 실측 노드(NET-0·NET-1·NET-1b와 같음) — 새 공격면 없음. 방식 규칙 N38(실측이 파일을 남기지 않음)·N40(결과에 사용자 이름·SID·주소 0)을 스크립트가 지킨다. 남이 켜 둔 "NT Kernel Logger"는 끄지 않는다(N23).
+- 한 줄 보고: 목표 = 수집기가 연결 주인 계정을 알 수 있는 길 찾기(D-B1) / 범위 = 새 `scripts/probe/net1c-owner.ps1`(관리자 — 사용자가 실행: LOCAL SERVICE 예약 작업으로 프로세스 토큰 읽기·NT Kernel Logger, 디버그 수집기 --etw 세션 수명), 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/for-me/NET-1c.md`) / 하지 않을 것 = 제품 코드 변경(NET-3d), 관리자 실행(사용자 확인 대기 ⑤)
+- 미확인 항목(O13): 변화 없음(세션 밖 조건).
+- 예상 [추측]:
+  - E752 [탐색]: LOCAL SERVICE 예약 작업이 `OpenProcess(0x1000)`+`OpenProcessToken`으로 계정을 읽은 프로세스 수(종류별 USER·SYSTEM·OTHER, 실패 open_fail·token_fail). 짐작: owner_USER 0(H4).
+  - E753 [탐색]: LOCAL SERVICE의 `logman start "NT Kernel Logger" … (process)` 종료 코드, 켜지면 tracerpt CSV의 Process Start·DCStart 줄 사용자 SID 칸 종류.
+  - E754: 디버그 수집기 `--etw`(관리자)에 식별 수준 클라이언트 → `hello=True`, `status_lines`≥1, `start_failed=0`, `sessions_while_attached=1`, 떠난 뒤 5초 `sessions_5s_after_client_left=0`, `collector_alive=True`. 판정: 여섯 다면 일치.
+  - E755: `task_left=False`, `sumun_sessions_left=0`, `kernel_logger_running`이 시작 전과 같음(`premise kernel_logger_running_before`), `dir_left=False`. 판정: 넷 다면 일치.
+### [NET-1c] 실측 기록
+- 2026-12-10(스물일곱 번째 세션): 사용자 "설정 수정 허용"(2026-12-10) → main 따라잡기 e64a53f(장치 파일 scripts/check-method.mjs를 main 판으로), `cargo build --bin sumun-collector`. 실행 전 스크립트 결함 c0bc88a(사건 줄이 `{"data":…`로 시작 — 키 정렬, 재생 수집기로 [확인됨]) 고침 + net_event_lines 칸.
+- **1회차**(c0bc88a, 사용자 관리자 PowerShell `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net1c-owner.ps1`, 결과 파일 2026-12-10T12:16:38Z — 읽고 지움) [확인됨]:
+  - `premise kernel_logger_running_before=False`, `task_last_result=0`, `E752 out.txt 없음 — 작업이 스크립트를 돌리지 못함`(E753 줄도 없음)
+  - `E754 hello=True status_lines=4 last_status={"lost":0,"unowned":33} event_lines=0 net_event_lines=0 start_failed=0 sessions_while_attached=1`, `E754 sessions_5s_after_client_left=0 collector_alive=True`
+  - `E755 task_left=False sumun_sessions_left=0 kernel_logger_running=False dir_left=False`
+  - **E754 일치**(여섯 다), **E755 일치**(넷 다 — 커널 로거 시작 전과 같이 꺼짐).
+  - E752·E753 [탐색]: 기록 못 함(LOCAL SERVICE 작업이 결과 0인데 out.txt 없음) → 081cad1로 cmd 감싸기·계정·PowerShell 출력 수집 뒤 2회차(사용자 확인 대기).
+  - 해석 [확인됨: 코드] — event_lines 0·unowned 33: 수집기는 사건마다 주인 계정을 `Owners::route`(src/core/route.rs)로 찾고 못 찾으면 보내지 않고 셈만 한다. `Owners::learn`을 부르는 곳이 src에 없다(계정 출처 연결은 NET-3d — 이 실측 결과대로). 그래서 관리자 ETW에서도 실제 연결 줄이 앱에 오지 않는 것은 지금 설계대로다 → NET-6 E797 B "실제 ETW 연결이 연결 칸에 보이는가"는 NET-3d 뒤로(NET 보고서 결정 항목, O52).
+  - 2회차 관리자 실행 요청 → 실행됨(아래).
+- **2회차**(081cad1, 같은 명령, 결과 파일 2026-12-10T12:30:24Z — 읽고 지움) [확인됨]: `task_last_result=0 ran=True`, `run_account=(who.txt 없음)`, `ps_out: (ps-out.txt 없음)`, `E752 out.txt 없음`, `E754 hello=True status_lines=4 last_status={"lost":0,"unowned":28} event_lines=0 net_event_lines=0 start_failed=0 sessions_while_attached=1`, `E754 sessions_5s_after_client_left=0 collector_alive=True`, `E755 task_left=False sumun_sessions_left=0 kernel_logger_running=False dir_left=False`.
+  - E754·E755 다시 일치. E752·E753 여전히 못 잼 — cmd로 감싸도 whoami 출력조차 없음 → PowerShell 문제가 아니라 LOCAL SERVICE 작업이 그 폴더에 쓰지 못하거나 명령을 돌리지 못함 [추측]. NET-1b(같은 방식, E740)는 동작했다 → 그 뒤 환경 변화 후보(이 PC는 Insider 빌드 26300) [추측].
+  - 추가 실측(계획 밖): 진단 `scripts/probe/net1c-diag.ps1`(계정 LOCAL SERVICE·SYSTEM × cmd 한 줄·run.cmd × C:\Windows\Temp·C:\ProgramData, 작업 스케줄러 운영 기록). 진단 관리자 실행 요청 → 실행됨(아래).
+- **진단**(b5323d3, `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net1c-diag.ps1`, 결과 파일 2026-12-10T13:10:19Z — 읽고 지움) [확인됨]: `os=10.0.26300.0`, `wintemp_acl_localservice_or_users=BUILTIN\Users:(CI)(S,WD,AD,X)`, d1~d4(LOCAL SERVICE·SYSTEM × inline·file) 모두 `state=Queued result=0 ran_after_start=True`, 두 폴더 모두 `files=(없음)`, `taskscheduler_log=지정한 선택 조건과 일치하는 이벤트를 찾을 수 없습니다.`, `cleanup tasks_left=0 dirs_left=0`.
+  - 해석: SYSTEM 작업도 시작되지 않음 → 계정·폴더 문제가 아님. 일반 권한 확인 — BatteryStatus PowerOnline False·Discharging True(73%), 예약 작업 기본 DisallowStartIfOnBatteries=True [확인됨]. 원인: **배터리라 작업이 대기열에만 있었음** [추측: 설정을 바꾼 3회차로 확인]. 진단의 `ran_after_start=True`는 LastRunTime이 대기 들어갈 때 찍힌 것으로 봄 [추측] — 진단 스크립트의 판정이 틀렸음(방식 관찰: "실행됨" 판정을 파일·상태로 함께 봤어야).
+  - 고침 → 다음 커밋(배터리에서도 시작). 3회차 관리자 실행 요청 → 실행됨(아래).
+- **3회차**(4d738b6, 같은 명령, 결과 파일 2026-12-10T13:19:33Z — 읽고 지움; 사용자가 채팅에 붙인 것은 앞 진단 출력이라 결과 파일을 직접 읽음) [확인됨]:
+  - `premise kernel_logger_running_before=False`, `power_online=False`, `task_state=Ready task_last_result=0 ran=True`, `run_account=nt authority\local service`, `account=NT AUTHORITY\LOCAL SERVICE`
+  - `E752 processes=211 open_fail=208 token_fail=0 owner_USER=0 owner_SYSTEM=3 owner_OTHER=0`
+  - `E753 kernel_logger_start_exit=-2147024891 msg=이 명령을 관리자 권한으로 실행해 보세요.`, `E753 etl=none`, `done`
+  - `E754 hello=True status_lines=4 last_status={"lost":0,"unowned":49} event_lines=0 net_event_lines=0 start_failed=0 sessions_while_attached=1`, `E754 sessions_5s_after_client_left=0 collector_alive=True`
+  - `E755 task_left=False sumun_sessions_left=0 kernel_logger_running=False dir_left=False`
+  - **E752 [탐색] 기록**: LOCAL SERVICE는 프로세스 211개 중 208개를 열지 못함(OpenProcess 0x1000 실패), 연 3개는 모두 시스템 계정 — **사용자 프로세스의 계정을 읽지 못한다**(짐작 owner_USER 0과 같음, H4).
+  - **E753 [탐색] 기록**: LOCAL SERVICE는 "NT Kernel Logger"를 켜지 못함(0x80070005 접근 거부) — 커널 프로세스 이벤트의 사용자 SID 길도 LOCAL SERVICE로는 없음.
+  - **E754 일치**(1~3회차 모두 여섯 다), **E755 일치**(1~3회차 모두 넷 다).
+  - 결론(D-B1 — NET-3d 계획 입력): LOCAL SERVICE 수집기는 토큰 읽기·커널 로거 둘 다 막힘. 남은 길 [추측 — NET-3d에서 조사·실측]: ① 세션 번호로 나누기(프로세스 시작 이벤트·시스템 프로세스 목록의 세션 ID ↔ 파이프에 붙은 앱의 세션 — 토큰을 열지 않음) ② 수집기를 더 큰 권한(SYSTEM 등)으로 — 공격면 커짐 ③ 각 앱이 자기 계정 프로세스를 스스로 가림(수집기는 모두에게 보냄 — 다른 사용자 정보가 넘어감). 추천 [추측]: ① — 권한을 키우지 않고, 다른 사용자의 연결은 그 사용자 세션에만. NET 보고서 결정 항목.
 ### [NET-3c] 계획
 - 근거: 사용자 "진행해"(2026-11-30, 열아홉 번째 세션 — 다음 작업 NET-3c). NET-1c 관리자 실측 결과 없음 → 관리자 없이 되는 부분부터. 결정 D4 (나) LOCAL SERVICE, D-B6~D-B8·D-B10 (가)(net3b-cases, 자율 승인)에 이어서.
 - 보안 사례(O10·O59): net3b-cases B25~B30·B32(ServiceMain)가 이미 이 노드에 배정돼 있지만, 이 노드는 **새 공격면**(새 입력 = SCM의 ServiceMain 인자·제어 코드, 새 권한 = 서비스 계정·서비스 SID·특권, 새 바깥 출력 = 지난 세션 이름 기록)을 만든다 → 별도 컨텍스트 검토 에이전트에게 사례를 새로 받음: `docs/ai/net3c-cases.md`(J1~J13·C1~C26·D-C1~D-C10, 이 커밋에 넣음). 검토자에게는 요구·고른 구조·읽을 파일·B 사례만 주고 해결안은 주지 않음. 검토자 실험 스크립트 `scripts/probe/net3c-review/`는 다음 `[NET-3c] 실측` 커밋(O55).
