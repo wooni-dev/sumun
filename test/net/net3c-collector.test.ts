@@ -103,7 +103,8 @@ test('C20·C24 릴리스 바이트: 시험 인자·자식·바깥 연결·계정
   assert.equal(count(rel, '--panic-test'), 0, '릴리스에 시험 인자 글자 0');
   assert.ok(count(rel, 'ImpersonateNamedPipeClient') >= 1, '긍정 전제: 글자 세기가 가져온 API를 셈');
   // 레지스트리 쓰기(RegSetValueExW)는 기록 장소가 레지스트리라 있다(C24 "D-C4가 레지스트리일 때만" — D-C4 (나)). 그 범위는 net3e-collector.test.ts가 본다
-  for (const name of ['CreateProcessW', 'CreateProcessA', 'ShellExecute', 'WSAStartup', 'getaddrinfo', 'WinHttpOpen', 'InternetOpenW', 'LookupAccountSidW', 'LookupAccountNameW']) {
+  // LookupAccountNameW는 있다(C24 기대 바꿈 — D-U6 (가): 세션 사용자 `도메인\이름` → SID, ETW 콜백 밖 조회 스레드에서만. NET-3h)
+  for (const name of ['CreateProcessW', 'CreateProcessA', 'ShellExecute', 'WSAStartup', 'getaddrinfo', 'WinHttpOpen', 'InternetOpenW', 'LookupAccountSidW']) {
     assert.equal(count(rel, name), 0, `릴리스에 ${name} 0`);
   }
   const r = await runWatching(exe(true), ['--panic-test'], process.env);
