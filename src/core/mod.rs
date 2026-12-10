@@ -22,6 +22,8 @@ pub mod netconn;
 pub mod origin;
 pub mod owner;
 #[cfg(windows)]
+pub mod owner_win;
+#[cfg(windows)]
 pub mod pipe_server;
 pub mod port;
 #[cfg(windows)]
