@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-10(스물여덟 번째 세션): **[NET-3d] 문서** — E813 [탐색] 기록(사용자 관리자 실행 — LOCAL SERVICE가 사용자 세션의 주인 SID·프로세스 목록·서비스 시작 계정을 모두 얻음). 다음: 병합 → check-method → 병합 뒤 기록 → NET-3g 계획(구조 그대로).
 - 2026-12-10(스물여덟 번째 세션): **[NET-3d] 멈춤(사용자 확인 대기)** — 계획 e809c66(사례 net3d-cases U1~U24·D-U1~D-U13 자율 승인, 구현은 NET-3g로 나눔)·실측 078260b·0580a3d. 일반 권한 E807·E808·E810·E811 일치, E806·E809·E812 기록. 필요한 것: 관리자 PowerShell에서 `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net3d-owner.ps1 -LocalService`(E813 — LOCAL SERVICE가 남의 세션 사용자·서비스 설정을 읽는지). 그 뒤 결과 기록 → NET-3d.md → 병합 → NET-3g 계획(E813대로). 사용자 확인 대기(그 밖): 앞 세션 목록 + NET-3g의 "테스트 수정 허용"(C24 `LookupAccountNameW` — 나중).
 - 2026-12-10(스물여덟 번째 세션): **[NET-3d] 시작** — `feat/NET-3d`(main 228f572), 사용자 "이어서". 한 줄 보고: 목표 = 계정 출처 "세션 길"에 쓸 OS 정보(프로세스 목록의 세션 번호, 세션 사용자 이름 → SID, SCM 서비스 시작 계정, 시작 이벤트 SessionID)를 일반 권한·LOCAL SERVICE로 실측하고 보안 사례를 받음 / 범위 = 새 `scripts/probe/net3d-owner.ps1`(일반 + `-LocalService` 관리자 — 사용자가 실행), 검토자 `scripts/probe/net3d-review/net3d-probe.ps1`, 새 `docs/ai/net3d-cases.md`, 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/for-me/NET-3d.md`) / 하지 않을 것 = 제품 코드 변경(새 NET-3g), 관리자 실행(사용자 확인 대기 ⑤), 수집기 권한 키우기.
 - **세션 종료(2026-12-10, 스물일곱 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋), 작업 트리 깨끗. GitHub push 안 함.
@@ -2915,7 +2916,17 @@
     - `E811 compared=95 mismatch=0` — **E811 일치**.
     - `E812 session0=119 session0_service_pid=103 session0_not_service=16` — **E812 [탐색] 기록**: 세션 0의 서비스 아닌 16개는 세션 길에서 "모름"(D-U9 (가) — 검토자 실험 17개와 비슷).
     - `left_tmp=False`.
-  - E813: **사용자 확인 대기**(관리자 PowerShell에서 `-LocalService` 실행 — ⑤ PC를 잠깐 바꿈: 예약 작업·임시 폴더, 끝에 지움).
+  - E813: **사용자 확인 대기**(관리자 PowerShell에서 `-LocalService` 실행 — ⑤ PC를 잠깐 바꿈: 예약 작업·임시 폴더, 끝에 지움). → 실행됨(아래).
+  - 1회차 시도(사용자, 0580a3d 판): 안내가 깨진 채 "관리자 PowerShell에서 실행해야 합니다."로 끝남(측정 0, PC 변경 0). 깨짐 원인 = 파일에 BOM 없음 → 68bdc59에서 BOM만 더함. 관리자 아님 판정의 원인은 [추측: 다른 창이었거나 BOM 없는 해석] — 사용자가 같은 관리자 창에서 `whoami /groups`(S-1-16-12288 있음)·`IsInRole([WindowsBuiltInRole]::Administrator)` True 확인. 내가 처음 안내한 확인 명령 `IsInRole('Administrator')`(글자 꼴)은 관리자 창에서도 False — 안내 잘못.
+  - **E813 [탐색] 기록**(68bdc59, 사용자 관리자 창 `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net3d-owner.ps1 -LocalService`, 결과 파일 2026-12-10T14:13:44Z — 읽고 지움, 사용자가 채팅에 붙인 출력과 줄 수 16 같음) [확인됨]:
+    - `E813 task_state=Ready result_file=True`, `account_kind=SYSTEM`(스크립트의 Kind가 S-1-5-18·19·20을 한 종류로 묶음 — LOCAL SERVICE 작업)
+    - `E806 ntqsi_status=0 processes=226 get_process=226 sessions=s0:127,s2:99 create_time_zero=0` — LOCAL SERVICE도 모든 프로세스의 세션·생성 시각을 얻음.
+    - `E807 wts_total=226 with_sid=3 token_opens=3 sid_without_token=0 sid_kinds=SYSTEM:3` — WTS SID 길 없음(NET-1c E752와 같음).
+    - `E808 session=0 mine=True state=4 owner=!no_user`, `E808 session=2 mine=False state=0 owner=OWN,use=1` — **LOCAL SERVICE가 남의(사용자) 세션 사용자 이름을 읽고 `도메인\이름` → 그 사용자 SID를 얻음**(D-U5 (다) 불필요).
+    - `E809 scm_err=0 running_services=122 service_pids=112 account_kinds=empty:10,system:112 pids_with_mixed_kinds=0` — 서비스 시작 계정 조회 오류 0.
+    - `E810` 판 0~4 모두 `has_SessionID=True`, `E811 compared=4 mismatch=0`(LOCAL SERVICE는 4개만 엶), `E812 session0=125 session0_service_pid=104 session0_not_service=21`.
+    - `E813 task_left=False dir_left=False`; 결과 파일 지운 뒤 `Test-Path` False, 예약 작업 0 [확인됨].
+  - 결론(NET-3g 계획 입력): 세션 길(net3d-cases 고른 구조)의 OS 입력이 LOCAL SERVICE에서 모두 얻어짐 → NET-3g는 구조 그대로, D-U1~D-U13 추천대로. 사용자 1명 PC라 **다른 사용자 세션**의 조회는 아직 못 잼(빠른 사용자 전환 실측 — net3b-cases 170행과 같이 NET 보고서 결정 항목).
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
