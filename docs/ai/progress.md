@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-11(스물여덟 번째 세션): **[NET-3h] 허용 처리** — 사용자 "테스트 수정 허용" → 371655b(C24 LookupAccountNameW 뺌), E819 일치. 남은 것: 관리자 실측 E821(사용자 확인 대기 ②) → E820(전체) → 문서 → 병합.
 - 2026-12-11(스물여덟 번째 세션): **[NET-3h] 멈춤(사용자 확인 대기)** — 계획 00c8380·테스트 8cb15df·구현 49f470c·64d5f1b·0f2dec4·실측 스크립트. E817·E818 일치, E819 앞쪽(C24만 실패) 기록. 필요한 것: ① "테스트 수정 허용"(C24 `LookupAccountNameW` 빼기) ② 관리자 실측 `scripts/probe/net3h-real.ps1`(E821). 그 뒤 E819 뒤쪽·E820(전체) → 문서 → 병합.
 - 2026-12-11(스물여덟 번째 세션): **[NET-3h] 시작** — `feat/NET-3h`(main f1e224f), 자율 진행(NET-3g 다음). 한 줄 보고: 목표 = 판정 층을 실제 Windows 정보로 수집기 ETW 원천에 붙여, 관리자 수집기가 실제 연결 줄을 그 계정 앱에 보냄 / 범위 = 새 `src/core/owner_win.rs`(프로세스 목록·세션 표·서비스 표·시각), `src/core/etw.rs`(Ctx에 Tracker·조회 스레드 `resolver`·놓침 신호, handle은 칸 거르기 전 data로 판정), `src/core/mod.rs`, `Cargo.toml`(windows-sys 기능 `Win32_System_RemoteDesktop`·`Wdk_System_SystemInformation`), 새 `test/net/net3h_owner_win.rs`·`test/net/net3h-static.test.ts`, 허용 수정 `test/net/net3c-collector.test.ts`(C24), 새 `scripts/probe/net3h-real.ps1`(관리자 — 사용자가 실행), 문서 / 하지 않을 것 = 수집기 권한 키우기, 설치(NET-5).
 - 2026-12-11(스물여덟 번째 세션): **[NET-3g] 끝** — e23e446(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id NET-3g`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. hook 막힘 1번(문서 커밋·브랜치 전환·병합을 한 명령에 — 규칙 D, 의도한 보수적 동작 — 나눠서 다시 함). NET 보고서 결정 항목에 더함: NET-3h 나눔(O28), 사례 다시 받지 않음(O92), 판정 대기 상한(64·4,096·2초)·시작으로 배운 계정은 다음 틱부터. 다음: **NET-3h**(Windows 연결 — 새 테스트 커밋 뒤 C24 "테스트 수정 허용", 관리자 실측).
@@ -2986,6 +2987,8 @@
   - **E818 일치**(0f2dec4, 1번째): `npm test -- test/net/net3h_owner_win.rs test/net/net3h-static.test.ts test/net/net3g_owner.rs test/net/net3b_route.rs test/net/net3b_decode.rs test/net/net3b-collector.test.ts` → 38개 실패 0(Rust 35·JS 3, last-run 2026-12-10T15:11:35.097Z) [확인됨].
   - E819 앞쪽(허용 근거 — O87, 진단 대신 실행 기록): 0f2dec4에서 `npm test -- test/net/net3c-collector.test.ts` → 3개 중 1개 실패 "릴리스에 LookupAccountNameW 0"(C20·C24 시험 하나만, last-run 2026-12-10T15:12:56.684Z) [확인됨]. 계획대로(D-U6 (가)).
   - **사용자 확인 대기**: ① "테스트 수정 허용" — `test/net/net3c-collector.test.ts` C24 목록에서 `LookupAccountNameW`만 뺌(보안 assertion 좁힘 — 따로 커밋·변이 확인 O86·NET 보고서 결정 항목) ② 관리자 PowerShell에서 `scripts/probe/net3h-real.ps1`(E821 — 먼저 일반 PowerShell에서 `cargo build --bin sumun-collector`).
+  - ① 처리 — 허용 371655b(net3c-collector.test.ts C20·C24 LookupAccountNameW 뺌 — 보안 단언 좁힘, O86 변이 확인: owner_win.rs lookup()에 LookupAccountSidW를 넣은 판에서 "릴리스에 LookupAccountSidW 0" 실패, last-run 2026-12-10T22:46:28.565Z) 허용. 사용자 메시지 원문 "테스트 수정 허용"(2026-12-11 채팅). 보안 단언을 좁힌 것은 NET 보고서 결정 항목(O61). 수집기 디버그 판 `target\debug\sumun-collector.exe`는 E819 뒤쪽 실행이 되돌린 코드로 다시 빌드함(2026-12-11 07:47 — 변이 판 아님) [확인됨].
+  - **E819 일치**: 앞쪽(0f2dec4) C24만 실패 → 뒤쪽(371655b) `npm test -- test/net/net3c-collector.test.ts` → 3개 실패 0(last-run 2026-12-10T22:47:15.022Z) [확인됨].
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
