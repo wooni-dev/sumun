@@ -88,13 +88,13 @@ fn v22_view_fields_are_fixed() {
     let v = serde_json::to_value(&p.rows[0]).unwrap_or_default();
     let mut keys: Vec<String> = v.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
     keys.sort();
-    assert_eq!(keys, ["id", "path", "peer", "pid", "prog", "proto", "recv", "rev", "sent"], "칸 목록");
+    assert_eq!(keys, ["id", "path", "peer", "pid", "prog", "proto", "recv", "relay", "rev", "sent"], "칸 목록");
     assert_eq!(v["sent"].is_string() && v["recv"].is_string(), true, "sent·recv는 글자: {v}");
     assert_eq!((v["prog"].as_str(), v["peer"].as_str(), v["pid"].as_u64(), v["proto"].as_str()), (Some("curl.exe"), Some("192.0.2.1:80"), Some(9000), Some("TCP")), "값: {v}");
     let page = serde_json::to_value(&p).unwrap_or_default();
     let mut pk: Vec<String> = page.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
     pk.sort();
-    assert_eq!(pk, ["dropped", "evicted", "head", "lost", "paused", "rows", "unowned"], "몫의 칸 목록");
+    assert_eq!(pk, ["dropped", "evicted", "head", "lost", "paused", "progs", "rows", "unowned"], "몫의 칸 목록");
 }
 
 // V24: 포화된 크기와 2^53+1이 글자로 정확히

@@ -115,7 +115,7 @@
  │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체에 SERVICE_CHANGE_CONFIG·WRITE_DAC·WRITE_OWNER 없음 — net3f-cases F21   ⬜
  │   │         (NET-5b: 2026-12-01 Claude가 NET-3f 사례에서 나눔 — NET-5가 서비스 SD를 정한 뒤 그것을 기대값으로. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-6] 화면: 연결 칸(conns_since main만·rev 이어 받기·500줄·4MiB)·숫자 칸(지운 줄·놓친·버린·계정 모름)·숨은 문자·표식·방향 격리·경로·고정 표시 구별·큰 수·기록 멈춤 — net6-cases V1~V5·V7~V9·V11·V14~V20·V22~V25·V27, net-cases N31~N35·N37·N28 표시   ✅ (실제 앱 8개·NET-T 대기 풀림·실제 curl 실측, 화면 성능 결함 고침 — 실제 ETW 표시는 관리자 실측 대기, docs/for-me/NET-6.md)  → ui/net.js, src/core/net_link.rs, src/app.rs
- │   └ [NET-6b] 화면 부하·합계·중계: 앱 1만 줄 폭주(V5·V11 앱 부분·V10·V13)·프로그램 합계(V12·D-V7)·프록시 중계 표시(V21·D-V2)·호출 폭주(V6)·갱신 비용(V26) — net6-cases   ⬜
+ │   └ [NET-6b] 화면 부하·합계·중계: 앱 1만 줄 폭주(V5·V11 앱 부분·V10·V13)·프로그램 합계(V12·D-V7)·프록시 중계 표시(V21·D-V2)·호출 폭주(V6)·갱신 비용(V26) — net6-cases   ✅ (Rust 5·실제 앱 3·회귀 4·실제 curl 실측, v22 넓힘 허용 44f8388 — docs/for-me/NET-6b.md)  → src/core/netconn.rs, src/core/net_link.rs, ui/net.js, ui/index.html, ui/style.css
  │         (NET-6b: 2026-12-03 Claude가 NET-6 사례에서 나눔 — 앱에 1만 줄 넘게 넣는 시험과 앱 PID 판정이 따로 묶여서. 재배정은 NET 보고서 결정 항목(O28))
  │         (NET-0: 2026-11-27 Claude가 둠 — 새 설계는 작게 먼저 시험(decisions 14행 4))
  │         (NET-1~6: 2026-11-27 Claude가 나눔 — 검토 에이전트 배정 제안(net-cases §3)대로, 실측을 NET-T 앞에(D15). 결정 D1~D15는 추천대로(자율 승인 — NET 보고서 결정 항목). 방식 규칙 N38·N40은 매 실측)
