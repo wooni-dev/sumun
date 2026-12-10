@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-10(스물여덟 번째 세션): **[NET-3g] 시작** — `feat/NET-3g`(main 0d4e9ff), 자율 진행(NET-3d 다음). 한 줄 보고: 목표 = 계정 출처 판정 층(프로세스 → 세션 → 세션 사용자 SID, 세션 0 → 서비스 시작 계정)을 OS 없이 상태 기계로 / 범위 = 새 `src/core/owner.rs`(`Tracker`·`system_start_name`·`account_query`·`person_sid`·`parse_session`), `src/core/route.rs`(`Owners::forget`·`owner_at`·`clear` 더함), `src/core/mod.rs`(모듈 선언), 새 `test/net/net3g_owner.rs`, 문서 / 하지 않을 것 = Windows 조회·ETW 연결·C24 테스트 수정(NET-3h), 관리자 실행.
 - 2026-12-10(스물여덟 번째 세션): **[NET-3d] 끝** — 50b3d79(문서 커밋), 병합(이 기록 커밋의 부모). `node scripts/check-method.mjs --id NET-3d`(병합 직후) → ✅ 11개, ➖ merge-record(이 커밋에서 ✅), ❌ test-first 1(실측만 하는 노드 — NET-0·NET-1·NET-1b·NET-1c·INFRA-38과 같은 모양, 방식 관찰 후보 그대로) [확인됨]. NET 보고서 결정 항목에 더함: NET-3g 나눔(O28), D-U1~D-U13 자율 승인, B2 ①·C24 기대 바꿈(O93), 다른 사용자 세션 조회 못 잼(빠른 사용자 전환), 방식 관찰 후보: 사용자에게 준 관리자 확인 명령이 틀림(`IsInRole('Administrator')` 글자 꼴), 실측 스크립트 BOM(한글 안내). 다음: **NET-3g 계정 출처 연결**(계획 — 사례 재사용 판단 O59, C24 "테스트 수정 허용" 필요).
 - 2026-12-10(스물여덟 번째 세션): **[NET-3d] 문서** — E813 [탐색] 기록(사용자 관리자 실행 — LOCAL SERVICE가 사용자 세션의 주인 SID·프로세스 목록·서비스 시작 계정을 모두 얻음). 다음: 병합 → check-method → 병합 뒤 기록 → NET-3g 계획(구조 그대로).
 - 2026-12-10(스물여덟 번째 세션): **[NET-3d] 멈춤(사용자 확인 대기)** — 계획 e809c66(사례 net3d-cases U1~U24·D-U1~D-U13 자율 승인, 구현은 NET-3g로 나눔)·실측 078260b·0580a3d. 일반 권한 E807·E808·E810·E811 일치, E806·E809·E812 기록. 필요한 것: 관리자 PowerShell에서 `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net3d-owner.ps1 -LocalService`(E813 — LOCAL SERVICE가 남의 세션 사용자·서비스 설정을 읽는지). 그 뒤 결과 기록 → NET-3d.md → 병합 → NET-3g 계획(E813대로). 사용자 확인 대기(그 밖): 앞 세션 목록 + NET-3g의 "테스트 수정 허용"(C24 `LookupAccountNameW` — 나중).
@@ -2928,6 +2929,35 @@
     - `E810` 판 0~4 모두 `has_SessionID=True`, `E811 compared=4 mismatch=0`(LOCAL SERVICE는 4개만 엶), `E812 session0=125 session0_service_pid=104 session0_not_service=21`.
     - `E813 task_left=False dir_left=False`; 결과 파일 지운 뒤 `Test-Path` False, 예약 작업 0 [확인됨].
   - 결론(NET-3g 계획 입력): 세션 길(net3d-cases 고른 구조)의 OS 입력이 LOCAL SERVICE에서 모두 얻어짐 → NET-3g는 구조 그대로, D-U1~D-U13 추천대로. 사용자 1명 PC라 **다른 사용자 세션**의 조회는 아직 못 잼(빠른 사용자 전환 실측 — net3b-cases 170행과 같이 NET 보고서 결정 항목).
+### [NET-3g] 계획
+- 근거: 자율 진행(2026-11-22 사용자 결정 ①) — NET-3d 다음 단위. NET-3d E813: LOCAL SERVICE도 세션 주인 SID·프로세스 세션·서비스 시작 계정을 얻음 → 사례의 고른 구조 그대로, D-U1~D-U13 추천대로(NET-3d 계획에서 자율 승인).
+- 보안 사례(O59): **다시 받지 않음** — net3d-cases U1~U24는 NET-3d 계획에서 NET-3g에 배정됨(NET-3d에서 받음). 이 노드는 검토자가 공격한 구조(세션 길·서비스 목록) 그대로의 판정 층이고 OS를 부르지 않아 새 입력 경로·권한·바깥 출력·확인 창이 없음 → 새 공격면 아님 [추측] — NET 보고서 결정 항목에 올림(O92).
+- **나눔**(재배정 — O28, NET 보고서 결정 항목): NET-3g = 판정 층(OS 없음), 새 **NET-3h** = Windows 조회·ETW 연결·C24 기대 바꿈(허용)·관리자 실측. NET-3h 몫 사례: U3(앱 신원 — 수집기 Kind 그대로), U8(가짜 공급자 — GUID 판정 회귀), U13(콜백 밖 스레드·C24), U19(서비스 대신 연결 안내), U21(관리자 조작 안내), B9.
+- 정할 것(설계, [추측]) — 새 `src/core/owner.rs`(OS 안 부름, 시각은 ETW 머리와 같은 100ns 시스템 시각):
+  - `system_start_name(start, service)`: 대소문자 무시 **정확 일치** `LocalSystem`·`NT AUTHORITY\SYSTEM`·`NT AUTHORITY\LocalService`·`NT AUTHORITY\LOCAL SERVICE`·`LocalService`·`NT AUTHORITY\NetworkService`·`NT AUTHORITY\NETWORK SERVICE`·`NetworkService`·`NT SERVICE\<그 서비스 이름>`만 true(D-U7·U16). 빈 글자·공백 붙음·사람 계정·`$` 계정 false.
+  - `account_query(domain, user)`: 둘 다 비지 않고, 앞뒤 공백·제어 문자·`\`·`@`·`/` 없을 때만 `도메인\이름`(D-U5 (가)·U12 ⓐⓒⓓ). 아니면 None(조회 안 함).
+  - `person_sid(sid, use)`: use = 1(SidTypeUser)이고 `S-1-5-21-a-b-c-RID` 꼴(숫자 조각 정확히 4)일 때만 Some(U12 ⓔ — DWM `S-1-5-90-0-1` 종류 1도 거부).
+  - `parse_session(v)`: 10진 u32만, `4294967295` 거부(U7).
+  - `Tracker`(route.rs `Owners`를 감쌈): `event(ev, ts)`·`sessions(at, list)`·`services(at, list)`·`snapshot(at, list)`·`tick(now)`가 (이벤트, 주인) 목록을 돌려줌, `lost()`, `wants(now)`, `unknown()`.
+    - 시작 이벤트(KP 1): 내용 `SessionID`로(칸 거르기 전 data — U7·K10) 그 PID의 옛 기억을 지우고 새 프로세스로(생성 = ts). 세션 칸이 없거나 이상하면 그 프로세스는 모름. 시작 줄 자신은 판정 뒤 그 주인에게(U9 — 지운 뒤 찾지 않음). 시작으로 배운 계정은 ts **다음 틱**부터(같은 틱의 늦은 옛 이벤트는 새 주인 아님 — U6 ⓑ).
+    - 세션 ≥ 1: **조회 시각 ≥ 생성 시각**인 세션 표에서 그 번호·**로그온 시각 ≤ 생성 시각**·`person_sid`를 통과한 SID → 그 계정(U10·U11·D-U4). 표가 생성보다 오래면 판정 대기(세션 표 요청). 사용자 없음·실패는 그 프로세스만 모름(기억하지 않음 — U11).
+    - 세션 0: **조회 시각 ≥ 생성 시각**인 서비스 표에서 그 PID의 서비스가 모두 사용자 서비스 아님(종류 0x40 없음)·설정 읽음·`system_start_name`이면 시스템(U14·U15·U16·U20). 표에 PID가 없으면 생성 + 1초 뒤 표까지 기다린 뒤 모름(U18·D-U8). 부모·이미지로는 판정하지 않음(U17·D-U9).
+    - 세션 1 이상의 SYSTEM 프로그램은 세션 사용자 몫(U2·D-U10 — 구조 그대로).
+    - 처음 목록(`snapshot`): 시작 이벤트로 이미 본 PID는 덮지 않음(U4·D-U2), PID 0·4 뺌, 기억 상한 `MAX_PIDS`(U22).
+    - 놓침(`lost`): 기억·목록·대기를 모두 버리고(대기 이벤트는 모름으로 셈) 목록을 다시 요청(U5·D-U3).
+    - 판정 대기 이벤트: PID마다 64개·모두 4,096개 상한(넘으면 모름으로 셈), 2초 지나면 모름으로 내보냄(`tick`).
+    - `wants(now)`: 대기 중 세션 ≥ 1 프로세스가 있으면 세션 표, 대기 중 세션 0이 있고 마지막 서비스 표에서 1초 지났으면 서비스 표(U18 폭주 — D-U8), 목록이 필요하면 목록.
+  - `src/core/route.rs`에 `Owners::forget(pid)`·`owner_at(pid, ts)`·`clear()` 더함(기존 `route`·`learn` 동작 그대로 — net3b_route.rs 회귀).
+- 계약(테스트가 보는 것): `sumun::core::owner::{Tracker, ProcFact{pid,session,create}, SessionFact{id,logon,sid: Option<(String,u32)>}, ServiceFact{pid,name,kind,start: Option<String>}, Want{sessions,services,snapshot}, system_start_name, account_query, person_sid, parse_session, PENDING_PER_PID, PENDING_TOTAL, PENDING_WAIT, SERVICE_GRACE}`.
+- 사례 기대 바꿈(O93): 없음(B2 ①·C24는 NET-3d 계획에 적음). 판정 입력이라 "A·B가 받은 바이트" 대신 `Tracker`가 돌려준 (이벤트, 주인) 목록으로 판정 — 허브가 주인 → 클라이언트 전달을 하는 부분은 net3b_route.rs(B23 등)가 이미 덮음 [추측: 같은 판정 길].
+- 미확인 항목(O13): 변화 없음(세션 밖 — 다른 사용자 세션 실측).
+- 대기 파일(INFRA-19): NET-T의 P = `ui/net.js` 그대로.
+- 예상:
+  - E814: 새 테스트 red — stub(`Tracker`가 모든 이벤트를 `Owners::route`에만 넘기고 표·목록을 무시, 판정 함수는 늘 None/false)에서 `npm run test:red -- test/net/net3g_owner.rs` → 새 동작 테스트 전부 실패. 판정: 실패 수 = 테스트 수이고 실패 유형이 단언 패닉만(컴파일 오류 0)이면 일치.
+  - E815: 구현 뒤 `npm test -- test/net/net3g_owner.rs test/net/net3b_route.rs test/net/net3b_decode.rs` → 전부 통과. 판정: 실패 0이면 일치.
+  - E816: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3g-<n>.log"` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번** 안에 끝까지 돈 1번이 실패 0이면 일치(메모리 부족 중단은 환경 실패).
+  - 실제 클라이언트(O31): 이 노드는 앱·수집기에 붙지 않는 판정 층이라 없음 — NET-3h에서 관리자 실측(보고서 결정 항목, O52).
+- 실측 기록:
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
