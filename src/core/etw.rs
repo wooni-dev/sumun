@@ -7,10 +7,26 @@
 //!   바이트는 `etw_decode::decode`(믿지 않음), 칸은 `route::keep_fields`(목록만 — B12·B15), 계정은 `route::Owners`(모르면 안 보냄 — D-B1·D-B2).
 //! - 시작 실패는 붙은 앱에 `start_failed_line` 한 줄(B21). 2초마다 놓친 수(세션 통계)·계정 모름 수가 바뀌면 `status_line`(B14).
 //! - 콜백에서 패닉하면 그 이벤트만 버린다(FFI 밖으로 풀지 않음 — 수집기가 죽으면 세션이 남는다, H14).
+//! - [NET-3h] 계정 출처: 판정 층 `owner::Tracker`(세션 길 — docs/ai/net3d-cases.md). 콜백은 OS에 묻지 않는다 —
+//!   `resolver` 스레드가 Tracker가 원하는 표(프로세스 목록·세션 표·서비스 표)를 조회해 통로로 보내고, 콜백은 다음 이벤트 때 받는다(D-U13).
+//!   세션을 켠 **뒤** 처음 목록(D-U2), 놓친 수가 늘면 기억을 버림(D-U3). 판정은 칸 거르기 전 data(SessionID)로, 내보낼 때 `keep_fields`(U24).
+
+/// 조회 결과(resolver → 콜백)
+enum Facts {
+    Snapshot(i64, Vec<ProcFact>),
+    Sessions(i64, Vec<SessionFact>),
+    Services(i64, Vec<ServiceFact>),
+    Lost,
+}
+/// resolver가 표를 보는 간격
+const RESOLVE_EVERY: Duration = Duration::from_millis(100);
 use crate::core::collector::{raw_event_line, Publisher, Source};
 use crate::core::etw_decode::{decode, in_type, InType, Len, Prop};
 use crate::core::netconn::RawEvent;
-use crate::core::route::{keep_fields, start_failed_line, status_line, trace_name, Owners, DNS, KN, KP};
+use crate::core::owner::{ProcFact, ServiceFact, SessionFact, Tracker, Want};
+use crate::core::owner_win;
+use crate::core::route::{keep_fields, start_failed_line, status_line, trace_name, DNS, KN, KP};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use crate::core::trace_record::{MemStore, Record, StartOutcome, StopResult, Tracer};
 use std::collections::HashMap;
 use std::ffi::c_void;
@@ -96,7 +112,9 @@ fn control_code(name: &str, code: u32) -> u32 {
 // 실시간 소비 콜백이 쓰는 것(ProcessTrace 스레드만 만짐)
 struct Ctx {
     out: Publisher,
-    owners: Owners,
+    tracker: Tracker,
+    facts: Receiver<Facts>,
+    want: Arc<Mutex<Want>>,
     unowned: Arc<AtomicU64>,
     schema: HashMap<(u128, u16, u8), Option<Vec<Prop>>>,
 }
@@ -223,13 +241,56 @@ unsafe fn handle(rec: *mut EVENT_RECORD) {
     let Some(props) = props else { return };
     let ptr = if h.Flags as u32 & EVENT_HEADER_FLAG_32_BIT_HEADER != 0 { 4 } else { 8 };
     let data = if r.UserData.is_null() { &[][..] } else { std::slice::from_raw_parts(r.UserData as *const u8, r.UserDataLength as usize) };
-    let Some(fields) = keep_fields(provider, id as u32, decode(&props, data, ptr)) else { return };
-    let ev = RawEvent { provider: provider.to_string(), id: id as u32, header_pid: h.ProcessId, data: fields };
-    let owner = ctx.owners.route(&ev, h.TimeStamp);
-    ctx.unowned.store(ctx.owners.unknown(), Ordering::Relaxed);
-    let Some(owner) = owner else { return };
-    if let Some(line) = raw_event_line(&ev) {
-        ctx.out.publish_to(&line, &owner);
+    // 판정은 칸 거르기 전 data로(시작 이벤트의 SessionID — U7), 내보낼 때 칸 목록만(U24)
+    let ev = RawEvent { provider: provider.to_string(), id: id as u32, header_pid: h.ProcessId, data: decode(&props, data, ptr) };
+    let ts = h.TimeStamp;
+    let mut outs = Vec::new();
+    while let Ok(f) = ctx.facts.try_recv() {
+        match f {
+            Facts::Snapshot(at, list) => outs.extend(ctx.tracker.snapshot(at, list)),
+            Facts::Sessions(at, list) => outs.extend(ctx.tracker.sessions(at, list)),
+            Facts::Services(at, list) => outs.extend(ctx.tracker.services(at, list)),
+            Facts::Lost => ctx.tracker.lost(),
+        }
+    }
+    outs.extend(ctx.tracker.tick(ts));
+    outs.extend(ctx.tracker.event(ev, ts));
+    ctx.unowned.store(ctx.tracker.unknown(), Ordering::Relaxed);
+    *ctx.want.lock().unwrap_or_else(|e| e.into_inner()) = ctx.tracker.wants(ts);
+    for (ev, owner) in outs {
+        let Some(fields) = keep_fields(&ev.provider, ev.id, ev.data) else { continue };
+        let ev = RawEvent { data: fields, ..ev };
+        if let Some(line) = raw_event_line(&ev) {
+            ctx.out.publish_to(&line, &owner);
+        }
+    }
+}
+
+// Tracker가 원하는 표를 조회해 콜백에 보낸다(콜백 밖 — D-U13). 조회 시각은 조회 시작 전(표는 그 뒤 상태)
+fn resolver(want: Arc<Mutex<Want>>, tx: Sender<Facts>, stop: Arc<AtomicBool>) {
+    while !stop.load(Ordering::SeqCst) {
+        std::thread::sleep(RESOLVE_EVERY);
+        let w = std::mem::take(&mut *want.lock().unwrap_or_else(|e| e.into_inner()));
+        let mut sent = true;
+        if w.snapshot {
+            let at = owner_win::now();
+            match owner_win::proc_snapshot() {
+                Ok(list) => sent &= tx.send(Facts::Snapshot(at, list)).is_ok(),
+                // 다시 요청은 콜백이 다음 이벤트 때 한다 — 실패가 이어져도 1초에 한 번
+                Err(_) => std::thread::sleep(Duration::from_secs(1)),
+            }
+        }
+        if w.sessions {
+            let at = owner_win::now();
+            sent &= tx.send(Facts::Sessions(at, owner_win::session_table())).is_ok();
+        }
+        if w.services {
+            let at = owner_win::now();
+            sent &= tx.send(Facts::Services(at, owner_win::service_table())).is_ok();
+        }
+        if !sent {
+            break;
+        }
     }
 }
 
@@ -315,7 +376,10 @@ fn open(name: &str, out: &Publisher) -> Result<Running, StartOutcome> {
         }
     }
     let unowned = Arc::new(AtomicU64::new(0));
-    let ctx = Box::into_raw(Box::new(Ctx { out: out.clone(), owners: Owners::new(), unowned: unowned.clone(), schema: HashMap::new() }));
+    let (tx, rx) = channel::<Facts>();
+    let tracker = Tracker::new();
+    let want = Arc::new(Mutex::new(tracker.wants(0)));
+    let ctx = Box::into_raw(Box::new(Ctx { out: out.clone(), tracker, facts: rx, want: want.clone(), unowned: unowned.clone(), schema: HashMap::new() }));
     let mut lf: EVENT_TRACE_LOGFILEW = unsafe { std::mem::zeroed() };
     lf.LoggerName = wname.as_ptr() as *mut u16;
     lf.Anonymous1.ProcessTraceMode = PROCESS_TRACE_MODE_REAL_TIME | PROCESS_TRACE_MODE_EVENT_RECORD;
@@ -334,6 +398,9 @@ fn open(name: &str, out: &Publisher) -> Result<Running, StartOutcome> {
         drop(Box::from_raw(ctx_addr as *mut Ctx));
     });
     let stop = Arc::new(AtomicBool::new(false));
+    // 세션을 켠 뒤에 처음 목록을 찍는다(D-U2)
+    let (rs, rtx) = (stop.clone(), tx.clone());
+    std::thread::spawn(move || resolver(want, rtx, rs));
     let (st, nm, o) = (stop.clone(), name.to_string(), out.clone());
     std::thread::spawn(move || {
         let mut last = (0u64, 0u64);
@@ -344,6 +411,10 @@ fn open(name: &str, out: &Publisher) -> Result<Running, StartOutcome> {
             }
             let Some(q) = control(&nm, EVENT_TRACE_CONTROL_QUERY) else { continue };
             let now = (q.p.EventsLost as u64 + q.p.RealTimeBuffersLost as u64, unowned.load(Ordering::Relaxed));
+            // 놓친 수가 늘면 계정 기억을 버리게(D-U3·U5)
+            if now.0 > last.0 && tx.send(Facts::Lost).is_err() {
+                break;
+            }
             if now != last {
                 last = now;
                 if !o.publish(&status_line(now.0, now.1)) {
