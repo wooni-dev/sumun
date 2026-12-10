@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-11(스물여덟 번째 세션): **[NET-3h] E820 1회차 실패 1(멈춤 앞)** — net4d-load-regression d2 긍정 전제(4,320번), 단독도 4,340번. 원인 [추측] PC 타이머 15.6ms 단위(41bc7a7). 연속 2번 실패라 더 돌리지 않음. 남은 것: 관리자 실측 E821(사용자) · 타이머가 1ms 단위로 돌아온 뒤 d2 단독 → E820 2회차.
 - 2026-12-11(스물여덟 번째 세션): **[NET-3h] 허용 처리** — 사용자 "테스트 수정 허용" → 371655b(C24 LookupAccountNameW 뺌), E819 일치. 남은 것: 관리자 실측 E821(사용자 확인 대기 ②) → E820(전체) → 문서 → 병합.
 - 2026-12-11(스물여덟 번째 세션): **[NET-3h] 멈춤(사용자 확인 대기)** — 계획 00c8380·테스트 8cb15df·구현 49f470c·64d5f1b·0f2dec4·실측 스크립트. E817·E818 일치, E819 앞쪽(C24만 실패) 기록. 필요한 것: ① "테스트 수정 허용"(C24 `LookupAccountNameW` 빼기) ② 관리자 실측 `scripts/probe/net3h-real.ps1`(E821). 그 뒤 E819 뒤쪽·E820(전체) → 문서 → 병합.
 - 2026-12-11(스물여덟 번째 세션): **[NET-3h] 시작** — `feat/NET-3h`(main f1e224f), 자율 진행(NET-3g 다음). 한 줄 보고: 목표 = 판정 층을 실제 Windows 정보로 수집기 ETW 원천에 붙여, 관리자 수집기가 실제 연결 줄을 그 계정 앱에 보냄 / 범위 = 새 `src/core/owner_win.rs`(프로세스 목록·세션 표·서비스 표·시각), `src/core/etw.rs`(Ctx에 Tracker·조회 스레드 `resolver`·놓침 신호, handle은 칸 거르기 전 data로 판정), `src/core/mod.rs`, `Cargo.toml`(windows-sys 기능 `Win32_System_RemoteDesktop`·`Wdk_System_SystemInformation`), 새 `test/net/net3h_owner_win.rs`·`test/net/net3h-static.test.ts`, 허용 수정 `test/net/net3c-collector.test.ts`(C24), 새 `scripts/probe/net3h-real.ps1`(관리자 — 사용자가 실행), 문서 / 하지 않을 것 = 수집기 권한 키우기, 설치(NET-5).
@@ -2989,6 +2990,10 @@
   - **사용자 확인 대기**: ① "테스트 수정 허용" — `test/net/net3c-collector.test.ts` C24 목록에서 `LookupAccountNameW`만 뺌(보안 assertion 좁힘 — 따로 커밋·변이 확인 O86·NET 보고서 결정 항목) ② 관리자 PowerShell에서 `scripts/probe/net3h-real.ps1`(E821 — 먼저 일반 PowerShell에서 `cargo build --bin sumun-collector`).
   - ① 처리 — 허용 371655b(net3c-collector.test.ts C20·C24 LookupAccountNameW 뺌 — 보안 단언 좁힘, O86 변이 확인: owner_win.rs lookup()에 LookupAccountSidW를 넣은 판에서 "릴리스에 LookupAccountSidW 0" 실패, last-run 2026-12-10T22:46:28.565Z) 허용. 사용자 메시지 원문 "테스트 수정 허용"(2026-12-11 채팅). 보안 단언을 좁힌 것은 NET 보고서 결정 항목(O61). 수집기 디버그 판 `target\debug\sumun-collector.exe`는 E819 뒤쪽 실행이 되돌린 코드로 다시 빌드함(2026-12-11 07:47 — 변이 판 아님) [확인됨].
   - **E819 일치**: 앞쪽(0f2dec4) C24만 실패 → 뒤쪽(371655b) `npm test -- test/net/net3c-collector.test.ts` → 3개 실패 0(last-run 2026-12-10T22:47:15.022Z) [확인됨].
+  - E820 1회차(f732eec): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3h-1.log"` → 종료 1, total 1,051·failed 1·Rust 377 실패 0·NET 대기 0(last-run 2026-12-10T23:26:08.436Z) [확인됨]. **단언 실패 1**: `test/net/net4d-load-regression.test.ts:146` d2 긍정 전제 "충분히 많이 부름(4320번 — 목표 1만)". 단독 `npm test -- test/net/net4d-load-regression.test.ts` → 같은 곳 실패(4,340번) [확인됨] — 이 시험 연속 2번 실패라 더 돌리지 않음(멈춤 장치 3번).
+    - 원인 [추측]: **환경 — PC 타이머 단위**. d2는 묶음(10번 호출)마다 setTimeout으로 10ms를 채움. `node scripts/probe/net3h-timer.mjs`(41bc7a7) → setTimeout(1) 중앙값 16.04ms(1ms 단위가 아니라 15.6ms 단위) [확인됨]. 앞 전체 실행 로그의 d2 횟수는 두 무리로 갈림: 7,800~9,690번(INFRA-39-3·NET-4d-2·NET-6-3·NET-6b-1·NET-3g-1) 대 4,320~4,790번(NET-6-2·NET-3h-1) — 타이머 단위 차이와 맞는 모양 [추측]. 전원은 충전기 연결(PowerLineStatus Online) [확인됨].
+    - NET-3h 코드가 원인이 아니라는 근거 [추측]: main 대비 바뀐 제품 소스는 `src/core/etw.rs`·`owner_win.rs`·`mod.rs`·Cargo.toml뿐이고, `etw` 모듈을 부르는 곳은 `collector_main.rs`(ETW 원천)·`svc_win.rs`뿐 — d2는 앱 명령 `collector_state`와 재생(replay) 수집기를 써서 ETW 길을 타지 않음. main 판으로 d2를 돌려 비교하지는 않음(같은 시험 3번째 실패면 멈춤).
+    - 판정 보류: 다시 돌린 결과로 일치를 말하려면 단독 통과가 필요(O65). 흔들림 대장에 줄을 더함(이 시험 첫 흔들림 줄 — NET-6 E796 줄은 결함이라 셈에서 뺐음).
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
@@ -2998,6 +3003,7 @@
 | `test/app/app8-app.test.ts` "결정 1 실제 앱" | 2026-11-18 | 단언 | 1 | WID-5 E615 | WID-6 5dfcb7f에서 고침 |
 | `test/app/app7-app.test.ts` "X7·X8 실제 앱" 줄 배치(상태 글자 x가 URL 끝 x보다 오른쪽 — 12 vs 314) | 2026-11-27 | 단언 | 1 | NET-T E735 2회차 | 관찰 — 단독 1/1 통과 |
 | `test/net/net4d-load-regression.test.ts` d2 긍정 전제 "충분히 많이 부름"(146행, 4,790 < 5,000) | 2026-12-09 | 단언(호출 횟수 — 시간 민감) | 1 | NET-6 E796 2회차 | **흔들림 아님 — NET-6 O26 결함**(화면이 창 명령을 느리게 함, 3f1a702에서 고침 — 수정 뒤 단독 8,300·전체 8,790번). 이 줄은 흔들림 셈에 넣지 않음 |
+| `test/net/net4d-load-regression.test.ts` d2 긍정 전제 "충분히 많이 부름"(146행, 4,320·4,340 < 5,000) | 2026-12-11 | 단언(호출 횟수 — 시간 민감, 환경 [추측]: PC 타이머 15.6ms 단위) | 1(전체 1 + 단독 1) | NET-3h E820 1회차 | 관찰 — 이 시험 흔들림 첫 줄. 둘째 줄이면 O65 작은 단위(긍정 전제를 타이머 단위와 무관하게) |
 | `test/core/CORE-T.test.ts` "CORE 시작 거절" | 2026-11-17 | 환경(EADDRINUSE) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/core/query.rs` n10 "tunnel-gone 응답 코드"(118행, 기대 502·실제 200) | 2026-11-23, 2026-12-02 | 단언 | 2 | INFRA-35 E720 1회차, NET-4d E787 2회차 | **INFRA-39 67107cf에서 고침**(같은 모양 pause.rs v3d 47156e7) — E790 3회차 통과. 이전 기록: 단독 4/4 통과(두 번 다). 원인 [추측]: `closed_port()`로 고른 닫힌 포트를 병렬 실행 중 다른 프로세스가 열어 CONNECT가 성공 |
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |
