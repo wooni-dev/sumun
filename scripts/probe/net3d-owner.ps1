@@ -1,4 +1,4 @@
-# NET-3d 실측 E806~E812(일반 권한), E813(관리자 — 사용자가 실행: 같은 측정을 LOCAL SERVICE 예약 작업으로).
+﻿# NET-3d 실측 E806~E812(일반 권한), E813(관리자 — 사용자가 실행: 같은 측정을 LOCAL SERVICE 예약 작업으로).
 # 계정 출처(D-B1) "세션 번호 길"에 쓸 OS 정보가 프로세스를 열지 않고도 얻어지는지 본다.
 # E806 [탐색]: NtQuerySystemInformation(SystemProcessInformation) — 프로세스 수·세션별 수·생성 시각 0인 수
 # E807: WTSEnumerateProcessesExW(level 1)의 pUserSid는 토큰을 열 수 있는 프로세스에만 있다(sid_without_token=0)
