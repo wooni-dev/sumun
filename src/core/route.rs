@@ -77,6 +77,22 @@ impl Owners {
         }
     }
 
+    /// [NET-3g] 그 PID의 기억을 지운다(새 프로세스 — 다시 배워야 함)
+    pub fn forget(&mut self, pid: u32) {
+        self.map.remove(&pid);
+    }
+
+    /// [NET-3g] 시각 `ts`에 그 PID의 계정(셈하지 않음)
+    pub fn owner_at(&self, pid: u32, ts: i64) -> Option<Owner> {
+        self.owner(pid, ts)
+    }
+
+    /// [NET-3g] 기억을 모두 버린다(놓친 뒤 — D-U3). 계정 모름 수는 그대로
+    pub fn clear(&mut self) {
+        self.map.clear();
+        self.order.clear();
+    }
+
     fn owner(&self, pid: u32, ts: i64) -> Option<Owner> {
         if pid == 0 || pid == 4 {
             return Some(Owner::System);
