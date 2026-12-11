@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-12(스물아홉 번째 세션): **[NET-5] 문서** — 사례 net5-cases 새로 받음, E825·E826·E827 일치(전체 1회차 1,061개 실패 0). 다음: 병합 → check-method → 병합 뒤 기록 → NET-5c(설치기 연결).
 - 2026-12-11(스물아홉 번째 세션): **[NET-5] 시작** — `feat/NET-5`(main d6d8644), 사용자 "다음 작업 진행". 한 줄 보고: 목표 = 수집기 서비스 등록에 쓸 값 전체를 OS를 부르지 않는 "등록 계획"으로 정하고 수집기 자기 확인과 같은 글자로 맞물리게(net5-cases I6·I7·I8·I10·I11·I12·I19·I26·I33) / 범위 = 새 `src/core/svc_plan.rs`(`image_path`·`service_sddl`·`parameters_sddl`·`stop_names`·`parse_verb`·등록 값 상수), `src/core/mod.rs`(모듈 선언), 새 `test/net/net5_plan.rs`·회귀 `test/net/net5_plan_regression.rs`, 사례 문서 `docs/ai/net5-cases.md`(검토 에이전트), 실측 `scripts/probe/net5-review/`(검토 에이전트 스크립트), 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/ai/map.md`·`docs/for-me/NET-5.md`) / 하지 않을 것 = 실제 등록·설치기 변경(NET-5c), 관리자 실측(NET-5d — 사용자 확인 대기 ⑤), 서비스 SD 스스로 확인(NET-5b).
 - 2026-12-11(스물아홉 번째 세션): **[INFRA-40] 끝** — cce965b(문서 커밋), 병합 419751d. `node scripts/check-method.mjs --id INFRA-40`(병합 직후) → ✅ 9개, ⚠ 허용됨 test-edits(12cc3ab 허용 기록 안 — O88), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅), ❌ test-first 1(새 테스트 없이 허용 수정만 있는 노드 — 첫 커밋이 기록 커밋 6f1c50d. INFRA-39와 같은 모양, 방식 관찰 후보 그대로) [확인됨]. NET 보고서 결정 항목에 더함: B12 긍정 전제 좁힘(12cc3ab — "≥ 5,000" → "≥ 1,000 그리고 ≥ 같은 실행 몫 × 5 × 0.5", O61·O86 변이 확인 있음), 몫이 줄어든 PC에서 고친 전제의 통과는 직접 못 봄. 다음: **NET-5**(설치·업데이트·제거 — 실제 설치·UAC는 사용자 확인 대기 ⑤).
 - 2026-12-11(스물아홉 번째 세션): **[INFRA-40] 문서** — E822 기록, 허용 12cc3ab(사용자 "테스트 수정 허용"), E823·E824 일치(전체 1회차 1,051개 실패 0). 다음: 병합 → check-method → 병합 뒤 기록 → NET-5 계획.
@@ -3050,6 +3051,11 @@
   - E826: 구현 뒤 `npm test -- test/net/net5_plan.rs test/net/net5_plan_regression.rs` → 10개 통과, 실패 0. 판정: **최대 2번 실행** 안에 실패 0이면 일치.
   - E827: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5-<n>.log"` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번 실행** 안에 끝까지 돈 실행 1번이 단언 실패 0이면 일치(환경 실패는 따로 셈).
 - 실측 기록:
+  - **E825 일치**(8e2d780): stub으로 `npm run test:red -- test/net/net5_plan.rs` → 8개 모두 실패(단언 7 + p1 `expect` 패닉 1 — stub image_path Err), 컴파일 오류 0(last-run 2026-12-11T14:41:02.799Z, red 8/8) [확인됨]. 회귀 `npm test -- test/net/net5_plan_regression.rs` → 2개 통과(14:41:26.299Z).
+  - **E826 일치**(f2a7a7c): `npm test -- test/net/net5_plan.rs test/net/net5_plan_regression.rs` → Rust 10개 통과·실패 0(last-run 2026-12-11T14:42:23.313Z) [확인됨]. 1번 실행.
+  - **E827 일치**(1회차, f2a7a7c): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5-1.log"` → 종료 0, total 1,061·failed 0·Rust 387 실패 0·큰 단위 대기 0(last-run 2026-12-11T15:16:59.701Z) [확인됨]. net4d d2 6,870번·몫 2초 1,620번(INFRA-40 기준 4,050 통과). 3번 중 1번 사용.
+- 계획과 달라진 점: 없음. 사례 기대 바꿈은 계획에 적은 둘(I12 BU 읽기·I26 17개 = 값 전체 거부)뿐. NET 보고서 결정 항목에 더할 것: 사례 새로 받음(O92), D-I1~D-I13 자율 승인, NET-5c·NET-5d 나눔(O28), 서비스 SD가 서비스 자신에게 설정 조회(CC)를 주지 않아 수집기가 자기 서비스 시작 계정은 못 읽음 [추측 — NET-5d 확인].
+  - hook 막힘 2번(모두 **의도한 보수적 동작**): ① 실측 커밋 명령이 cwd 이동 뒤라 `cd`와 커밋을 한 명령에(규칙 D) — 나눠 다시 함 ② `node -e`(실행 기록 읽기)와 테스트 실행을 한 PowerShell 명령에(INFRA-32) — 나눔. INFRA-40에서도 ③ 테스트 경로 Grep과 `git checkout -b`를 한 명령에 섞어 막힘(테스트 수정으로 봄) — 나눔.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
