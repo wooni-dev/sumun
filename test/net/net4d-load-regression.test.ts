@@ -1,6 +1,6 @@
 // [NET-4d] 회귀(제품 코드는 NET-4·NET-4b에 있음 — 구현 전에도 통과해야 정상, red 대상 아님 O9): 창 명령 지연·호출 비용·이벤트 폭주.
 // 사례 docs/ai/net4b-cases.md B3·B12·B19, net4-cases A15, net-cases N28·N36.
-// 기대 바꾼 것(progress.md [NET-4d] 계획 — O93): B3 상황마다 15초·GET 5회, B12 9,000줄, B19 20만 줄·상한 +80MiB.
+// 기대 바꾼 것(progress.md [NET-4d] 계획 — O93): B3 상황마다 15초·GET 5회, B12 9,000줄, B19 20만 줄·상한 +80MiB. INFRA-40: B12 긍정 전제를 같은 실행 몫 대비로.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { waitFor, sleep } from '../core/_app.mjs';
@@ -117,6 +117,9 @@ test('d2 B12·L9: 상태 명령 비용이 줄 수에 비례하지 않음(0줄·9
     assert.ok(full - zero <= 5, `중앙값 차 ≤ 5ms: 0줄 ${zero.toFixed(2)}ms, 9,000줄 ${full.toFixed(2)}ms`);
     // 초당 1,000번 호출 10초
     const getBase = await sampleGets(app.port, d.port, 5, 300, 'cost-base');
+    // 긍정 전제 기준선(O43, INFRA-40): 같은 실행에서 기다림 없이 10개 묶음을 2초 부른 수 — 이 PC에서 앱이 받아 줄 몫
+    const cap = await m.ev(`(async () => { const inv = window.__TAURI_INTERNALS__.invoke; let n = 0; const end = performance.now() + 2000; while (performance.now() < end) { await Promise.all(Array.from({ length: 10 }, () => inv('collector_state'))); n += 10; } return n; })()`, 60000);
+    assert.equal(typeof cap, 'number', `몫 기준선: ${cap}`);
     const ws0 = workingSetMB(app.pid);
     const burst = m.ev(`(async () => {
       const inv = window.__TAURI_INTERNALS__.invoke; let n = 0; let max = 0; let bad = 0;
@@ -142,8 +145,9 @@ test('d2 B12·L9: 상태 명령 비용이 줄 수에 비례하지 않음(0줄·9
     })();
     const [b, gets] = await Promise.all([burst, side]);
     assert.ok(b && typeof b === 'object', `호출 결과: ${b}`);
-    console.log(`[d2] 0줄 ${zero.toFixed(2)}ms, 9,000줄 ${full.toFixed(2)}ms, 10초 호출 ${b.n}번(최대 ${b.max.toFixed(1)}ms, 글자 아님 ${b.bad}), GET 기준 ${median(getBase).toFixed(1)}ms·도중 ${median(gets).toFixed(1)}ms, 작업 집합 ${ws0.toFixed(1)} → 최대 ${wsMax.toFixed(1)}MB`);
-    assert.ok(b.n >= 5000, `긍정 전제: 충분히 많이 부름(${b.n}번 — 목표 1만)`);
+    console.log(`[d2] 0줄 ${zero.toFixed(2)}ms, 9,000줄 ${full.toFixed(2)}ms, 10초 호출 ${b.n}번(몫 2초 ${cap}번, 최대 ${b.max.toFixed(1)}ms, 글자 아님 ${b.bad}), GET 기준 ${median(getBase).toFixed(1)}ms·도중 ${median(gets).toFixed(1)}ms, 작업 집합 ${ws0.toFixed(1)} → 최대 ${wsMax.toFixed(1)}MB`);
+    // INFRA-40: 원래 "≥ 5,000번" 고정 — 앱 명령 몫이 PC 상태에 따라 10초 약 4,400번까지 내려가 기준선 대비로 바꿈(progress.md [INFRA-40])
+    assert.ok(b.n >= 1000 && b.n >= cap * 5 * 0.5, `긍정 전제: 앱 몫의 절반 이상 부름(${b.n}번 — 몫 2초 ${cap}번 × 5 × 0.5, 바닥 1,000, 목표 1만)`);
     assert.equal(b.bad, 0, '응답 모두 글자');
     await waitFor(async () => connsOf(await cs(m)) === 9050, 10000, '호출 중 덧붙인 표식 50줄 모두 보관');
     assert.ok(gets.every(Number.isFinite) && median(gets) <= median(getBase) + 100, `GET 중앙값 ≤ 기준 + 100ms: ${median(getBase).toFixed(1)} → ${median(gets).toFixed(1)}`);
