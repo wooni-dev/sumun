@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-11(스물여덟 번째 세션): **[NET-3h] E821 일치** — 사용자 관리자 실행(curl 줄 16·SessionID 칸 0·정리 0). 남은 것: E820 2회차(d2 — 타이머 1ms 단위일 때, 08:4x 재측정은 여전히 15.32ms) → 문서 → 병합.
 - 2026-12-11(스물여덟 번째 세션): **[NET-3h] E820 1회차 실패 1(멈춤 앞)** — net4d-load-regression d2 긍정 전제(4,320번), 단독도 4,340번. 원인 [추측] PC 타이머 15.6ms 단위(41bc7a7). 연속 2번 실패라 더 돌리지 않음. 남은 것: 관리자 실측 E821(사용자) · 타이머가 1ms 단위로 돌아온 뒤 d2 단독 → E820 2회차.
 - 2026-12-11(스물여덟 번째 세션): **[NET-3h] 허용 처리** — 사용자 "테스트 수정 허용" → 371655b(C24 LookupAccountNameW 뺌), E819 일치. 남은 것: 관리자 실측 E821(사용자 확인 대기 ②) → E820(전체) → 문서 → 병합.
 - 2026-12-11(스물여덟 번째 세션): **[NET-3h] 멈춤(사용자 확인 대기)** — 계획 00c8380·테스트 8cb15df·구현 49f470c·64d5f1b·0f2dec4·실측 스크립트. E817·E818 일치, E819 앞쪽(C24만 실패) 기록. 필요한 것: ① "테스트 수정 허용"(C24 `LookupAccountNameW` 빼기) ② 관리자 실측 `scripts/probe/net3h-real.ps1`(E821). 그 뒤 E819 뒤쪽·E820(전체) → 문서 → 병합.
@@ -2993,7 +2994,8 @@
   - E820 1회차(f732eec): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-3h-1.log"` → 종료 1, total 1,051·failed 1·Rust 377 실패 0·NET 대기 0(last-run 2026-12-10T23:26:08.436Z) [확인됨]. **단언 실패 1**: `test/net/net4d-load-regression.test.ts:146` d2 긍정 전제 "충분히 많이 부름(4320번 — 목표 1만)". 단독 `npm test -- test/net/net4d-load-regression.test.ts` → 같은 곳 실패(4,340번) [확인됨] — 이 시험 연속 2번 실패라 더 돌리지 않음(멈춤 장치 3번).
     - 원인 [추측]: **환경 — PC 타이머 단위**. d2는 묶음(10번 호출)마다 setTimeout으로 10ms를 채움. `node scripts/probe/net3h-timer.mjs`(41bc7a7) → setTimeout(1) 중앙값 16.04ms(1ms 단위가 아니라 15.6ms 단위) [확인됨]. 앞 전체 실행 로그의 d2 횟수는 두 무리로 갈림: 7,800~9,690번(INFRA-39-3·NET-4d-2·NET-6-3·NET-6b-1·NET-3g-1) 대 4,320~4,790번(NET-6-2·NET-3h-1) — 타이머 단위 차이와 맞는 모양 [추측]. 전원은 충전기 연결(PowerLineStatus Online) [확인됨].
     - NET-3h 코드가 원인이 아니라는 근거 [추측]: main 대비 바뀐 제품 소스는 `src/core/etw.rs`·`owner_win.rs`·`mod.rs`·Cargo.toml뿐이고, `etw` 모듈을 부르는 곳은 `collector_main.rs`(ETW 원천)·`svc_win.rs`뿐 — d2는 앱 명령 `collector_state`와 재생(replay) 수집기를 써서 ETW 길을 타지 않음. main 판으로 d2를 돌려 비교하지는 않음(같은 시험 3번째 실패면 멈춤).
-    - 판정 보류: 다시 돌린 결과로 일치를 말하려면 단독 통과가 필요(O65). 흔들림 대장에 줄을 더함(이 시험 첫 흔들림 줄 — NET-6 E796 줄은 결함이라 셈에서 뺐음).
+    - 판정 보류: 다시 돌린 결과로 일치를 말하려면 단독 통과가 필요(O65).
+  - **E821 일치**(사용자가 관리자 PowerShell에서 실행, 2026-12-11): `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net3h-real.ps1` → `exe_time=2026-12-10T22:47:13`(E819 뒤쪽이 되돌린 코드로 빌드한 판 — 변이 판 아님) · `hello=True curl_runs=5 event_lines=889 net_lines=842 curl_net_lines=16 curl_start_lines=10 dns_lines=15 sessionid_field_lines=0 start_failed=0 sessions_while_attached=1` · `last_status={"lost":0,"unowned":3}` · `sessions_5s_after_client_left=0 collector_alive=True` · `left sumun_sessions=0 collector_running=False` [확인됨 — 사용자가 붙여 준 출력, 결과 파일 %TEMP%\sumun-net3h-result.txt와 같음, Claude가 읽고 지움]. 판정: curl PID 줄 16 ≥ 1, SessionID 칸 0, 정리(세션 0·프로세스 0) → 셋 다 맞음. 덧붙임: `unowned` 3(주인을 못 정한 줄 — 버림)·`lost` 0. 수집기는 앱이 떠난 5초 뒤 살아 있다가 스크립트 끝에서 정리됨. 흔들림 대장에 줄을 더함(이 시험 첫 흔들림 줄 — NET-6 E796 줄은 결함이라 셈에서 뺐음).
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
