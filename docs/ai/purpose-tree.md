@@ -115,7 +115,10 @@
  │   ├ [NET-4d] 앱 부하·시간·경로 시험: 창 명령 1초(B3·A15)·자식 프로세스·consent 60초(B5)·명령 비용(B12)·시작 늦춤과 두 번째 실행(B14)·느린 OS 질문(B17)·이벤트 폭주(B19)·종료 시간(B23)·자리 채우기(B24)·작업 폴더·짧은 이름·폴더 이름 바꾸기·복사본(B25~B28)·릴리스 복사본에 시험 길 모두 줌(B6 ①②·A18)·시험 격리 반복(B31) — net4b-cases B3·B5(프로세스)·B6(복사본)·B12·B14·B17·B19·B23~B28·B31   ✅ (회귀 15개·E787 불일치 — 메모리 중단 2·무관 흔들림 1, docs/for-me/NET-4d.md)  → test/net/net4d-load-regression.test.ts, test/net/net4d-proc-regression.test.ts, test/net/net4d-path-regression.test.ts, test/net/net4d_judge.rs, scripts/probe/net4d-rename.mjs
  │   │         (NET-4d: 2026-12-01 Claude가 NET-4c에서 나눔 — 앱을 여러 번 오래 띄우는 시험이 따로 묶여서(메모리 — E776 1회차). 재배정은 NET 보고서 결정 항목(O28))
  │   │         (NET-4b: 2026-12-01 Claude가 NET-4에서 나눔 — 앱 흐름 시험이 따로 묶여서. 재배정은 NET 보고서 결정 항목(O28))
- │   ├ [NET-5] 설치·업데이트·제거: N14~N18·N21·N22   ⬜
+ │   ├ [NET-5] 등록 계획(순수 함수 — OS 안 부름): ImagePath 따옴표·인자 0(I6)·등록 값 표(계정 LocalService·SID 종류 UNRESTRICTED·특권 SeChangeNotify 하나·자동 시작·NORMAL — I7)·서비스 SD 글자(I8·I33 — D-I2)·실패 동작(I10 — D-I3)·WER 제외 경로(I11 — D-I8)·Parameters SD 글자와 key_acl 교차(I12 — D-I11)·제거 때 멈출 세션 이름(I26 — D-I10)·등록 도우미 동사(I19 — D-I1) — net5-cases   🔨
+ │   ├ [NET-5c] 설치기 연결: 등록 도우미 실행 파일·hooks.nsh·설치 폴더 고정과 정규화 판정(I1~I5 — D-I5)·도구 절대 경로(I15·I16)·업데이트·제거 차례(I9·I13·I18·I20·I21·I25 — D-I6·D-I7·D-I12·D-I13)·사용자별 설치 없음(D-I9)·빌드 글자(I14·I17·I30·I34), net-cases N14~N18·N21·N22의 일반 권한 몫   ⬜
+ │   ├ [NET-5d] 관리자 실측(사용자가 실행 — PC 변경): 실제 설치·업데이트·제거 한 벌과 설치 뒤 일반 권한 확인 — net5-cases "실제" 칸, net3c·net3e·net3f의 관리자 실측 대기 몫   ⬜
+ │   │         (NET-5c·NET-5d: 2026-12-11 Claude가 NET-5에서 나눔 — 검토 에이전트 배정 제안(net5-cases §3)대로 등록 계획·설치기 연결·관리자 실측. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체에 SERVICE_CHANGE_CONFIG·WRITE_DAC·WRITE_OWNER 없음 — net3f-cases F21   ⬜
  │   │         (NET-5b: 2026-12-01 Claude가 NET-3f 사례에서 나눔 — NET-5가 서비스 SD를 정한 뒤 그것을 기대값으로. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-6] 화면: 연결 칸(conns_since main만·rev 이어 받기·500줄·4MiB)·숫자 칸(지운 줄·놓친·버린·계정 모름)·숨은 문자·표식·방향 격리·경로·고정 표시 구별·큰 수·기록 멈춤 — net6-cases V1~V5·V7~V9·V11·V14~V20·V22~V25·V27, net-cases N31~N35·N37·N28 표시   ✅ (실제 앱 8개·NET-T 대기 풀림·실제 curl 실측, 화면 성능 결함 고침 — 실제 ETW 표시는 관리자 실측 대기, docs/for-me/NET-6.md)  → ui/net.js, src/core/net_link.rs, src/app.rs
