@@ -121,7 +121,7 @@
  │   │         (NET-5e: 2026-12-12 Claude가 NET-5c에서 나눔 — Rust 등록 도우미와 NSIS 설치기 연결이 시험 방식(가짜 OS·HKCU 키 대 시험 설치기)이 달라 따로 묶여서. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-5d] 관리자 실측(사용자가 실행 — PC 변경): 실제 설치·업데이트·제거 한 벌과 설치 뒤 일반 권한 확인 — net5-cases "실제" 칸, net3c·net3e·net3f의 관리자 실측 대기 몫   ⬜
  │   │         (NET-5c·NET-5d: 2026-12-11 Claude가 NET-5에서 나눔 — 검토 에이전트 배정 제안(net5-cases §3)대로 등록 계획·설치기 연결·관리자 실측. NET-5d는 NET-5e 뒤. 재배정은 NET 보고서 결정 항목(O28))
- │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체에 SERVICE_CHANGE_CONFIG·WRITE_DAC·WRITE_OWNER 없음 — net3f-cases F21   ⬜
+ │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체(서비스 자신 포함)에 읽기 계열(CC·LC·SW·LO·RC) 밖 권한 없음(D-S1 (나))·주인 SY·BA(D-S2)·해석과 비트별 자기 시험(D-S3)·시작 때와 세션마다(D-S4)·못 읽음 구별(D-S8)·새 번호 둘(D-S7) — net3f-cases F21, net5b-cases S1~S24   🔨
  │   │         (NET-5b: 2026-12-01 Claude가 NET-3f 사례에서 나눔 — NET-5가 서비스 SD를 정한 뒤 그것을 기대값으로. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-6] 화면: 연결 칸(conns_since main만·rev 이어 받기·500줄·4MiB)·숫자 칸(지운 줄·놓친·버린·계정 모름)·숨은 문자·표식·방향 격리·경로·고정 표시 구별·큰 수·기록 멈춤 — net6-cases V1~V5·V7~V9·V11·V14~V20·V22~V25·V27, net-cases N31~N35·N37·N28 표시   ✅ (실제 앱 8개·NET-T 대기 풀림·실제 curl 실측, 화면 성능 결함 고침 — 실제 ETW 표시는 관리자 실측 대기, docs/for-me/NET-6.md)  → ui/net.js, src/core/net_link.rs, src/app.rs
  │   └ [NET-6b] 화면 부하·합계·중계: 앱 1만 줄 폭주(V5·V11 앱 부분·V10·V13)·프로그램 합계(V12·D-V7)·프록시 중계 표시(V21·D-V2)·호출 폭주(V6)·갱신 비용(V26) — net6-cases   ✅ (Rust 5·실제 앱 3·회귀 4·실제 curl 실측, v22 넓힘 허용 44f8388 — docs/for-me/NET-6b.md)  → src/core/netconn.rs, src/core/net_link.rs, ui/net.js, ui/index.html, ui/style.css
