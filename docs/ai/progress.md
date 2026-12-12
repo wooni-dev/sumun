@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-12(서른두 번째 세션): **[NET-5d] 시작** — `feat/NET-5d`(main 26e0e82), 사용자 "NET-5d 관리자 실측 절차 안내해줘". 한 줄 보고: 목표 = 실제 설치 파일로 설치·SD 틀림·업데이트·제거를 한 벌 돌려 등록 값·보안 설명자·자기 확인·남은 것을 실제 Windows에서 확인 / 범위 = 새 실측 `scripts/probe/net5d/admin.ps1`(관리자 — 단계 install·rest)·`scripts/probe/net5d/user.ps1`(일반 권한 — 읽기·거부 확인)·`scripts/probe/net5d/scmsec.ps1`(공용 함수), `cargo tauri build`로 설치 파일 다시 만들기, 문서 / 하지 않을 것 = 제품·테스트·설치기 코드 바꾸기(결함이면 기록만 — 새 노드), 재부팅·두 계정·되돌리기 실측(I22·I23·I27·I28·I32·S18 — NET 보고서 결정 항목), 빈 키 c13 정리(사용자 확인 대기 ③ 따로). 아래 "[NET-5d] 계획".
 - 2026-12-12(서른한 번째 세션): **세션 끝** — 사용자 "다음 세센에서 진행할게". 이번 세션: NET-5b 끝(main 4fa00d5, 작업 트리 깨끗). 마지막 전체 `npm test` = 1,120개 실패 0(last-run 2026-12-12T03:44:33.736Z, 58c1905 코드 — 그 뒤 코드 변경 없음). **다음 세션 첫 일: 사용자 확인 대기 목록에서 사용자가 고른 것** — ① NET-5d 관리자 실측(설치 파일 `target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe`, 단계별 안내 뒤 사용자가 실행 — NET-5b의 S7·S12·S13·S16·S18·S23·S24 실제 몫 포함) ② hook 오탐 INFRA-26("설정 수정 허용") ③ 빈 키 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`(관리자) ④ NET 결정 사후 검토. NET-5d 뒤 NET 큰 단위 끝내기(감사·검토·보고서).
 - 2026-12-12(서른한 번째 세션): **[NET-5b] 끝** — 038072a(문서 커밋), 병합 6cf7652. `node scripts/check-method.mjs --id NET-5b`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. NET 남은 하위 노드는 **NET-5d 관리자 실측뿐**(사용자 실행 — PC 변경 ⑤) → 할 일이 사용자 확인 대기만 남음. **사용자 확인 대기**: ① NET-5d 관리자 실측(설치 파일 `target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe` — 이번에 S7 서비스 SD 주인·S12·S13 서비스 토큰 읽기·S16·S18·S23 `sc sdset` 틀린 SD → 고정 줄 → 되돌림·S24 감사 기록 몫이 더해짐) ② hook 오탐 INFRA-26("설정 수정 허용") ③ 빈 키 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`(관리자) ④ NET 결정 사후 검토(NET-5b: 사례 새로 받음·D-S1 (나) F21 기대 넓힘·D-S1~D-S9·S7 주인 재배정 후보).
 - 2026-12-12(서른한 번째 세션): **[NET-5b] 문서** — E835~E838 일치(전체 1회차 1,120개 실패 0, 실제 클라이언트 일반 권한 몫). 다음: 병합 → check-method → 병합 뒤 기록 → NET 남은 것(NET-5d 관리자 실측 — 사용자) 확인.
@@ -3169,6 +3170,24 @@
 - 계획과 달라진 점: 범위 그대로. `reg_store.rs`는 impersonating에 더해 `sd_text`도 crate 안 공개(같은 글자 변환을 두 벌 두지 않으려고). 실제 클라이언트(O31): 실제 사용자는 서비스로 도는 수집기라 관리자 설치 필요 — 일반 권한 몫(E838)까지, 서비스 실제 확인은 NET-5d.
   - hook 막힘 2번(모두 **의도한 보수적 동작**): ① 커밋 전 새 테스트 파일을 python(셸)으로 고치려 해 "테스트 수정"으로 막힘 — Edit 도구로 고침 ② 진행 기록을 고치는 python 본문에 테스트 경로가 있어 막힘 — 스크립트를 파일로 써서 실행(NET-5c와 같은 꼴).
 - NET 보고서 결정 항목에 더할 것: 사례 새로 받음(O92 — 새 바깥 연결·확인 창 없음), D-S1 (나)로 F21 기대 넓힘(O93), D-S1~D-S9 자율 승인, S7 서비스 SD 주인 미설정 → NET-5d 결과에 따라 등록 도우미 새 단위(O28 재배정 후보), NET-5d에 더할 실제 몫(S7·S12·S13·S16·S18·S23·S24).
+
+### [NET-5d] 계획
+- 근거: 사용자 "NET-5d 관리자 실측 절차 안내해줘"(2026-12-12, 서른두 번째 세션 — 사용자 확인 대기 ① 고름). 설치·서비스 등록·HKLM·WER·서비스 SD를 바꾸는 일은 사용자가 관리자 PowerShell에서 실행(⑤). Claude는 스크립트·설치 파일 빌드·일반 권한 확인·기록.
+- 한 줄 보고: 위 "[NET-5d] 시작" 줄.
+- 보안 사례(O59·O92): 이 노드는 제품 코드를 바꾸지 않고 실측만 한다 — net5-cases "실제" 칸·net5b-cases §3 NET-5d 몫이 이미 이 노드에 배정돼 있고, 새 입력 경로·권한·바깥 출력·바깥 연결·사용자 확인 창을 만들지 않는다(실측 스크립트는 저장소 안 읽기·SCM·레지스트리·파이프만) → 사례를 다시 받지 않음. NET 보고서 결정 항목에 올림.
+- 이번에 보는 것(사례 ✕ 칸 중 한 번 설치로 되는 것): I6·I7·I8·I10·I11·I12·I13(링크 아님·하위 키 0)·I20(업데이트 뒤 파일 해시)·I21·I24·I29(파이프 연결)·I31·I33, net5b S7·S12·S13·S16(서비스 토큰 길 — 파이프 결과로 간접)·S23·S24([탐색]), net3f F21 실제.
+- 이번에 보지 않는 것(이유 — NET 보고서 결정 항목): 재부팅이 필요한 I22·I32·S18, 두 계정이 필요한 I28, 옛 판이 필요한 I23, 강제 종료·실패 동작 I25·I27, 창 있는 설치의 다음 단추(I1 창 몫), 감사 켠 PC의 4656 수(S24 일부).
+- 차례(사용자 두 번): ① Claude `cargo tauri build` ② 사용자(관리자) `admin.ps1 -Step install` ③ Claude(일반) `user.ps1` ④ 사용자(관리자) `admin.ps1 -Step rest`(SD 틀림 → 되돌림 → 업데이트 → 제거). 끝나면 sumun이 설치되지 않은 상태(지금 있는 2026-11-27 판도 업데이트로 바뀐 뒤 지워짐) — 다시 설치는 사용자 선택.
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — 이 노드 자체(사용자 관리자 실행), hook 오탐 INFRA-26(사용자 "설정 수정 허용"), 빈 키 c13(관리자).
+- 예상:
+  - E839: `cargo tauri build` → 종료 0, 설치 파일 시각이 NET-5b 병합(2026-12-12 12:46:52 +0900) 뒤, `node scripts/probe/net5e/release-strings.mjs` → 종료 0. 판정: 셋 모두면 일치.
+  - E840(관리자 install): 설치 파일 `/S` 종료 0, 30초 안 `sumun-collector` RUNNING, `sc qc` = 종류 10·시작 2·오류 1·ImagePath `"C:\Program Files\sumun\sumun-collector.exe"`·계정 `NT AUTHORITY\LocalService`, `sc qsidtype` UNRESTRICTED, `sc qprivs` = SeChangeNotifyPrivilege 하나, `sc qfailure` 다시 셈 86400·RESTART 5000/60000/300000, `sc qfailureflag` FALSE, WER 제외 값이 64비트 보기에 있고 WOW6432Node에 없음. 판정: 모두면 일치.
+  - E841(일반 권한 user.ps1): ① 서비스 DACL의 ACE 집합 = `svc_plan::service_sddl()`의 ACE 집합 ② 주인(QueryServiceObjectSecurity OWNER) ∈ {SY, BA}(S7) ③ Parameters 키 SD = `parameters_sddl()`(ACE 집합·주인 BA), 링크 아님·하위 키 0(I12·I13) ④ 일반 사용자 `sc stop`·`sc config … start= auto`·`sc control … 200`·`sc sdset`(같은 SD) 모두 종료 5(I8·F21) ⑤ 설치 폴더와 안 파일에 IU·AU·BU·S-1-5-19·서비스 SID·WD 쓰기 계열 0, 주인 ∈ {BA, SY, TrustedInstaller}(I31) ⑥ 파이프 `\\.\pipe\sumun-collector` 연결 → 10초 안 판 줄 + 둘째 줄이 `collector_error` 아님(S12·S13·I29·I33 긍정 전제). 판정: 여섯 모두면 일치.
+  - E842(관리자 rest — S23): 원래 SD에 `(A;;DC;;;IU)`를 더해 `sc sdset` → 관리자 파이프 연결의 둘째 줄 = `{"collector_error":"start","code":536870918}`(0x2000_0006), 그동안 서비스 RUNNING·`sumun-collector-` ETW 세션 0 → 원래 SD로 되돌림 → 연결 둘째 줄이 `collector_error` 아님·연결 중 세션 ≥1 → 끝 `sc sdshow` = 처음과 같은 글자. 판정: 모두면 일치.
+  - E843 [탐색]: `sc sdshow`의 `S:` 부분 글자, 연결 3번 전후 보안 로그 4656 수 차이(S24 — 판정 아님).
+  - E844(관리자 rest — 업데이트): 같은 설치 파일 `/S` 다시 → 종료 0, 30초 안 RUNNING이고 수집기 PID가 앞과 다름, 설치된 `sumun-collector.exe` 해시 = `target\release\sumun-collector.exe` 해시, `sc qc`·qsidtype·qprivs·qfailure·Parameters SD가 E840·E841과 같음(I20·I21). 판정: 모두면 일치.
+  - E845(관리자 rest — 제거): `C:\Program Files\sumun\uninstall.exe /S` 종료 0 → 10초 안 `sc query sumun-collector` 1060, `HKLM\SYSTEM\CurrentControlSet\Services\sumun-collector` 없음, WER 제외 값 없음, `logman query -ets`에 `sumun-collector-` 0, `sumun`·`sumun-collector` 프로세스 0, 설치 폴더 없음(I24). 판정: 모두면 일치.
+- 실측 기록:
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
