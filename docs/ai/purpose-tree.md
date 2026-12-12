@@ -91,7 +91,7 @@
  │   ├ [NET-1] 실측(관리자 — 사용자가 실행): 일반 권한 프로그램이 DNS-Client·Kernel-Network 이름으로 쓴 가짜 이벤트가 수집에 들어오는지(N25①·D15), Kernel-Process로 짧은 프로그램 이름(N30), LOCAL SERVICE 계정으로 ETW 세션(D4), 만든 프로세스가 끝난 뒤 세션이 남는지(F20)   ✅ (DNS 가짜는 들어오되 머리 PID = 쓴 프로그램, Kernel-Network 가짜는 등록 거부, 프로세스 시작 이름 얻음, 세션 남음, LOCAL SERVICE는 판정 못함 — docs/for-me/NET-1.md)  → scripts/probe/net1-*.ps1
  │   ├ [NET-1b] 실측(관리자 — 사용자가 실행): LOCAL SERVICE 계정으로 ETW 세션을 열고 세 공급자 이벤트를 받는지(D4 — NET-1 E732 판정 못함의 재측정)   ✅ (그룹 변경 없이 세션 열림, 세 공급자 받음 — docs/for-me/NET-1b.md)  → scripts/probe/net1b-localservice.ps1
  │   ├ [NET-T] 큰 단위 테스트: PKG-T 흐름 행동(웹뷰 폴더·평문 POST·CONNECT·위젯 멈춤·재개)을 다시 한 뒤 → 디버그 수집기(기록 재생)의 curl 연결이 전체 연결 줄로(프로그램·상대 이름·크기, 남의 DNS 이름 안 붙음, 루프백 숨김) /
- │   │          기록 멈춤이 전체 연결에도 / 가짜 수집기 이름 선점 → 가짜 줄 0·"수집기 확인 실패" → 진짜로 다시 붙음 / 수집기 없음 → UAC 0·"수집기 없음" → 붙음 / 숨은 문자·표식 이름   🔨  → test/net/NET-T.test.ts
+ │   │          기록 멈춤이 전체 연결에도 / 가짜 수집기 이름 선점 → 가짜 줄 0·"수집기 확인 실패" → 진짜로 다시 붙음 / 수집기 없음 → UAC 0·"수집기 없음" → 붙음 / 숨은 문자·표식 이름   ✅ 대기 0(NET-6 뒤 3개 실제 검사 통과 — NET 보고서 실행 증거 1)  → test/net/NET-T.test.ts
  │   │          대기 파일 ui/net.js
  │   ├ [NET-2] 해석·합치기(순수 Rust): N24·N25②·N26·N27·N28·N29·N30   ✅  → src/core/netconn.rs, test/net/net2_table.rs
  │   ├ [NET-3] 수집기 실행 파일과 통로(재생 원천): 이름 있는 파이프 서버(서버→앱 한 방향 D-M2, 첫 인스턴스·선점 때 다시 시도 D-M3, 원격·낮은 무결성 거부, 연결 상한·느린 앱 끊기), 앱이 붙을 때만 원천(D5), 디버그 재생·인자(릴리스 거부) — N2·N4~N6·N8~N10·N39, net3-cases M1~M5·M8~M20   ✅ (실제 클라이언트·SMB 거부·릴리스 인자 거부 실측 — docs/for-me/NET-3.md)  → src/core/collector.rs, src/core/pipe_server.rs, src/collector_main.rs
@@ -131,6 +131,13 @@
  │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체(서비스 자신 포함)에 읽기 계열(CC·LC·SW·LO·RC) 밖 권한 없음(D-S1 (나))·주인 SY·BA(D-S2)·해석과 비트별 자기 시험(D-S3)·시작 때와 세션마다(D-S4)·못 읽음 구별(D-S8)·새 번호 둘(D-S7) — net3f-cases F21, net5b-cases S1~S24   ✅ (Rust 23·node 2, 실제 서비스는 NET-5d — docs/for-me/NET-5b.md)  → src/core/svc_acl.rs, src/core/svc_query_win.rs
  │   │         (NET-5b: 2026-12-01 Claude가 NET-3f 사례에서 나눔 — NET-5가 서비스 SD를 정한 뒤 그것을 기대값으로. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-6] 화면: 연결 칸(conns_since main만·rev 이어 받기·500줄·4MiB)·숫자 칸(지운 줄·놓친·버린·계정 모름)·숨은 문자·표식·방향 격리·경로·고정 표시 구별·큰 수·기록 멈춤 — net6-cases V1~V5·V7~V9·V11·V14~V20·V22~V25·V27, net-cases N31~N35·N37·N28 표시   ✅ (실제 앱 8개·NET-T 대기 풀림·실제 curl 실측, 화면 성능 결함 고침 — 실제 ETW 표시는 관리자 실측 대기, docs/for-me/NET-6.md)  → ui/net.js, src/core/net_link.rs, src/app.rs
+ │   ├ [NET-7] 시작 시각 칸(NET 보고서 결정 1 — 검토 F1, 목표 문서 "시작 시각"): 줄이 처음 생긴 시각을 붙여 연결 칸에 표시. 칸 목록을 고정한 기존 테스트를 넓혀야 해서 시작할 때 사용자 "테스트 수정 허용"   ⬜
+ │   ├ [NET-8] 먼저 돌던 프로그램 이름(결정 2·6 — 검토 F2·F6): 세션 시작 때 프로세스를 열지 않는 목록에서 실행 파일 이름, 줄이 생긴 뒤 같은 PID의 DNS 답으로 이름 채움 — 새 입력 경로라 보안 사례 받음(O10)   ⬜
+ │   ├ [NET-9] 익명 연결 반복에 수집기 연결 지연(결정 3 — 검토 F3): 받아들이기 고리에서 신원 모름 연결이 정상 클라이언트를 늦추지 않게 — 파이프 규칙 변경이라 보안 사례 받음(O10)   ⬜
+ │   ├ [NET-10] Entra 계정 SID(결정 5 — 검토 F5): `S-1-12-1-…` 꼴도 사람 계정으로 — 보안 사례 받음   ⬜
+ │   ├ [NET-11] 업데이트 뒤 빈 Group 값(결정 7 — NET-5h E869): 다시 설정에도 그룹 null   ⬜
+ │   ├ [NET-5k] 관리자 다시 실측(결정 12 — 사용자가 실행, PC 변경): NET-7~11 뒤 설치·재부팅·옛 판 위 업데이트·강제 종료·창 있는 설치·실제 앱 창 화면의 ETW 줄(E797 B)·AppContainer(D-M6)·빈 키 c13 정리   ⬜
+ │   │         (NET-7~11·NET-5k: 2026-12-13 NET 보고서 결정 1·2·3·5·7·12 추천 — 자율 승인(사용자 사후 검토). NET은 NET-7·8·9 뒤 ✅)
  │   └ [NET-6b] 화면 부하·합계·중계: 앱 1만 줄 폭주(V5·V11 앱 부분·V10·V13)·프로그램 합계(V12·D-V7)·프록시 중계 표시(V21·D-V2)·호출 폭주(V6)·갱신 비용(V26) — net6-cases   ✅ (Rust 5·실제 앱 3·회귀 4·실제 curl 실측, v22 넓힘 허용 44f8388 — docs/for-me/NET-6b.md)  → src/core/netconn.rs, src/core/net_link.rs, ui/net.js, ui/index.html, ui/style.css
  │         (NET-6b: 2026-12-03 Claude가 NET-6 사례에서 나눔 — 앱에 1만 줄 넘게 넣는 시험과 앱 PID 판정이 따로 묶여서. 재배정은 NET 보고서 결정 항목(O28))
  │         (NET-0: 2026-11-27 Claude가 둠 — 새 설계는 작게 먼저 시험(decisions 14행 4))
