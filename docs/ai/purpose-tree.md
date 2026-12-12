@@ -124,7 +124,7 @@
  │   ├ [NET-5g] 업데이트 실패 고침(K-D2): 같은 설치 파일 `/S` 업데이트가 종료 1·서비스 멈춤 — 원인(업데이트 길 SD 쓰기가 `D:PAI`를 남겨 다시 읽기 글자 비교 실패) 수정: 두 길이 같은 `D:P`를 남기게(D-G1 (가)), 비교 규칙 그대로 — net5g-cases G1~G10·G23~G25   ✅ (Rust 5(회귀 2 포함)·node 2, 실제 업데이트는 NET-5h — docs/for-me/NET-5g.md)  → src/core/svc_setup_win.rs
 │   ├ [NET-5j] 도우미 실패 이유(D-G4 (가)·D-G5 (가)): 실패 종료 코드를 단계별로(동사·단계·Win32 번호만, 0·2·3·3010과 안 겹침) — net5g-cases G11~G22, 기존 테스트의 실패 = 1(D-I16) 고정 때문에 "테스트 수정 허용" 필요   ⬜
 │   │         (NET-5j: 2026-12-12 Claude가 NET-5g에서 나눔 — 테스트 허용(사용자) 때문에 따로. NET-5h 앞. 재배정은 NET 보고서 결정 항목(O28))
- │   ├ [NET-5i] 설치 도우미가 Security 키 확인(D-T2 (가)): 다시 읽기에서 `Security` 주인·DACL을 `judge_sddl(Kind::Security)`로 — 틀리면 설치 실패·되돌림, 없음은 통과(D-T4) — net5f-cases T2(남는 위험 메움)   ⬜
+ │   ├ [NET-5i] 설치 도우미가 Security 키 확인(D-T2 (가)): 다시 읽기에서 `Security` 주인·DACL을 `judge_sddl(Kind::Security)`로 — 틀리면 설치 실패·되돌림, 없음은 통과(D-T4) — net5f-cases T2(남는 위험 메움), net5i-cases J1~J19(링크·5도 실패 D-J2·D-J4, 기본 구현 메서드 D-J6 (다))   ✅ (Rust 14(회귀 2 포함)·node 3, 실제 설치는 NET-5h — docs/for-me/NET-5i.md)  → src/core/svc_install.rs, src/core/svc_setup_win.rs
  │   │         (NET-5i: 2026-12-12 Claude가 NET-5f에서 나눔 — 도우미(NET-5c 파일) 변경이라 따로. NET-5h 앞. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-5h] 관리자 다시 실측(사용자가 실행 — PC 변경): NET-5f·NET-5g·NET-5i·NET-5j 뒤 설치·앱 연결·SD 틀림·업데이트·제거 한 벌(NET-5d 불일치 E841·E842·E844·E845 다시)   ⬜
  │   │         (NET-5c·NET-5d: 2026-12-11 Claude가 NET-5에서 나눔 — 검토 에이전트 배정 제안(net5-cases §3)대로 등록 계획·설치기 연결·관리자 실측. NET-5d는 NET-5e 뒤. 재배정은 NET 보고서 결정 항목(O28))
