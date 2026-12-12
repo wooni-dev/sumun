@@ -104,6 +104,12 @@ if ($Step -eq 'install') {
   Add-Line ("E840 files=" + ((Get-ChildItem $InstallDir -Name | Sort-Object) -join ","))
   Add-Line "바꾼 것: sumun 설치(C:\Program Files\sumun), 서비스 sumun-collector 등록·시작, Parameters 키, WER 제외 값 — 다음 단계(-Step rest)에서 업데이트 뒤 제거합니다."
 } else {
+  # 추가 실측(계획 밖 — E841-6 진단): 서비스 키 아래 Security·Parameters·서비스 키의 SD(관리자 읽기). 서비스 SID는 svc로
+  foreach ($kp in @("HKLM:\SYSTEM\CurrentControlSet\Services\$SvcName\Security", $ParamsPath, "HKLM:\SYSTEM\CurrentControlSet\Services\$SvcName")) {
+    $kn = Split-Path -Leaf $kp
+    $ks = try { (Get-Acl -Path $kp -ErrorAction Stop).Sddl -replace [regex]::Escape($SvcSid), 'svc' } catch { "ERR($($_.Exception.Message -replace '\s+', ' '))" }
+    Add-Line "extra key_sddl $kn=$ks"
+  }
   # E842 — SD 틀림 → 고정 줄 → 되돌림
   $orig = ((& sc.exe sdshow $SvcName) -join '').Trim()
   $weak = $orig -replace '^D:([A-Z]*)', 'D:$1(A;;DC;;;IU)'
