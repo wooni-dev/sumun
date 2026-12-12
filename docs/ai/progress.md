@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-13(서른일곱 번째 세션): **[NET-5h] 시작** — `feat/NET-5h`(main 80ccf51), 사용자 "NET-5h 관리자 실측 명령 정리해 줘". 한 줄 보고: 목표 = NET-5f·5g·5i·5j로 고친 판을 실제 설치 파일로 설치·SD 틀림·업데이트·제거 한 벌 다시 돌려 NET-5d 불일치(E841·E842·E844·E845)가 풀렸는지 확인 / 범위 = 새 실측 `scripts/probe/net5h/admin.ps1`(관리자 — 단계 install·rest, 레지스트리로 등록 값 읽기·SDDL 남기기·종료 코드 STEPS 풀이·제거 시간)·`scripts/probe/net5h/user.ps1`(일반 권한 — 읽기·거부·앱 연결·ETW 세션)·`scripts/probe/net5h/scmsec.ps1`(공용 함수), `cargo tauri build`로 설치 파일 다시 만들기, 문서 / 하지 않을 것 = 제품·테스트·설치기 코드 바꾸기(결함이면 기록만 — 새 노드), 재부팅·두 계정·되돌리기·Security 약화 업데이트 실측(NET 보고서 결정 항목), 빈 키 c13·남은 HKCU 키 6개 정리. 아래 "[NET-5h] 계획".
 - 2026-12-12(서른여섯 번째 세션): **세션 끝** — 사용자 "다음 세션에서 진행할게". 이번 세션: NET-5j 끝(main 6dddeb7, 작업 트리 깨끗, GitHub push 안 함). 마지막 전체 `npm test` = 1,167개 실패 0, Rust 462개 실패 0(2026-12-12T11:44:46.195Z, NET-5j f55e6c5 코드). NET 작은 단위 중 남은 것은 NET-5h뿐(사용자). **다음 세션 첫 일: 사용자 답에 따라** ① NET-5h 관리자 다시 실측(설치·앱 연결·업데이트·제거 — 실패 코드는 docs/for-me/NET-5j.md 표·`decode_exit`로 읽음) → NET 큰 단위 끝내기(보고서) ② NET 결정 사후 검토. 사용자 확인 대기: 위 "[NET-5j] 끝" 줄 ①~⑤. 범위 밖: `src/svc_main.rs:7` EXIT_FAIL 미사용 경고.
 - 2026-12-12(서른여섯 번째 세션, 이어서): **[NET-5j] 끝** — 2259167(문서 커밋), main 병합. `node scripts/check-method.mjs --id NET-5j`(병합 직후) → ✅ 11개, ⚠ 허용됨 1(test-edits — 4047bbf·8f51424 허용 기록 안, O88), ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. NET 작은 단위 중 남은 것은 NET-5h(관리자 다시 실측 — 사용자). **사용자 확인 대기**: ① NET-5h 관리자 실측(설치기 "(코드 n)"은 docs/for-me/NET-5j.md 표대로 읽음) ② NET 결정 사후 검토(NET-5f D-T1~D-T8, NET-5g D-G1~D-G8, NET-5i D-J1~D-J8 — 특히 D-J6, NET-5j D-K1~D-K6) ③ NET-5f 테스트가 남긴 HKCU 키 6개(정리 코드 고침도 테스트 허용 필요) ④ hook 오탐 INFRA-26("설정 수정 허용") ⑤ 빈 키 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`(관리자).
 - 2026-12-12(서른여섯 번째 세션, 이어서): **[NET-5j] 문서** — E859 불일치(s9 더함 — stub 꼴)·E860·E861·E862 일치. 실패 종료 코드 = 0x2000_0000 | 넘침 | 동사<<24 | STEPS 번호<<16 | Win32 하위 16비트, `decode_exit`로 읽음. 범위 밖 기록: `src/svc_main.rs:7` `EXIT_FAIL` import가 Windows 빌드에서 쓰이지 않는 경고(NET-5j 구현이 만듦, 동작 영향 없음). 다음: 병합 → check-method → 병합 뒤 기록 → NET-5h(사용자 관리자 실측).
@@ -3336,6 +3337,25 @@
   - **E861 일치**(커밋 안 하는 임시 고침, 실행마다 `src/core/svc_install.rs`를 f55e6c5 판으로 되돌림, 각 변이 뒤 되돌린 판으로 `npm test -- test/net/net5j_setup.rs` 5 통과 확인): ⓐ `fail_code`에서 `(verb_no(verb) << 24)` 뺌 → `npm test -- test/net/net5j_setup.rs` j3 실패("stop 멈추지 않음: 0x20040000") 외 j1·j2·j4·j5도 실패(last-run 2026-12-12T11:09:31.043Z) ⓑ `install_steps`의 `Fail(check_step(what), 0)` → `Fail(what, 0)` → j1 실패("맞춰 보기 ImagePath: 코드 0x21000000…"), 4 통과 ⓒ `| wide` 뺌 → j4·j5 실패("왕복: Install SCM 열기 0x80070005"), 3 통과. 되돌린 뒤 E860과 같은 12개 대상 → 종료 0, 48개 실패 0(last-run 2026-12-12T11:11:53.777Z) [확인됨]. 연속 실패 셈을 넘지 않게 변이마다 통과 실행을 끼움.
   - **E862 일치**(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5j-1.log"` → 종료 0, 1,167개 실패 0, Rust 462개 실패 0, bigTodo 없음(last-run 2026-12-12T11:44:46.195Z, full true) [확인됨]. 환경 실패 0.
 
+
+### [NET-5h] 계획
+- 근거: 사용자 "NET-5h 관리자 실측 명령 정리해 줘"(2026-12-13, 서른일곱 번째 세션 — 사용자 확인 대기 ① 고름). 설치·서비스 등록·HKLM·WER·서비스 SD를 바꾸는 일은 사용자가 관리자 PowerShell에서 실행(⑤). Claude는 설치 파일 빌드·스크립트·일반 권한 확인·기록.
+- 한 줄 보고: 위 "[NET-5h] 시작" 줄.
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — 이 노드 자체(사용자 관리자 실행), hook 오탐 INFRA-26(사용자 "설정 수정 허용"), 빈 키 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`(관리자 — 이 노드에서 하지 않음), NET-5f 테스트가 남긴 HKCU 키 6개(테스트 수정 허용).
+- 보안 사례(O59·O92): 이 노드는 제품·테스트·설치기 코드를 바꾸지 않고 실측만 한다. 실제 칸은 이미 이 노드에 배정됨(NET-5d 불일치 E841·E842·E844·E845 다시, net5f T13·K8·T18, net5g G3·G4·G7·G11·G19·G22·G23·G25 "관리자", net5i J19·J4·J6 [탐색], net5j G11·G22 "관리자"). 실측 스크립트는 저장소 안 읽기·SCM·레지스트리·파이프만 — 새 입력 경로·권한·바깥 출력·바깥 연결·확인 창 0 → 사례를 다시 받지 않음. NET 보고서 결정 항목에 올림.
+- NET-5d 스크립트에서 바꾸는 것: ① 등록 값을 `sc` 글자 대신 **레지스트리**(`Services\sumun-collector`의 Type·Start·ErrorControl·ImagePath·ObjectName·ServiceSidType·RequiredPrivileges·FailureActions·FailureActionsOnNonCrashFailures·DependOnService·Group)로 읽음(NET-5d 관리자 창 한국어 출력 결함) ② 제거 시간을 잼(uninstall.exe 시작 → 남은 것 0까지) ③ 업데이트 전후 Parameters·Security SDDL 글자를 남김 ④ 0이 아닌 종료 코드를 `src/core/svc_install.rs`의 `STEPS` 표(실행할 때 소스에서 읽음 — 글자를 베끼지 않음)로 풀어 씀 ⑤ 앱 연결 중 `sumun-collector-` ETW 세션 수(T13).
+- 이번에 보지 않는 것(이유 — NET 보고서 결정 항목): 재부팅이 필요한 I22·I32·S18, 두 계정 I28, 옛 판 I23, 강제 종료·실패 동작 I25·I27, 창 있는 설치의 다음 단추, Security 키를 일부러 약하게 한 업데이트 실패(J1 실제 — 실패로 남는 PC를 만듦), 서비스 토큰 그룹(K8 — 관리자도 서비스 토큰을 바로 읽을 도구가 없음), 도우미 바깥 연결(G22 — 도우미에 네트워크 호출이 없음은 시험 net5j-helper가 소스로 봄).
+- 차례(사용자 두 번): ① Claude `cargo tauri build` ② 사용자(관리자) `scripts/probe/net5h/admin.ps1 -Step install` ③ Claude(일반) `scripts/probe/net5h/user.ps1` ④ 사용자(관리자) `admin.ps1 -Step rest`(SD 틀림 → 되돌림 → 업데이트 → 제거). 끝나면 sumun이 설치되지 않은 상태(지금도 설치 안 됨 — NET-5d 끝에 제거) — 다시 설치는 사용자 선택.
+- 예상:
+  - E863: `cargo tauri build` → 종료 0, 설치 파일 시각이 NET-5j 병합(2026-12-12 20:46:08 +0900) 뒤, `node scripts/probe/net5e/release-strings.mjs` → 종료 0·sumun-collector.exe의 `sumun-collector-dbg`·`--etw` 0. 판정: 셋 모두면 일치.
+  - E864(관리자 install): 설치 파일 `/S` 종료 0, 30초 안 RUNNING, 레지스트리 Type 0x10·Start 2·ErrorControl 1·ImagePath `"C:\Program Files\sumun\sumun-collector.exe"`·ObjectName `NT AUTHORITY\LocalService`·ServiceSidType 1·RequiredPrivileges = SeChangeNotifyPrivilege 하나·FailureActions 다시 셈 86400·RESTART 5000/60000/300000·NonCrash 0 또는 없음·DependOnService·Group 없음 또는 빈칸, WER 제외 값 64비트 보기에만. 판정: 모두면 일치.
+  - E865 [탐색]: 설치 직후·업데이트 직후 Parameters·Security·서비스 키 SDDL 글자(서비스 SID는 svc로), 설치·업데이트·제거 종료 코드가 0이 아니면 `STEPS` 풀이.
+  - E866(일반 권한 user.ps1): ① 서비스 DACL ACE 집합 = `service_sddl()` ② 주인 ∈ {SY, BA} ③ Parameters SD = `parameters_sddl()`·보호·링크 아님·하위 키 0 ④ 일반 사용자 `sc stop`·`config`·`control 200`·`sdset` 모두 5 ⑤ 설치 폴더 쓰기 계열 0·주인 ∈ {BA, SY, TI} ⑥ 파이프 판 줄 + 둘째 줄이 `collector_error` 아님 ⑦ 연결 중 `sumun-collector-` ETW 세션 ≥ 1(T13). 판정: 일곱 모두면 일치(NET-5d E841의 ⑥이 K-D1로 실패했던 것이 NET-5f로 고쳐졌는지).
+  - E867(관리자 rest — S23): 원래 SD에 `(A;;DC;;;IU)` 더해 `sc sdset` → 둘째 줄 `{"collector_error":"start","code":536870918}`·RUNNING·세션 0 → 되돌림 → 둘째 줄이 `collector_error` 아님·세션 ≥ 1·SD 글자 처음과 같음. 판정: 모두면 일치.
+  - E868 [탐색]: `sc sdshow`의 `S:` 부분, 연결 3번 동안 보안 로그 4656 수(T18·S24).
+  - E869(관리자 rest — 업데이트, K-D2·G11·J19): 같은 설치 파일 `/S` → 종료 0, 30초 안 RUNNING·PID 바뀜, 설치된 수집기 해시 = `target\release\sumun-collector.exe`, 레지스트리 등록 값이 업데이트 전과 같고 E864 기대와 같음, Parameters SDDL이 업데이트 전과 같은 글자이고 `D:P`(`D:PAI` 아님 — NET-5g), 업데이트 뒤 앱 연결 둘째 줄이 `collector_error` 아님. 판정: 모두면 일치.
+  - E870(관리자 rest — 제거, I24): `uninstall.exe /S` 종료 0, 시작부터 **10초 안** `sc query` 1060·서비스 키 없음·WER 값 없음·`sumun-collector-` 세션 0·`sumun`/`sumun-collector`/`sumun-svc` 프로세스 0·설치 폴더 없음(걸린 시간을 적음 — 60초까지 기다림). 판정: 모두이고 걸린 시간 ≤ 10초면 일치.
+- 실측 기록:
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
