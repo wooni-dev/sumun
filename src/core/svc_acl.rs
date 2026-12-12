@@ -168,7 +168,8 @@ impl Store for SvcChecked {
         self.inner.write(bytes)
     }
     fn check(&mut self) -> Result<(), u32> {
+        // [NET-5f] 안쪽은 SD 판정이 통과한 뒤에만 — 안쪽 저장소는 이것을 Security 못 읽음 갈음 근거 ①로 쓴다(net5f D-T1 (다))
         judge_service(&probe_with(self.os.as_mut(), SERVICE_NAME))?;
-        self.inner.check()
+        self.inner.check_after_service_sd()
     }
 }
