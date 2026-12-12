@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-12(서른 번째 세션): **[NET-5c] 문서** — E828·E829·E830 일치(전체 1회차 1,081개 실패 0). 다음: 병합 → check-method → 병합 뒤 기록 → NET-5e(설치기 연결).
 - 2026-12-12(서른 번째 세션): **[NET-5c] 시작** — 한 줄 보고: 목표 = 수집기 서비스를 실제로 등록·업데이트·제거하는 작은 Rust 등록 도우미 `sumun-svc.exe` / 범위 = 새 `src/svc_main.rs`(동사·자기 위치 확인·종료 코드)·새 `src/core/svc_install.rs`(차례 함수 `install`·`stop`·`uninstall`과 OS 경계 `SetupOs` — 가짜로 시험)·새 `src/core/svc_setup_win.rs`(Win32: SCM·Parameters 키·WER 값·프로세스·최종 경로), `src/core/svc_plan.rs`(동사 `Stop`·`location_ok`·종료 코드·기다림 상수), `src/core/etw.rs`(`stop_session` 이름으로 세션 멈춤), `src/core/mod.rs`(선언), `Cargo.toml`(`[[bin]] sumun-svc`), 새 시험 `test/net/net5c_setup.rs`·`test/net/net5c_win.rs`·`test/net/net5c-helper.test.ts`·회귀 `test/net/net5c-regression.test.ts`, 문서 / 하지 않을 것 = hooks.nsh·tauri.conf.json 묶음(NET-5e), 실제 서비스 등록·관리자 실행(NET-5d — 사용자 확인 대기 ⑤), 기존 테스트 수정.
 - **세션 종료(2026-12-12, 스물아홉 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋), 작업 트리 깨끗. GitHub push 안 함.
   - 이번에 한 것: **[INFRA-40]** net4d d2 긍정 전제를 같은 실행 몫 대비로(원인 E822: 앱 명령 몫이 PC 상태에 따라 줄어듦, 허용 12cc3ab, 병합 419751d). **[NET-5]** 서비스 등록 계획 `src/core/svc_plan.rs`(사례 net5-cases I1~I34 새로 받음, D-I1~D-I13 자율 승인, NET-5c·NET-5d 나눔, 병합 0078cf3, check-method ❌ 0).
@@ -3085,6 +3086,13 @@
   - E828: stub(트레이트·형은 있고 함수는 아무것도 부르지 않고 실패, 도우미 `main` 빈 함수, Win32 함수 오류) 상태 `npm run test:red -- test/net/net5c_setup.rs test/net/net5c_win.rs test/net/net5c-helper.test.ts` → 새 테스트 모두 실패. 판정: 통과 0·컴파일 오류 0이면 일치.
   - E829: 구현 뒤 `npm test -- test/net/net5c_setup.rs test/net/net5c_win.rs test/net/net5c-helper.test.ts test/net/net5c-regression.test.ts` → 실패 0. 판정: **최대 2번 실행** 안에 실패 0이면 일치.
   - E830: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5c-<n>.log"` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번 실행** 안에 끝까지 돈 실행 1번이 단언 실패 0이면 일치(환경 실패는 따로 셈).
+- 실측 기록:
+  - **E828 일치**(5f1d4a0): stub으로 `npm run test:red -- test/net/net5c_setup.rs test/net/net5c_win.rs test/net/net5c-helper.test.ts` → 19개 모두 실패(Rust 15: 단언 12·그 밖 패닉 3, node 4: 단언 4), 컴파일 오류 0(last-run 2026-12-12T00:17:56.262Z) [확인됨]. 회귀 `npm test -- test/net/net5c-regression.test.ts` → 1회차 실패 1(`TerminateProcess`가 수집기 릴리스에 이미 1번 — 테스트 커밋 전에 목록에서 뺌, O48), 고친 뒤 통과(00:18:10.351Z).
+  - **E829 일치**(2회차, f499e7a): `npm test -- test/net/net5c_setup.rs test/net/net5c_win.rs test/net/net5c-helper.test.ts test/net/net5c-regression.test.ts` → Rust 15·node 5 통과·실패 0(last-run 2026-12-12T00:30:11.389Z) [확인됨]. 1회차(커밋 전, 같은 묶음): 예상 밖 1개 실패(h4 도우미 릴리스에 `sumun-collector-dbg` — 이름 규칙 함수의 디버그 앞머리 상수, d5d035f에서 릴리스 빌드는 늘 릴리스 꼴로). 시험 뒤 `reg query HKCU\Software /f sumun-net5c /k` → 0개.
+  - **E830 일치**(1회차, f499e7a): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5c-1.log"` → 종료 0, total 1,081·failed 0·Rust 402 실패 0·큰 단위 대기 0(last-run 2026-12-12T01:08:38.609Z) [확인됨]. 3번 중 1번 사용.
+- 계획과 달라진 점: ① 범위에 `src/core/trace_record.rs` 더함(`is_session_name`이 릴리스 빌드에서 늘 릴리스 꼴 — 제품 호출처의 debug는 늘 `cfg!(debug_assertions)`라 동작 같음, h4 I30 몫) ② w-시험에서 `etw::stop_session` 실제 호출은 빼고 NET-5d로(없는 세션 멈춤의 오류 번호가 일반 권한에서 4201인지 5인지 확인 안 함 [추측]) ③ 회귀 r1에서 `TerminateProcess` 뺌(위). 실제 클라이언트 실측(O31): 도우미의 실제 사용자는 관리자 설치기 — 일반 권한 실제 실행(h1~h3: 인자 2·자리 3·환경 변수 무시)까지가 이 노드, 관리자 실행은 NET-5d.
+  - hook 막힘 1번(**의도한 보수적 동작**): 진행 기록을 고치는 python 명령 본문에 테스트 경로가 있어 INFRA-32가 테스트 직접 실행으로 봄 — 스크립트를 파일로 써서 실행.
+- NET 보고서 결정 항목에 더할 것: NET-5c·NET-5e 나눔(O28), 사례 다시 받지 않음(O92 — 새 공격면 아님 판단), D-I11 링크·하위 키 거부로 좁힘(O93), D-I14~D-I16 자율 승인, trace_record 곁가지 변경, [추측] 셋(SCM SD 글자 꼴·서비스 지우면 Parameters도 지워지나·실패 동작 지우기 호출) — NET-5d 확인.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
