@@ -121,8 +121,8 @@ impl HeldOrOwned<'_> {
     }
 }
 
-// 이 스레드가 남을 흉내 내는 중인가(스레드 토큰이 있음). 모르면 흉내 중으로 본다
-fn impersonating() -> bool {
+// 이 스레드가 남을 흉내 내는 중인가(스레드 토큰이 있음). 모르면 흉내 중으로 본다. [NET-5b] svc_query_win도 씀
+pub(crate) fn impersonating() -> bool {
     let mut t: HANDLE = std::ptr::null_mut();
     if unsafe { OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, 1, &mut t) } != 0 {
         unsafe { CloseHandle(t) };
@@ -174,7 +174,8 @@ fn key_sddl(k: &Key) -> Result<String, u32> {
     Err(ERROR_INSUFFICIENT_BUFFER)
 }
 
-fn sd_text(sd: *mut c_void, info: u32) -> Result<String, u32> {
+/// 보안 설명자 → 글자(주인·DACL 등 `info`). [NET-5b] svc_query_win도 씀
+pub(crate) fn sd_text(sd: *mut c_void, info: u32) -> Result<String, u32> {
     let mut p: *mut u16 = std::ptr::null_mut();
     let mut len = 0u32;
     if unsafe { ConvertSecurityDescriptorToStringSecurityDescriptorW(sd, SDDL_REVISION_1, info, &mut p, &mut len) } == 0 || p.is_null() {
