@@ -6,7 +6,10 @@
 //! - [NET-3f] 확인(`check`): 서비스 키(Parameters의 부모)·Security·Parameters의 주인·DACL 글자(`RegGetKeySecurity`)와
 //!   이 프로세스가 받는 권한(그 핸들에서 비트마다 다시 열어 봄 — 열리면 바로 닫고 쓰지 않음)을 `key_acl`로 판정한다(D-F1 (다)).
 //!   흉내 낸 스레드에서는 판정하지 않는다(F18). Parameters는 판정한 그 핸들을 붙잡아 다음 읽기·쓰기에 쓴다(F17 — 이름 바꾸기·다시 만들기로 다른 키가 끼지 않음).
-use crate::core::key_acl::{judge_keys, Probe};
+//! - [NET-5f] SCM 서비스 SD 판정 뒤 길(`check_after_scm` — `SvcChecked`만 부름)은 Security 경로를 쓰기 계열 비트마다
+//!   따라감·OPEN_LINK로 열어 보고(열리면 바로 닫음) `judge_keys_after_scm`으로 판정한다 — SCM이 만든 Security는 서비스가 못 읽으므로(K-D1).
+//!   키 판정만 부르는 길(`Store::check`)은 그대로 `judge_keys`.
+use crate::core::key_acl::{judge_keys, judge_keys_after_scm, Probe, SecurityTest, WRITE_BITS};
 use crate::core::trace_record::{Store, Value, CODE_KEY_UNVERIFIED, MAX_BYTES, REG_MULTI_SZ, SERVICE_PARAMETERS, VALUE_NAME};
 use std::ffi::c_void;
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, LocalFree, HANDLE};
@@ -14,6 +17,7 @@ use windows_sys::Win32::Security::Authorization::{ConvertSecurityDescriptorToStr
 use windows_sys::Win32::Security::{DACL_SECURITY_INFORMATION, OWNER_SECURITY_INFORMATION, TOKEN_QUERY};
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegGetKeySecurity, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_QUERY_VALUE, KEY_SET_VALUE,
+    REG_OPTION_OPEN_LINK,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentThread, OpenThreadToken};
 
@@ -47,13 +51,11 @@ impl Drop for Key {
 }
 
 fn open(root: HKEY, path: &[u16], access: u32) -> Result<Key, u32> {
-    let mut h: HKEY = std::ptr::null_mut();
-    let r = unsafe { RegOpenKeyExW(root, path.as_ptr(), 0, access, &mut h) };
-    if r != 0 {
-        return Err(r);
-    }
-    Ok(Key(h as usize))
+    open_opt(root, path, 0, access)
 }
+
+/// [NET-5f] SCM 뒤 판정 함수 꼴(서비스 키, Security, Security 자기 시험, Parameters)
+type AfterScmJudge = dyn Fn(&Probe, &Probe, &SecurityTest, &Probe) -> Result<(), u32>;
 
 pub struct RegStore {
     root: usize,
@@ -84,20 +86,48 @@ impl RegStore {
             Some((parent, _)) => (probe_key(root, parent), probe_key(root, &format!(r"{parent}\Security"))),
             None => (Probe::Missing, Probe::Missing),
         };
+        let (parameters, key) = self.open_parameters();
+        judge(&service, &security, &parameters)?;
+        self.held = key;
+        Ok(())
+    }
+
+    /// [NET-5f] SCM SD 판정이 같은 확인 안에서 먼저 통과한 뒤의 확인(`Store::check_after_service_sd` — `SvcChecked`만 부름).
+    /// 키 셋에 더해 Security 경로 자기 시험을 하고 `judge_keys_after_scm`으로 판정한다(D-T1 (다))
+    pub fn check_after_scm(&mut self) -> Result<(), u32> {
+        self.check_after_scm_with(&judge_keys_after_scm)
+    }
+
+    /// [NET-5f] `check_after_scm`의 판정 함수를 받는 꼴(시험). 흉내 중이면 판정하지 않는다(F18·T9)
+    pub fn check_after_scm_with(&mut self, judge: &AfterScmJudge) -> Result<(), u32> {
+        self.held = None;
+        if impersonating() {
+            return Err(CODE_KEY_UNVERIFIED);
+        }
+        let root = self.root as HKEY;
+        let (service, (security, test)) = match self.path.rsplit_once('\\') {
+            Some((parent, _)) => (probe_key(root, parent), probe_security(root, &format!(r"{parent}\Security"))),
+            None => (Probe::Missing, (Probe::Missing, SecurityTest::default())),
+        };
+        let (parameters, key) = self.open_parameters();
+        judge(&service, &security, &test, &parameters)?;
+        self.held = key;
+        Ok(())
+    }
+
+    // 값 읽기·쓰기까지 연 한 핸들(쓰기가 거부되면 읽기만 — 쓰기는 나중에 "기록 못 씀"으로 실패)과 그 판정 재료
+    fn open_parameters(&self) -> (Probe, Option<Key>) {
+        let root = self.root as HKEY;
         let w = wide(&self.path);
-        // 값 읽기·쓰기까지 연 한 핸들로 판정(쓰기가 거부되면 읽기만 — 쓰기는 나중에 "기록 못 씀"으로 실패)
         let opened = match open(root, &w, KEY_QUERY_VALUE | KEY_SET_VALUE | READ_CONTROL) {
             Err(5) => open(root, &w, KEY_QUERY_VALUE | READ_CONTROL),
             r => r,
         };
-        let (parameters, key) = match opened {
+        match opened {
             Ok(k) => (see(&k), Some(k)),
             Err(ERROR_FILE_NOT_FOUND) => (Probe::Missing, None),
             Err(e) => (Probe::Unreadable(e), None),
-        };
-        judge(&service, &security, &parameters)?;
-        self.held = key;
-        Ok(())
+        }
     }
 
     fn handle(&self, access: u32) -> Result<HeldOrOwned<'_>, u32> {
@@ -139,6 +169,46 @@ pub fn probe_key(root: HKEY, path: &str) -> Probe {
         Err(ERROR_FILE_NOT_FOUND) => Probe::Missing,
         Err(e) => Probe::Unreadable(e),
     }
+}
+
+/// [NET-5f] Security 경로 자기 시험(D-T1 (다) ②·D-T7): 쓰기 계열 비트마다 링크를 따라가는 열기와 `REG_OPTION_OPEN_LINK` 열기를
+/// 해 본다 — 열리면 **바로 닫고 아무 호출에도 쓰지 않는다**(T10). 링크는 OPEN_LINK + 값 읽기로 열려 `SymbolicLinkValue`가 보일 때만 참
+/// (못 읽는 키는 링크인지 알 수 없다 — 그때는 거짓, 쓰기 비트 시험이 OPEN_LINK 쪽도 봄).
+pub fn security_test(root: HKEY, path: &str) -> SecurityTest {
+    let w = wide(path);
+    let mut opened = 0;
+    for bit in WRITE_BITS {
+        for opt in [0, REG_OPTION_OPEN_LINK] {
+            if open_opt(root, &w, opt, bit).is_ok() {
+                opened |= bit;
+            }
+        }
+    }
+    let link = match open_opt(root, &w, REG_OPTION_OPEN_LINK, KEY_QUERY_VALUE) {
+        Ok(k) => {
+            let name = wide("SymbolicLinkValue");
+            let mut ty = 0u32;
+            let mut len = 0u32;
+            let r = unsafe { RegQueryValueExW(k.h(), name.as_ptr(), std::ptr::null(), &mut ty, std::ptr::null_mut(), &mut len) };
+            r == 0 || r == ERROR_MORE_DATA
+        }
+        Err(_) => false,
+    };
+    SecurityTest { opened, link }
+}
+
+/// [NET-5f] Security 키를 본 결과(`probe_key` — 링크를 따라감)와 자기 시험
+pub fn probe_security(root: HKEY, path: &str) -> (Probe, SecurityTest) {
+    (probe_key(root, path), security_test(root, path))
+}
+
+fn open_opt(root: HKEY, path: &[u16], opt: u32, access: u32) -> Result<Key, u32> {
+    let mut h: HKEY = std::ptr::null_mut();
+    let r = unsafe { RegOpenKeyExW(root, path.as_ptr(), opt, access, &mut h) };
+    if r != 0 {
+        return Err(r);
+    }
+    Ok(Key(h as usize))
 }
 
 // 열린 키의 보안 설명자 글자와, 같은 키를 비트마다 다시 열어 본 받은 권한
@@ -222,5 +292,8 @@ impl Store for RegStore {
 
     fn check(&mut self) -> Result<(), u32> {
         self.check_with(&judge_keys)
+    }
+    fn check_after_service_sd(&mut self) -> Result<(), u32> {
+        self.check_after_scm()
     }
 }
