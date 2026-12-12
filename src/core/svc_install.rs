@@ -4,9 +4,11 @@
 //!   어느 단계든 실패하면 이번 설치가 만든 등록·WER 값을 지우고 실패(D-I12). 이미 있던 등록은 지우지 않는다(I21 — 지움 표시 경쟁).
 //! - 멈춤(업데이트 — D-I14)·제거: 15초 기다림 → (제거면 지우기 표시) → 실패 동작 끄기 → 서비스 PID 실행 파일이 설치 폴더 수집기일 때만 끝내기(D-I7).
 //!   제거가 끝내 못 멈추면 다시 시작 필요(3010), 업데이트 멈춤은 실패.
+//! - [NET-5i] 다시 읽어 맞춰 본 뒤 `Security` 키 주인·DACL을 수집기와 같은 판정으로 본다(net5i-cases, D-J1~D-J8). 틀림·링크·읽기 실패면 설치 실패.
 //! - 제거 때 멈출 세션 이름은 지우기 전에 `LastSessions`를 읽어 `stop_names`(수집기 이름 규칙 — I26)로 거른 것만.
+use crate::core::key_acl::{judge_sddl, Kind};
 use crate::core::svc_plan::*;
-use crate::core::trace_record::VALUE_NAME;
+use crate::core::trace_record::{SERVICE_PARAMETERS, VALUE_NAME};
 
 /// 서비스 상태(SERVICE_STOPPED = 1)
 pub const STOPPED: u32 = 1;
@@ -61,6 +63,19 @@ pub enum Outcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Fail(pub &'static str, pub u32);
 
+/// [NET-5i] 관리자가 읽은 `Services\sumun-collector\Security` 키(D-J2·D-J3·D-J4)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SecurityKey {
+    /// 링크를 따라가지 않고 열어도 없음(2)
+    Missing,
+    /// `SymbolicLinkValue`가 있는 링크 키
+    Link,
+    /// 주인·그룹·DACL 글자
+    Sddl(String),
+    /// 열기·링크 값 조회·보안 설명자 읽기 실패(오류 번호)
+    Error(u32),
+}
+
 /// 도우미가 OS에 하는 일. 오류는 Win32 오류 번호
 pub trait SetupOs {
     fn exists(&mut self) -> Result<bool, u32>;
@@ -88,6 +103,29 @@ pub trait SetupOs {
     fn kill(&mut self, pid: u32) -> Result<(), u32>;
     fn delete(&mut self) -> Result<(), u32>;
     fn stop_session(&mut self, name: &str) -> Result<(), u32>;
+    /// [NET-5i] 설치 뒤 `Security` 키 읽기(D-J6 (다)). 기본은 없음(통과) — 기존 가짜 구현을 그대로 두려는 것이고,
+    /// 실제 `WinSetup`은 반드시 덮어쓴다(시험 net5i-helper h1이 소스를, net5i_win이 실제 읽기 함수를 본다 — J14)
+    fn security_key(&mut self) -> SecurityKey {
+        SecurityKey::Missing
+    }
+}
+
+/// [NET-5i] `Services\sumun-collector\Security` 경로 — 수집기 판정(`reg_store`)과 같은 규칙: Parameters 경로의 부모 + `\Security`(J18)
+pub fn security_path() -> String {
+    let parent = SERVICE_PARAMETERS.rsplit_once('\\').map(|(p, _)| p).unwrap_or(SERVICE_PARAMETERS);
+    format!(r"{parent}\Security")
+}
+
+/// [NET-5i] 관리자가 읽은 Security 키 판정(net5i-cases J1~J4·J8·J15, D-J2~D-J4 (가)).
+/// 글자는 수집기와 같은 `key_acl::judge_sddl(Kind::Security)`. 링크는 대상과 상관없이 실패, 진짜 없음(OPEN_LINK로도 2)만 통과,
+/// 그 밖 읽기 실패는 **5도** 실패(관리자는 SCM 꼴을 늘 읽음 — 수집기의 "5 통과"와 반대). 실패에는 단계 이름·OS 번호만(SDDL 글자 0)
+pub fn judge_security(s: &SecurityKey) -> Result<(), Fail> {
+    match s {
+        SecurityKey::Missing => Ok(()),
+        SecurityKey::Link => Err(Fail("Security 링크", 0)),
+        SecurityKey::Error(e) => Err(Fail("Security 읽기", *e)),
+        SecurityKey::Sddl(t) => judge_sddl(Kind::Security, t).map_err(|_| Fail("Security SD", 0)),
+    }
 }
 
 /// 설치 폴더 → 다시 읽기 기대값
@@ -237,6 +275,8 @@ fn install_steps(os: &mut dyn SetupOs, dir: &str, existed: bool, created: &mut b
     want.params_sddl = os.sddl_form(&want.params_sddl).map_err(|e| Fail("SD 꼴", e))?;
     let got = os.read_back().map_err(|e| Fail("다시 읽기", e))?;
     matches(&want, &got).map_err(|what| Fail(what, 0))?;
+    // [NET-5i] 서비스가 못 보는 Security 쓰기(net5f T2)를 설치 순간 한 번 — 모든 설정 뒤·시작 앞(J5)
+    judge_security(&os.security_key())?;
     os.start().map_err(|e| Fail("시작", e))?;
     Ok(Outcome::Done)
 }
