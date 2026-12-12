@@ -98,6 +98,10 @@ pub trait Store: Send {
     fn check(&mut self) -> Result<(), u32> {
         Ok(())
     }
+    /// [NET-5f] 같은 확인 안에서 SCM 서비스 SD 판정이 먼저 통과한 뒤의 확인(`SvcChecked`가 부름). 기본은 `check`와 같다
+    fn check_after_service_sd(&mut self) -> Result<(), u32> {
+        self.check()
+    }
 }
 
 /// 메모리 저장소(디버그 `--etw` — D-R3 (가), 시험)
