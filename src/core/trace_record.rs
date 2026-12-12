@@ -26,8 +26,11 @@ const RELEASE_HEAD: &str = "sumun-collector-";
 const DEBUG_HEAD: &str = "sumun-collector-dbg-";
 
 /// `route::trace_name`이 만드는 꼴만: `<앞머리><0으로 시작 안 하는 십진 u32>-<소문자 16진 8자>`. 디버그·릴리스는 서로의 이름을 받지 않는다(B22)
+/// [NET-5c] 릴리스 빌드에서는 `debug`를 보지 않고 늘 릴리스 꼴만(제품의 `debug`는 늘 `cfg!(debug_assertions)` — 동작은 같고,
+/// 디버그 앞머리 글자가 릴리스 실행 파일에 들어가지 않는다: net5-cases I30 — 도우미 릴리스에 `sumun-collector-dbg` 0)
 pub fn is_session_name(s: &str, debug: bool) -> bool {
-    let Some(rest) = s.strip_prefix(if debug { DEBUG_HEAD } else { RELEASE_HEAD }) else { return false };
+    let head = if debug && cfg!(debug_assertions) { DEBUG_HEAD } else { RELEASE_HEAD };
+    let Some(rest) = s.strip_prefix(head) else { return false };
     let Some((pid, tail)) = rest.split_once('-') else { return false };
     let pid_ok = (1..=10).contains(&pid.len()) && pid.bytes().all(|b| b.is_ascii_digit()) && !pid.starts_with('0') && pid.parse::<u32>().is_ok();
     let tail_ok = tail.len() == 8 && tail.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));

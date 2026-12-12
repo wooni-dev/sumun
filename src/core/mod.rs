@@ -33,7 +33,10 @@ pub mod retention;
 pub mod route;
 pub mod service;
 pub mod single;
+pub mod svc_install;
 pub mod svc_plan;
+#[cfg(windows)]
+pub mod svc_setup_win;
 #[cfg(windows)]
 pub mod svc_win;
 pub mod sysproxy;

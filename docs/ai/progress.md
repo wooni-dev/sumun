@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-12(서른 번째 세션): **[NET-5c] 문서** — E828·E829·E830 일치(전체 1회차 1,081개 실패 0). 다음: 병합 → check-method → 병합 뒤 기록 → NET-5e(설치기 연결).
+- 2026-12-12(서른 번째 세션): **[NET-5c] 시작** — 한 줄 보고: 목표 = 수집기 서비스를 실제로 등록·업데이트·제거하는 작은 Rust 등록 도우미 `sumun-svc.exe` / 범위 = 새 `src/svc_main.rs`(동사·자기 위치 확인·종료 코드)·새 `src/core/svc_install.rs`(차례 함수 `install`·`stop`·`uninstall`과 OS 경계 `SetupOs` — 가짜로 시험)·새 `src/core/svc_setup_win.rs`(Win32: SCM·Parameters 키·WER 값·프로세스·최종 경로), `src/core/svc_plan.rs`(동사 `Stop`·`location_ok`·종료 코드·기다림 상수), `src/core/etw.rs`(`stop_session` 이름으로 세션 멈춤), `src/core/mod.rs`(선언), `Cargo.toml`(`[[bin]] sumun-svc`), 새 시험 `test/net/net5c_setup.rs`·`test/net/net5c_win.rs`·`test/net/net5c-helper.test.ts`·회귀 `test/net/net5c-regression.test.ts`, 문서 / 하지 않을 것 = hooks.nsh·tauri.conf.json 묶음(NET-5e), 실제 서비스 등록·관리자 실행(NET-5d — 사용자 확인 대기 ⑤), 기존 테스트 수정.
 - **세션 종료(2026-12-12, 스물아홉 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋), 작업 트리 깨끗. GitHub push 안 함.
   - 이번에 한 것: **[INFRA-40]** net4d d2 긍정 전제를 같은 실행 몫 대비로(원인 E822: 앱 명령 몫이 PC 상태에 따라 줄어듦, 허용 12cc3ab, 병합 419751d). **[NET-5]** 서비스 등록 계획 `src/core/svc_plan.rs`(사례 net5-cases I1~I34 새로 받음, D-I1~D-I13 자율 승인, NET-5c·NET-5d 나눔, 병합 0078cf3, check-method ❌ 0).
   - **다음 세션 첫 일**: **NET-5c** 설치기 연결 — 작은 Rust 등록 도우미(D-I1 (다), `svc_plan` 값 사용)·`installer/hooks.nsh`(도구 절대 경로 I15·설치 폴더 고정·정규화 판정 I1~I5·업데이트·제거 차례 I9·I13·I18·I20·I21·I25)·Tauri 묶음에 수집기·도우미 넣기(I29·I30). 시험은 `test/pkg/pkg6-nsis.test.ts`처럼 `RequestExecutionLevel user` 시험 설치기 + 가짜 도구. 새 공격면 여부는 계획에서 판단(O59 — net5-cases가 NET-5c 몫을 이미 배정, 도우미 실행 파일이 새 입력이면 사례 다시 받을지 적기). 기존 설치기 정적 테스트(pkg4-static·pkg6-static)가 고정값을 갖고 있으면 "테스트 수정 허용" 필요.
@@ -3061,6 +3063,36 @@
   - **E827 일치**(1회차, f2a7a7c): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5-1.log"` → 종료 0, total 1,061·failed 0·Rust 387 실패 0·큰 단위 대기 0(last-run 2026-12-11T15:16:59.701Z) [확인됨]. net4d d2 6,870번·몫 2초 1,620번(INFRA-40 기준 4,050 통과). 3번 중 1번 사용.
 - 계획과 달라진 점: 없음. 사례 기대 바꿈은 계획에 적은 둘(I12 BU 읽기·I26 17개 = 값 전체 거부)뿐. NET 보고서 결정 항목에 더할 것: 사례 새로 받음(O92), D-I1~D-I13 자율 승인, NET-5c·NET-5d 나눔(O28), 서비스 SD가 서비스 자신에게 설정 조회(CC)를 주지 않아 수집기가 자기 서비스 시작 계정은 못 읽음 [추측 — NET-5d 확인].
   - hook 막힘 2번(모두 **의도한 보수적 동작**): ① 실측 커밋 명령이 cwd 이동 뒤라 `cd`와 커밋을 한 명령에(규칙 D) — 나눠 다시 함 ② `node -e`(실행 기록 읽기)와 테스트 실행을 한 PowerShell 명령에(INFRA-32) — 나눔. INFRA-40에서도 ③ 테스트 경로 Grep과 `git checkout -b`를 한 명령에 섞어 막힘(테스트 수정으로 봄) — 나눔.
+
+### [NET-5c] 계획
+- 근거: 사용자 "진행"(2026-12-12, 서른 번째 세션 — 지난 세션 "다음 세션 첫 일: NET-5c"). 자율 진행(2026-11-22 ①).
+- 나눔(O28 — NET 보고서 결정 항목): 지난 세션 NET-5c 줄(설치기 연결)을 **NET-5c = Rust 등록 도우미**, **NET-5e = 설치기 연결(hooks.nsh·묶음)**으로 나눔. 시험 방식이 다름(가짜 OS·HKCU 시험 키·도우미 실행 파일 대 `RequestExecutionLevel user` 시험 설치기). 도우미가 먼저 있어야 hooks가 부를 수 있음. NET-5d는 NET-5e 뒤. 목적 나무에 적음.
+- 보안 사례(O59·O92): **net5-cases를 다시 받지 않고 씀**. 이유: net5-cases는 NET-5 전체(D-I1 (다) "작은 Rust 등록 도우미" 포함)를 보고 받은 사례이고, 도우미의 입력(인자 — I19)·환경(I16)·임시 폴더(I17)·되돌리기(I9)·멈춤과 강제 종료(I25)·Parameters 값 읽기(I13·I26)가 이미 사례에 있음. 이 노드가 만드는 새 입력은 그 도우미의 인자 하나(동사 `stop` 더함 — D-I14)뿐이고 같은 입력 경로(I19), 새 바깥 연결·새 사용자 확인 창 0 → "새 공격면 아님"으로 판단 — **NET 보고서 결정 항목에 올림**(O92).
+  - 이 노드 사례: I9(반쪽 등록 — 단계마다 실패 넣기)·I7(다시 읽어 맞춰 보기)·I13(Parameters 이미 있음 — 가짜 + HKCU 실제 키)·I16(환경 변수·HKCU를 경로에 안 씀 — 정적 + 환경 바꾼 실행)·I17(도우미가 자기를 임시 폴더로 복사 안 함 — 정적)·I19(동사 밖 거부·일반 권한 실행 바꾼 것 0·수집기 릴리스에 등록 API 0)·I21(1072 — 가짜)·I25(멈추지 않을 때 차례 — 가짜)·I26(멈출 이름 — 가짜, `stop_names` 그대로)·I1·I2·I5의 도우미 몫(자기 위치 최종 경로 = 기본 폴더 최종 경로 — 정션·`..`·짧은 이름은 최종 경로로 풀림).
+  - NET-5e 몫(그대로): I1~I5 설치기 판정·I14·I15·I18·I20(설치기 차례)·I30·I34·I17(설치기 몫). "실제" 칸은 NET-5d.
+  - 사례 기대에서 바꾼 것(O93 — NET 보고서 결정 항목): **D-I11 "링크·하위 키가 있으면 지우고 다시 만듦" → "거부(설치 실패, 바꾼 것 되돌림)"**. 이유: 관리자 코드에서 링크·하위 키를 지우는 재귀 삭제를 두지 않으려고(PKG-6 연결점 교훈과 같은 이유). 서비스 SID는 Parameters에 하위 키·링크 만들기 권한이 없어(parameters_sddl `CCDCSWRPRC`) 그런 키는 관리자 손 편집·옛 판에서만 생김. I13 기대("지우고 다시 만들거나 거부")의 범위 안.
+- 결정(자율 승인 — 사용자 사후 검토, NET 보고서 결정 항목):
+  - **D-I14 업데이트 때 파일 바꾸기 전 서비스 멈춤을 누가**(D-I6 (가)의 "멈춤 → 파일"): (가) 도우미에 동사 `stop`(설치된 도우미가 PREINSTALL에서 — D-I7 (가) 차례, 업데이트라 끝내 못 멈추면 실패) / (나) hooks가 `"$SYSDIR\sc.exe" stop` + 상태 글자 읽기 / (다) hooks가 `System::Call`로 SCM. **추천 (가)** — 15초 기다림·실패 동작 끄기·PID 실행 파일 확인 뒤 강제 종료(D-I7)를 NSIS 글자 해석 없이 한 곳(시험되는 Rust)에서. `install`도 서비스가 돌고 있으면 같은 멈춤부터(같은 판 다시 설치).
+  - **D-I15 도우미가 기본 폴더를 아는 법**(I1·I16): (가) HKLM 64비트 `SOFTWARE\Microsoft\Windows\CurrentVersion` `ProgramFilesDir`(REG_SZ만) + `\sumun`, 양쪽 다 최종 경로(`GetFinalPathNameByHandleW`)로 바꿔 대소문자 무시 비교 / (나) 환경 변수 `ProgramW6432` / (다) 알려진 폴더 API. **추천 (가)** — 환경 변수는 같은 계정 일반 프로그램이 바꿀 수 있음(I16), (다)는 windows-sys 새 기능(Win32_UI_Shell)이 필요. 최종 경로라 정션·짧은 이름·`..`·`\\?\`가 같은 판정(I2)·정션이면 다른 곳(I5).
+  - **D-I16 종료 코드**: 0 성공, 1 실패(바꾼 것 되돌림), 2 인자 거부, 3 자리 아님(바꾼 것 0), 3010 다시 시작 필요(제거 — D-I7 (나)). 설치기(NET-5e)가 이것으로 길을 가름.
+- 모듈 꼴:
+  - `svc_plan`: `Verb::Stop`·`parse_verb`가 `stop`도 받음(p8의 거부 목록 그대로), `location_ok(own_dir, program_files) -> bool`(최종 경로 글자 둘 — `\\?\` 앞머리 떼고 대소문자 무시, `\\?\UNC\`·빈 글자 거부), `EXIT_*`, `STOP_WAIT_MS`(15,000)·`KILL_WAIT_MS`(5,000)·`POLL_MS`(250).
+  - `svc_install`(OS 안 부름): 트레이트 `SetupOs`(있나·만들기·다시 설정·SD·SID 종류·특권·실패 동작·실패 깃발·Parameters 상태·만들기·SD·값 지우기·WER·다시 읽기·시작·멈춤·상태·기다림·PID 실행 파일·끝내기·지우기·세션 멈춤), `expected(dir)`(다시 읽기 기대값), `install(os, dir)`·`stop(os, exe)`·`uninstall(os, exe)` → 결과와 종료 코드.
+  - `svc_setup_win`: `WinSetup`(SCM — 서비스 핸들, WER 값 64비트 보기), `ParamsKey { root, path }`(시험은 HKCU 시험 키로 같은 코드), `final_path`, `own_dir`, `program_files_dir`.
+  - `svc_main`: 인자 → 동사(아니면 2) → 자기 위치(아니면 3) → 차례 → 종료 코드. 셸·자식 프로세스·환경 변수 읽기 0.
+- 테스트: 새 동작 `test/net/net5c_setup.rs`(가짜 OS — s1 새 설치 차례·시작은 끝에 1번, s2 단계마다 실패 → 시작 0·지우기 1·WER 되돌림, s3 이미 있음 → 다시 설정·지우기 0, s4 다시 읽기 다름 → 실패, s5 1072, s6 Parameters 이미 있음(링크·하위 키 거부, 값 정리), s7 업데이트 멈춤(15초 안·못 멈춤 → 끝내기 차례·실패), s8 제거 정상, s9 제거 못 멈춤 → 지우기 표시 → 실패 동작 끄기 → PID 실행 파일 확인 → 끝내기·3010, s10 멈출 이름, s11 location_ok, s12 동사 stop)·`test/net/net5c_win.rs`(실제 OS 일반 권한 — w1 HKCU 시험 키에 SD 주며 만들기·상태(링크·하위 키·값)·SD 덮어쓰기·값 지우기, w2 정션의 최종 경로 = 대상, w3 자기 프로세스 PID 실행 파일)·`test/net/net5c-helper.test.ts`(도우미 실행 파일 — h1 동사 밖 → 2·바꾼 것 0, h2 동사 셋을 target 자리에서 → 3·`sc query sumun-collector` 1060 그대로, h3 환경 변수 `ProgramFiles`·`ProgramW6432`를 복사본 위 폴더로 바꿔도 3, h4 정적 — 도우미 세 파일에 환경 변수 읽기·HKCU·자식 프로세스·셸·임시 폴더 복사 0, 릴리스 도우미에 `CreateServiceW` ≥1(긍정 전제)·시험 글자 0). 회귀(구현 전에도 통과 — O9) `test/net/net5c-regression.test.ts`(r1 수집기 릴리스 바이트에 `CreateServiceW`·`DeleteService`·`ChangeServiceConfig2W`·`SetServiceObjectSecurity`·`RegCreateKeyExW`·`TerminateProcess` 0 — 긍정 전제 `StartServiceCtrlDispatcherW` ≥1). "없다" 단언에는 긍정 전제(O30).
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — NET-5d 관리자 실측(사용자, NET-5e 뒤), hook 오탐 INFRA-26 `= Get-Process claude`(사용자 "설정 수정 허용"), 빈 키 `HKCU\Software\sumun-net3f-review-df09b4e6\c13`(관리자).
+- 예상:
+  - E828: stub(트레이트·형은 있고 함수는 아무것도 부르지 않고 실패, 도우미 `main` 빈 함수, Win32 함수 오류) 상태 `npm run test:red -- test/net/net5c_setup.rs test/net/net5c_win.rs test/net/net5c-helper.test.ts` → 새 테스트 모두 실패. 판정: 통과 0·컴파일 오류 0이면 일치.
+  - E829: 구현 뒤 `npm test -- test/net/net5c_setup.rs test/net/net5c_win.rs test/net/net5c-helper.test.ts test/net/net5c-regression.test.ts` → 실패 0. 판정: **최대 2번 실행** 안에 실패 0이면 일치.
+  - E830: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5c-<n>.log"` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번 실행** 안에 끝까지 돈 실행 1번이 단언 실패 0이면 일치(환경 실패는 따로 셈).
+- 실측 기록:
+  - **E828 일치**(5f1d4a0): stub으로 `npm run test:red -- test/net/net5c_setup.rs test/net/net5c_win.rs test/net/net5c-helper.test.ts` → 19개 모두 실패(Rust 15: 단언 12·그 밖 패닉 3, node 4: 단언 4), 컴파일 오류 0(last-run 2026-12-12T00:17:56.262Z) [확인됨]. 회귀 `npm test -- test/net/net5c-regression.test.ts` → 1회차 실패 1(`TerminateProcess`가 수집기 릴리스에 이미 1번 — 테스트 커밋 전에 목록에서 뺌, O48), 고친 뒤 통과(00:18:10.351Z).
+  - **E829 일치**(2회차, f499e7a): `npm test -- test/net/net5c_setup.rs test/net/net5c_win.rs test/net/net5c-helper.test.ts test/net/net5c-regression.test.ts` → Rust 15·node 5 통과·실패 0(last-run 2026-12-12T00:30:11.389Z) [확인됨]. 1회차(커밋 전, 같은 묶음): 예상 밖 1개 실패(h4 도우미 릴리스에 `sumun-collector-dbg` — 이름 규칙 함수의 디버그 앞머리 상수, d5d035f에서 릴리스 빌드는 늘 릴리스 꼴로). 시험 뒤 `reg query HKCU\Software /f sumun-net5c /k` → 0개.
+  - **E830 일치**(1회차, f499e7a): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5c-1.log"` → 종료 0, total 1,081·failed 0·Rust 402 실패 0·큰 단위 대기 0(last-run 2026-12-12T01:08:38.609Z) [확인됨]. 3번 중 1번 사용.
+- 계획과 달라진 점: ① 범위에 `src/core/trace_record.rs` 더함(`is_session_name`이 릴리스 빌드에서 늘 릴리스 꼴 — 제품 호출처의 debug는 늘 `cfg!(debug_assertions)`라 동작 같음, h4 I30 몫) ② w-시험에서 `etw::stop_session` 실제 호출은 빼고 NET-5d로(없는 세션 멈춤의 오류 번호가 일반 권한에서 4201인지 5인지 확인 안 함 [추측]) ③ 회귀 r1에서 `TerminateProcess` 뺌(위). 실제 클라이언트 실측(O31): 도우미의 실제 사용자는 관리자 설치기 — 일반 권한 실제 실행(h1~h3: 인자 2·자리 3·환경 변수 무시)까지가 이 노드, 관리자 실행은 NET-5d.
+  - hook 막힘 1번(**의도한 보수적 동작**): 진행 기록을 고치는 python 명령 본문에 테스트 경로가 있어 INFRA-32가 테스트 직접 실행으로 봄 — 스크립트를 파일로 써서 실행.
+- NET 보고서 결정 항목에 더할 것: NET-5c·NET-5e 나눔(O28), 사례 다시 받지 않음(O92 — 새 공격면 아님 판단), D-I11 링크·하위 키 거부로 좁힘(O93), D-I14~D-I16 자율 승인, trace_record 곁가지 변경, [추측] 셋(SCM SD 글자 꼴·서비스 지우면 Parameters도 지워지나·실패 동작 지우기 호출) — NET-5d 확인.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
