@@ -3358,7 +3358,10 @@
 - 실측 기록:
   - **E863 일치**(03a3a11 코드 = main 80ccf51): `cargo tauri build *> "$env:CLAUDE_JOB_DIR\tmp\net5h-build.log"` → exit=0, "Finished 1 bundle at: …\sumun_0.1.0_x64-setup.exe (3.82 MiB)", 파일 시각 2026-12-13T02:10:26(NET-5j 병합 2026-12-12 20:46:08 뒤)·4,009,497바이트. `node scripts/probe/net5e/release-strings.mjs` → exit=0, sumun-collector.exe `sumun-collector-dbg` 0·`--etw` 0·`StartServiceCtrlDispatcherW` 1 [확인됨].
   - 실측 스크립트 923f38d. 설치 전 `user.ps1` 시험 실행: 서비스 없음이라 E866-1~7 FAIL(설치 전 예상) — 판정용 아님(끝까지 도는지만).
-  - **사용자 관리자 실행 대기**(2026-12-13): ① `admin.ps1 -Step install` → ② Claude `user.ps1` → ③ `admin.ps1 -Step rest`.
+  - **1회차(결과 일부 잃음 — 판정에 쓰지 않음, 2회차로 다시)**:
+    - 사용자 관리자 `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net5h\admin.ps1 -Step install`(923f38d, 02:14): E864-1 OK(exit=0, RUNNING), E864-2 OK(type=16 start=2 error=1 image="C:\Program Files\sumun\sumun-collector.exe" account=NT AUTHORITY\LocalService sidtype=1 privs=SeChangeNotifyPrivilege failure=86400;RESTART/5000,RESTART/60000,RESTART/300000 command=없음 noncrash=(빈 글자) deps=없음 group=없음), E864-3 OK(wer64=1 wer32=False), 파일 넷. E865 [탐색] after_install: 서비스 키 `O:BAG:SYD:AI(…CIID 상속…)`, Security `O:SYG:SYD:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)`(NET-5d와 같음), Parameters `O:BAG:SYD:P(A;;KA;;;SY)(A;;KA;;;BA)(A;;KR;;;BU)(A;;CCDCSWRPRC;;;svc)`, 서비스 SD `O:SYD:(…SY)(…BA)(A;;LCRC;;;IU)(A;;LCRC;;;svc)` [확인됨].
+    - Claude 일반 권한 `powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net5h\user.ps1`(02:17): E866-1~6 OK — **⑥ hello=True second=event**(NET-5d K-D1 풀림: 수집기가 오류 대신 연결 이벤트를 보냄), ④ stop·config·control·sdset 모두 5, ⑤ items=5 hits=0. **E866-7 FAIL etw_attached=0** — 일반 권한 `logman query -ets`는 종료 0이지만 세션 목록이 비어 있음(제목 줄만 — 다른 세션도 0) → 측정 결함 [확인됨: 목록 비어 있음]. 같은 몫(연결 중 세션 ≥ 1)은 rest의 E867-2·E869-3(관리자)이 본다.
+    - rest: 사용자가 02:19:10에 한 번 실행해 끝까지 돈 것으로 보임 [추측 — PowerShell 4104 기록 02:19:10, Restart Manager 세션 02:19:29·02:19:39(업데이트·제거 설치기), 뒤 상태 sc 1060·서비스 키·폴더 없음]. 02:21 두 번째 실행이 "skipped: 서비스가 없음 — 바꾼 것 없음"으로 끝나며 같은 이름 결과 파일을 덮었고 창도 닫혀 **첫 결과를 잃음**. 스크립트 고침 29ea5b7(결과 파일 이름에 실행 시각). 사용자 "창 닫아서 출력 없어, 다시 돌릴게"(2026-12-13) → install부터 2회차.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
