@@ -39,10 +39,10 @@ pub const SET_VALUE: u32 = 0x2;
 /// 보안 설명자 글자 길이 상한(F22)
 pub const MAX_SDDL: usize = 256 * 1024;
 
-const SY: &str = "S-1-5-18";
-const BA: &str = "S-1-5-32-544";
+pub(crate) const SY: &str = "S-1-5-18";
+pub(crate) const BA: &str = "S-1-5-32-544";
 const CO: &str = "S-1-3-0";
-const OW: &str = "S-1-3-4";
+pub(crate) const OW: &str = "S-1-3-4";
 
 // SDDL 별칭(SID 자리). 정규형으로 바꿀 필요가 있는 것만 SID를 적고, 나머지는 "그 밖 주체"
 const ALIASES: &[&str] = &[
@@ -82,8 +82,8 @@ fn right_bits(code: &str) -> Option<u32> {
     })
 }
 
-/// 권한 칸 → 키 권한 마스크(일반 권한은 키 권한으로)
-fn parse_rights(s: &str) -> Option<u32> {
+/// 권한 칸 → 날 마스크(일반 권한 비트 그대로). [NET-5b] 매핑은 개체 종류마다 다르므로 나눔(서비스는 `svc_acl`)
+fn raw_rights(s: &str) -> Option<u32> {
     let raw = if let Some(h) = s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) {
         if h.is_empty() || h.len() > 8 || !h.bytes().all(|b| b.is_ascii_hexdigit()) {
             return None;
@@ -99,6 +99,11 @@ fn parse_rights(s: &str) -> Option<u32> {
         }
         m
     };
+    Some(raw)
+}
+
+/// 일반 권한 → 키 권한(GENERIC_READ·EXECUTE → KEY_READ, WRITE → KEY_WRITE, ALL → KEY_ALL_ACCESS)
+pub(crate) fn key_generic(raw: u32) -> u32 {
     let mut m = raw & 0x0FFF_FFFF;
     if raw & 0x8000_0000 != 0 || raw & 0x2000_0000 != 0 {
         m |= READ; // GENERIC_READ·GENERIC_EXECUTE → KEY_READ
@@ -109,7 +114,7 @@ fn parse_rights(s: &str) -> Option<u32> {
     if raw & 0x1000_0000 != 0 {
         m |= 0x000F_003F; // GENERIC_ALL → KEY_ALL_ACCESS
     }
-    Some(m & !0x1000_0000)
+    m & !0x1000_0000
 }
 
 fn num(s: &str, max: u64) -> Option<u64> {
@@ -128,7 +133,7 @@ fn num(s: &str, max: u64) -> Option<u64> {
 }
 
 /// SID 칸 → 정규형(`S-1-<십진>-<십진>…` 또는 `alias:XX`). 망가지면 None
-fn parse_sid(s: &str) -> Option<String> {
+pub(crate) fn parse_sid(s: &str) -> Option<String> {
     if s.len() == 2 && s.bytes().all(|b| b.is_ascii_alphabetic()) {
         let a = s.to_ascii_uppercase();
         if !ALIASES.contains(&a.as_str()) {
@@ -156,14 +161,14 @@ fn parse_sid(s: &str) -> Option<String> {
     Some(out)
 }
 
-struct Ace {
-    allow: bool,
-    inherit_only: bool,
-    mask: u32,
-    sid: String,
+pub(crate) struct Ace {
+    pub(crate) allow: bool,
+    pub(crate) inherit_only: bool,
+    pub(crate) mask: u32,
+    pub(crate) sid: String,
 }
 
-fn parse_ace(body: &str) -> Option<Ace> {
+fn parse_ace(body: &str, map: fn(u32) -> u32) -> Option<Ace> {
     let f: Vec<&str> = body.splitn(7, ';').collect();
     if f.len() < 6 {
         return None;
@@ -192,18 +197,18 @@ fn parse_ace(body: &str) -> Option<Ace> {
             _ => return None,
         }
     }
-    let mask = parse_rights(f[2])?;
+    let mask = map(raw_rights(f[2])?);
     let sid = parse_sid(f[5])?;
     Some(Ace { allow, inherit_only, mask, sid })
 }
 
-struct Parsed {
-    owner: String,
-    aces: Vec<Ace>,
+pub(crate) struct Parsed {
+    pub(crate) owner: String,
+    pub(crate) aces: Vec<Ace>,
 }
 
-/// O:·G:·D:·S: 칸(이 차례로, 한 번씩). DACL은 필수, NULL DACL 거부
-fn parse(sddl: &str) -> Result<Parsed, &'static str> {
+/// O:·G:·D:·S: 칸(이 차례로, 한 번씩). DACL은 필수, NULL DACL 거부. `map` = 일반 권한 매핑(개체 종류마다)
+pub(crate) fn parse_with(sddl: &str, map: fn(u32) -> u32) -> Result<Parsed, &'static str> {
     if sddl.len() > MAX_SDDL {
         return Err("너무 김");
     }
@@ -290,7 +295,7 @@ fn parse(sddl: &str) -> Result<Parsed, &'static str> {
             }
         }
         let body = &dacl[first + i + 1..first + j];
-        aces.push(parse_ace(body).ok_or("ACE")?);
+        aces.push(parse_ace(body, map).ok_or("ACE")?);
         i = j + 1;
     }
     Ok(Parsed { owner, aces })
@@ -298,7 +303,7 @@ fn parse(sddl: &str) -> Result<Parsed, &'static str> {
 
 /// 보안 설명자 글자(주인·DACL)를 판정한다
 pub fn judge_sddl(kind: Kind, sddl: &str) -> Result<(), &'static str> {
-    let p = parse(sddl)?;
+    let p = parse_with(sddl, key_generic)?;
     if p.owner != SY && p.owner != BA {
         return Err("주인이 SY·BA가 아님");
     }
