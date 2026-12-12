@@ -103,6 +103,11 @@ fn control(name: &str, code: u32) -> Option<Box<Props>> {
     (r == ERROR_SUCCESS).then_some(p)
 }
 
+/// [NET-5c] 이름으로 세션 멈춤(등록 도우미가 제거 때 — I26 규칙을 지난 이름만). 반환은 Win32 오류 번호
+pub fn stop_session(name: &str) -> u32 {
+    control_code(name, EVENT_TRACE_CONTROL_STOP)
+}
+
 fn control_code(name: &str, code: u32) -> u32 {
     let w = wide(name);
     let mut p = props();
