@@ -2,7 +2,8 @@
 // - 인자: 동사 하나(install·uninstall·stop). 경로·값은 인자로 받지 않는다(I19). 아니면 종료 코드 2.
 // - 자리: 이 실행 파일의 최종 경로 폴더가 HKLM ProgramFilesDir(최종 경로) + `\sumun`일 때만(D-I15). 아니면 SCM을 열기 전에 3.
 //   환경 변수·HKCU·현재 폴더를 보지 않는다(I16). 자기를 다른 곳으로 복사해 돌지 않는다(I17). 셸·자식 프로세스 없음.
-// - 결과는 종료 코드로만(0 성공, 1 실패 — 이번 설치가 만든 것은 되돌림, 3010 다시 시작 필요). print 계열 매크로 없음.
+// - 결과는 종료 코드로만(0 성공, 3010 다시 시작 필요, 실패는 동사·단계·Win32 번호를 담은 값 — 이번 설치가 만든 것은 되돌림).
+//   [NET-5j] 실패 코드 꼴·표는 svc_install::fail_code·STEPS(D-G4 (가)·D-K1). print 계열 매크로·파일·로그 없음(G12·G22).
 use sumun::core::svc_plan::{location_ok, parse_verb, Verb, EXIT_ARGS, EXIT_FAIL, EXIT_PLACE};
 
 fn main() {
@@ -24,19 +25,22 @@ fn run() -> i32 {
 
 #[cfg(windows)]
 fn setup(verb: Verb) -> i32 {
-    use sumun::core::svc_install::{exit_code, install, stop, uninstall};
+    use sumun::core::svc_install::{install, stop, uninstall, verb_exit_code, Fail};
     use sumun::core::svc_setup_win::{own_dir, program_files_dir, WinSetup};
     let (Ok(dir), Ok(pf)) = (own_dir(), program_files_dir()) else { return EXIT_PLACE };
     if !location_ok(&dir, &pf) {
         return EXIT_PLACE;
     }
-    let Ok(mut os) = WinSetup::open() else { return EXIT_FAIL };
-    let r = match verb {
-        Verb::Install => install(&mut os, &dir),
-        Verb::Uninstall => uninstall(&mut os, &dir),
-        Verb::Stop => stop(&mut os, &dir),
+    let r = match WinSetup::open() {
+        // 관리자 아님(5) 등 — SCM 열기도 같은 표의 단계로(D-K4)
+        Err(e) => Err(Fail("SCM 열기", e)),
+        Ok(mut os) => match verb {
+            Verb::Install => install(&mut os, &dir),
+            Verb::Uninstall => uninstall(&mut os, &dir),
+            Verb::Stop => stop(&mut os, &dir),
+        },
     };
-    exit_code(&r)
+    verb_exit_code(verb, &r)
 }
 
 #[cfg(not(windows))]
