@@ -3,8 +3,8 @@
 // J8(수집기와 같은 판정 함수)·J15(종료 코드·실패에 SDDL 글자 0)·J18(경로). 결정 D-J1 (가)·D-J2 (가)·D-J3 (가)·D-J4 (가)·D-J6 (다)·D-J7 (가).
 // "없다" 단언 앞에 긍정 전제(O30). 판정 결과 단언은 순수 글자로만(J17 — HKCU 글자는 주인이 ME라 쓰지 않음).
 use sumun::core::key_acl::{judge_sddl, Kind};
-use sumun::core::svc_install::{exit_code, install, judge_security, security_path, Config, Fail, ParamsState, SecurityKey, SetupOs, Status, STOPPED};
-use sumun::core::svc_plan::EXIT_FAIL;
+use sumun::core::svc_install::{decode_exit, install, judge_security, security_path, Config, Fail, ParamsState, SecurityKey, SetupOs, Status, STOPPED, verb_exit_code};
+use sumun::core::svc_plan::Verb;
 
 const DIR: &str = r"C:\Program Files\sumun";
 const SVC: &str = "S-1-5-80-4165368911-2811439426-1839246111-79248109-2647746887";
@@ -163,7 +163,8 @@ fn i1_j1_weak_security_dacl_fails_a_new_install_and_undoes_it() {
         let mut f = Fake::new(false, SecurityKey::Sddl(s.clone()));
         let r = install(&mut f, DIR);
         assert!(r.is_err(), "약한 Security는 설치 실패(J1) — {s}");
-        assert_eq!(exit_code(&r), EXIT_FAIL, "종료 코드는 실패 1 그대로(D-J7 (가)) — {s}");
+        // [NET-5j] 원래 기대 "실패 1 그대로"(D-J7 (가)) → Security SD 단계 코드(D-G4 (가), O93)
+        assert_eq!(decode_exit(verb_exit_code(Verb::Install, &r)), Some((Verb::Install, "Security SD", 0, false)), "종료 코드가 Security SD 단계 — {s}");
         assert_eq!(f.count("start"), 0, "시작 0 — {s}");
         assert_eq!((f.count("wer-"), f.count("delete")), (1, 1), "이번 설치가 만든 것 되돌림(D-I12) — {s}");
     }

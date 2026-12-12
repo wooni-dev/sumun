@@ -274,7 +274,7 @@ fn install_steps(os: &mut dyn SetupOs, dir: &str, existed: bool, created: &mut b
     want.service_sddl = os.sddl_form(&want.service_sddl).map_err(|e| Fail("SD 꼴", e))?;
     want.params_sddl = os.sddl_form(&want.params_sddl).map_err(|e| Fail("SD 꼴", e))?;
     let got = os.read_back().map_err(|e| Fail("다시 읽기", e))?;
-    matches(&want, &got).map_err(|what| Fail(what, 0))?;
+    matches(&want, &got).map_err(|what| Fail(check_step(what), 0))?;
     // [NET-5i] 서비스가 못 보는 Security 쓰기(net5f T2)를 설치 순간 한 번 — 모든 설정 뒤·시작 앞(J5)
     judge_security(&os.security_key())?;
     os.start().map_err(|e| Fail("시작", e))?;
@@ -332,11 +332,108 @@ pub fn uninstall(os: &mut dyn SetupOs, dir: &str) -> Result<Outcome, Fail> {
     Ok(if done { Outcome::Done } else { Outcome::Reboot })
 }
 
-/// 결과 → 도우미 종료 코드(D-I16)
-pub fn exit_code(r: &Result<Outcome, Fail>) -> i32 {
+/// [NET-5j] 실패 단계 표(D-K2). 단계 번호 = 자리 + 1(0 = 표에 없음). **뒤에만 더한다** — 번호가 바뀌면 옛 코드를 잘못 읽는다.
+/// 소스의 모든 실패 단계 글자(Fail 첫 칸)·맞춰 보기 15칸·`image_path` 오류·SCM 열기가 여기 있어야 한다(시험 net5j-helper h2)
+pub const STEPS: &[&str] = &[
+    "SCM 열기",
+    "서비스 있나",
+    "상태",
+    "서비스가 멈추지 않음",
+    "지우기 표시",
+    "실패 동작 끄기",
+    "지우기",
+    "다시 설정",
+    "만들기",
+    "서비스 SD",
+    "SID 종류",
+    "특권",
+    "실패 동작",
+    "실패 깃발",
+    "Parameters 읽기",
+    "Parameters에 링크·하위 키",
+    "Parameters 만들기",
+    "Parameters SD",
+    "Parameters 값 지우기",
+    "WER 제외",
+    "SD 꼴",
+    "다시 읽기",
+    "맞춰 보기: ImagePath",
+    "맞춰 보기: 서비스 종류",
+    "맞춰 보기: 시작 종류",
+    "맞춰 보기: 오류 처리",
+    "맞춰 보기: 계정",
+    "맞춰 보기: 의존 서비스",
+    "맞춰 보기: 그룹",
+    "맞춰 보기: SID 종류",
+    "맞춰 보기: 특권",
+    "맞춰 보기: 실패 셈 간격",
+    "맞춰 보기: 실패 동작",
+    "맞춰 보기: 실패 명령",
+    "맞춰 보기: 실패 깃발",
+    "맞춰 보기: 서비스 SD",
+    "맞춰 보기: Parameters SD",
+    "Security 링크",
+    "Security 읽기",
+    "Security SD",
+    "시작",
+    "절대 드라이브 경로가 아님",
+    "쓸 수 없는 글자",
+    "빈·점 조각",
+];
+
+/// 고객 비트(Windows가 쓰지 않는 값 영역 — D-K1)
+const CODE_BASE: u32 = 0x2000_0000;
+/// Win32 번호가 16비트를 넘어 하위 16비트만 담았음
+const CODE_WIDE: u32 = 0x1000_0000;
+
+/// [NET-5j] 단계 이름 → 번호(1..=255, 표에 없으면 0)
+pub fn step_no(what: &str) -> u32 {
+    STEPS.iter().position(|s| *s == what).map(|i| i as u32 + 1).unwrap_or(0)
+}
+
+fn verb_no(v: Verb) -> u32 {
+    match v {
+        Verb::Install => 1,
+        Verb::Uninstall => 2,
+        Verb::Stop => 3,
+    }
+}
+
+/// [NET-5j] 실패 종료 코드(D-K1): 고객 비트 | 넘침 | 동사 `<<24` | 단계 `<<16` | Win32 하위 16비트.
+/// 모두 0x2000_0000..=0x3FFF_FFFF라 0·1·2·3·3010·1602·1603·1641·0xC0000409와 겹치지 않고 i32 양수(G17)
+pub fn fail_code(verb: Verb, step: u32, win32: u32) -> i32 {
+    let wide = if win32 > 0xFFFF { CODE_WIDE } else { 0 };
+    (CODE_BASE | wide | (verb_no(verb) << 24) | ((step & 0xFF) << 16) | (win32 & 0xFFFF)) as i32
+}
+
+/// [NET-5j] 결과 → 도우미 종료 코드(D-I16을 D-G4 (가)로 바꿈): 성공 0, 다시 시작 필요 3010, 실패는 단계 코드
+pub fn verb_exit_code(verb: Verb, r: &Result<Outcome, Fail>) -> i32 {
     match r {
         Ok(Outcome::Done) => EXIT_OK,
         Ok(Outcome::Reboot) => EXIT_REBOOT,
-        Err(_) => EXIT_FAIL,
+        Err(Fail(what, e)) => fail_code(verb, step_no(what), *e),
     }
+}
+
+/// [NET-5j] 사람이 읽기(D-K6): 단계 코드 → (동사, 단계 이름, Win32 하위 16비트, 넘침). 단계 코드가 아니면 None.
+/// 도우미는 부르지 않는다(G14) — NET-5h 스크립트·문서 표용
+pub fn decode_exit(code: i32) -> Option<(Verb, &'static str, u32, bool)> {
+    let c = code as u32;
+    if c & 0xE000_0000 != CODE_BASE {
+        return None;
+    }
+    let verb = match (c >> 24) & 0xF {
+        1 => Verb::Install,
+        2 => Verb::Uninstall,
+        3 => Verb::Stop,
+        _ => return None,
+    };
+    let step = (c >> 16) & 0xFF;
+    let name = STEPS.get((step as usize).checked_sub(1)?)?;
+    Some((verb, name, c & 0xFFFF, c & CODE_WIDE != 0))
+}
+
+/// 맞춰 보기 칸 이름(`matches`) → 표의 "맞춰 보기: …"(설정 단계의 같은 이름과 구별 — D-K2)
+fn check_step(what: &'static str) -> &'static str {
+    STEPS.iter().copied().find(|s| s.strip_prefix("맞춰 보기: ") == Some(what)).unwrap_or(what)
 }
