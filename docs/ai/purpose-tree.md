@@ -119,7 +119,10 @@
  │   ├ [NET-5c] 등록 도우미 `sumun-svc.exe`: 동사(install·uninstall·stop — D-I14)·자기 위치 = 기본 폴더 최종 경로만(I1·I2·I5 도우미 몫 — 환경 변수 안 봄 I16)·등록·업데이트·제거 차례와 실패 되돌리기(I9·I21·I25 — D-I6·D-I7·D-I12)·다시 읽어 맞춰 보기(I7·I9)·Parameters 이미 있을 때(I13 — D-I11)·멈출 세션 이름(I26)·일반 권한 실행은 바꾼 것 0(I19)·임시 폴더 복사 없음(I17 도우미 몫)·수집기 릴리스에 등록 API 글자 0(I19) — net5-cases   ✅ (Rust 15·node 5·회귀 1, 실제 등록은 NET-5d — docs/for-me/NET-5c.md)  → src/svc_main.rs, src/core/svc_install.rs, src/core/svc_setup_win.rs
  │   ├ [NET-5e] 설치기 연결: hooks.nsh·설치 폴더 고정과 정규화 판정(I1~I5 — D-I5)·도구 절대 경로(I15·I16)·설치기 차례(I18·I20 — D-I13)·사용자별 설치 없음(D-I9)·묶음에 수집기·도우미(I29·I30)·빌드 글자(I14·I17·I34), net-cases N14~N18·N21·N22의 일반 권한 몫 — 실패 처리 D-I17·도구 D-I18, 폴더 ACL 확인은 안 함(O93 — NET-5d I31)   ✅ (node 14, 실제 설치는 NET-5d — docs/for-me/NET-5e.md)  → installer/hooks.nsh
  │   │         (NET-5e: 2026-12-12 Claude가 NET-5c에서 나눔 — Rust 등록 도우미와 NSIS 설치기 연결이 시험 방식(가짜 OS·HKCU 키 대 시험 설치기)이 달라 따로 묶여서. 재배정은 NET 보고서 결정 항목(O28))
- │   ├ [NET-5d] 관리자 실측(사용자가 실행 — PC 변경): 실제 설치·업데이트·제거 한 벌과 설치 뒤 일반 권한 확인 — net5-cases "실제" 칸, net3c·net3e·net3f의 관리자 실측 대기 몫   ⬜
+ │   ├ [NET-5d] 관리자 실측(사용자가 실행 — PC 변경): 실제 설치·업데이트·제거 한 벌과 설치 뒤 일반 권한 확인 — net5-cases "실제" 칸, net3c·net3e·net3f의 관리자 실측 대기 몫   ✅ (실측 끝 — 결함 둘을 찾아 NET-5f·NET-5g로, 다시 실측은 NET-5h — docs/for-me/NET-5d.md)
+ │   ├ [NET-5f] Security 키 판정 고침(K-D1): SCM이 만든 `Services\sumun-collector\Security`는 SY·BA만이라 서비스 토큰이 못 읽어 수집기가 실제 설치에서 늘 "키 확인 못 함"(0x2000_0005) — 보안 규칙 변경, 사례 새로 받음(O10)   ⬜
+ │   ├ [NET-5g] 업데이트 실패 고침(K-D2): 같은 설치 파일 `/S` 업데이트가 종료 1·서비스 멈춤 — 도우미 실패 이유 남기기 + 원인 수정   ⬜
+ │   ├ [NET-5h] 관리자 다시 실측(사용자가 실행 — PC 변경): NET-5f·NET-5g 뒤 설치·앱 연결·SD 틀림·업데이트·제거 한 벌(NET-5d 불일치 E841·E842·E844·E845 다시)   ⬜
  │   │         (NET-5c·NET-5d: 2026-12-11 Claude가 NET-5에서 나눔 — 검토 에이전트 배정 제안(net5-cases §3)대로 등록 계획·설치기 연결·관리자 실측. NET-5d는 NET-5e 뒤. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체(서비스 자신 포함)에 읽기 계열(CC·LC·SW·LO·RC) 밖 권한 없음(D-S1 (나))·주인 SY·BA(D-S2)·해석과 비트별 자기 시험(D-S3)·시작 때와 세션마다(D-S4)·못 읽음 구별(D-S8)·새 번호 둘(D-S7) — net3f-cases F21, net5b-cases S1~S24   ✅ (Rust 23·node 2, 실제 서비스는 NET-5d — docs/for-me/NET-5b.md)  → src/core/svc_acl.rs, src/core/svc_query_win.rs
  │   │         (NET-5b: 2026-12-01 Claude가 NET-3f 사례에서 나눔 — NET-5가 서비스 SD를 정한 뒤 그것을 기대값으로. 재배정은 NET 보고서 결정 항목(O28))
