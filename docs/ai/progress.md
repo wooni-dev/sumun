@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-12(서른 번째 세션): **[NET-5e] 문서** — E831~E834 일치(전체 1회차 1,095개 실패 0, 실제 빌드에 수집기·도우미·hook). 다음: 병합 → check-method → 병합 뒤 기록 → NET 큰 단위 남은 것 확인.
 - 2026-12-12(서른 번째 세션): **[NET-5e] 시작** — `feat/NET-5e`(main 5f2ee52), 사용자 "진행". 한 줄 보고: 목표 = 설치기·제거기가 기본 폴더(`C:\Program Files\sumun`)에서만 설치되고, 업데이트 전 서비스 멈춤·설치 뒤 등록·제거 전 등록 지우기를 등록 도우미(`$INSTDIR\sumun-svc.exe`)로 하게 연결(net5-cases I1~I5·I14~I18·I20·I30·I34의 일반 권한 몫) / 범위 = `installer/hooks.nsh`(새 함수 `SumunDirOk`·`un.SumunDirOk` — 최종 경로로 기본 폴더 판정, 새 `.onVerifyInstDir`, 새 `NSIS_HOOK_PREINSTALL`·`NSIS_HOOK_POSTINSTALL`, `NSIS_HOOK_PREUNINSTALL` 앞에 도우미 uninstall), `src/core/route.rs`(`trace_name` — 릴리스 빌드는 늘 릴리스 앞머리, I30), 새 시험 `test/net/net5e-nsis.test.ts`·`test/net/net5e-static.test.ts`·회귀 `test/net/net5e-regression.test.ts`, 실측 `scripts/probe/net5e/`(`release-strings.mjs`·`abort-code.nsi`·`abort-code.mjs`), 문서(`docs/ai/progress.md`·`docs/ai/purpose-tree.md`·`docs/ai/map.md`·`docs/for-me/NET-5e.md`) / 하지 않을 것 = 실제 설치·UAC·서비스 등록(NET-5d — 사용자 확인 대기 ⑤), `tauri.conf.json` 변경(Tauri 2.12가 `[[bin]]` 셋을 이미 묶음 — 아래 실측), 기존 테스트 수정, GitHub push.
 - 2026-12-12(서른 번째 세션): **[NET-5c] 끝** — dec2175(문서 커밋), 병합 f521f22. `node scripts/check-method.mjs --id NET-5c`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. NET 보고서 결정 항목에 더함: NET-5c·NET-5e 나눔(O28), 사례 다시 받지 않음(O92 — 새 공격면 아님 판단), D-I11 링크·하위 키 거부로 좁힘(O93), D-I14~D-I16 자율 승인, trace_record 곁가지 변경, [추측] 셋(NET-5d 확인). 다음: **NET-5e**(설치기 연결 — hooks.nsh·묶음에 수집기·도우미). 사용자 확인 대기: NET-5d 관리자 실측(NET-5e 뒤), hook 오탐 INFRA-26, 빈 키 c13.
 - 2026-12-12(서른 번째 세션): **[NET-5c] 문서** — E828·E829·E830 일치(전체 1회차 1,081개 실패 0). 다음: 병합 → check-method → 병합 뒤 기록 → NET-5e(설치기 연결).
@@ -3127,6 +3128,13 @@
   - E832: 구현 뒤 `npm test -- test/net/net5e-nsis.test.ts test/net/net5e-static.test.ts test/net/net5e-regression.test.ts` → 실패 0. 판정: 최대 2번 실행(O57) 안에 실패 0이면 일치.
   - E833: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5e-<n>.log"` → 종료 0·단언 실패 0·NET 대기 0. 판정: **최대 3번 실행** 안에 끝까지 돈 실행 1번이 단언 실패 0이면 일치(환경 실패는 따로 셈).
   - E834(실제 클라이언트 — O31의 이 단계 몫): 구현 뒤 `cargo tauri build` → 종료 0, 새 `installer.nsi`에 `!include "…\installer\hooks.nsh"` 1·`File /a "/oname=sumun-collector.exe"` 1·`File /a "/oname=sumun-svc.exe"` 1·`!insertmacro NSIS_HOOK_PREINSTALL` 1·`SUMUN_TEST_PFDIR` 정의 0, `node scripts/probe/net5e/release-strings.mjs` → 수집기 `sumun-collector-dbg` 0. 판정: 모두면 일치. 실제 설치 파일 실행(관리자·UAC)은 NET-5d.
+- 실측 기록:
+  - **E831 일치**(bf7602b): stub으로 `npm run test:red -- test/net/net5e-nsis.test.ts test/net/net5e-static.test.ts` → 11개 모두 단언 실패·오류 0(last-run 2026-12-12T01:42:48.367Z), 회귀 `npm test -- test/net/net5e-regression.test.ts` → 3개 통과(01:43:59.973Z) [확인됨].
+  - **E832 일치**(1회차, acb21f8): `npm test -- test/net/net5e-nsis.test.ts test/net/net5e-static.test.ts test/net/net5e-regression.test.ts` → 14개 통과·실패 0(last-run 2026-12-12T01:47:47.427Z) [확인됨].
+  - **E833 일치**(1회차, acb21f8): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-5e-1.log"` → 종료 0, total 1,095·failed 0·Rust 402 실패 0·큰 단위 대기 0(last-run 2026-12-12T02:21:05.351Z) [확인됨]. 3번 중 1번 사용. hooks.nsh를 읽는 기존 시험(pkg3·pkg4·pkg6) 그대로 통과.
+  - **E834 일치**(acb21f8): `cargo tauri build` → 종료 0(`sumun_0.1.0_x64-setup.exe` 3.82 MiB). `target/release/nsis/x64/installer.nsi`에서 `grep -cF` → `/oname=sumun-collector.exe"` 1·`/oname=sumun-svc.exe"` 1·`!insertmacro NSIS_HOOK_PREINSTALL` 1·`POSTINSTALL` 1·`PREUNINSTALL` 1·`SUMUN_TEST_PFDIR` 0, `grep -n hooks.nsh` → `:32 !include "D:\secretary\sumun\installer\hooks.nsh"` 1(처음 셈은 제 명령의 따옴표 안 백슬래시 두 개 표기 잘못으로 0 — 같은 파일을 다시 셈). `node scripts/probe/net5e/release-strings.mjs` → 수집기 `sumun-collector-dbg` 0(구현 전 1)·`StartServiceCtrlDispatcherW` 1, 앱 서비스 조작 글자 0 [확인됨].
+- 계획과 달라진 점: 없음(시험 구조·기대값 첫 판 그대로). 실제 클라이언트(O31): 설치 파일을 실제로 만들었으나 실행은 관리자·UAC라 NET-5d.
+- NET 보고서 결정 항목에 더할 것: 사례 다시 받지 않음(O92 — 새 공격면 아님 판단), D-I5 중 폴더 주인·ACL·미리 있던 파일(I3) 확인 안 함으로 좁힘(O93 — NET-5d I31), D-I17·D-I18 자율 승인, 다른 폴더 설치가 있던 PC의 업데이트는 종료 3(먼저 제거 필요), 옛 판 제거기는 서비스를 모름 [추측 영향 없음].
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
