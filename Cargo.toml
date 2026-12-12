@@ -24,6 +24,11 @@ path = "src/main.rs"
 name = "sumun-collector"
 path = "src/collector_main.rs"
 
+# [NET-5c] 등록 도우미(설치·제거 때만 관리자로 — net5-cases D-I1 (다)). 웹뷰·Tauri를 쓰지 않는다
+[[bin]]
+name = "sumun-svc"
+path = "src/svc_main.rs"
+
 [[test]]
 name = "sumun_tests"
 path = "target/sumun-tests/harness.rs"
