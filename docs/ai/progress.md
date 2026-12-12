@@ -3356,6 +3356,9 @@
   - E869(관리자 rest — 업데이트, K-D2·G11·J19): 같은 설치 파일 `/S` → 종료 0, 30초 안 RUNNING·PID 바뀜, 설치된 수집기 해시 = `target\release\sumun-collector.exe`, 레지스트리 등록 값이 업데이트 전과 같고 E864 기대와 같음, Parameters SDDL이 업데이트 전과 같은 글자이고 `D:P`(`D:PAI` 아님 — NET-5g), 업데이트 뒤 앱 연결 둘째 줄이 `collector_error` 아님. 판정: 모두면 일치.
   - E870(관리자 rest — 제거, I24): `uninstall.exe /S` 종료 0, 시작부터 **10초 안** `sc query` 1060·서비스 키 없음·WER 값 없음·`sumun-collector-` 세션 0·`sumun`/`sumun-collector`/`sumun-svc` 프로세스 0·설치 폴더 없음(걸린 시간을 적음 — 60초까지 기다림). 판정: 모두이고 걸린 시간 ≤ 10초면 일치.
 - 실측 기록:
+  - **E863 일치**(03a3a11 코드 = main 80ccf51): `cargo tauri build *> "$env:CLAUDE_JOB_DIR\tmp\net5h-build.log"` → exit=0, "Finished 1 bundle at: …\sumun_0.1.0_x64-setup.exe (3.82 MiB)", 파일 시각 2026-12-13T02:10:26(NET-5j 병합 2026-12-12 20:46:08 뒤)·4,009,497바이트. `node scripts/probe/net5e/release-strings.mjs` → exit=0, sumun-collector.exe `sumun-collector-dbg` 0·`--etw` 0·`StartServiceCtrlDispatcherW` 1 [확인됨].
+  - 실측 스크립트 923f38d. 설치 전 `user.ps1` 시험 실행: 서비스 없음이라 E866-1~7 FAIL(설치 전 예상) — 판정용 아님(끝까지 도는지만).
+  - **사용자 관리자 실행 대기**(2026-12-13): ① `admin.ps1 -Step install` → ② Claude `user.ps1` → ③ `admin.ps1 -Step rest`.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
