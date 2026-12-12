@@ -85,7 +85,7 @@
  │   └ [PKG-7] 시스템 프록시 판정 보강: 남의 프로그램이 받는 다른 포트 경고(주인 확인)·::1 확인·공백 구분 목록·socks 기본 1080   ✅  → src/core/sysproxy.rs, src/app.rs, src/app_single.rs  (F4·F5·F6, 결정 3)
  │         (PKG-T·PKG-1~4: 2026-11-21 Claude가 나눔 — 사례 docs/ai/pkg-cases.md, 결정 D1~D12 추천대로(지속 승인, D5만 바꿈 — PKG 보고서 결정 항목). 창 이동 차단(결정 2)은 WID-1로 옮김)
  │         (PKG-5~7: 2026-11-22 PKG 보고서 결정 1~3 — 사용자 "추천대로")
- ├ [NET] PC 전체 연결 보기 — 왜: 프록시를 따르지 않는 실행 파일의 연결도 본다. Windows 내장 기록(ETW)으로 프로그램별 연결·크기,     🔨  의존: PKG
+ ├ [NET] PC 전체 연결 보기 — 왜: 프록시를 따르지 않는 실행 파일의 연결도 본다. Windows 내장 기록(ETW)으로 프로그램별 연결·크기,     🔨 확인 대기  의존: PKG
  │        DNS 기록으로 이름. 관리자 권한은 수집에만(2026-11-27 사용자 결정 "(가) Windows 내장 기록")
  │   ├ [NET-0] 실측: 일반 권한 연결 표(프로그램·상대 주소)와 관리자 권한 ETW(프로그램별 송수신 크기·DNS 이름)로 이 PC에서 무엇이 보이는지 — 설계(NET-T·하위 노드)는 이 결과 뒤   ✅ (0.14초 연결도 PID·상대·크기, DNS 답에 PID — docs/for-me/NET-0.md)  → scripts/probe/net0-*.ps1
  │   ├ [NET-1] 실측(관리자 — 사용자가 실행): 일반 권한 프로그램이 DNS-Client·Kernel-Network 이름으로 쓴 가짜 이벤트가 수집에 들어오는지(N25①·D15), Kernel-Process로 짧은 프로그램 이름(N30), LOCAL SERVICE 계정으로 ETW 세션(D4), 만든 프로세스가 끝난 뒤 세션이 남는지(F20)   ✅ (DNS 가짜는 들어오되 머리 PID = 쓴 프로그램, Kernel-Network 가짜는 등록 거부, 프로세스 시작 이름 얻음, 세션 남음, LOCAL SERVICE는 판정 못함 — docs/for-me/NET-1.md)  → scripts/probe/net1-*.ps1
@@ -126,7 +126,7 @@
 │   │         (NET-5j: 2026-12-12 Claude가 NET-5g에서 나눔 — 테스트 허용(사용자) 때문에 따로. NET-5h 앞. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-5i] 설치 도우미가 Security 키 확인(D-T2 (가)): 다시 읽기에서 `Security` 주인·DACL을 `judge_sddl(Kind::Security)`로 — 틀리면 설치 실패·되돌림, 없음은 통과(D-T4) — net5f-cases T2(남는 위험 메움), net5i-cases J1~J19(링크·5도 실패 D-J2·D-J4, 기본 구현 메서드 D-J6 (다))   ✅ (Rust 14(회귀 2 포함)·node 3, 실제 설치는 NET-5h — docs/for-me/NET-5i.md)  → src/core/svc_install.rs, src/core/svc_setup_win.rs
  │   │         (NET-5i: 2026-12-12 Claude가 NET-5f에서 나눔 — 도우미(NET-5c 파일) 변경이라 따로. NET-5h 앞. 재배정은 NET 보고서 결정 항목(O28))
- │   ├ [NET-5h] 관리자 다시 실측(사용자가 실행 — PC 변경): NET-5f·NET-5g·NET-5i·NET-5j 뒤 설치·앱 연결·SD 틀림·업데이트·제거 한 벌(NET-5d 불일치 E841·E842·E844·E845 다시)   ⬜
+ │   ├ [NET-5h] 관리자 다시 실측(사용자가 실행 — PC 변경): NET-5f·NET-5g·NET-5i·NET-5j 뒤 설치·앱 연결·SD 틀림·업데이트·제거 한 벌(NET-5d 불일치 E841·E842·E844·E845 다시)   ✅ (K-D1·K-D2 실제로 풀림 — 앱 연결 기록 시작·업데이트 종료 0·제거 2.6초, 업데이트 뒤 빈 Group 값은 NET 보고서 결정 항목 — docs/for-me/NET-5h.md)
  │   │         (NET-5c·NET-5d: 2026-12-11 Claude가 NET-5에서 나눔 — 검토 에이전트 배정 제안(net5-cases §3)대로 등록 계획·설치기 연결·관리자 실측. NET-5d는 NET-5e 뒤. 재배정은 NET 보고서 결정 항목(O28))
  │   ├ [NET-5b] SCM 서비스 보안 설명자 스스로 확인(D-F6 (다)): SY·BA 밖 주체(서비스 자신 포함)에 읽기 계열(CC·LC·SW·LO·RC) 밖 권한 없음(D-S1 (나))·주인 SY·BA(D-S2)·해석과 비트별 자기 시험(D-S3)·시작 때와 세션마다(D-S4)·못 읽음 구별(D-S8)·새 번호 둘(D-S7) — net3f-cases F21, net5b-cases S1~S24   ✅ (Rust 23·node 2, 실제 서비스는 NET-5d — docs/for-me/NET-5b.md)  → src/core/svc_acl.rs, src/core/svc_query_win.rs
  │   │         (NET-5b: 2026-12-01 Claude가 NET-3f 사례에서 나눔 — NET-5가 서비스 SD를 정한 뒤 그것을 기대값으로. 재배정은 NET 보고서 결정 항목(O28))
