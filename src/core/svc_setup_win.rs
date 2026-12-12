@@ -11,11 +11,11 @@ use crate::core::trace_record::SERVICE_PARAMETERS;
 use std::ffi::c_void;
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, LocalFree, HANDLE, INVALID_HANDLE_VALUE, LUID};
 use windows_sys::Win32::Security::Authorization::{
-    ConvertSecurityDescriptorToStringSecurityDescriptorW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SetSecurityInfo, SDDL_REVISION_1, SE_REGISTRY_KEY,
+    ConvertSecurityDescriptorToStringSecurityDescriptorW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
 };
 use windows_sys::Win32::Security::{
-    AdjustTokenPrivileges, GetSecurityDescriptorControl, GetSecurityDescriptorDacl, GetSecurityDescriptorGroup, GetSecurityDescriptorOwner, LookupPrivilegeValueW, ACL,
-    DACL_SECURITY_INFORMATION, GROUP_SECURITY_INFORMATION, LUID_AND_ATTRIBUTES, OWNER_SECURITY_INFORMATION, PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
+    AdjustTokenPrivileges, GetSecurityDescriptorDacl, GetSecurityDescriptorGroup, GetSecurityDescriptorOwner, LookupPrivilegeValueW, ACL,
+    DACL_SECURITY_INFORMATION, GROUP_SECURITY_INFORMATION, LUID_AND_ATTRIBUTES, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR,
     PSID, SECURITY_ATTRIBUTES, SE_PRIVILEGE_ENABLED, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY,
 };
 use windows_sys::Win32::Storage::FileSystem::{
@@ -23,7 +23,7 @@ use windows_sys::Win32::Storage::FileSystem::{
     OPEN_EXISTING, VOLUME_NAME_DOS,
 };
 use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegEnumValueW, RegGetKeySecurity, RegOpenKeyExW, RegQueryInfoKeyW, RegQueryValueExW, RegSetValueExW, HKEY,
+    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegEnumValueW, RegGetKeySecurity, RegOpenKeyExW, RegQueryInfoKeyW, RegQueryValueExW, RegSetKeySecurity, RegSetValueExW, HKEY,
     HKEY_LOCAL_MACHINE, KEY_ENUMERATE_SUB_KEYS, KEY_QUERY_VALUE, KEY_SET_VALUE, KEY_WOW64_64KEY, REG_CREATED_NEW_KEY, REG_DWORD, REG_LINK, REG_OPTION_OPEN_LINK,
 };
 use windows_sys::Win32::System::Services::{
@@ -49,8 +49,6 @@ const REG_SZ: u32 = 1;
 const READ_CONTROL: u32 = 0x0002_0000;
 const WRITE_DAC: u32 = 0x0004_0000;
 const WRITE_OWNER: u32 = 0x0008_0000;
-/// SE_DACL_PROTECTED(보안 설명자 제어 비트)
-const SE_DACL_PROTECTED: u16 = 0x1000;
 /// 값 개수·값 크기·버퍼 상한(믿지 않는 키를 끝없이 읽지 않음)
 const MAX_VALUES: u32 = 1024;
 const MAX_VALUE_BYTES: u32 = 1 << 20;
@@ -377,17 +375,17 @@ impl ParamsKey {
         Ok(())
     }
 
-    /// 보안 설명자 덮어쓰기(주인·그룹은 SDDL에 있을 때만, `D:P`면 상속 끊음)
+    /// 보안 설명자 덮어쓰기(주인·그룹은 SDDL에 있을 때만, `D:P`면 상속 끊음 — SD의 보호 표시 그대로).
+    /// [NET-5g] `RegSetKeySecurity`로 **적힌 그대로** 건다(D-G1 (가)): 상위 보안 API는 DACL에 자동 상속 표시(`D:PAI`)를 붙이고
+    /// 하위 키로 번져, 새로 만든 키(`create` — `D:P`)와 다른 글자를 남겨 맞춰 보기가 늘 실패했다(K-D2, net5g-cases L1·L3).
     pub fn set_sd(&self, sddl: &str) -> Result<(), u32> {
         let sd = Sd::parse(sddl)?;
         let (mut owner, mut group, mut dacl): (PSID, PSID, *mut ACL) = (std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut());
         let (mut d1, mut present, mut d3) = (0, 0, 0);
-        let (mut control, mut rev) = (0u16, 0u32);
         unsafe {
             if GetSecurityDescriptorOwner(sd.0, &mut owner, &mut d1) == 0
                 || GetSecurityDescriptorGroup(sd.0, &mut group, &mut d3) == 0
                 || GetSecurityDescriptorDacl(sd.0, &mut present, &mut dacl, &mut d1) == 0
-                || GetSecurityDescriptorControl(sd.0, &mut control, &mut rev) == 0
             {
                 return Err(last_error());
             }
@@ -405,11 +403,8 @@ impl ParamsKey {
             info |= GROUP_SECURITY_INFORMATION;
             access |= WRITE_OWNER;
         }
-        if control & SE_DACL_PROTECTED != 0 {
-            info |= PROTECTED_DACL_SECURITY_INFORMATION;
-        }
         let k = self.open(access)?;
-        let r = unsafe { SetSecurityInfo(k.0 as HANDLE, SE_REGISTRY_KEY, info, owner, group, dacl, std::ptr::null()) };
+        let r = unsafe { RegSetKeySecurity(k.0, info, sd.0) };
         if r != 0 {
             return Err(r);
         }
