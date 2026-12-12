@@ -2,10 +2,11 @@
 //! - 경로는 환경 변수·HKCU에서 정하지 않는다(I16): 기본 폴더는 HKLM 64비트 `ProgramFilesDir`(D-I15), 자기 위치는 실행 파일 핸들의 최종 경로.
 //! - Parameters 키는 링크를 따라가지 않고(`REG_OPTION_OPEN_LINK`) 보고, 만들 때 보안 설명자를 함께 준다(I12 — 상속 ACL이 붙은 순간 없음).
 //!   이미 있으면 만들기는 실패한다(조용히 열지 않음). 링크·하위 키가 있으면 차례(`svc_install`)가 거부한다(재귀 삭제 없음).
+//! - [NET-5i] `Security` 키는 읽기만(`security_key` — 링크·없음·글자·오류를 나눔), 판정은 `svc_install::judge_security`.
 //! - 강제 종료는 `pid_exe`로 확인한 그 PID를 **같은 핸들에서 다시 확인**한 뒤에만(I25 — PID 재사용 H9).
 use crate::core::etw;
 use crate::core::service::SERVICE_NAME;
-use crate::core::svc_install::{Config, ParamsState, SetupOs, Status};
+use crate::core::svc_install::{security_path, Config, ParamsState, SecurityKey, SetupOs, Status};
 use crate::core::svc_plan::{ACCOUNT, ERROR_CONTROL, SERVICE_TYPE, START_TYPE, WER_KEY, WER_VALUE};
 use crate::core::trace_record::SERVICE_PARAMETERS;
 use std::ffi::c_void;
@@ -439,6 +440,30 @@ impl ParamsKey {
     }
 }
 
+/// [NET-5i] `Security` 키 읽기(net5i-cases J2·J3·J4·J9·J12, D-J2~D-J4 (가)) — 읽기 권한으로만 열고 쓰지 않는다.
+/// 링크를 따라가지 않고 열어 없음(2)이면 없음, `SymbolicLinkValue`가 있으면(형과 상관없이) 링크 — 대상이 없는 링크도(K6).
+/// 아니면 주인·그룹·DACL 글자(`ParamsKey::sddl`과 같은 OPEN_LINK·READ_CONTROL 읽기). 그 밖 오류는 번호 그대로(5 포함 — 판정이 실패로 봄)
+pub fn security_key(root: usize, path: &str) -> SecurityKey {
+    let k = match open_key(root as HKEY, path, REG_OPTION_OPEN_LINK, KEY_QUERY_VALUE) {
+        Ok(k) => k,
+        Err(ERROR_FILE_NOT_FOUND) => return SecurityKey::Missing,
+        Err(e) => return SecurityKey::Error(e),
+    };
+    let name = wide("SymbolicLinkValue");
+    let (mut ty, mut len) = (0u32, 0u32);
+    let r = unsafe { RegQueryValueExW(k.0, name.as_ptr(), std::ptr::null(), &mut ty, std::ptr::null_mut(), &mut len) };
+    match r {
+        0 | ERROR_MORE_DATA => return SecurityKey::Link,
+        ERROR_FILE_NOT_FOUND => {}
+        e => return SecurityKey::Error(e),
+    }
+    drop(k);
+    match ParamsKey::new(root, path).sddl() {
+        Ok(t) => SecurityKey::Sddl(t),
+        Err(e) => SecurityKey::Error(e),
+    }
+}
+
 /// 실제 SCM(도우미가 관리자로 돌 때). 서비스 이름·계정·값은 등록 계획(`svc_plan`) 상수만
 pub struct WinSetup {
     scm: SC_HANDLE,
@@ -773,5 +798,10 @@ impl SetupOs for WinSetup {
             0 => Ok(()),
             e => Err(e),
         }
+    }
+
+    /// [NET-5i] 기본 구현(없음)을 덮어씀 — HKLM의 실제 Security 키(J14 ②)
+    fn security_key(&mut self) -> SecurityKey {
+        security_key(HKEY_LOCAL_MACHINE as usize, &security_path())
     }
 }
