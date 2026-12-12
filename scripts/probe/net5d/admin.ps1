@@ -28,25 +28,46 @@ function Wait-Running([int]$sec, [int]$notPid = -1) {
   return -1
 }
 # 등록 값 묶음(글자) — 같으면 E844에서 비교
+# sc 출력 줄을 "이름 : 값"으로 나눈다(이름이 빈 이어짐 줄은 앞 이름에 더함). 원래 출력은 %TEMP%\sumun-net5d-raw.txt에 덧붙임
+function Read-ScFields([string[]]$out) {
+  $f = [ordered]@{}
+  $last = $null
+  foreach ($l in $out) {
+    $i = $l.IndexOf(':')
+    if ($i -lt 0) { if ($l.Trim() -ne '' -and $null -ne $last) { $f[$last] = @($f[$last]) + $l.Trim() }; continue }
+    $name = $l.Substring(0, $i).Trim()
+    $val = $l.Substring($i + 1).Trim()
+    if ($name -eq '' -and $null -ne $last) { $f[$last] = @($f[$last]) + $val; continue }
+    if ($name -like '`[SC`]*') { continue }
+    $f[$name] = @($val)
+    $last = $name
+  }
+  return $f
+}
 function Get-Config {
-  $qc = (& sc.exe qc $SvcName 4096) -join "`n"
-  $sid = (& sc.exe qsidtype $SvcName) -join "`n"
-  $pr = (& sc.exe qprivs $SvcName 4096) -join "`n"
-  $fa = (& sc.exe qfailure $SvcName 4096) -join "`n"
-  $ff = (& sc.exe qfailureflag $SvcName) -join "`n"
+  $raw = Join-Path $env:TEMP 'sumun-net5d-raw.txt'
+  $o = [ordered]@{}
+  foreach ($q in @('qc', 'qsidtype', 'qprivs', 'qfailure', 'qfailureflag')) {
+    $args2 = @($q, $SvcName); if ($q -in @('qc', 'qprivs', 'qfailure')) { $args2 += '4096' }
+    $o[$q] = @(& sc.exe @args2)
+    (@("--- sc $q") + $o[$q]) | Add-Content -Encoding utf8 $raw
+  }
+  $qc = Read-ScFields $o.qc; $sid = Read-ScFields $o.qsidtype; $pr = Read-ScFields $o.qprivs; $fa = Read-ScFields $o.qfailure; $ff = Read-ScFields $o.qfailureflag
+  $first = { param($h, $k) if ($h.Contains($k)) { (@($h[$k])[0] -split '\s+')[0] } else { '?' } }
+  $whole = { param($h, $k) if ($h.Contains($k)) { @($h[$k])[0] } else { '?' } }
   $c = [ordered]@{
-    type     = if ($qc -match 'TYPE\s*:\s*(\w+)') { $Matches[1] } else { '?' }
-    start    = if ($qc -match 'START_TYPE\s*:\s*(\w+)') { $Matches[1] } else { '?' }
-    error    = if ($qc -match 'ERROR_CONTROL\s*:\s*(\w+)') { $Matches[1] } else { '?' }
-    image    = if ($qc -match 'BINARY_PATH_NAME[ \t]*:[ \t]*(.+)') { $Matches[1].Trim() } else { '?' }
-    account  = if ($qc -match 'SERVICE_START_NAME[ \t]*:[ \t]*(.+)') { $Matches[1].Trim() } else { '?' }
-    deps     = if ($qc -match 'DEPENDENCIES[ \t]*:[ \t]*(.*)') { $Matches[1].Trim() } else { '?' }
-    sidtype  = if ($sid -match 'SERVICE_SID_TYPE\s*:\s*(\w+)') { $Matches[1] } else { '?' }
-    privs    = (([regex]::Matches($pr, 'Se\w+Privilege') | ForEach-Object { $_.Value }) -join ',')
-    reset    = if ($fa -match 'RESET_PERIOD[^:]*:\s*(\d+)') { $Matches[1] } else { '?' }
-    actions  = (([regex]::Matches($fa, '(RESTART|REBOOT|RUN PROCESS)\s*--\s*Delay\s*=\s*(\d+)') | ForEach-Object { "$($_.Groups[1].Value)/$($_.Groups[2].Value)" }) -join ',')
-    command  = if ($fa -match 'COMMAND_LINE[ \t]*:[ \t]*(.*)') { $Matches[1].Trim() } else { '' }
-    noncrash = if ($ff -match 'FAILURE_ACTIONS_ON_NONCRASH_FAILURES\s*:\s*(\w+)') { $Matches[1] } else { '?' }
+    type     = & $first $qc 'TYPE'
+    start    = & $first $qc 'START_TYPE'
+    error    = & $first $qc 'ERROR_CONTROL'
+    image    = & $whole $qc 'BINARY_PATH_NAME'
+    account  = & $whole $qc 'SERVICE_START_NAME'
+    deps     = (@($qc['DEPENDENCIES']) | Where-Object { $_ -ne '' }) -join ','
+    sidtype  = & $first $sid 'SERVICE_SID_TYPE'
+    privs    = (@($pr['PRIVILEGES']) | Where-Object { $_ -ne '' }) -join ','
+    reset    = & $first $fa 'RESET_PERIOD (in seconds)'
+    actions  = ((@($fa['FAILURE_ACTIONS']) | Where-Object { $_ -ne '' } | ForEach-Object { if ($_ -match '^(RESTART|REBOOT|RUN PROCESS)\D*(\d+)') { "$($Matches[1])/$($Matches[2])" } else { "?($_)" } }) -join ',')
+    command  = (@($fa['COMMAND_LINE']) -join '').Trim()
+    noncrash = & $first $ff 'FAILURE_ACTIONS_ON_NONCRASH_FAILURES'
   }
   return [pscustomobject]$c
 }
@@ -111,6 +132,8 @@ if ($Step -eq 'install') {
   # E844 — 업데이트
   $pidOld = Get-SvcPid
   $cfgOld = Get-Config
+  # E840-2 다시(73d7d4a 판의 sc 읽기 결함 — 고친 읽기로 같은 설치를 업데이트 전에 다시 잼, O76)
+  Add-Verdict 'E840-2b config_reread' (Test-Config $cfgOld) (Format-Config $cfgOld)
   $parOld = Get-ParamsSddl
   $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
   $pidNew = Wait-Running 30 $pidOld
