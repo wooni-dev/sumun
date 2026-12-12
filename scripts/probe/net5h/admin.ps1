@@ -4,7 +4,7 @@
 #                   E869 같은 설치 파일로 업데이트(E865 업데이트 전후 SDDL), E870 제거와 남은 것·걸린 시간
 # NET-5d admin.ps1과 다른 점: 등록 값을 레지스트리로 읽음, 0이 아닌 종료 코드를 STEPS 표로 풀어 씀, 제거 시간을 잼, 연결 중 ETW 세션 수.
 # 끝에 바꾼 것·남은 것을 출력한다(N38). 결과에 사용자 이름·SID·주소를 내지 않는다(N40).
-# 결과: %TEMP%\sumun-net5h-<Step>.txt (Claude가 읽고 지움)
+# 결과: %TEMP%\sumun-net5h-<Step>-<yyyyMMdd-HHmmss>.txt — 실행마다 새 파일(앞 결과를 덮지 않음 — 2026-12-13 rest 첫 결과를 두 번째 실행이 덮음). Claude가 읽고 지움
 # 실행: powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net5h\admin.ps1 -Step install
 param([Parameter(Mandatory = $true)][ValidateSet('install', 'rest')][string]$Step)
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -12,7 +12,7 @@ if (-not $admin) { Write-Output "관리자 PowerShell에서 실행해야 합니�
 . (Join-Path $PSScriptRoot 'scmsec.ps1')
 $setup = Join-Path $RepoRoot 'target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe'
 $builtCollector = Join-Path $RepoRoot 'target\release\sumun-collector.exe'
-$out = Join-Path $env:TEMP "sumun-net5h-$Step.txt"
+$out = Join-Path $env:TEMP ("sumun-net5h-$Step-" + (Get-Date).ToString('yyyyMMdd-HHmmss') + '.txt')
 $lines = New-Object System.Collections.Generic.List[string]
 function Add-Line([string]$s) { $script:lines.Add($s); Write-Output $s }
 function Add-Verdict([string]$name, [bool]$ok, [string]$detail) { Add-Line "$name $(if ($ok) { 'OK' } else { 'FAIL' }) $detail" }

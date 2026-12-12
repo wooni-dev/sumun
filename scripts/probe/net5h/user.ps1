@@ -3,12 +3,12 @@
 # ① 서비스 DACL ACE = 계획 ② 주인 ∈ {SY, BA}(net5b S7) ③ Parameters SD = 계획·링크 아님·하위 키 0(I12·I13)
 # ④ 일반 사용자 sc stop·config·control·sdset 거부 5(I8·F21) ⑤ 설치 폴더 쓰기 계열 0·주인(I31) ⑥ 파이프 판 줄 + 시작됨(S12·S13·I29·I33) ⑦ 연결 중 sumun-collector- ETW 세션 ≥ 1(net5f T13)
 # NET-5d user.ps1과 같은 검사 + ⑦. 등록 값·SDDL 읽기는 net5h/scmsec.ps1.
-# 결과: %TEMP%\sumun-net5h-user.txt
+# 결과: %TEMP%\sumun-net5h-user-<yyyyMMdd-HHmmss>.txt — 실행마다 새 파일
 # 실행: powershell -NoProfile -ExecutionPolicy Bypass -File D:\secretary\sumun\scripts\probe\net5h\user.ps1
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if ($admin) { Write-Output "일반(관리자 아닌) PowerShell에서 실행해야 합니다."; exit 2 }
 . (Join-Path $PSScriptRoot 'scmsec.ps1')
-$out = Join-Path $env:TEMP 'sumun-net5h-user.txt'
+$out = Join-Path $env:TEMP ('sumun-net5h-user-' + (Get-Date).ToString('yyyyMMdd-HHmmss') + '.txt')
 $lines = New-Object System.Collections.Generic.List[string]
 $all = $true
 function Add-Verdict([string]$name, [bool]$ok, [string]$detail) { if (-not $ok) { $script:all = $false }; $script:lines.Add("$name $(if ($ok) { 'OK' } else { 'FAIL' }) $detail") }
