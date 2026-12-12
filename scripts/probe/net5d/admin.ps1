@@ -9,7 +9,7 @@ param([Parameter(Mandatory = $true)][ValidateSet('install', 'rest')][string]$Ste
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) { Write-Output "관리자 PowerShell에서 실행해야 합니다."; exit 2 }
 . (Join-Path $PSScriptRoot 'scmsec.ps1')
-$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 $setup = Join-Path $root 'target\release\bundle\nsis\sumun_0.1.0_x64-setup.exe'
 $builtCollector = Join-Path $root 'target\release\sumun-collector.exe'
 $out = Join-Path $env:TEMP "sumun-net5d-$Step.txt"
