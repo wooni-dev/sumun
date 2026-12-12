@@ -337,19 +337,58 @@ pub fn judge_granted(kind: Kind, granted: u32) -> Result<(), &'static str> {
     Ok(())
 }
 
-/// 키 셋을 본 결과 → 시작 못함 번호(D-F1 (다)·D-F8). 서비스 키·Parameters 없음은 "읽지 못함"(net3e R9), Security 없음은 통과(F12)
+/// 키 셋을 본 결과 → 시작 못함 번호(D-F1 (다)·D-F8). 서비스 키·Parameters 없음은 "읽지 못함"(net3e R9), Security 없음은 통과(F12).
+/// SCM SD 판정 없이 키만 보는 길 — Security 못 읽음은 어떤 번호든 "확인 못 함"(net5f T8)
 pub fn judge_keys(service: &Probe, security: &Probe, parameters: &Probe) -> Result<(), u32> {
     for (kind, p) in [(Kind::Service, service), (Kind::Security, security), (Kind::Parameters, parameters)] {
-        match p {
-            Probe::Missing if kind == Kind::Security => {}
-            Probe::Missing => return Err(CODE_UNREADABLE),
-            Probe::Unreadable(_) => return Err(CODE_KEY_UNVERIFIED),
-            Probe::Seen { sddl, granted } => {
-                if judge_sddl(kind, sddl).is_err() || judge_granted(kind, *granted).is_err() {
-                    return Err(CODE_KEY_UNSAFE);
-                }
-            }
-        }
+        judge_one(kind, p)?;
     }
     Ok(())
 }
+
+// 키 하나
+fn judge_one(kind: Kind, p: &Probe) -> Result<(), u32> {
+    match p {
+        Probe::Missing if kind == Kind::Security => Ok(()),
+        Probe::Missing => Err(CODE_UNREADABLE),
+        Probe::Unreadable(_) => Err(CODE_KEY_UNVERIFIED),
+        Probe::Seen { sddl, granted } => {
+            if judge_sddl(kind, sddl).is_err() || judge_granted(kind, *granted).is_err() {
+                Err(CODE_KEY_UNSAFE)
+            } else {
+                Ok(())
+            }
+        }
+    }
+}
+
+/// [NET-5f] Security 자기 시험에서 열어 볼 쓰기 계열 비트: 값 쓰기·하위 키 만들기·링크 만들기·DELETE·WRITE_DAC·WRITE_OWNER
+pub const WRITE_BITS: [u32; 6] = [0x2, 0x4, 0x20, 0x1_0000, 0x4_0000, 0x8_0000];
+
+/// [NET-5f] 서비스 토큰으로 Security 경로를 연 결과(D-T1 (다) ②·D-T7)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SecurityTest {
+    /// 쓰기 계열 비트마다 따라감·OPEN_LINK로 열어 열린 비트의 합
+    pub opened: u32,
+    /// OPEN_LINK로 열어 `SymbolicLinkValue`가 보였음
+    pub link: bool,
+}
+
+/// [NET-5f] SCM SD 판정이 같은 확인 안에서 먼저 통과한 뒤의 키 판정(D-T1 (다), 사례 net5f-cases T1~T8·T11·T13·T14).
+/// 차례는 서비스 키 → Security → Parameters, 첫 오류(서비스 키 판정 통과가 갈음 근거 ③).
+/// Security: 자기 시험에서 읽기 계열 밖 비트가 열렸거나 링크면 0x2000_0004(D-T5·D-T7). 못 읽음은 **5일 때만** 통과(D-T6 —
+/// SCM이 만든 보호 SY·BA 키의 모양, ② 자기 시험이 깨끗할 때). 없음은 통과(D-T4), 읽히면 NET-3f 판정 그대로.
+/// 서비스 토큰에 없는 주체(IU·사람 계정)의 Security 쓰기는 여기서 볼 수 없다(T2) — 설치 때 확인(NET-5i)과 다음 부팅 뒤 SCM SD 판정이 잡는다.
+pub fn judge_keys_after_scm(service: &Probe, security: &Probe, test: &SecurityTest, parameters: &Probe) -> Result<(), u32> {
+    judge_one(Kind::Service, service)?;
+    if test.opened & !READ != 0 || test.link {
+        return Err(CODE_KEY_UNSAFE);
+    }
+    match security {
+        Probe::Unreadable(ERROR_ACCESS_DENIED) => {}
+        p => judge_one(Kind::Security, p)?,
+    }
+    judge_one(Kind::Parameters, parameters)
+}
+
+const ERROR_ACCESS_DENIED: u32 = 5;
