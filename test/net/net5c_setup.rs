@@ -1,9 +1,9 @@
 // [NET-5c] 등록 도우미 차례(가짜 OS — 호출 기록으로 차례·실패 처리를 본다).
 // 사례 docs/ai/net5-cases.md I7·I9·I13·I21·I25·I26, I1·I2·I5의 도우미 몫(location_ok), I19(동사).
 // 결정 D-I6·D-I7·D-I11(링크·하위 키는 거부 — NET-5c 계획 O93)·D-I12·D-I14·D-I16. "없다" 단언 앞에 긍정 전제(O30).
-use sumun::core::svc_install::{exit_code, expected, install, matches, stop, uninstall, Config, Fail, Outcome, ParamsState, SetupOs, Status, ACTION_RESTART, STOPPED};
+use sumun::core::svc_install::{decode_exit, expected, install, matches, stop, uninstall, Config, Fail, Outcome, ParamsState, SetupOs, Status, ACTION_RESTART, STOPPED, verb_exit_code};
 use sumun::core::svc_plan::{
-    location_ok, parameters_sddl, parse_verb, service_sddl, Verb, ACCOUNT, ERROR_CONTROL, EXIT_FAIL, EXIT_OK, EXIT_REBOOT, FAILURE_DELAYS_MS, FAILURE_RESET_SECS,
+    location_ok, parameters_sddl, parse_verb, service_sddl, Verb, ACCOUNT, ERROR_CONTROL, EXIT_OK, EXIT_REBOOT, FAILURE_DELAYS_MS, FAILURE_RESET_SECS,
     REQUIRED_PRIVILEGES, SERVICE_TYPE, SID_TYPE, START_TYPE, STOP_WAIT_MS,
 };
 use sumun::core::trace_record::{encode_value, REG_MULTI_SZ, VALUE_NAME};
@@ -232,7 +232,7 @@ fn s1_i9_new_install_sets_everything_then_starts_once_at_the_end() {
     let mut f = Fake::new();
     let r = install(&mut f, DIR);
     assert_eq!(r, Ok(Outcome::Done), "긍정 전제: 새 설치 성공 — 기록 {:?}", f.log);
-    assert_eq!(exit_code(&r), EXIT_OK);
+    assert_eq!(verb_exit_code(Verb::Install, &r), EXIT_OK);
     assert!(has(&f, &format!("create:{IMAGE}")), "ImagePath는 따옴표 경로(I6): {:?}", f.log);
     assert!(has(&f, &format!("set_sd:{}", service_sddl())), "서비스 SD(D-I2)");
     assert!(has(&f, &format!("set_sid_type:{SID_TYPE}")));
@@ -259,7 +259,10 @@ fn s2_i9_d_i12_failure_at_any_step_never_starts_and_removes_what_this_install_cr
         f.fail_at = Some(step);
         let r = install(&mut f, DIR);
         assert!(r.is_err(), "{step} 실패 → 설치 실패: {:?}", f.log);
-        assert_eq!(exit_code(&r), EXIT_FAIL, "{step}: 종료 코드 1");
+        // [NET-5j] 원래 기대 "종료 코드 1"(D-I16) → 그 단계를 담은 코드(D-G4 (가) — 실패 단계를 알 수 없어 K-D2 진단 불가, O93)
+        let code = verb_exit_code(Verb::Install, &r);
+        let what = r.as_ref().unwrap_err().0;
+        assert_eq!(decode_exit(code).map(|d| (d.0, d.1)), Some((Verb::Install, what)), "{step}: 종료 코드 {code:#x}이 실패 단계({what})를 담음");
         if step != "start" {
             assert_eq!(count(&f, "start"), 0, "{step} 실패 → 시작 0: {:?}", f.log);
         }
@@ -341,7 +344,7 @@ fn s5_i21_marked_for_delete_1072_fails_without_claiming_success() {
     f.fail_code = 1072;
     let r = install(&mut f, DIR);
     assert_eq!(r.as_ref().map_err(|e| e.1), Err(1072), "만들기 1072 → 실패(번호 그대로): {:?}", f.log);
-    assert_eq!(exit_code(&r), EXIT_FAIL);
+    assert_eq!(decode_exit(verb_exit_code(Verb::Install, &r)), Some((Verb::Install, "만들기", 1072, false)), "종료 코드에 만들기·1072(NET-5j — 원래 기대 1)");
     assert_eq!(count(&f, "start"), 0);
 
     let mut f = Fake::new();
@@ -418,7 +421,7 @@ fn s7_d_i14_d_i7_update_stop_waits_then_kills_only_the_installed_collector_and_f
     f.running = true;
     let r = stop(&mut f, DIR);
     assert!(r.is_err(), "끝내도 남으면 업데이트 실패(D-I7 — 옛 파일로 성공하지 않음)");
-    assert_eq!(exit_code(&r), EXIT_FAIL);
+    assert_eq!(decode_exit(verb_exit_code(Verb::Stop, &r)), Some((Verb::Stop, "서비스가 멈추지 않음", 0, false)), "종료 코드에 stop·멈추지 않음(NET-5j — 원래 기대 1)");
 
     let mut f = Fake::new();
     f.exists = true;
@@ -438,7 +441,7 @@ fn s8_d_i10_uninstall_reads_names_first_stops_deletes_then_stops_only_valid_sess
     f.params = ParamsState { exists: true, link: false, subkeys: 0, values: vec![(VALUE_NAME.into(), REG_MULTI_SZ, multi(&["sumun-collector-12-deadbeef"]))] };
     let r = uninstall(&mut f, DIR);
     assert_eq!(r, Ok(Outcome::Done), "{:?}", f.log);
-    assert_eq!(exit_code(&r), EXIT_OK);
+    assert_eq!(verb_exit_code(Verb::Uninstall, &r), EXIT_OK);
     assert!(pos(&f, "params").unwrap() < pos(&f, "delete").unwrap(), "이름은 지우기 전에 읽음(지우면 키도 사라짐)");
     assert!(waited_before(&f, "delete") >= 1_000, "멈춤 확인 뒤 지우기");
     assert_eq!(count(&f, "delete"), 1);
@@ -459,7 +462,7 @@ fn s9_i25_uninstall_that_cannot_stop_marks_delete_disables_restart_then_kills_or
     f.running = true;
     let r = uninstall(&mut f, DIR);
     assert_eq!(r, Ok(Outcome::Reboot), "끝내도 남음 → 다시 시작 필요: {:?}", f.log);
-    assert_eq!(exit_code(&r), EXIT_REBOOT);
+    assert_eq!(verb_exit_code(Verb::Uninstall, &r), EXIT_REBOOT);
     assert!(waited_before(&f, "delete") >= STOP_WAIT_MS, "15초 기다린 뒤");
     let (d, sf, pe, k) = (pos(&f, "delete").unwrap(), pos(&f, "set_failure").unwrap(), pos(&f, "pid_exe").unwrap(), pos(&f, "kill").unwrap());
     assert!(d < sf && sf < pe && pe < k, "지우기 표시 → 실패 동작 끄기 → PID 확인 → 끝내기(D-I7): {:?}", f.log);
@@ -537,5 +540,6 @@ fn s12_d_i14_helper_verbs_include_stop() {
     for bad in [&["sumun-svc.exe", "Stop"][..], &["sumun-svc.exe", "stop", "now"][..], &["sumun-svc.exe", "/stop"][..]] {
         assert!(parse_verb(&a(bad)).is_err(), "거부: {bad:?}");
     }
-    assert_eq!(exit_code(&Err(Fail("x", 5))), EXIT_FAIL);
+    let c = verb_exit_code(Verb::Stop, &Err(Fail("x", 5)));
+    assert!(![EXIT_OK, 1, 2, 3, EXIT_REBOOT].contains(&c), "실패는 0·1·2·3·3010이 아님(NET-5j — 원래 기대 1): {c:#x}");
 }
