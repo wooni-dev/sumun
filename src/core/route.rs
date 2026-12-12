@@ -159,8 +159,9 @@ pub fn keep_fields(provider: &str, id: u32, mut data: BTreeMap<String, String>) 
 }
 
 /// 이 실행의 ETW 세션 이름(실행마다 새 꼬리 — 남의 세션과 겹치지 않게, 디버그는 앞머리 따로 — B22)
+/// 릴리스 빌드는 debug 값과 상관없이 늘 릴리스 앞머리 — 디버그 앞머리 글자가 설치 묶음의 수집기에 들어가지 않게(net5-cases I30)
 pub fn trace_name(debug: bool, pid: u32, nonce: u32) -> String {
-    let head = if debug { "sumun-collector-dbg" } else { "sumun-collector" };
+    let head = if debug && cfg!(debug_assertions) { "sumun-collector-dbg" } else { "sumun-collector" };
     format!("{head}-{pid}-{nonce:08x}")
 }
 
