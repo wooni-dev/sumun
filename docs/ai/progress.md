@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-12(서른 번째 세션): **[NET-5c] 끝** — dec2175(문서 커밋), 병합 f521f22. `node scripts/check-method.mjs --id NET-5c`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅), ❌ 0 [확인됨]. NET 보고서 결정 항목에 더함: NET-5c·NET-5e 나눔(O28), 사례 다시 받지 않음(O92 — 새 공격면 아님 판단), D-I11 링크·하위 키 거부로 좁힘(O93), D-I14~D-I16 자율 승인, trace_record 곁가지 변경, [추측] 셋(NET-5d 확인). 다음: **NET-5e**(설치기 연결 — hooks.nsh·묶음에 수집기·도우미). 사용자 확인 대기: NET-5d 관리자 실측(NET-5e 뒤), hook 오탐 INFRA-26, 빈 키 c13.
 - 2026-12-12(서른 번째 세션): **[NET-5c] 문서** — E828·E829·E830 일치(전체 1회차 1,081개 실패 0). 다음: 병합 → check-method → 병합 뒤 기록 → NET-5e(설치기 연결).
 - 2026-12-12(서른 번째 세션): **[NET-5c] 시작** — 한 줄 보고: 목표 = 수집기 서비스를 실제로 등록·업데이트·제거하는 작은 Rust 등록 도우미 `sumun-svc.exe` / 범위 = 새 `src/svc_main.rs`(동사·자기 위치 확인·종료 코드)·새 `src/core/svc_install.rs`(차례 함수 `install`·`stop`·`uninstall`과 OS 경계 `SetupOs` — 가짜로 시험)·새 `src/core/svc_setup_win.rs`(Win32: SCM·Parameters 키·WER 값·프로세스·최종 경로), `src/core/svc_plan.rs`(동사 `Stop`·`location_ok`·종료 코드·기다림 상수), `src/core/etw.rs`(`stop_session` 이름으로 세션 멈춤), `src/core/mod.rs`(선언), `Cargo.toml`(`[[bin]] sumun-svc`), 새 시험 `test/net/net5c_setup.rs`·`test/net/net5c_win.rs`·`test/net/net5c-helper.test.ts`·회귀 `test/net/net5c-regression.test.ts`, 문서 / 하지 않을 것 = hooks.nsh·tauri.conf.json 묶음(NET-5e), 실제 서비스 등록·관리자 실행(NET-5d — 사용자 확인 대기 ⑤), 기존 테스트 수정.
 - **세션 종료(2026-12-12, 스물아홉 번째 세션)**. 사용자: "다음 세션에서 진행할게". 브랜치 `main`(이 기록 커밋), 작업 트리 깨끗. GitHub push 안 함.
