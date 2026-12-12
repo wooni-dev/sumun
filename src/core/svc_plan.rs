@@ -34,6 +34,36 @@ pub const WER_VALUE: &str = EXE_NAME;
 pub enum Verb {
     Install,
     Uninstall,
+    /// [NET-5c] 업데이트 때 파일을 바꾸기 전 멈춤(D-I14)
+    Stop,
+}
+
+/// [NET-5c] 도우미 종료 코드(D-I16)
+pub const EXIT_OK: i32 = 0;
+pub const EXIT_FAIL: i32 = 1;
+pub const EXIT_ARGS: i32 = 2;
+pub const EXIT_PLACE: i32 = 3;
+pub const EXIT_REBOOT: i32 = 3010;
+/// [NET-5c] 멈춤 기다림(D-I7 (가) 15초), 강제 종료 뒤 기다림, 상태 다시 묻는 간격
+pub const STOP_WAIT_MS: u32 = 15_000;
+pub const KILL_WAIT_MS: u32 = 5_000;
+pub const POLL_MS: u32 = 250;
+/// [NET-5c] 기본 폴더 = Program Files + 이 이름(D-I5·D-I15)
+pub const DIR_NAME: &str = "sumun";
+
+/// [NET-5c] 도우미 자기 폴더(최종 경로)가 기본 폴더(최종 경로)인가 — D-I15
+/// 둘 다 `X:\…` 드라이브 경로(`\\?\` 앞머리는 뗌, `\\?\UNC\`·`.`·`..`·빈 조각은 거부)이고, 자기 폴더 = Program Files + `\sumun`(대소문자 무시).
+/// 짧은 이름·정션·`..`는 호출하는 쪽이 최종 경로로 풀어 넘긴다(svc_setup_win::final_path) — 여기서는 글자만 본다
+pub fn location_ok(own_dir: &str, program_files: &str) -> bool {
+    fn plain(p: &str) -> Option<&str> {
+        let p = p.strip_prefix(r"\\?\").unwrap_or(p);
+        let p = p.strip_suffix('\\').unwrap_or(p);
+        image_path(p).ok().map(|_| p)
+    }
+    match (plain(own_dir), plain(program_files)) {
+        (Some(own), Some(pf)) => own.to_lowercase() == format!("{pf}\\{DIR_NAME}").to_lowercase(),
+        _ => false,
+    }
 }
 
 /// 설치 폴더 → 서비스 ImagePath(따옴표로 감싼 실행 파일 경로, 인자 없음 — I6).
@@ -70,11 +100,12 @@ pub fn stop_names(ty: u32, bytes: &[u8]) -> Vec<String> {
     parse_value(ty, bytes, false).unwrap_or_default()
 }
 
-/// 등록 도우미 인자: 프로그램 이름 + 동사 하나(대소문자 그대로). 경로·SD 같은 값은 인자로 받지 않는다(I19)
+/// 등록 도우미 인자: 프로그램 이름 + 동사 하나(대소문자 그대로). 경로·SD 같은 값은 인자로 받지 않는다(I19). [NET-5c] `stop` 더함(D-I14)
 pub fn parse_verb(argv: &[String]) -> Result<Verb, ()> {
     match argv {
         [_, v] if v == "install" => Ok(Verb::Install),
         [_, v] if v == "uninstall" => Ok(Verb::Uninstall),
+        [_, v] if v == "stop" => Ok(Verb::Stop),
         _ => Err(()),
     }
 }
