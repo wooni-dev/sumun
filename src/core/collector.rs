@@ -210,6 +210,21 @@ pub fn event_line(line: &str) -> Option<String> {
 pub fn raw_event_line(e: &RawEvent) -> Option<String> {
     let v = serde_json::json!({ "provider": e.provider, "id": e.id, "header_pid": e.header_pid, "data": e.data });
     let s = serde_json::to_string(&v).ok()?;
+    Some(ascii_only(&s))
+}
+
+/// [NET-8] 목록 이름 줄 `{"proc_name":{"pid":N,"name":"…"}}`(D-P1 (가) — 이벤트 줄과 다른 꼴, 앱이 따로 엄격 분류).
+/// 0x20~0x7E만(raw_event_line과 같은 바꿈 — 줄 구분 주입 0). PID 0·4(커널 — 고정 "System")·빈 이름은 None
+pub fn proc_name_line(pid: u32, name: &str) -> Option<String> {
+    if pid == 0 || pid == 4 || name.is_empty() {
+        return None;
+    }
+    let s = serde_json::to_string(&serde_json::json!({ "proc_name": { "pid": pid, "name": name } })).ok()?;
+    Some(ascii_only(&s))
+}
+
+// ASCII 밖 글자는 \uXXXX(JSON 글자 안에서만 쓰임 — serde가 이미 따옴표·제어 문자를 바꿈)
+fn ascii_only(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
         if (c as u32) < 0x7f {
@@ -221,7 +236,7 @@ pub fn raw_event_line(e: &RawEvent) -> Option<String> {
             }
         }
     }
-    Some(out)
+    out
 }
 
 /// 이벤트 원천(실제 ETW는 NET-3b, 재생은 ReplaySource). start·stop은 허브가 차례로 부른다.

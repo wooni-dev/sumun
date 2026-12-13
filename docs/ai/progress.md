@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-13(서른아홉 번째 세션): **[NET-8] 검증·문서** — E875·E876 일치, E877 일치(2회차 — 1회차 X19 범위 밖, 포트 부족 [추측]), E878 기록 못 함. 문서 `docs/for-me/NET-8.md`, 목적 나무 ✅. 다음: 병합 → check-method → 병합 뒤 기록 → NET-12.
+- 2026-12-13(서른아홉 번째 세션): **[NET-8] 시작** — `feat/NET-8`(main 1f48a41), 자율 진행 ①. 한 줄 보고: 목표 = 수집기가 이미 돌던 프로그램 이름을 프로세스 목록에서 읽어 판정 주인에게만 이름 줄로 / 범위 = owner_win.rs(parse_procs_named·proc_snapshot_named)·owner.rs(snapshot_named·take_names·names_dropped)·collector.rs(proc_name_line)·etw.rs(이름 줄 먼저 publish_to)·새 테스트 net8_names.rs·net8-collector.test.ts / 하지 않을 것 = 앱·화면(NET-12), DNS 채우기(NET-13), 경로(D-P2). 보안 사례 새로 받음(net8-cases.md). 아래 "[NET-8] 계획".
 - 2026-12-13(서른아홉 번째 세션): **[NET-7] 끝** — 72e938d(문서 커밋), 병합 3dea3af. `node scripts/check-method.mjs --id NET-7`(병합 직후) → ✅ 10개, ⚠ 허용됨 test-edits 1(bf38c66 — 허용 기록 안 O88), ❌ predictions-measured 1(E872 판정 없음 — 실행 못 함: 임시 worktree가 hook INFRA-26b에 막힘. 실행하지 않은 것을 일치로 적지 않음 → NET 보고서 결정 항목: O44 확인을 "설정 수정 허용" 창 안 worktree로 할지, 실행 못 한 예상의 기록 꼴), ➖ merge-record(이 커밋에서 ✅) [확인됨]. 다음: NET-8(보안 사례 먼저 — O10).
 - 2026-12-13(서른아홉 번째 세션): **[NET-7] 허용·검증·문서** — 사용자 "테스트 수정 허용"으로 v22 수정 bf38c66, E872 판정 안 함(worktree hook 차단 — git show로 대신 [추측]), E873 일치(1,172/0). 문서 `docs/for-me/NET-7.md`, 목적 나무 ✅. 다음: 병합 → check-method → 병합 뒤 기록 → NET-8(보안 사례 먼저 — O10).
 - 2026-12-13(서른여덟 번째 세션): **세션 끝** — 사용자 "다음 세션에서 진행할게". 이번 세션: NET 큰 단위 끝내기 절차 1~5와 보고서(main 6073aad — `[REPORT-NET]` 57d1a3a·9ee7af6·980e19d·6073aad, 결정 15개 자율 승인, NET은 NET-7·8·9 뒤 ✅), NET-7 계획·테스트·구현·실측(**`feat/NET-7`에서 멈춤**, 병합 안 함, GitHub push 안 함). PC에 sumun 설치 안 됨. 마지막 전체 `npm test`는 2026-12-12T19:01:37.766Z 1,167/0(NET-7 구현 전). **다음 세션 첫 일: `feat/NET-7`에서 사용자 "테스트 수정 허용"을 받아** ① `test/net/net6_conns.rs` v22 칸 목록에 `"started"`(허용 커밋 따로 — O72·O100, 허용 메시지 원문·날짜 O67) ② E872(O44 — 고친 v22가 main 6073aad에서 실패) ③ E873 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-7-<n>.log"` ④ `docs/for-me/NET-7.md`·목적 나무 ⑤ 병합 → check-method → 병합 뒤 기록. 그다음 NET-8(보안 사례 먼저 — O10). 사용자 확인 대기: NET-7 테스트 수정 허용, NET 보고서 사후 검토, O97·O98 check-method(설정 수정 허용), HKCU 키 6개(테스트 수정 허용), INFRA-26 hook 오탐(설정 수정 허용), NET-5k 관리자 실측(PC 변경).
@@ -3416,6 +3418,43 @@
   - 기록 중 hook 차단: 문서 셋을 고치는 셸 python 한 번(본문에 테스트 경로 글자)을 테스트 수정으로 보고 막음 — 의도한 보수적 동작(O45와 같은 꼴), Edit 도구로 기록.
   - **E873 일치**(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-7-1.log"` → 1,172개 실패 0(1,167 + 새 5 — Rust s1·s3·s4·s2 회귀 + node 1), Rust 466개 실패 0, 큰 단위 대기 없음, 종료 0(last-run 2026-12-13T11:19:45.914Z) [확인됨]. 3번 중 1번 사용, 환경 실패 0·단언 실패 0.
 
+### [NET-8] 계획
+- 근거: 자율 진행 ①(2026-11-22 — NET-7 끝 뒤 다음 단위, 사용자 "테스트 수정 허용" 세션 안). NET 보고서 결정 2 (가).
+- 보안 사례(O10·O59): 새 입력 경로(다른 프로그램이 정할 수 있는 실행 파일 이름 → 수집기 → 파이프 → 앱)라 **새로 받음** — 별도 컨텍스트 검토 에이전트, `docs/ai/net8-cases.md`(사례 P1~P37, 결정 D-P1~D-P12, 실측 K1~K4). 검토자 실측 스크립트 `scripts/probe/net8-review/`는 다음 `[NET-8] 실측` 커밋(O55).
+- 나눔(자율 승인 — NET 보고서 결정 항목, O28 재배정): NET-8 = 수집기 쪽, **NET-12** = 앱·화면 쪽, **NET-13** = DNS 나중 채우기(결정 6). 이유: 사례 37개를 한 PR에 담으면 O57(같은 새 테스트를 실패 남긴 채 두 번까지)을 지키기 어렵고, 수집기·앱·DNS는 고치는 파일이 겹치지 않음. 재배정: P5(앱 쪽 — 줄 하나·DNS 안 지움)·P6ⓑ·P8·P9·P10/P11 화면 몫·P13 앱 상한·P17 앱 몫·P18·P19·P22·P36·P37 → NET-12, P23~P35(P27·P35 회귀 포함) → NET-13, P7 → 경로 노드(D-P2 (나), NET-5k LOCAL SERVICE 실측 뒤 — 지금은 경로를 얻지 않아 해당 없음).
+- 한 줄 보고: 목표 = 수집기가 세션 시작 때 프로세스 목록에서 이미 돌던 프로그램의 이름을 읽어, 계정을 판정한 PID만 그 주인에게 이름 줄로 보낸다 / 범위 = `src/core/owner_win.rs`(`parse_procs_named(바이트, 버퍼 시작 주소)` — ImageName UNICODE_STRING을 바이트 조각으로만, `proc_snapshot_named`), `src/core/owner.rs`(`Tracker::snapshot_named`·`take_names`·`names_dropped`, Proc에 이름, `snapshot`은 이름 없는 snapshot_named), `src/core/collector.rs`(`proc_name_line`), `src/core/etw.rs`(Facts::Snapshot 이름 목록, handle에서 이름 줄을 이벤트 줄보다 먼저 `publish_to`), 새 테스트 `test/net/net8_names.rs`·`test/net/net8-collector.test.ts`(회귀가 생기면 `test/net/net8_regression.rs`), 문서 / 하지 않을 것 = 앱 분류·표·화면(NET-12), DNS 채우기(NET-13), 경로 얻기(정보 번호 88 — D-P2), 기존 테스트 수정(ProcFact 칸을 늘리지 않아 net3g_owner.rs 그대로).
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — NET 보고서 사후 검토, HKCU 키 6개(테스트 수정 허용), INFRA-26 hook 오탐·O97·O98(설정 수정 허용), 빈 키 c13(관리자 — NET-5k), 새로: 정보 번호 88의 LOCAL SERVICE 동작(NET-5k).
+- 결정(자율 승인 — 검토자 추천대로, NET 보고서 결정 항목):
+  - D-P1 (가) 새 줄 종류: `{"proc_name":{"pid":N,"name":"…"}}`(0x20~0x7E만 — raw_event_line과 같은 꼴 바꿈). 가짜 KP 1이 아님.
+  - D-P2 (가) 지금은 이름만(경로 없음). (나)는 LOCAL SERVICE 실측 뒤 새 노드.
+  - D-P4 (가) 짝 없는 서로게이트는 U+FFFD(`from_utf16_lossy` — ETW 길과 같음).
+  - D-P7 (나) 늦게 붙은 앱은 받아들임(목록은 세션 시작·놓친 뒤만) — P20은 기대 고정만(앱 쪽 화면은 NET-12에서).
+  - D-P11 (가) 목록 한 번(처음 또는 놓친 뒤 다시)의 이름 줄 수 ≤ 4,096, 이름 줄 바이트 합(파이프 꼴 길이) ≤ 1MiB, 넘는 몫은 버리고 `names_dropped`로 셈.
+  - D-P12 (가) 판정 못 해 안 보낸 이름·넘쳐 버린 이름은 "계정 모름"(`unknown`)에 세지 않음.
+  - D-P3·D-P5·D-P6·D-P8 → NET-12, D-P9·D-P10 → NET-13.
+  - D-Y1 이름 글자 규칙(Claude가 정함): 첫 NUL에서 자름(ETW 글자 해석과 같음 — P12), 260자를 넘으면 `…` + 끝 259자(앱 `cap_path`와 같은 꼴 — 확장자가 남음, P13), 빈 이름·PID 0·4는 이름 줄 없음(P21).
+  - D-Y2 이름 줄은 그 PID를 판정한 순간(settle) 판정 주인에게만(`Dec::Sid` — 시스템 SID면 신원 있는 모든 앱, 사람 계정이면 그 계정). 시작 이벤트로 이미 본 PID는 목록이 덮지 않으므로 이름 줄도 없음(D-U2 — P6).
+  - D-Y3 차례(P4): `handle`에서 `take_names()`를 판정 결과 이벤트 줄보다 **먼저** 보낸다 — 그 PID의 묶여 있던 연결 줄은 판정 순간에 같이 나오므로 이름 줄이 앞선다.
+- 새 테스트(red 대상):
+  - `test/net/net8_names.rs` — n1 바이트 경계(P14·P15: 가짜 버퍼 시작 0x1000, 정상·포인터 밖·앞·넘침·홀수·Length>Max·포인터 0·마지막 칸 잘림 → 이름만 None, PID·세션·생성 시각 그대로, 다른 칸 영향 0 — 긍정 전제: 정상 칸 이름), n2 글자(P11·P12·P13: NUL 자름·U+D800 → U+FFFD·긴 이름 `…`+끝 259자), n3 계정(P1·P2·P3·P21: 세션 3 사람 계정 → 그 주인으로 이름, 세션 2 사용자 없음·세션 0 서비스 표에 없음·PID 0·4 → 이름 0 — 긍정 전제 같은 실행), n4 판정 뒤에야(P4 수집기 몫: 세션 표 전에는 take_names 비어 있고 세션 표 뒤 나옴), n5 상한(P16·D-P11·D-P12: 5,000개 × 키릴 250자 → 줄 수 ≤ 4,096·바이트 합 ≤ 1MiB·names_dropped > 0·unknown 그대로), n6 놓친 뒤 다시(P17 수집기 몫: lost → 다시 목록 → 이름 다시), n7 이름 줄 꼴(P10·P11: 출력 0x20~0x7E·줄바꿈 0, JSON으로 되읽은 pid·name이 U+202E·U+FFFD·`&amp;`·콜론까지 그대로, PID 0·4·빈 이름 → None), n8 실제 OS(proc_snapshot_named에 이 시험 프로세스 PID가 있고 이름 = 실행 파일 이름).
+  - `test/net/net8-collector.test.ts` — 정적(P2·P4·P15): etw.rs handle에서 `take_names`가 이벤트 줄 고리보다 앞, 이름 줄은 `publish_to`로만(`publish(` 0), owner_win.rs `parse_procs_named` 본문에 `from_raw_parts`·`*const`·`read_unaligned` 0.
+  - P6(시작 이벤트로 본 PID는 이름 줄 0)은 stub에서도 통과할 것이라 처음부터 회귀 파일 `test/net/net8_regression.rs`(긍정 전제: 같은 실행의 다른 PID는 이름 나옴 — stub에서 실패하므로 그 단언은 red 파일 n3에 둠) [추측 — 확인 뒤 O15대로].
+- stub(O2·O62 — 커밋 안 함, 첫 구현 커밋에 포함): `parse_procs_named`(이름 늘 None), `proc_snapshot_named`, `Tracker::snapshot_named`(이름 무시하고 snapshot), `take_names`(빈 목록), `names_dropped`(0), `proc_name_line`(None).
+- 예상:
+  - E875: red — `npm run test:red -- test/net/net8_names.rs test/net/net8-collector.test.ts` → n1·n2·n3·n4·n5·n6·n7 단언 실패(stub이 이름 None·빈 목록·None), n8도 단언 실패(이름 None), 정적 셋 중 take_names·publish_to 둘은 단언 실패, 역참조 0은 stub에서 통과(그 assertion은 회귀 — O15로 회귀 파일에 옮길지 확인). 판정: 오류 0이고 n1~n8과 정적 두 개가 assertion으로 실패하면 일치.
+  - E876: 구현 뒤 `npm test -- test/net/net8_names.rs test/net/net8_regression.rs test/net/net8-collector.test.ts test/net/net3g_owner.rs test/net/net3h_owner_win.rs test/net/net3h-static.test.ts` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
+  - E877: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-8-<n>.log"` → 최대 3번 실행 중 실패 0이 한 번(환경·단언 실패 나눠 셈), 개수 = 1,172 + 새 테스트 수. 판정: 그 안에 실패 0이면 일치.
+  - E878 [탐색]: 실제 PC 목록에서 이름이 있는 칸 비율과 최장 이름 — n8 실행 출력(eprintln)으로 기록. 실제 클라이언트(O31)로 화면에 이름이 보이는지는 NET-12(앱 쪽)에서 — 수집기만으로는 일반 권한 커널 ETW 세션을 못 염(NET-7 E797 B).
+- 실측 기록:
+  - **E875 일치**(40e4760): `npm run test:red -- test/net/net8_names.rs test/net/net8-collector.test.ts` → Rust 9개·node 2개 모두 단언 실패, 오류 0. 계획과 다른 점: P6을 red 파일 n7로 넣어 계획의 n7(줄 꼴)·n8(실제 OS)이 n8·n9가 됨. P6은 긍정 전제가 stub에서 실패해 red 파일에, 정적 "역참조 0"은 stub에서 통과해 회귀 파일 `test/net/net8-collector-regression.test.ts`로(통과, last-run 2026-12-13T11:41:24.475Z) [확인됨].
+  - **E876 일치**(1회차, fd1587b): `npm test -- test/net/net8_names.rs test/net/net8-collector.test.ts test/net/net8-collector-regression.test.ts test/net/net3g_owner.rs test/net/net3h_owner_win.rs test/net/net3h-static.test.ts` → node 5/5, Rust 28개 실패 0(last-run 2026-12-13T11:45:49.025Z) [확인됨].
+  - **E878 [탐색] 기록 못 함**: 통과한 Rust 시험의 eprintln은 실행기(nextest)가 보여 주지 않음. n9 통과로 실제 목록에서 이 시험 프로세스 이름이 실행 파일 이름과 같음만 확인 [확인됨].
+  - E877 1회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-8-1.log"` → 1,184개 중 실패 1(1,172 + 새 12 — Rust 9·node 3), Rust 475개 실패 0, 종료 1(last-run 2026-12-13T12:19:29.477Z). 실패: `test/app/app4-batch-regression.test.ts` X19 대리 지표 — **단언 실패**(waitFor "120000ms 안에 보이지 않음: 11000줄", 135.5초). NET-8과 경로가 겹치지 않음(HTTP 흐름 화면 — NET-8은 수집기 owner·owner_win·collector·etw) [추측].
+    - 바로 단독 `npm test -- test/app/app4-batch-regression.test.ts` → 같은 실패(137.1초, last-run 2026-12-13T12:22:25.709Z). 셋째 실패면 멈춤(O53)이라 테스트 대신 실측: `node scripts/probe/net8-x19.mjs` 1판(346c544)·2판(09513df — 테스트와 같은 관찰자) 모두 24초에 창 줄 10,000·지운 기록 1,000건 [확인됨]. TIME_WAIT 15·동적 포트 16,384(`Get-NetTCPConnection`·`netsh int ipv4 show dynamicport tcp`). 원인 [추측]: 전체 실행 직후 동적 포트 부족으로 요청 일부 실패 → 지운 기록이 경계값(11,000 − 10,000)에 못 미침. 포트 회복 뒤 단독 → **통과**(17.0초, last-run 2026-12-13T12:30:06.668Z). 흔들림 대장 셋째 줄 → 작은 단위 후보(사용자 확인 대기 — 테스트 수정 허용).
+    - 같은 모양(O74, Grep `evictedOf(await app.state()) >=`): `test/app/app4-regression.test.ts:56`(fill — 지운 기록 ≥ to − 10,000, 20,000줄까지) — 같은 경계값 기다림. 흐름은 막지 않음(다시 돌리면 통과) → 범위 밖, 사용자 확인 대기에 올림.
+  - **E877 일치**(2회차 — 앞 실패의 원인 기록·그 시험 단독 통과 있음, O65): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-8-2.log"` → 1,184개 실패 0, Rust 475개 실패 0, 큰 단위 대기 없음, 종료 0(last-run 2026-12-13T13:04:05.484Z) [확인됨]. 3번 중 2번 사용 — 단언 실패 1(1회차 X19, 범위 밖)·환경 실패 0.
+  - 알고 받아들인 것(NET 보고서 결정 항목): NET-12 병합 전까지 앱은 이름 줄을 모르는 줄로 보고 버린 줄로 셈(지금 PC에 sumun 설치 안 됨 — 실제 영향 0). NET-12를 바로 다음에 함.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
@@ -3435,6 +3474,7 @@
 | `test/app/app4-regression.test.ts` X19 | 2026-11-17, 2026-11-21 | 단언(시간, 긴 작업 기준선 +50ms — 55ms·179ms) | 2 | APP-5 E540, INFRA-27 E634 | INFRA-28 — 주 검사를 결정적 지표(86fe764 app4-batch-regression)로, 긴 작업은 안전망(b4ceddd) |
 | `test/infra/infra25-prompt-regression.test.mjs` "Z1·R2·R3" | 2026-11-21 | 단언(시간, 남은 시간 ≤ 30분 + 1초 — 1801191ms) | 1 | INFRA-27 E634 | 관찰 |
 | `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21, 2026-11-21 | 미상(메시지 못 봄 — 두 번 다 출력 거르개가 메시지를 뺌) | 2 | PKG-T E655 1회차, PKG-1 E659 1회차 | INFRA-29 — CPU 부하로 재현 못 함(E663 불일치), 원인 미상. 메시지를 못 본 이유는 작업자 출력 거르기(따로 묶음 junit은 지워짐). 전체 실행 출력을 파일로 남겨 다음 실패 때 판단 |
+| `test/app/app4-batch-regression.test.ts` X19 대리 지표(51행 waitFor "120000ms 안에 보이지 않음: 11000줄") | 2026-12-13 | 단언(기다림 시간 넘음 — 환경 [추측]: 전체 실행 직후 동적 포트 부족) | 2(전체 1 + 바로 뒤 단독 1) | NET-8 E877 1회차 | **셋째 기록 → 작은 단위 후보(INFRA — 사용자 확인 대기: 테스트 수정 허용)**. 실측 net8-x19.mjs(346c544·09513df): 같은 길로 24초에 조건 도달, 관찰자 원인 아님. 포트 회복 뒤 단독 통과 17초. 원인 [추측]: 연결 약 22,000개 > 동적 포트 16,384, 요청 하나만 실패해도 지운 기록이 경계값 1,000에 못 미침 — 고칠 길: 기다림 조건을 "끝난 요청 수 − 10,000"으로, 또는 연결 수를 줄임 |
 
 ## 범위 밖 문제
 - [NET-5h E869 중 발견, 범위 밖(이 노드는 실측만) — 흐름 막지 않음(업데이트 성공·맞춰 보기 통과), NET 보고서 결정 항목] 업데이트 뒤 서비스 키에 빈 `Group` 값이 생김(새 설치에는 없음): `src/core/svc_setup_win.rs:571` reconfigure가 ChangeServiceConfigW에 그룹 `""`를 넘기고, `:544` create는 null. 둘 다 그룹 없음 [추측 — 동작 같음]. 같은 모양(O74): `ChangeServiceConfigW(` 호출은 이 한 곳(Grep `src`), 같은 함수의 계정 비밀번호 칸도 `""`(LocalService라 비밀번호 없음 — 같은 뜻 [추측]). 고칠 길 후보: 그룹 칸에 null(바꾸지 않음) 또는 그대로.
