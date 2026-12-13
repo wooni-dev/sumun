@@ -28,6 +28,16 @@ const STATUS_INFO_LENGTH_MISMATCH: i32 = 0xC000_0004u32 as i32;
 
 /// 프로세스 목록(NtQuerySystemInformation — 프로세스를 열지 않음). 오류면 NTSTATUS(또는 1 = 상한 넘음·64비트 아님)
 pub fn proc_snapshot() -> Result<Vec<ProcFact>, u32> {
+    with_snapshot(|b, _| parse_procs(b))
+}
+
+/// [NET-8] 프로세스 목록 + 실행 파일 이름(경로 없음 — D-P2 (가)). 이름은 `parse_procs_named` 규칙
+pub fn proc_snapshot_named() -> Result<Vec<(ProcFact, Option<String>)>, u32> {
+    with_snapshot(parse_procs_named)
+}
+
+// 목록 바이트를 받아 f(바이트, 버퍼 시작 주소)에 넘김
+fn with_snapshot<T>(f: impl Fn(&[u8], u64) -> T) -> Result<T, u32> {
     if std::mem::size_of::<usize>() != 8 {
         return Err(1);
     }
@@ -47,9 +57,69 @@ pub fn proc_snapshot() -> Result<Vec<ProcFact>, u32> {
             return Err(st as u32);
         }
         let bytes = unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const u8, buf.len() * 8) };
-        return Ok(parse_procs(bytes));
+        return Ok(f(bytes, buf.as_ptr() as u64));
     }
     Err(1)
+}
+
+/// [NET-8] 목록 이름 상한(UTF-16 글자가 아니라 char 수 — 넘으면 "…" + 끝 259자, 앱 cap_path와 같은 꼴 — D-Y1)
+pub const PROC_NAME_MAX: usize = 260;
+
+/// [NET-8] 목록 바이트 → (칸, 이름). `base` = 버퍼 시작 주소: 이름 Buffer는 버퍼 안을 가리키는 절대 주소라
+/// 주소를 따라가지 않고 `base`를 빼 바이트 조각 자리로만 읽는다(P15). 이름은 **그 칸 안**에 있을 때만(P14 — 버퍼 밖·앞·넘침·다른 칸 0),
+/// Length가 0·홀수·Max보다 크거나 포인터 0이면 이름 없음. 이름이 틀려도 PID·세션·생성 시각은 그대로 둔다(계정 판정 회귀 0).
+pub fn parse_procs_named(b: &[u8], base: u64) -> Vec<(ProcFact, Option<String>)> {
+    let rd16 = |o: usize| b.get(o..o.checked_add(2)?).map(|x| u16::from_le_bytes([x[0], x[1]]));
+    let rd32 = |o: usize| b.get(o..o.checked_add(4)?).map(|x| u32::from_le_bytes([x[0], x[1], x[2], x[3]]));
+    let rd64 = |o: usize| b.get(o..o.checked_add(8)?).map(|x| i64::from_le_bytes([x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7]]));
+    let mut out = Vec::new();
+    let mut off = 0usize;
+    while let (Some(next), Some(create), Some(pid), Some(session)) = (rd32(off), rd64(off + 32), rd64(off + 80), rd32(off + 100)) {
+        let end = if next == 0 { b.len() } else { off.saturating_add(next as usize).min(b.len()) };
+        let name = match (rd16(off + 56), rd16(off + 58), rd64(off + 64)) {
+            (Some(len), Some(max), Some(ptr)) => name_at(b, base, off, end, len, max, ptr as u64),
+            _ => None,
+        };
+        out.push((ProcFact { pid: pid as u32, session, create }, name));
+        if next == 0 {
+            break;
+        }
+        match off.checked_add(next as usize) {
+            Some(n) if n < b.len() => off = n,
+            _ => break,
+        }
+    }
+    out
+}
+
+// 칸 [off, end) 안의 UNICODE_STRING 이름(바이트 조각만)
+fn name_at(b: &[u8], base: u64, off: usize, end: usize, len: u16, max: u16, ptr: u64) -> Option<String> {
+    if len == 0 || len % 2 != 0 || len > max || ptr == 0 {
+        return None;
+    }
+    let rel = usize::try_from(ptr.checked_sub(base)?).ok()?;
+    let stop = rel.checked_add(len as usize)?;
+    if rel < off || stop > end {
+        return None;
+    }
+    let units: Vec<u16> = b.get(rel..stop)?.chunks_exact(2).map(|x| u16::from_le_bytes([x[0], x[1]])).collect();
+    proc_name_text(&units)
+}
+
+/// [NET-8] 이름 글자 규칙(D-Y1): 첫 NUL에서 자름(ETW 글자 해석과 같음), 짝 없는 서로게이트 → U+FFFD(D-P4 (가)),
+/// PROC_NAME_MAX를 넘으면 "…" + 끝 259자, 빈 이름은 없음
+pub fn proc_name_text(units: &[u16]) -> Option<String> {
+    let cut = units.iter().position(|&u| u == 0).unwrap_or(units.len());
+    let s = String::from_utf16_lossy(&units[..cut]);
+    let n = s.chars().count();
+    if n == 0 {
+        return None;
+    }
+    if n > PROC_NAME_MAX {
+        let tail: String = s.chars().skip(n - (PROC_NAME_MAX - 1)).collect();
+        return Some(format!("…{tail}"));
+    }
+    Some(s)
 }
 
 // SYSTEM_PROCESS_INFORMATION(64비트): 다음 칸 +0, 생성 시각 +32, PID +80, 세션 +100
