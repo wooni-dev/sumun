@@ -3403,6 +3403,11 @@
   - E872: v22 허용 수정 뒤 O44 — 고친 v22가 구현 전 코드(main 6073aad)에서 실패("칸 목록" — started 없음). 판정: 실패하면 일치.
   - E873: 구현 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-7-<n>.log"` → 최대 3번 실행 중 실패 0이 한 번(환경·단언 실패 나눠 셈), 개수 = 1,167 + 새 테스트 수. 판정: 그 안에 실패 0이면 일치.
   - E874: 실제 클라이언트(O31) — `node scripts/probe/net7-real.mjs`: 실제 디버그 앱 + 기록 재생 + 실제 curl.exe → 연결 줄 started 칸이 실행 시각 ±5초의 `HH:MM:SS`, 크기 이벤트 뒤에도 같은 글자. 판정: 둘 다면 일치.
+- 실측 기록:
+  - **E871 일치**(d63a84f): `npm run test:red -- test/net/net7_started.rs test/net/net7-app.test.ts` → 4개 모두 단언 실패(Rust 3·node 1), 오류 0. s2는 stub에서 통과해 계획대로 회귀 파일 `test/net/net7_regression.rs`로(통과, last-run 2026-12-13T10:33:55.769Z) [확인됨].
+  - 구현 bef8b76: `npm test -- test/net/net7_started.rs test/net/net7-app.test.ts test/net/net7_regression.rs test/net/net6_conns.rs` → 13/14, 예상대로 v22 1개 실패(started 칸 — 허용 수정 필요) (last-run 2026-12-13T10:37:58.885Z) [확인됨].
+  - **E874 일치**(f76d3a5): `node scripts/probe/net7-real.mjs` → "연결 19:38:48 curl.exe 7500 192.0.2.50:80 0 0 …", 실행 19:38:47~19:38:48, 크기 86·935 뒤 같은 글자·같은 started, 남은 프로세스 0 [확인됨].
+  - **사용자 확인 대기**: "테스트 수정 허용" — `test/net/net6_conns.rs` v22 칸 목록에 `"started"` 한 칸(보안 단언 넓힘 — 별도 커밋 O72, O100 근거 테스트 이름, NET 보고서 결정 항목). 허용 뒤 E872(O44 — 고친 v22가 main 6073aad에서 실패) → E873 전체 `npm test` → 문서 → 병합.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
