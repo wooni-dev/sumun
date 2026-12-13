@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-13(서른아홉 번째 세션): **[NET-8] 시작** — `feat/NET-8`(main 1f48a41), 자율 진행 ①. 한 줄 보고: 목표 = 수집기가 이미 돌던 프로그램 이름을 프로세스 목록에서 읽어 판정 주인에게만 이름 줄로 / 범위 = owner_win.rs(parse_procs_named·proc_snapshot_named)·owner.rs(snapshot_named·take_names·names_dropped)·collector.rs(proc_name_line)·etw.rs(이름 줄 먼저 publish_to)·새 테스트 net8_names.rs·net8-collector.test.ts / 하지 않을 것 = 앱·화면(NET-12), DNS 채우기(NET-13), 경로(D-P2). 보안 사례 새로 받음(net8-cases.md). 아래 "[NET-8] 계획".
 - 2026-12-13(서른아홉 번째 세션): **[NET-7] 끝** — 72e938d(문서 커밋), 병합 3dea3af. `node scripts/check-method.mjs --id NET-7`(병합 직후) → ✅ 10개, ⚠ 허용됨 test-edits 1(bf38c66 — 허용 기록 안 O88), ❌ predictions-measured 1(E872 판정 없음 — 실행 못 함: 임시 worktree가 hook INFRA-26b에 막힘. 실행하지 않은 것을 일치로 적지 않음 → NET 보고서 결정 항목: O44 확인을 "설정 수정 허용" 창 안 worktree로 할지, 실행 못 한 예상의 기록 꼴), ➖ merge-record(이 커밋에서 ✅) [확인됨]. 다음: NET-8(보안 사례 먼저 — O10).
 - 2026-12-13(서른아홉 번째 세션): **[NET-7] 허용·검증·문서** — 사용자 "테스트 수정 허용"으로 v22 수정 bf38c66, E872 판정 안 함(worktree hook 차단 — git show로 대신 [추측]), E873 일치(1,172/0). 문서 `docs/for-me/NET-7.md`, 목적 나무 ✅. 다음: 병합 → check-method → 병합 뒤 기록 → NET-8(보안 사례 먼저 — O10).
 - 2026-12-13(서른여덟 번째 세션): **세션 끝** — 사용자 "다음 세션에서 진행할게". 이번 세션: NET 큰 단위 끝내기 절차 1~5와 보고서(main 6073aad — `[REPORT-NET]` 57d1a3a·9ee7af6·980e19d·6073aad, 결정 15개 자율 승인, NET은 NET-7·8·9 뒤 ✅), NET-7 계획·테스트·구현·실측(**`feat/NET-7`에서 멈춤**, 병합 안 함, GitHub push 안 함). PC에 sumun 설치 안 됨. 마지막 전체 `npm test`는 2026-12-12T19:01:37.766Z 1,167/0(NET-7 구현 전). **다음 세션 첫 일: `feat/NET-7`에서 사용자 "테스트 수정 허용"을 받아** ① `test/net/net6_conns.rs` v22 칸 목록에 `"started"`(허용 커밋 따로 — O72·O100, 허용 메시지 원문·날짜 O67) ② E872(O44 — 고친 v22가 main 6073aad에서 실패) ③ E873 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-7-<n>.log"` ④ `docs/for-me/NET-7.md`·목적 나무 ⑤ 병합 → check-method → 병합 뒤 기록. 그다음 NET-8(보안 사례 먼저 — O10). 사용자 확인 대기: NET-7 테스트 수정 허용, NET 보고서 사후 검토, O97·O98 check-method(설정 수정 허용), HKCU 키 6개(테스트 수정 허용), INFRA-26 hook 오탐(설정 수정 허용), NET-5k 관리자 실측(PC 변경).
@@ -3415,6 +3416,34 @@
   - **E872 판정 안 함**(실행 못 함): 임시 `git worktree add --detach <job tmp> 6073aad`를 hook INFRA-26b가 "장치 파일을 바꾸는 일(git worktree)"로 막음 — 의도한 보수적 동작. 대신 `git show 6073aad:src/core/net_link.rs`의 ConnView 칸 10개(id·rev·pid·prog·path·proto·peer·sent·recv·relay)·`started` 글자 0개 → 고친 단언은 그 코드에서 실패할 것 [추측 — 44f8388 때와 같은 방식]. NET 보고서 결정 항목에 더할 것(O44 확인 길 — 설정 수정 허용 창에서 worktree로 할지).
   - 기록 중 hook 차단: 문서 셋을 고치는 셸 python 한 번(본문에 테스트 경로 글자)을 테스트 수정으로 보고 막음 — 의도한 보수적 동작(O45와 같은 꼴), Edit 도구로 기록.
   - **E873 일치**(1회차): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-7-1.log"` → 1,172개 실패 0(1,167 + 새 5 — Rust s1·s3·s4·s2 회귀 + node 1), Rust 466개 실패 0, 큰 단위 대기 없음, 종료 0(last-run 2026-12-13T11:19:45.914Z) [확인됨]. 3번 중 1번 사용, 환경 실패 0·단언 실패 0.
+
+### [NET-8] 계획
+- 근거: 자율 진행 ①(2026-11-22 — NET-7 끝 뒤 다음 단위, 사용자 "테스트 수정 허용" 세션 안). NET 보고서 결정 2 (가).
+- 보안 사례(O10·O59): 새 입력 경로(다른 프로그램이 정할 수 있는 실행 파일 이름 → 수집기 → 파이프 → 앱)라 **새로 받음** — 별도 컨텍스트 검토 에이전트, `docs/ai/net8-cases.md`(사례 P1~P37, 결정 D-P1~D-P12, 실측 K1~K4). 검토자 실측 스크립트 `scripts/probe/net8-review/`는 다음 `[NET-8] 실측` 커밋(O55).
+- 나눔(자율 승인 — NET 보고서 결정 항목, O28 재배정): NET-8 = 수집기 쪽, **NET-12** = 앱·화면 쪽, **NET-13** = DNS 나중 채우기(결정 6). 이유: 사례 37개를 한 PR에 담으면 O57(같은 새 테스트를 실패 남긴 채 두 번까지)을 지키기 어렵고, 수집기·앱·DNS는 고치는 파일이 겹치지 않음. 재배정: P5(앱 쪽 — 줄 하나·DNS 안 지움)·P6ⓑ·P8·P9·P10/P11 화면 몫·P13 앱 상한·P17 앱 몫·P18·P19·P22·P36·P37 → NET-12, P23~P35(P27·P35 회귀 포함) → NET-13, P7 → 경로 노드(D-P2 (나), NET-5k LOCAL SERVICE 실측 뒤 — 지금은 경로를 얻지 않아 해당 없음).
+- 한 줄 보고: 목표 = 수집기가 세션 시작 때 프로세스 목록에서 이미 돌던 프로그램의 이름을 읽어, 계정을 판정한 PID만 그 주인에게 이름 줄로 보낸다 / 범위 = `src/core/owner_win.rs`(`parse_procs_named(바이트, 버퍼 시작 주소)` — ImageName UNICODE_STRING을 바이트 조각으로만, `proc_snapshot_named`), `src/core/owner.rs`(`Tracker::snapshot_named`·`take_names`·`names_dropped`, Proc에 이름, `snapshot`은 이름 없는 snapshot_named), `src/core/collector.rs`(`proc_name_line`), `src/core/etw.rs`(Facts::Snapshot 이름 목록, handle에서 이름 줄을 이벤트 줄보다 먼저 `publish_to`), 새 테스트 `test/net/net8_names.rs`·`test/net/net8-collector.test.ts`(회귀가 생기면 `test/net/net8_regression.rs`), 문서 / 하지 않을 것 = 앱 분류·표·화면(NET-12), DNS 채우기(NET-13), 경로 얻기(정보 번호 88 — D-P2), 기존 테스트 수정(ProcFact 칸을 늘리지 않아 net3g_owner.rs 그대로).
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — NET 보고서 사후 검토, HKCU 키 6개(테스트 수정 허용), INFRA-26 hook 오탐·O97·O98(설정 수정 허용), 빈 키 c13(관리자 — NET-5k), 새로: 정보 번호 88의 LOCAL SERVICE 동작(NET-5k).
+- 결정(자율 승인 — 검토자 추천대로, NET 보고서 결정 항목):
+  - D-P1 (가) 새 줄 종류: `{"proc_name":{"pid":N,"name":"…"}}`(0x20~0x7E만 — raw_event_line과 같은 꼴 바꿈). 가짜 KP 1이 아님.
+  - D-P2 (가) 지금은 이름만(경로 없음). (나)는 LOCAL SERVICE 실측 뒤 새 노드.
+  - D-P4 (가) 짝 없는 서로게이트는 U+FFFD(`from_utf16_lossy` — ETW 길과 같음).
+  - D-P7 (나) 늦게 붙은 앱은 받아들임(목록은 세션 시작·놓친 뒤만) — P20은 기대 고정만(앱 쪽 화면은 NET-12에서).
+  - D-P11 (가) 목록 한 번(처음 또는 놓친 뒤 다시)의 이름 줄 수 ≤ 4,096, 이름 줄 바이트 합(파이프 꼴 길이) ≤ 1MiB, 넘는 몫은 버리고 `names_dropped`로 셈.
+  - D-P12 (가) 판정 못 해 안 보낸 이름·넘쳐 버린 이름은 "계정 모름"(`unknown`)에 세지 않음.
+  - D-P3·D-P5·D-P6·D-P8 → NET-12, D-P9·D-P10 → NET-13.
+  - D-Y1 이름 글자 규칙(Claude가 정함): 첫 NUL에서 자름(ETW 글자 해석과 같음 — P12), 260자를 넘으면 `…` + 끝 259자(앱 `cap_path`와 같은 꼴 — 확장자가 남음, P13), 빈 이름·PID 0·4는 이름 줄 없음(P21).
+  - D-Y2 이름 줄은 그 PID를 판정한 순간(settle) 판정 주인에게만(`Dec::Sid` — 시스템 SID면 신원 있는 모든 앱, 사람 계정이면 그 계정). 시작 이벤트로 이미 본 PID는 목록이 덮지 않으므로 이름 줄도 없음(D-U2 — P6).
+  - D-Y3 차례(P4): `handle`에서 `take_names()`를 판정 결과 이벤트 줄보다 **먼저** 보낸다 — 그 PID의 묶여 있던 연결 줄은 판정 순간에 같이 나오므로 이름 줄이 앞선다.
+- 새 테스트(red 대상):
+  - `test/net/net8_names.rs` — n1 바이트 경계(P14·P15: 가짜 버퍼 시작 0x1000, 정상·포인터 밖·앞·넘침·홀수·Length>Max·포인터 0·마지막 칸 잘림 → 이름만 None, PID·세션·생성 시각 그대로, 다른 칸 영향 0 — 긍정 전제: 정상 칸 이름), n2 글자(P11·P12·P13: NUL 자름·U+D800 → U+FFFD·긴 이름 `…`+끝 259자), n3 계정(P1·P2·P3·P21: 세션 3 사람 계정 → 그 주인으로 이름, 세션 2 사용자 없음·세션 0 서비스 표에 없음·PID 0·4 → 이름 0 — 긍정 전제 같은 실행), n4 판정 뒤에야(P4 수집기 몫: 세션 표 전에는 take_names 비어 있고 세션 표 뒤 나옴), n5 상한(P16·D-P11·D-P12: 5,000개 × 키릴 250자 → 줄 수 ≤ 4,096·바이트 합 ≤ 1MiB·names_dropped > 0·unknown 그대로), n6 놓친 뒤 다시(P17 수집기 몫: lost → 다시 목록 → 이름 다시), n7 이름 줄 꼴(P10·P11: 출력 0x20~0x7E·줄바꿈 0, JSON으로 되읽은 pid·name이 U+202E·U+FFFD·`&amp;`·콜론까지 그대로, PID 0·4·빈 이름 → None), n8 실제 OS(proc_snapshot_named에 이 시험 프로세스 PID가 있고 이름 = 실행 파일 이름).
+  - `test/net/net8-collector.test.ts` — 정적(P2·P4·P15): etw.rs handle에서 `take_names`가 이벤트 줄 고리보다 앞, 이름 줄은 `publish_to`로만(`publish(` 0), owner_win.rs `parse_procs_named` 본문에 `from_raw_parts`·`*const`·`read_unaligned` 0.
+  - P6(시작 이벤트로 본 PID는 이름 줄 0)은 stub에서도 통과할 것이라 처음부터 회귀 파일 `test/net/net8_regression.rs`(긍정 전제: 같은 실행의 다른 PID는 이름 나옴 — stub에서 실패하므로 그 단언은 red 파일 n3에 둠) [추측 — 확인 뒤 O15대로].
+- stub(O2·O62 — 커밋 안 함, 첫 구현 커밋에 포함): `parse_procs_named`(이름 늘 None), `proc_snapshot_named`, `Tracker::snapshot_named`(이름 무시하고 snapshot), `take_names`(빈 목록), `names_dropped`(0), `proc_name_line`(None).
+- 예상:
+  - E875: red — `npm run test:red -- test/net/net8_names.rs test/net/net8-collector.test.ts` → n1·n2·n3·n4·n5·n6·n7 단언 실패(stub이 이름 None·빈 목록·None), n8도 단언 실패(이름 None), 정적 셋 중 take_names·publish_to 둘은 단언 실패, 역참조 0은 stub에서 통과(그 assertion은 회귀 — O15로 회귀 파일에 옮길지 확인). 판정: 오류 0이고 n1~n8과 정적 두 개가 assertion으로 실패하면 일치.
+  - E876: 구현 뒤 `npm test -- test/net/net8_names.rs test/net/net8_regression.rs test/net/net8-collector.test.ts test/net/net3g_owner.rs test/net/net3h_owner_win.rs test/net/net3h-static.test.ts` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
+  - E877: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-8-<n>.log"` → 최대 3번 실행 중 실패 0이 한 번(환경·단언 실패 나눠 셈), 개수 = 1,172 + 새 테스트 수. 판정: 그 안에 실패 0이면 일치.
+  - E878 [탐색]: 실제 PC 목록에서 이름이 있는 칸 비율과 최장 이름 — n8 실행 출력(eprintln)으로 기록. 실제 클라이언트(O31)로 화면에 이름이 보이는지는 NET-12(앱 쪽)에서 — 수집기만으로는 일반 권한 커널 ETW 세션을 못 염(NET-7 E797 B).
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
