@@ -6,8 +6,11 @@
 //!   표에 없으면 생성 + 1초 뒤 표까지 기다린 뒤 모름(D-U8, U18). 부모·이미지로는 판정하지 않는다(D-U9, U17).
 //! - 처음 목록은 시작 이벤트로 이미 본 PID를 덮지 않는다(D-U2, U4). 놓치면 기억을 모두 버리고 목록을 다시 받는다(D-U3, U5).
 //! - 판정 전에 온 그 PID의 이벤트는 잠깐 묶어 둔다(PID마다·모두 상한, 2초). 넘치거나 늦으면 "계정 모름"으로 센다(D-B2 (가)).
+//! - [NET-8] 목록의 실행 파일 이름은 그 PID를 판정한 순간 판정 주인에게만 이름 줄로(D-Y2, docs/ai/net8-cases.md P1~P3·P6).
+//!   목록마다 줄 수·바이트 상한(D-P11), 넘친 것·판정 못 한 것은 계정 모름에 세지 않음(D-P12).
 //!
 //! 시각은 ETW 머리와 같은 100ns 시스템 시각.
+use crate::core::collector::proc_name_line;
 use crate::core::netconn::RawEvent;
 use crate::core::route::{owner_of_sid, Owner, Owners, DNS, KN, KP, MAX_PIDS};
 use std::collections::HashMap;
@@ -20,6 +23,10 @@ pub const PENDING_TOTAL: usize = 4096;
 pub const PENDING_WAIT: i64 = 20_000_000;
 /// 서비스 표에 없는 세션 0 PID를 기다리는 시간, 서비스 표 요청 간격(1초 — D-U8)
 pub const SERVICE_GRACE: i64 = 10_000_000;
+/// [NET-8] 목록 한 번의 이름 줄 수 상한(D-P11)
+pub const MAX_SNAPSHOT_NAMES: usize = 4096;
+/// [NET-8] 목록 한 번의 이름 줄 바이트 합 상한(파이프 꼴 길이 + 줄바꿈 — D-P11)
+pub const MAX_SNAPSHOT_NAME_BYTES: usize = 1 << 20;
 /// 시스템 줄로 배울 때 쓰는 SID
 const SYSTEM_SID: &str = "S-1-5-18";
 /// 사용자 서비스 종류 비트(SERVICE_USER_SERVICE)
@@ -128,6 +135,8 @@ struct Proc {
     create: i64,
     src: Src,
     state: St,
+    /// [NET-8] 목록에서 읽은 실행 파일 이름(판정하면 꺼내 보냄 — 시작 이벤트로 본 것은 None)
+    name: Option<String>,
 }
 
 enum Dec {
@@ -150,6 +159,13 @@ pub struct Tracker {
     need_snapshot: bool,
     /// Owners 밖에서 센 계정 모름(판정 못 한 시작 줄·넘친 대기·놓친 대기)
     extra: u64,
+    /// [NET-8] 보낼 목록 이름(PID, 이름, 판정 주인) — handle이 take_names로 꺼냄
+    names: Vec<(u32, String, Owner)>,
+    /// [NET-8] 이번 목록에서 내보낸 이름 줄 수·바이트(D-P11 — 목록을 받을 때마다 0)
+    names_count: usize,
+    names_bytes: usize,
+    /// [NET-8] 상한으로 버린 이름 수(계정 모름에 안 셈 — D-P12)
+    names_dropped: u64,
 }
 
 impl Default for Tracker {
@@ -187,6 +203,10 @@ impl Tracker {
             svcs: None,
             need_snapshot: true,
             extra: 0,
+            names: Vec::new(),
+            names_count: 0,
+            names_bytes: 0,
+            names_dropped: 0,
         }
     }
 
@@ -237,10 +257,28 @@ impl Tracker {
         if let Dec::Sid(sid) = &d {
             self.owners.learn(pid, sid, since);
         }
-        if let Some(p) = self.procs.get_mut(&pid) {
+        let name = self.procs.get_mut(&pid).and_then(|p| {
             p.state = St::Done;
+            p.name.take()
+        });
+        // [NET-8] 목록 이름은 판정한 주인에게만(D-Y2), 그 PID의 묶인 줄보다 먼저 쌓임(D-Y3 — handle이 이름부터 보냄)
+        if let (Dec::Sid(sid), Some(name)) = (&d, name) {
+            self.queue_name(pid, name, owner_of_sid(sid));
         }
         self.release(pid, Some(&d), out);
+    }
+
+    // [NET-8] 이름 줄 하나를 상한 안에서 쌓음(D-P11), 넘치면 버리고 셈(계정 모름 아님 — D-P12)
+    fn queue_name(&mut self, pid: u32, name: String, owner: Owner) {
+        let Some(line) = proc_name_line(pid, &name) else { return };
+        let cost = line.len() + 1;
+        if self.names_count >= MAX_SNAPSHOT_NAMES || self.names_bytes.saturating_add(cost) > MAX_SNAPSHOT_NAME_BYTES {
+            self.names_dropped = self.names_dropped.saturating_add(1);
+            return;
+        }
+        self.names_count += 1;
+        self.names_bytes += cost;
+        self.names.push((pid, name, owner));
     }
 
     // 묶어 둔 이벤트를 내보낸다(d = 그 PID의 판정, None = 시간 지남·버림)
@@ -289,6 +327,7 @@ impl Tracker {
     fn expire(&mut self, pid: u32, out: &mut Out) {
         if let Some(p) = self.procs.get_mut(&pid) {
             p.state = St::Done;
+            p.name = None;
         }
         self.release(pid, None, out);
     }
@@ -326,7 +365,7 @@ impl Tracker {
             self.expire(pid, &mut out);
             self.owners.forget(pid);
             let session = parse_session(ev.data.get("SessionID").map(|s| s.as_str()));
-            if !self.insert_proc(pid, Proc { session, create: ts, src: Src::Event, state: St::Pending }) {
+            if !self.insert_proc(pid, Proc { session, create: ts, src: Src::Event, state: St::Pending, name: None }) {
                 self.extra = self.extra.saturating_add(1);
                 return out;
             }
@@ -390,10 +429,17 @@ impl Tracker {
     }
 
     /// 처음(또는 놓친 뒤) 프로세스 목록 — 시작 이벤트로 본 PID는 덮지 않음(D-U2)
-    pub fn snapshot(&mut self, _at: i64, list: Vec<ProcFact>) -> Out {
+    pub fn snapshot(&mut self, at: i64, list: Vec<ProcFact>) -> Out {
+        self.snapshot_named(at, list.into_iter().map(|f| (f, None)).collect())
+    }
+
+    /// [NET-8] 이름이 붙은 목록. 판정한 PID의 이름만 그 주인에게(take_names). 이름 줄 상한은 목록마다 새로 셈(D-P11)
+    pub fn snapshot_named(&mut self, _at: i64, list: Vec<(ProcFact, Option<String>)>) -> Out {
         self.need_snapshot = false;
+        self.names_count = 0;
+        self.names_bytes = 0;
         let mut out = Vec::new();
-        for f in list {
+        for (f, name) in list {
             if f.pid == 0 || f.pid == 4 {
                 continue;
             }
@@ -403,12 +449,22 @@ impl Tracker {
                 _ => {}
             }
             self.owners.forget(f.pid);
-            if !self.insert_proc(f.pid, Proc { session: Some(f.session), create: f.create, src: Src::Snapshot, state: St::Pending }) {
+            if !self.insert_proc(f.pid, Proc { session: Some(f.session), create: f.create, src: Src::Snapshot, state: St::Pending, name }) {
                 continue;
             }
             self.settle(f.pid, &mut out);
         }
         out
+    }
+
+    /// [NET-8] 쌓인 목록 이름(PID, 이름, 판정 주인)을 꺼냄 — handle이 이벤트 줄보다 먼저 보냄(D-Y3)
+    pub fn take_names(&mut self) -> Vec<(u32, String, Owner)> {
+        std::mem::take(&mut self.names)
+    }
+
+    /// [NET-8] 상한으로 버린 목록 이름 수(D-P11 — 계정 모름과 따로)
+    pub fn names_dropped(&self) -> u64 {
+        self.names_dropped
     }
 
     /// 시간이 지난 대기를 모름으로 끝냄
