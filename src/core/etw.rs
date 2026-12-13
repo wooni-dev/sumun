@@ -10,17 +10,18 @@
 //! - [NET-3h] 계정 출처: 판정 층 `owner::Tracker`(세션 길 — docs/ai/net3d-cases.md). 콜백은 OS에 묻지 않는다 —
 //!   `resolver` 스레드가 Tracker가 원하는 표(프로세스 목록·세션 표·서비스 표)를 조회해 통로로 보내고, 콜백은 다음 이벤트 때 받는다(D-U13).
 //!   세션을 켠 **뒤** 처음 목록(D-U2), 놓친 수가 늘면 기억을 버림(D-U3). 판정은 칸 거르기 전 data(SessionID)로, 내보낼 때 `keep_fields`(U24).
+//! - [NET-8] 목록에 실행 파일 이름도 읽어(`proc_snapshot_named`) 판정한 PID의 이름을 `proc_name_line`으로 그 주인에게, 이벤트 줄보다 먼저 보낸다.
 
 /// 조회 결과(resolver → 콜백)
 enum Facts {
-    Snapshot(i64, Vec<ProcFact>),
+    Snapshot(i64, Vec<(ProcFact, Option<String>)>),
     Sessions(i64, Vec<SessionFact>),
     Services(i64, Vec<ServiceFact>),
     Lost,
 }
 /// resolver가 표를 보는 간격
 const RESOLVE_EVERY: Duration = Duration::from_millis(100);
-use crate::core::collector::{raw_event_line, Publisher, Source};
+use crate::core::collector::{proc_name_line, raw_event_line, Publisher, Source};
 use crate::core::etw_decode::{decode, in_type, InType, Len, Prop};
 use crate::core::netconn::RawEvent;
 use crate::core::owner::{ProcFact, ServiceFact, SessionFact, Tracker, Want};
@@ -252,7 +253,7 @@ unsafe fn handle(rec: *mut EVENT_RECORD) {
     let mut outs = Vec::new();
     while let Ok(f) = ctx.facts.try_recv() {
         match f {
-            Facts::Snapshot(at, list) => outs.extend(ctx.tracker.snapshot(at, list)),
+            Facts::Snapshot(at, list) => outs.extend(ctx.tracker.snapshot_named(at, list)),
             Facts::Sessions(at, list) => outs.extend(ctx.tracker.sessions(at, list)),
             Facts::Services(at, list) => outs.extend(ctx.tracker.services(at, list)),
             Facts::Lost => ctx.tracker.lost(),
@@ -262,6 +263,12 @@ unsafe fn handle(rec: *mut EVENT_RECORD) {
     outs.extend(ctx.tracker.event(ev, ts));
     ctx.unowned.store(ctx.tracker.unknown(), Ordering::Relaxed);
     *ctx.want.lock().unwrap_or_else(|e| e.into_inner()) = ctx.tracker.wants(ts);
+    // [NET-8] 목록 이름 줄을 먼저(그 PID의 묶였던 연결 줄보다 앞 — D-Y3), 판정 주인에게만(D-Y2)
+    for (pid, name, owner) in ctx.tracker.take_names() {
+        if let Some(line) = proc_name_line(pid, &name) {
+            ctx.out.publish_to(&line, &owner);
+        }
+    }
     for (ev, owner) in outs {
         let Some(fields) = keep_fields(&ev.provider, ev.id, ev.data) else { continue };
         let ev = RawEvent { data: fields, ..ev };
@@ -279,7 +286,7 @@ fn resolver(want: Arc<Mutex<Want>>, tx: Sender<Facts>, stop: Arc<AtomicBool>) {
         let mut sent = true;
         if w.snapshot {
             let at = owner_win::now();
-            match owner_win::proc_snapshot() {
+            match owner_win::proc_snapshot_named() {
                 Ok(list) => sent &= tx.send(Facts::Snapshot(at, list)).is_ok(),
                 // 다시 요청은 콜백이 다음 이벤트 때 한다 — 실패가 이어져도 1초에 한 번
                 Err(_) => std::thread::sleep(Duration::from_secs(1)),
