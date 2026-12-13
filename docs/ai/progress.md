@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-13(서른여덟 번째 세션): **[NET-7] 시작** — `feat/NET-7`(main 6073aad), 사용자 "다음 작업 진행해". 한 줄 보고: 목표 = 연결 줄에 시작 시각(검토 F1) / 범위 = netconn.rs(ConnRow started·push_at)·net_link.rs(event가 PC 시계로·ConnView started)·ui/net.js(started 칸)·새 테스트 net7_started.rs·net7-app.test.ts·기존 v22(허용 필요) / 하지 않을 것 = 수집기·파이프 줄 형식, NET-8~11. 아래 "[NET-7] 계획".
 - 2026-12-13(서른여덟 번째 세션): **[NET] 큰 단위 끝내기 시작** — main abaa076, 사용자 "다음 작업 진행"(지난 세션 "다음 첫 일: NET 큰 단위 끝내기"). 한 줄 보고: 목표 = NET 끝내기 절차 1~5 / 범위 = 전체 `npm test`(로그 `full-NET-<n>.log`), method-auditor(`check-method --id NET --before-report`), 검토 에이전트(목표 문서·코드만 — 스크립트는 `scripts/probe/net-report-review/`), `docs/for-me/NET-report.md`, `check-method --id NET`, progress.md·purpose-tree.md(NET-T 상태) / 하지 않을 것 = 제품·테스트 코드 수정(발견은 기록·보고서 결정 항목), PC 변경(설치·HKLM·인증서), GitHub push. 커밋은 `[REPORT-NET]`.
   - 절차 1: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-1.log"`(백그라운드, 시작 전 여유 메모리 8,644MB) → 종료 0, 1,167개 실패 0, Rust 462개 실패 0, bigTodo `{}`·bigTodoRejected `[]`(last-run 2026-12-12T19:01:37.766Z, full true) [확인됨]. 환경 실패 0, 1회차로 끝.
   - 절차 2: method-auditor(입력 "NET"만, `check-method --id NET --before-report`) → sub-nodes ❌(test-first 8 — 실측 전용 7·NET-6b 계획 보정 1), merge-records·big-unit-test·big-unit-todo ✅(근거 시각 2026-12-12T19:01:37.766Z = 절차 1과 같음), 보고서 셋 ➖ [확인됨: 감사 보고]. 경미 둘(NET-6b 자리, O44 실행 없는 허용 커밋), 고칠 것 셋(보고서에 허용 커밋 16개 전부 등), 방식 관찰 O97~O102 → `docs/method-feedback.md` "[NET] 큰 단위 감사".
@@ -3384,6 +3385,24 @@
     - **E870 일치**: E870-1 OK(exit=0(성공), seconds_to_clean=2.6, sc_query=1060, service_key=False, wer=False, etw=0, procs=0, dir=False) — NET-5d E845의 미측정 "10초 안" 2.6초로 판정 [확인됨]. 끝 상태: sumun 설치 안 됨.
 - 계획과 달라진 점: 1회차 rest 결과를 잃어(두 번째 실행이 덮음) 결과 파일 이름을 고치고(29ea5b7) install부터 2회차. E866 ⑦은 일반 권한으로 잴 수 없어 관리자 E867-2·E869-3이 대신 봄(같은 대상 — "대상 바꿈" 아님, 재는 권한만 다름). 보지 않은 것(재부팅·두 계정·옛 판·강제 종료·Security 약화 업데이트·K8·G22)은 계획대로 NET 보고서 결정 항목.
 - NET 보고서 결정 항목에 더할 것: 사례 다시 안 받음(O59·O92 — 실측만), E869 Group 값 모양(create null ↔ reconfigure ""), E866 ⑦ 측정 결함(일반 권한 logman), 보지 않은 것 목록, 1회차 결과 잃음.
+
+### [NET-7] 계획
+- 근거: 사용자 "다음 작업 진행해"(2026-12-13, 서른여덟 번째 세션 — NET 보고서 결정 1 (가), 자율 승인). 테스트 수정은 ②라 사용자 채팅 필요 — O78대로 새 테스트 커밋을 먼저 끝내고 허용을 여쭌다.
+- 한 줄 보고: 목표 = 목표 문서의 "시작 시각"을 연결 줄에 붙여 화면에 보인다(검토 F1) / 범위 = `src/core/netconn.rs`(ConnRow에 `started` 칸, `Table::push_at(ev, at_ms)` — 줄을 처음 만들 때만 시각을 적음, `push`는 `push_at(ev, 0)`), `src/core/net_link.rs`(Sink::event가 PC 시계로 `push_at`, ConnView에 `started` 숫자 칸), `ui/net.js`(연결 줄에 `[data-col=started]` "HH:MM:SS"·`data-started`), 새 테스트 `test/net/net7_started.rs`·`test/net/net7-app.test.ts`, 기존 테스트 `test/net/net6_conns.rs` v22 칸 목록에 `started`(허용 필요), 문서 / 하지 않을 것 = 수집기·파이프 줄 형식 바꾸기(ETW 시각 보내기 — D-W1 (나)), 날짜·시간대 설정 화면, 다른 NET 결정(NET-8~11).
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — NET 보고서 사용자 사후 검토, HKCU 키 6개(테스트 수정 허용), INFRA-26 hook 오탐(설정 수정 허용), 빈 키 c13(관리자 — NET-5k).
+- 결정(자율 승인 — NET 보고서 결정 항목에 올림):
+  - D-W1 시각 출처: (가) 앱이 줄을 처음 만든 순간의 PC 시계(받은 시각) / (나) 수집기가 ETW 머리 시각을 파이프 줄에 더함. → **(가)**: 새 입력 칸이 없고 수집기 줄 형식(`deny_unknown_fields`)·수집기 코드를 바꾸지 않는다. 늦음은 수집기 판정 대기(최대 2초)와 파이프 지연 정도 [추측].
+  - D-W2 보내는 꼴: 유닉스 밀리초 숫자 `started`(2^53 안 — 글자로 바꿀 필요 없음, V24와 다름). 시각을 모르면(push로 넣은 줄) 0 → 화면 "-".
+  - D-W3 화면 꼴: 로컬 시각 `HH:MM:SS`(24시간, 두 자리 채움 — `Date`의 getHours 등으로 직접 조립, 지역 설정 글자에 기대지 않음). 날짜는 넣지 않음(목록은 오늘 실행분 — 자정을 넘긴 줄은 `data-started` 숫자로 구별 가능).
+  - D-W4 크기가 바뀌어도 시작 시각은 그대로(rev는 바뀜). 멈춤 중에는 줄이 생기지 않으니 시각도 없음(D-B3 변형 그대로).
+- 보안 사례(O59·O92): 새 입력 경로·권한·바깥 연결·확인 창 0, 창에 내보내는 칸 하나(앱이 만든 숫자)가 늘어남. V22(창 칸 목록 고정 — 보안 단언)를 **넓히는** 수정이 필요 → 별도 허용 커밋(O72), O100(넓힐 때 근거 테스트 이름 — 자율 승인됨, 반영 전)을 미리 적용: 넓힌 칸 밖 경계는 v22의 나머지 칸 목록·`ConnPage` 칸 목록·core5-app V1(명령 목록)이 그대로 본다. 사례는 다시 받지 않음(NET-6 V22 배정 그대로, 새 공격면 아님) — NET 보고서 결정 항목에 올림.
+- 새 테스트(red 대상): `test/net/net7_started.rs` — s1 `push_at`이 줄을 만들 때 시각을 적고 크기 이벤트(뒤 시각)로 바뀌지 않음, s2 `push`(시각 없음)는 0, s3 NetLink 줄의 `started`가 이벤트 전후 PC 시계 사이, s4 ConnView JSON의 `started`가 숫자. `test/net/net7-app.test.ts` — 실제 디버그 앱 + 기록 재생: 연결 줄의 `[data-col=started]`가 `HH:MM:SS` 꼴이고 `data-started`가 재생 전후 Date.now() 사이(긍정 전제: 줄이 있음).
+- stub(O2·O62 — 커밋 안 함, 첫 구현 커밋에 포함): ConnRow `started: u64`(늘 0), `Table::push_at`(시각 무시하고 push), ConnView `started: u64`(늘 0). 화면은 그대로.
+- 예상:
+  - E871: 새 테스트 red — `npm run test:red -- test/net/net7_started.rs test/net/net7-app.test.ts` → s1·s3(시각 0)·app(칸 없음) assertion 실패, s2·s4는 stub에서 통과하므로 회귀 파일로 옮기지 않고 같은 파일에 둠 [추측 — 확인 뒤 O15대로 판단]. 판정: 오류 0이고 s1·s3·app이 assertion으로 실패하면 일치.
+  - E872: v22 허용 수정 뒤 O44 — 고친 v22가 구현 전 코드(main 6073aad)에서 실패("칸 목록" — started 없음). 판정: 실패하면 일치.
+  - E873: 구현 뒤 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-7-<n>.log"` → 최대 3번 실행 중 실패 0이 한 번(환경·단언 실패 나눠 셈), 개수 = 1,167 + 새 테스트 수. 판정: 그 안에 실패 0이면 일치.
+  - E874: 실제 클라이언트(O31) — `node scripts/probe/net7-real.mjs`: 실제 디버그 앱 + 기록 재생 + 실제 curl.exe → 연결 줄 started 칸이 실행 시각 ±5초의 `HH:MM:SS`, 크기 이벤트 뒤에도 같은 글자. 판정: 둘 다면 일치.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
