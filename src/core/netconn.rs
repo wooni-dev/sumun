@@ -81,6 +81,8 @@ pub struct ConnRow {
     pub recv: u64,
     /// [NET-6] 바뀜 번호: 줄이 생기거나 크기가 바뀔 때마다 표 전체에서 새 번호(창이 바뀐 줄만 이어 받게 — D-V1)
     pub rev: u64,
+    /// [NET-7] 줄을 처음 만든 시각(유닉스 밀리초 — 앱이 이벤트를 받은 PC 시계, D-W1 (가)). 모르면 0(D-W2). 크기가 바뀌어도 그대로(D-W4)
+    pub started: u64,
 }
 
 impl ConnRow {
@@ -146,6 +148,8 @@ pub struct Table {
     dropped: u64,
     evicted: u64,
     lost: u64,
+    // [NET-7] 지금 반영하는 이벤트의 시각(push_at)
+    now: u64,
 }
 
 impl Table {
@@ -167,11 +171,23 @@ impl Table {
             dropped: 0,
             evicted: 0,
             lost: 0,
+            now: 0,
         }
     }
 
-    /// 이벤트 하나를 반영한다. 모르는 공급자·Id는 무시(셈 안 함), 아는 Id의 칸이 틀리면 버리고 센다
+    /// 이벤트 하나를 반영한다. 모르는 공급자·Id는 무시(셈 안 함), 아는 Id의 칸이 틀리면 버리고 센다.
+    /// [NET-7] 이 이벤트로 새 줄이 생기면 그 줄의 시작 시각을 `at_ms`로 적는다
+    pub fn push_at(&mut self, ev: &RawEvent, at_ms: u64) {
+        self.now = at_ms;
+        self.push_inner(ev);
+    }
+
+    /// 시각 없이 반영한다(새 줄의 시작 시각 0)
     pub fn push(&mut self, ev: &RawEvent) {
+        self.push_at(ev, 0);
+    }
+
+    fn push_inner(&mut self, ev: &RawEvent) {
         let ok = match ev.provider.as_str() {
             KN => self.net(ev),
             DNS if ev.id == 3008 => self.dns_answer(ev),
@@ -322,7 +338,7 @@ impl Table {
         self.next_id += 1;
         let rev = self.next_rev;
         self.next_rev += 1;
-        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev };
+        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev, started: self.now };
         self.by_key.insert(key.clone(), id);
         self.rows.insert(id, (key, row));
         while self.rows.len() > self.limits.max_conns.max(1) {

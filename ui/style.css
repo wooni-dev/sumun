@@ -31,6 +31,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex
   box-sizing: border-box; height: 23px; content-visibility: auto; contain-intrinsic-size: auto 23px; }
 [data-net-list] [data-kind] { flex: none; color: #777; }
 [data-net-list] [data-col] { unicode-bidi: isolate; direction: ltr; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+[data-net-list] [data-col="started"] { flex: none; color: #777; font-variant-numeric: tabular-nums; }
 [data-net-list] [data-col="prog"] { flex: 0 1 14em; }
 [data-net-list] [data-col="pid"] { flex: none; color: #777; }
 [data-net-list] [data-col="pid"]::before { content: "pid "; }

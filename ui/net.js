@@ -7,6 +7,7 @@
 // - 상태 칸: 고정 문구 + 숫자(연결·지운 줄·놓친·버린·계정 모름 — D-V5·D-V6, V11·V23). 코어가 지운 줄(id 1..지운 줄 수)은 창에서도 지운다.
 // [NET-6b] - 중계 칸: 코어가 relay(줄 PID = 앱 자신의 PID — D-V2)라고 한 줄만 "프록시 중계". 칸은 모든 줄에 두어 줄마다 요소 수가 같다(V21).
 //   - 프로그램 합계(D-V7): 응답의 progs를 따로 목록 [data-net-progs]에 — 줄이 밀려나도 남는다(V12). 글자 규칙은 줄과 같다.
+// [NET-7] - 시작 시각 칸(줄 맨 앞, D-W1~D-W3): 코어가 준 started(유닉스 밀리초)를 data-started에, 지역 시각 HH:MM:SS를 [data-col=started]에. 모르면 "-".
 //   - 한 작업에 100개(줄·합계)까지만 그리고 다음 작업으로 넘긴다 — 긴 이름 500줄을 한 번에 그리면 긴 작업 92~164ms(V5, 실측 e73c1c8).
 (() => {
   const call = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
@@ -35,6 +36,9 @@
     const a = Array.from(s);
     return a.length > PROG_MAX ? `…${a.slice(a.length - (PROG_MAX - 1)).join('')}` : s;
   };
+  // [NET-7] 유닉스 밀리초 → 지역 시각 HH:MM:SS(24시간·두 자리 — 지역 설정 글자에 기대지 않음, D-W3)
+  const two = (n) => String(n).padStart(2, '0');
+  const hms = (ms) => { const t = new Date(ms); return `${two(t.getHours())}:${two(t.getMinutes())}:${two(t.getSeconds())}`; };
 
   function draw(c) {
     let li = rows.get(c.id);
@@ -53,6 +57,9 @@
     li.dataset.recv = String(c.recv);
     li.dataset.pid = String(c.pid);
     li.dataset.path = path;
+    // [NET-7] 시작 시각(유닉스 밀리초 숫자 — 모르면 0, D-W2·D-W3)
+    const started = Number.isSafeInteger(c.started) && c.started > 0 ? c.started : 0;
+    li.dataset.started = String(started);
     if (c.relay === true) li.dataset.relay = '1';
     else delete li.dataset.relay;
     const kind = document.createElement('span');
@@ -60,6 +67,7 @@
     kind.textContent = '연결';
     const parts = [
       kind,
+      span('started', started ? hms(started) : '-'),
       span('prog', cut(prog)),
       span('pid', String(c.pid)),
       span('peer', peer + hostNote(String(c.peer))),
