@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-13(서른아홉 번째 세션): **[NET-8] 끝** — 3886b8e(문서 커밋), 병합 6e7381b. `node scripts/check-method.mjs --id NET-8`(병합 직후) → ✅ 12개, ➖ merge-record(이 커밋에서 ✅) [확인됨]. 다음: NET-12(앱·화면 쪽 — 보안 사례는 net8-cases P5·P6ⓑ·P8~P11·P13·P17~P19·P22·P36·P37 배정, 새 공격면 여부는 계획에서 판단 O59·O92). 사용자 확인 대기에 더함: X19(app4-batch-regression)·app4-regression 경계값 기다림 고치기(테스트 수정 허용).
 - 2026-12-13(서른아홉 번째 세션): **[NET-8] 검증·문서** — E875·E876 일치, E877 일치(2회차 — 1회차 X19 범위 밖, 포트 부족 [추측]), E878 기록 못 함. 문서 `docs/for-me/NET-8.md`, 목적 나무 ✅. 다음: 병합 → check-method → 병합 뒤 기록 → NET-12.
 - 2026-12-13(서른아홉 번째 세션): **[NET-8] 시작** — `feat/NET-8`(main 1f48a41), 자율 진행 ①. 한 줄 보고: 목표 = 수집기가 이미 돌던 프로그램 이름을 프로세스 목록에서 읽어 판정 주인에게만 이름 줄로 / 범위 = owner_win.rs(parse_procs_named·proc_snapshot_named)·owner.rs(snapshot_named·take_names·names_dropped)·collector.rs(proc_name_line)·etw.rs(이름 줄 먼저 publish_to)·새 테스트 net8_names.rs·net8-collector.test.ts / 하지 않을 것 = 앱·화면(NET-12), DNS 채우기(NET-13), 경로(D-P2). 보안 사례 새로 받음(net8-cases.md). 아래 "[NET-8] 계획".
 - 2026-12-13(서른아홉 번째 세션): **[NET-7] 끝** — 72e938d(문서 커밋), 병합 3dea3af. `node scripts/check-method.mjs --id NET-7`(병합 직후) → ✅ 10개, ⚠ 허용됨 test-edits 1(bf38c66 — 허용 기록 안 O88), ❌ predictions-measured 1(E872 판정 없음 — 실행 못 함: 임시 worktree가 hook INFRA-26b에 막힘. 실행하지 않은 것을 일치로 적지 않음 → NET 보고서 결정 항목: O44 확인을 "설정 수정 허용" 창 안 worktree로 할지, 실행 못 한 예상의 기록 꼴), ➖ merge-record(이 커밋에서 ✅) [확인됨]. 다음: NET-8(보안 사례 먼저 — O10).
