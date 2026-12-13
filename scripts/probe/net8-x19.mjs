@@ -34,6 +34,11 @@ const app = await launchApp(exe, String(port));
 try {
   await waitFor(async () => (await app.state())?.includes('켜짐'), 10000, '켜짐');
   console.log(`${at()}s 켜짐 port=${port}`);
+  // 2판: 테스트와 같은 MutationObserver(#flows childList)를 단다
+  await app.script(`window.__mb = { calls: 0, max: 0, added: 0 };
+      new MutationObserver((ms) => { let n = 0; for (const m of ms) { n += m.addedNodes.length + m.removedNodes.length; window.__mb.added += m.addedNodes.length; }
+        window.__mb.calls++; if (n > window.__mb.max) window.__mb.max = n; }).observe(document.getElementById('flows'), { childList: true });
+      return true;`);
   const s = sendMany(port, 11000);
   let sentAt = null;
   s.all.then(() => { sentAt = at(); });
@@ -41,7 +46,8 @@ try {
     await sleep(10000);
     const count = await app.script('return document.getElementById("flows").childElementCount').catch((e) => `오류 ${e.message}`);
     const st = await app.state().catch((e) => `오류 ${e.message}`);
-    console.log(`${at()}s 끝난 요청 ${s.done()} · 보냄 끝 ${sentAt ?? '-'} · 창 줄 ${count} · 상태 ${String(st).replace(/\s+/g, ' ').slice(0, 160)}`);
+    const mb = await app.script('return window.__mb;').catch((e) => `오류 ${e.message}`);
+    console.log(`${at()}s 끝난 요청 ${s.done()} · 보냄 끝 ${sentAt ?? '-'} · 창 줄 ${count} · 관찰 ${JSON.stringify(mb)} · 상태 ${String(st).replace(/\s+/g, ' ').slice(0, 70)}`);
   }
 } finally {
   server.closeAllConnections();
