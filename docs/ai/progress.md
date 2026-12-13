@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-13(서른아홉 번째 세션): **[NET-8] 검증·문서** — E875·E876 일치, E877 일치(2회차 — 1회차 X19 범위 밖, 포트 부족 [추측]), E878 기록 못 함. 문서 `docs/for-me/NET-8.md`, 목적 나무 ✅. 다음: 병합 → check-method → 병합 뒤 기록 → NET-12.
 - 2026-12-13(서른아홉 번째 세션): **[NET-8] 시작** — `feat/NET-8`(main 1f48a41), 자율 진행 ①. 한 줄 보고: 목표 = 수집기가 이미 돌던 프로그램 이름을 프로세스 목록에서 읽어 판정 주인에게만 이름 줄로 / 범위 = owner_win.rs(parse_procs_named·proc_snapshot_named)·owner.rs(snapshot_named·take_names·names_dropped)·collector.rs(proc_name_line)·etw.rs(이름 줄 먼저 publish_to)·새 테스트 net8_names.rs·net8-collector.test.ts / 하지 않을 것 = 앱·화면(NET-12), DNS 채우기(NET-13), 경로(D-P2). 보안 사례 새로 받음(net8-cases.md). 아래 "[NET-8] 계획".
 - 2026-12-13(서른아홉 번째 세션): **[NET-7] 끝** — 72e938d(문서 커밋), 병합 3dea3af. `node scripts/check-method.mjs --id NET-7`(병합 직후) → ✅ 10개, ⚠ 허용됨 test-edits 1(bf38c66 — 허용 기록 안 O88), ❌ predictions-measured 1(E872 판정 없음 — 실행 못 함: 임시 worktree가 hook INFRA-26b에 막힘. 실행하지 않은 것을 일치로 적지 않음 → NET 보고서 결정 항목: O44 확인을 "설정 수정 허용" 창 안 worktree로 할지, 실행 못 한 예상의 기록 꼴), ➖ merge-record(이 커밋에서 ✅) [확인됨]. 다음: NET-8(보안 사례 먼저 — O10).
 - 2026-12-13(서른아홉 번째 세션): **[NET-7] 허용·검증·문서** — 사용자 "테스트 수정 허용"으로 v22 수정 bf38c66, E872 판정 안 함(worktree hook 차단 — git show로 대신 [추측]), E873 일치(1,172/0). 문서 `docs/for-me/NET-7.md`, 목적 나무 ✅. 다음: 병합 → check-method → 병합 뒤 기록 → NET-8(보안 사례 먼저 — O10).
@@ -3444,6 +3445,15 @@
   - E876: 구현 뒤 `npm test -- test/net/net8_names.rs test/net/net8_regression.rs test/net/net8-collector.test.ts test/net/net3g_owner.rs test/net/net3h_owner_win.rs test/net/net3h-static.test.ts` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
   - E877: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-8-<n>.log"` → 최대 3번 실행 중 실패 0이 한 번(환경·단언 실패 나눠 셈), 개수 = 1,172 + 새 테스트 수. 판정: 그 안에 실패 0이면 일치.
   - E878 [탐색]: 실제 PC 목록에서 이름이 있는 칸 비율과 최장 이름 — n8 실행 출력(eprintln)으로 기록. 실제 클라이언트(O31)로 화면에 이름이 보이는지는 NET-12(앱 쪽)에서 — 수집기만으로는 일반 권한 커널 ETW 세션을 못 염(NET-7 E797 B).
+- 실측 기록:
+  - **E875 일치**(40e4760): `npm run test:red -- test/net/net8_names.rs test/net/net8-collector.test.ts` → Rust 9개·node 2개 모두 단언 실패, 오류 0. 계획과 다른 점: P6을 red 파일 n7로 넣어 계획의 n7(줄 꼴)·n8(실제 OS)이 n8·n9가 됨. P6은 긍정 전제가 stub에서 실패해 red 파일에, 정적 "역참조 0"은 stub에서 통과해 회귀 파일 `test/net/net8-collector-regression.test.ts`로(통과, last-run 2026-12-13T11:41:24.475Z) [확인됨].
+  - **E876 일치**(1회차, fd1587b): `npm test -- test/net/net8_names.rs test/net/net8-collector.test.ts test/net/net8-collector-regression.test.ts test/net/net3g_owner.rs test/net/net3h_owner_win.rs test/net/net3h-static.test.ts` → node 5/5, Rust 28개 실패 0(last-run 2026-12-13T11:45:49.025Z) [확인됨].
+  - **E878 [탐색] 기록 못 함**: 통과한 Rust 시험의 eprintln은 실행기(nextest)가 보여 주지 않음. n9 통과로 실제 목록에서 이 시험 프로세스 이름이 실행 파일 이름과 같음만 확인 [확인됨].
+  - E877 1회차: `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-8-1.log"` → 1,184개 중 실패 1(1,172 + 새 12 — Rust 9·node 3), Rust 475개 실패 0, 종료 1(last-run 2026-12-13T12:19:29.477Z). 실패: `test/app/app4-batch-regression.test.ts` X19 대리 지표 — **단언 실패**(waitFor "120000ms 안에 보이지 않음: 11000줄", 135.5초). NET-8과 경로가 겹치지 않음(HTTP 흐름 화면 — NET-8은 수집기 owner·owner_win·collector·etw) [추측].
+    - 바로 단독 `npm test -- test/app/app4-batch-regression.test.ts` → 같은 실패(137.1초, last-run 2026-12-13T12:22:25.709Z). 셋째 실패면 멈춤(O53)이라 테스트 대신 실측: `node scripts/probe/net8-x19.mjs` 1판(346c544)·2판(09513df — 테스트와 같은 관찰자) 모두 24초에 창 줄 10,000·지운 기록 1,000건 [확인됨]. TIME_WAIT 15·동적 포트 16,384(`Get-NetTCPConnection`·`netsh int ipv4 show dynamicport tcp`). 원인 [추측]: 전체 실행 직후 동적 포트 부족으로 요청 일부 실패 → 지운 기록이 경계값(11,000 − 10,000)에 못 미침. 포트 회복 뒤 단독 → **통과**(17.0초, last-run 2026-12-13T12:30:06.668Z). 흔들림 대장 셋째 줄 → 작은 단위 후보(사용자 확인 대기 — 테스트 수정 허용).
+    - 같은 모양(O74, Grep `evictedOf(await app.state()) >=`): `test/app/app4-regression.test.ts:56`(fill — 지운 기록 ≥ to − 10,000, 20,000줄까지) — 같은 경계값 기다림. 흐름은 막지 않음(다시 돌리면 통과) → 범위 밖, 사용자 확인 대기에 올림.
+  - **E877 일치**(2회차 — 앞 실패의 원인 기록·그 시험 단독 통과 있음, O65): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-8-2.log"` → 1,184개 실패 0, Rust 475개 실패 0, 큰 단위 대기 없음, 종료 0(last-run 2026-12-13T13:04:05.484Z) [확인됨]. 3번 중 2번 사용 — 단언 실패 1(1회차 X19, 범위 밖)·환경 실패 0.
+  - 알고 받아들인 것(NET 보고서 결정 항목): NET-12 병합 전까지 앱은 이름 줄을 모르는 줄로 보고 버린 줄로 셈(지금 PC에 sumun 설치 안 됨 — 실제 영향 0). NET-12를 바로 다음에 함.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
@@ -3464,6 +3474,7 @@
 | `test/app/app4-regression.test.ts` X19 | 2026-11-17, 2026-11-21 | 단언(시간, 긴 작업 기준선 +50ms — 55ms·179ms) | 2 | APP-5 E540, INFRA-27 E634 | INFRA-28 — 주 검사를 결정적 지표(86fe764 app4-batch-regression)로, 긴 작업은 안전망(b4ceddd) |
 | `test/infra/infra25-prompt-regression.test.mjs` "Z1·R2·R3" | 2026-11-21 | 단언(시간, 남은 시간 ≤ 30분 + 1초 — 1801191ms) | 1 | INFRA-27 E634 | 관찰 |
 | `test/app/app4-batch-regression.test.ts` X19 대리 지표 | 2026-11-21, 2026-11-21 | 미상(메시지 못 봄 — 두 번 다 출력 거르개가 메시지를 뺌) | 2 | PKG-T E655 1회차, PKG-1 E659 1회차 | INFRA-29 — CPU 부하로 재현 못 함(E663 불일치), 원인 미상. 메시지를 못 본 이유는 작업자 출력 거르기(따로 묶음 junit은 지워짐). 전체 실행 출력을 파일로 남겨 다음 실패 때 판단 |
+| `test/app/app4-batch-regression.test.ts` X19 대리 지표(51행 waitFor "120000ms 안에 보이지 않음: 11000줄") | 2026-12-13 | 단언(기다림 시간 넘음 — 환경 [추측]: 전체 실행 직후 동적 포트 부족) | 2(전체 1 + 바로 뒤 단독 1) | NET-8 E877 1회차 | **셋째 기록 → 작은 단위 후보(INFRA — 사용자 확인 대기: 테스트 수정 허용)**. 실측 net8-x19.mjs(346c544·09513df): 같은 길로 24초에 조건 도달, 관찰자 원인 아님. 포트 회복 뒤 단독 통과 17초. 원인 [추측]: 연결 약 22,000개 > 동적 포트 16,384, 요청 하나만 실패해도 지운 기록이 경계값 1,000에 못 미침 — 고칠 길: 기다림 조건을 "끝난 요청 수 − 10,000"으로, 또는 연결 수를 줄임 |
 
 ## 범위 밖 문제
 - [NET-5h E869 중 발견, 범위 밖(이 노드는 실측만) — 흐름 막지 않음(업데이트 성공·맞춰 보기 통과), NET 보고서 결정 항목] 업데이트 뒤 서비스 키에 빈 `Group` 값이 생김(새 설치에는 없음): `src/core/svc_setup_win.rs:571` reconfigure가 ChangeServiceConfigW에 그룹 `""`를 넘기고, `:544` create는 null. 둘 다 그룹 없음 [추측 — 동작 같음]. 같은 모양(O74): `ChangeServiceConfigW(` 호출은 이 한 곳(Grep `src`), 같은 함수의 계정 비밀번호 칸도 `""`(LocalService라 비밀번호 없음 — 같은 뜻 [추측]). 고칠 길 후보: 그룹 칸에 null(바꾸지 않음) 또는 그대로.
