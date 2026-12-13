@@ -7,6 +7,7 @@
 //! - 잠금 독은 넘긴다(B16) — 실행 스레드의 패닉이 창 명령을 멈추지 않게
 //! - [NET-6b] 창에 보내는 줄의 "프록시 중계" 표시는 줄 PID = 이 프로세스(앱)의 PID일 때만(D-V2 — 이름·경로는 보지 않음, V21).
 //!   프로그램 합계는 줄과 같은 rev로 함께 보낸다(D-V7·V12)
+//! - [NET-7] 이벤트를 받은 PC 시계로 표에 넣어 새 줄의 시작 시각을 적는다(D-W1 (가)), 창에는 `started` 숫자 칸
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::core::net_client::NetState;
@@ -108,6 +109,8 @@ pub struct ConnView {
     pub recv: String,
     /// [NET-6b] 줄 PID가 앱 자신의 PID(프록시가 바깥으로 맺은 연결 — D-V2)
     pub relay: bool,
+    /// [NET-7] 줄을 처음 만든 시각(유닉스 밀리초, 모르면 0 — D-W2). 2^53보다 작아 숫자 그대로 보낸다
+    pub started: u64,
 }
 
 /// [NET-6b] 창에 보내는 프로그램 합계 하나(D-V7). conns·sent·recv는 10진 글자(V24와 같은 이유)
@@ -149,6 +152,7 @@ fn view(r: &ConnRow, own_pid: u32) -> ConnView {
         sent: r.sent.to_string(),
         recv: r.recv.to_string(),
         relay: r.pid == own_pid,
+        started: r.started,
     }
 }
 
@@ -241,7 +245,8 @@ impl Sink for NetLink {
         if e.provider == KP {
             cap_path(&mut e);
         }
-        self.lock().table.push(&e);
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+        self.lock().table.push_at(&e, now);
     }
 
     fn status(&self, lost: u64, unowned: u64) {
