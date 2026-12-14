@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-14(마흔한 번째 세션): **[NET-12] 시작** — `feat/NET-12`(main b25c2fe), 자율 진행 ①. 한 줄 보고: 목표 = 수집기가 보내는 이름 줄(`{"proc_name":{…}}`)을 앱이 엄격하게 받아 연결 표·화면에 "먼저 돌던 프로그램"으로 보임 / 범위 = `src/core/net_client.rs`(`Msg::ProcName`·`Step::ProcName`·엄격 줄 꼴), `src/core/net_client_win.rs`(`Sink::proc_name` 기본 구현·읽기 고리), `src/core/netconn.rs`(`Table::proc_name`·`Proc`/`ConnRow`/`ProgSummary`의 `listed`·KP 1 같은 이름 승격·합계 열쇠 공간), `src/core/net_link.rs`(`Sink::proc_name`·이름 1024자 상한·`ConnView`/`ProgView`의 `listed`), `ui/net.js`(경로 칸 고정 문구·합계 열쇠 `l:`), `src/core/collector.rs`(디버그 재생이 이름 줄을 같은 꼴로 냄), 새 테스트 `test/net/net12_names.rs`·`test/net/net12-app.test.ts`·`test/net/net12-static.test.ts` / 하지 않을 것 = DNS 나중 채우기(NET-13), 경로 얻기(D-P2 (나)), 수집기 릴리스 동작. **사용자 확인 대기**: `test/net/net6_conns.rs` v22 칸 목록에 `"listed"`(테스트 수정 허용 — 보안 단언 넓힘). 아래 "[NET-12] 계획".
 - 2026-12-14(마흔한 번째 세션): **[INFRA-42] 끝** — 900cebf(문서 커밋), ecee1d9(main 기록 합침), 병합 fc360c1(`-X theirs` — 결과 트리를 `git merge-tree`로 미리 확인한 e46fedb와 같음). `node scripts/check-method.mjs --id INFRA-42`(병합 직후) → ✅ 9개, ⚠ 허용됨 test-edits 1(aa58c57 — 허용 기록 안 O88), ❌ test-first 1(허용 수정만 있는 노드 — INFRA-39·41·43과 같은 꼴), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅) [확인됨]. 흔들림 대장 app7-app 고침. 다음: NET-12. **사용자 확인 대기**(INFRA-41 끝 줄의 ①② 처리됨, 새 목록): ① 이미 남은 HKCU 시험 키 6개(`HKCU\Software\sumun-net5f-test-*`) 지우기(내 계정 레지스트리 변경) ② O97·O98 check-method(설정 수정 허용) ③ hook 오탐 INFRA-26(설정 수정 허용) ④ 새: 충돌 난 병합 중 실행 후 hook이 테스트 파일을 HEAD로 되돌림(설정 수정 허용 — 수정 대상(오탐) 후보, ecee1d9 기록) ⑤ NET-5k 관리자 실측(PC 변경, NET-7~11 뒤) ⑥ NET 보고서 사후 검토.
 - 2026-12-14(마흔한 번째 세션): **[INFRA-42] 병합 준비 — main(INFRA-43) 진행 기록 합침** — 첫 병합 시도(`git merge --no-ff -F … feat/INFRA-42`)가 progress.md 충돌로 멈췄고, 그 사이 실행 후 hook이 병합 중인 `test/app/app7-app.test.ts`를 HEAD(main) 내용으로 index·작업 트리 모두 되돌림 [확인됨: hook 메시지, `git show :test/app/app7-app.test.ts`에 INFRA-42 줄 0]. 그대로 마치면 허용받은 테스트 수정이 main에서 빠지므로 `git merge --abort`(main c99bd78 그대로). 대신 이 브랜치의 progress.md를 `git merge-file --union`(base ed95fb7, main c99bd78)으로 합쳐 충돌 없이 병합되게 함. hook 분류: **수정 대상(오탐) 후보**(O25) — 충돌 난 병합 중의 테스트 파일은 "개발 중 수정"이 아닌데 되돌려 허용받은 수정을 조용히 잃을 수 있음. 흐름은 충돌 없는 병합으로 피할 수 있어 막지는 않음 → 사용자 확인 대기(설정 수정 허용 — hook이 병합 중(MERGE_HEAD 있음)인지 봄).
 - 2026-12-14(마흔한 번째 세션): **[INFRA-42] 검증·문서** — 허용 커밋 aa58c57(사용자 "테스트 수정 허용" 2026-12-14), E882·E883 일치. 문서 `docs/for-me/INFRA-42.md`. 흔들림 대장 app7-app 줄에 고침 표시. 다음: 병합 → check-method → NET-12.
@@ -3520,6 +3521,33 @@
   - **E885 일치**(1회차, b6b4219): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-43-1.log"` → 종료 0, total 1,184·failed 0·full true, Rust 475 실패 0(last-run 2026-12-14T03:53:11.719Z) [확인됨]. 환경 실패 0·단언 실패 0, 3번 중 1번 사용. 실행 뒤 sumun-net5f-test 키 6(늘지 않음).
   - hook 막힘 2번(둘 다 **의도한 보수적 동작**): ① `node -e`(시각 변환)와 테스트 파일 읽기를 한 명령에 섞어 INFRA-32가 막음 → 나눠 실행 ② 허용 창이 닫힌 뒤 진행 기록을 고치는 셸 heredoc에 테스트 경로 글자가 있어 테스트 수정 hook이 막음 → 스크립트를 Write 도구로 저장해 실행.
   - 실패 길 정리(시험이 중간에 멈출 때)는 실제로 보지 못함 [추측] — 단언을 바꿔야 일부러 실패시킬 수 있음.
+
+### [NET-12] 계획
+- 근거: 목적 나무 NET-12(결정 2 — 검토 F2, 목표 문서 "프로그램 이름"), NET-8에서 나눈 앱·화면 쪽. 자율 진행 ①.
+- 보안 사례(O10·O59): net8-cases P5·P6ⓑ·P8~P11 화면·P13 앱·P17~P19·P22·P36·P37은 NET-8 계획에서 **이 노드에 배정**됨. 이 노드의 새 입력은 "수집기 파이프의 이름 줄"인데, NET-8 검토자가 바로 이 줄의 앱 분류(P36)·표(P5·P17~P19)·화면(P8~P11)을 사례로 다룸 → 새 사례 받지 않음(**새 공격면 아님** 판단 — NET 보고서 결정 항목 O92). 새 바깥 연결·새 확인 창·새 권한 없음. 디버그 재생의 이름 줄(P37)은 디버그 빌드에만.
+- 결정(자율 승인 — 사용자 사후 검토, NET 보고서 결정 항목):
+  - D-P3 (가): 목록 이름 줄의 경로 칸은 고정 문구 "경로 모름 — 먼저 돌던 프로그램", 합계 열쇠는 경로·시작 기록 없는 이름과 다른 공간(Rust `l:`·창 `l:`). 창에 줄·합계마다 `listed` 참거짓 칸 — 이름·경로 글자로 구별하지 않음(P8 — 이름이 `System`·`(pid 1234)`여도). **기존 테스트 `test/net/net6_conns.rs` v22 칸 목록을 넓혀야 함 → 사용자 "테스트 수정 허용"**(원래 기대 = 칸 11개 고정, 바꿀 기대 = `listed` 더해 12개 — O93, 보안 단언 넓힘이라 별도 커밋 O72·O61 변이 확인).
+  - D-P5 (다): 이미 이름 기록이 있는 PID에 이름 줄 — 기록 이름(경로 마지막 조각 또는 목록 이름)과 같으면 무시(줄·rev·DNS 그대로 — P5·P17·P18), 다르면 새 세대(목록 이름·경로 없음, 그 PID DNS 기억 지움 — KP 1과 같게).
+  - D-P5 보충(Claude가 정함 — P5): 목록 이름 PID에 KP 1이 오고 그 이름(경로 마지막 조각)이 같으면 세대를 바꾸지 않고 경로만 채움(DNS 그대로, 기존 줄은 그대로 — 새 줄부터 경로). 다르면 지금처럼 새 세대.
+  - D-P6 (나): 이미 있는 `(pid N)` 줄은 그대로, 새 줄부터 이름(합계 옮기지 않음 — P19 두 번 세기 0).
+  - D-P8 (가): 멈춤 중 기존 줄은 바뀌지 않음 — D-P6 (나)라 이름 줄은 기존 줄을 바꾸지 않고, 멈춤 중에는 새 줄도 생기지 않으므로(D-B3) 이름 기억은 바로 반영해도 화면이 바뀌지 않음. 재개 뒤 새 줄에 이름(긍정 전제).
+  - 이름 글자(P10·P11·P13): 앱은 받은 이름을 그대로(경로 자르기 안 함 — ADS 콜론 그대로), 1024자를 넘으면 `…` + 끝 1023자(경로 상한 D-B4와 같음). 화면은 지금 글자 규칙(숨은 문자 ⟨U+XXXX⟩·앞 자르기).
+  - 줄 꼴(P36): `{"proc_name":{"pid":N,"name":"…"}}`만 — 두 겹 모두 모르는 칸 거부·같은 키 거부, pid는 u32이고 0·4 아님, name은 빈 글자 아닌 글자. 아니면 버린 줄(+1). 판 줄 전이면 끊음(지금 규칙).
+  - `Sink::proc_name`은 기본 구현(아무것도 안 함) — 기존 테스트의 가짜 Sink(`test/net/net4_client.rs` Rec)를 고치지 않으려고(D-J6 (다)와 같은 꼴). NetLink가 덮어씀 — 정적 테스트로 확인.
+  - P37: 디버그 재생 원천은 파일의 이름 줄을 같은 엄격 분류로 읽어 `proc_name_line`으로 다시 만들어 냄(디버그 빌드에만 — `--replay` 자체가 디버그 전용 M16, 회귀는 기존 테스트).
+- 새 테스트(red 대상):
+  - `test/net/net12_names.rs`(Rust, OS 없음): c1 분류(P36 — 바른 줄 → ProcName, 나쁜 꼴 열두 가지 → Bad, 이벤트 줄·상태 줄과 서로 안 섞임, 판 줄 전 → Mismatch), t1 이름 줄 뒤 연결 → `prog`=이름·`listed` 참·경로 빈 글자(긍정 전제 KP 1 줄은 `listed` 거짓), t2 P5(이름 → 연결 → DNS → KP 1 같은 이름 → 같은 연결: 한 줄·peer 이름 그대로), t3 P6ⓑ(이름 a → KP 2 → KP 1 b → 새 줄 prog b), t4 P8(이름 `System`·`(pid 1234)` — 진짜 PID 4 `System` 합계·`(pid 1234)` 합계의 conns 그대로, 목록 합계는 `listed` 참으로 따로), t5 P9(같은 이름 두 PID는 목록 합계 하나, 경로 있는 같은 이름과 따로), t6 P10·P11(U+202E·U+200B·키릴·앞뒤 공백·`&amp;`·ADS 콜론·U+FFFD 그대로, 공백 다른 두 이름의 prog 다름), t7 P13(2,000자 → 1024자·`…`·끝 남음), t8 P17(같은 이름 다시 → rev·DNS 그대로 / 다른 이름 → 새 줄·DNS 지움), t9 P18(경로 있는 PID에 같은 이름 → 새 줄도 경로 그대로 / 다른 이름 → 새 세대 목록 줄), t10 P19(`(pid N)` 줄 뒤 이름 → 옛 줄 그대로·새 줄 이름, 모든 합계 보냄 합 = 남은 줄 보냄 합), t11 P22(멈춤 중 이름 → 기존 줄 prog·peer·rev 그대로, 재개 뒤 새 줄 이름 — 긍정 전제), t12 창 칸(`ConnView`·`ProgView`의 `listed`).
+  - `test/net/net12-static.test.ts`(node 정적): NetLink가 `fn proc_name`을 덮어씀, 읽기 고리가 `Step::ProcName`을 `sink.proc_name`으로, 재생의 이름 줄이 `proc_name_line`을 거침, 창 `ui/net.js`가 `listed`로 경로 문구·`l:` 열쇠를 정함(이름 글자 비교 0).
+  - `test/net/net12-app.test.ts`(실제 디버그 앱 + 재생 수집기, O31): 이름 줄 `System`(pid 7600)·`a‮gnp.exe`(pid 7601)과 진짜 KP 1 줄 → 화면 줄 `data-listed="1"`·경로 칸 "경로 모름 — 먼저 돌던 프로그램", 진짜 줄은 `data-listed` 없음·경로 그대로, 숨은 문자 ⟨U+202E⟩, 합계 목록에서 목록 `System`과 진짜 줄이 다른 항목.
+  - "없다" 단언에는 긍정 전제(O30).
+- stub(O2·O62 — 커밋 안 함, 첫 구현 커밋에 포함): `Msg::ProcName`·`Step::ProcName` 변형(분류는 늘 Bad), `Sink::proc_name` 기본 구현, `Table::proc_name`(아무것도 안 함), `ConnRow`·`ProgSummary`·`ConnView`·`ProgView`의 `listed`(늘 거짓). NetLink `proc_name` 없음.
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — 이 노드의 v22 넓힘(테스트 수정 허용), HKCU 시험 키 6개 지우기(사용자 확인), INFRA-26·O97·O98·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토.
+- 예상:
+  - E886: red — `npm run test:red -- test/net/net12_names.rs test/net/net12-static.test.ts test/net/net12-app.test.ts` → 오류 0, Rust c1·t1~t12 단언 실패(stub이 Bad·아무것도 안 함·listed 거짓), node 정적·실제 앱 단언 실패. 판정: 오류 0이고 모두 단언 실패면 일치(stub에서 통과하는 단언이 있으면 O15로 회귀 파일에 옮기고 적음).
+  - E887: 구현 뒤 `npm test -- test/net/net12_names.rs test/net/net12-static.test.ts test/net/net12-app.test.ts test/net/net6_conns.rs test/net/net4_client.rs test/net/net4b_link.rs test/net/net6-app.test.ts test/net/net7-app.test.ts` → v22(허용 전)만 실패, 나머지 실패 0(최대 2번 — O57). 판정: 실패가 v22 하나뿐이면 일치.
+  - E888: 허용 뒤 v22 넓힘 — O44: 고친 v22가 구현 전 코드(main b25c2fe)에서 실패(`listed` 칸 없음), 구현 뒤 통과. 판정: 둘 다 맞으면 일치.
+  - E889: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-12-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,184 + 새 테스트 수. 판정: 그 안에 실패 0이면 일치.
+- 실측 기록:
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
