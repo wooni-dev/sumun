@@ -9,8 +9,8 @@ use windows_sys::Win32::Foundation::{CloseHandle, LocalFree, HANDLE};
 use windows_sys::Win32::Security::Authorization::{ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
 use windows_sys::Win32::Security::{GetTokenInformation, TokenUser, DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, TOKEN_QUERY, TOKEN_USER};
 use windows_sys::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegDeleteKeyW, RegDeleteTreeW, RegOpenKeyExW, RegSetKeySecurity, RegSetValueExW, HKEY, HKEY_CURRENT_USER, KEY_ALL_ACCESS,
-    KEY_CREATE_LINK, REG_OPTION_CREATE_LINK, REG_OPTION_NON_VOLATILE, REG_OPTION_OPEN_LINK,
+    RegCloseKey, RegCreateKeyExW, RegDeleteKeyW, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW, RegSetKeySecurity, RegSetValueExW, HKEY, HKEY_CURRENT_USER,
+    KEY_ALL_ACCESS, KEY_CREATE_LINK, KEY_ENUMERATE_SUB_KEYS, KEY_QUERY_VALUE, REG_OPTION_CREATE_LINK, REG_OPTION_NON_VOLATILE, REG_OPTION_OPEN_LINK,
 };
 use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 
@@ -100,8 +100,43 @@ impl TestKey {
 }
 impl Drop for TestKey {
     fn drop(&mut self) {
-        unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(&self.0).as_ptr()) };
-        unsafe { RegDeleteKeyW(HKEY_CURRENT_USER, wide(&self.0).as_ptr()) };
+        del_tree(&self.0);
+    }
+}
+
+// 시험이 중간에 멈춰도 키를 남기지 않는 정리(INFRA-43): 링크는 OPEN_LINK로 열어 NtDeleteKey,
+// 아니면 열거되는 하위 키를 먼저 지우고 DELETE만으로 RegDeleteKeyW(주인 숨은 권한을 없앤 키도 지워짐).
+fn del_tree(path: &str) {
+    unsafe {
+        let mut h: HKEY = std::ptr::null_mut();
+        if RegOpenKeyExW(HKEY_CURRENT_USER, wide(path).as_ptr(), REG_OPTION_OPEN_LINK, KEY_QUERY_VALUE | DELETE, &mut h) == 0 {
+            let link = RegQueryValueExW(h, wide("SymbolicLinkValue").as_ptr(), std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut()) == 0;
+            if link {
+                NtDeleteKey(h);
+                RegCloseKey(h);
+                return;
+            }
+            RegCloseKey(h);
+        }
+        let mut names = Vec::new();
+        if RegOpenKeyExW(HKEY_CURRENT_USER, wide(path).as_ptr(), REG_OPTION_OPEN_LINK, KEY_ENUMERATE_SUB_KEYS, &mut h) == 0 {
+            let mut buf = [0u16; 256];
+            let mut i = 0u32;
+            loop {
+                let mut n = buf.len() as u32;
+                let r = RegEnumKeyExW(h, i, buf.as_mut_ptr(), &mut n, std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut());
+                if r != 0 {
+                    break;
+                }
+                names.push(String::from_utf16_lossy(&buf[..n as usize]));
+                i += 1;
+            }
+            RegCloseKey(h);
+        }
+        for n in names {
+            del_tree(&format!(r"{path}\{n}"));
+        }
+        RegDeleteKeyW(HKEY_CURRENT_USER, wide(path).as_ptr());
     }
 }
 
