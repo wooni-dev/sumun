@@ -237,6 +237,8 @@ pub trait Sink: Send + 'static {
     fn status(&self, lost: u64, unowned: u64);
     /// 지금까지 버린 줄 수(늘어날 때만)
     fn dropped(&self, n: u64);
+    /// [NET-12] 목록 이름 줄 — 기본 구현은 아무것도 안 함(NetLink가 덮어씀)
+    fn proc_name(&self, _pid: u32, _name: String) {}
 }
 
 pub enum Outcome {
@@ -349,6 +351,7 @@ fn read_loop(h: &PipeHandle, run: &mut Run, stop: &AtomicBool) {
                 Step::Event(e) => run.sink.event(e),
                 Step::Status { lost, unowned } => run.sink.status(lost, unowned),
                 Step::StartFailed(_) => run.set(NetState::StartFailed),
+                Step::ProcName { pid, name } => run.sink.proc_name(pid, name),
                 Step::Drop => drops += 1,
                 Step::Mismatch => {
                     run.add_dropped(drops);
