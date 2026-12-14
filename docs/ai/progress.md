@@ -3642,6 +3642,16 @@
   - E898 [탐색]: E897 net9-probe의 `B.max_threads`(자리 안 찬 폭주의 스레드 최대 — 원천 시작·멈춤 몫, NET-9b)를 기록만.
   - E899: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-9-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,216 + 새 테스트 수(11). 판정: 그 안에 실패 0이면 일치.
 
+### [NET-9] 실측 기록
+- E894 일치·E895 일치: 테스트 커밋 dce642c 메시지.
+- **E896 불일치**(3회차에 실패 0 — 기준 "최대 2번"): 구현 커밋 72092e5 메시지. 1·2회차 예상 밖 실패(기존 `test/net/net3_pipe.rs` p10·새 회귀 r5)로 D-AF2 (나)를 "신원 모름도 고리 밖 기다림 1개 + 같은 열쇠 새 연결로 바꿔 기다림"으로 바꿈 — NET 보고서 결정 항목. 흔들림 아님(코드 원인).
+- E897(72092e5 디버그 수집기 — `target/debug/sumun-collector.exe` 2026-12-14 17:00:38 빌드, 그 뒤 `cargo build --bin sumun-collector`는 바꿀 것 없음):
+  - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net9-review/net9-probe.ps1 -Workers 12 -FloodSeconds 12` → `A.baseline_ident_first_byte_ms=1,1,1` / `B.unfilled_flood_connections=19047 busy231=124741 max_threads=131 max_handles=229` / `C.flood_secs=12 reader_lines_during=342 flood_connections=81079 busy231=419957` / `C.flood_ident_first_byte_ms`(1,027개) 최대 31 / `C.over_2500ms=0 over_5000ms=0 of 1027` / `C.max_threads=19 max_handles=133` / `collector_exited=True tempdir_left=False` [확인됨].
+  - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net-report-review/accept-flood.ps1 -Workers 12 -FloodSeconds 30 -Probes 6` → `baseline_ident_first_byte_ms=1,1,1` / `flood_ident_first_byte_ms=1,5,2,0,22,0` / `over_5000ms=0 of 6` / `flood_connections=10228` / `collector_exited=True` [확인됨].
+  - 판정: 첫 바이트 기준(over_2500·over_5000 0, accept-flood 최대 22 ≤ 2500)은 맞음. **붙은 클라이언트 줄 342 ÷ 12초 = 28.5 > 1.5 → E897 불일치**.
+- **결함(O26 ① 기록, 범위 안 — AF9 nudge 증폭)**: 원인 [추측: 코드 근거] — 측정의 식별 탐침 연결(1,027번, 읽기 클라이언트와 같은 계정)이 빠르게 열고 닫혀 떠난 줄 모르는 자리가 계정 상한 4를 채움 → 상한마다 기다림 스레드가 새로 시작하고, 시작할 때마다 `nudge_account`를 부름(100ms 간격 NUDGE_GAP은 한 기다림 스레드 안에서만 지켜짐). 스레드가 곧 자리를 얻고 끝나면 다음 상한에서 또 깨움 → 같은 계정 클라이언트가 초당 약 28줄의 심장 박동을 받음. 구현 전(고리 500ms)에는 초당 약 2줄. 신원 모름 폭주는 식별 클라이언트를 깨우지 않음(a6 통과)이라 다른 계정 피해는 아님. 고칠 것: 같은 열쇠의 nudge 간격을 기다림 스레드 수명과 상관없이 지킴. 재현 테스트 → 수정 순서로.
+- E898 [탐색]: `B.max_threads=131`(자리 안 찬 폭주 — 구현 전 검토자 134). NET-9b 몫으로 기록만.
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
