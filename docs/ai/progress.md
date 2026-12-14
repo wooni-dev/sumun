@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-14(마흔두 번째 세션): **[NET-13] 시작** — `feat/NET-13`(main bab8339), 자율 진행 ①. 한 줄 보고: 목표 = 줄이 생긴 뒤 온 같은 PID·같은 세대의 DNS 답으로 이름이 빈 줄만 채움(목적 나무 NET-13, NET 보고서 결정 6) / 범위 = `src/core/netconn.rs`(`Table`의 채울 줄 색인 `pending`·`fill`·`set_hold`·`fill_touches`, `open`·`dns_answer`·`process`·`proc_name`·줄 밀어내기에서 색인 관리), `src/core/net_link.rs`(`event`·`page`가 멈춤 깃발을 `set_hold`로), 새 테스트 `test/net/net13_fill.rs`·`test/net/net13_fill_regress.rs`·`test/net/net13-app.test.ts` / 하지 않을 것 = 화면 코드(`ui/net.js`는 줄을 통째로 다시 그림 — 바꿀 것 없음), 수집기, 경로 얻기, 이미 이름 있는 줄 바꾸기. 아래 "[NET-13] 계획".
 - 2026-12-14(마흔두 번째 세션): **[NET-12] 끝** — 사용자 "테스트 수정 허용"(2026-12-14) → 허용 커밋 f443407(v22 `listed`)·73a668c(net12-static `body()`), E887 불일치(1회차 예상 밖 테스트 결함, 2회차 56개 실패 0)·E888·E889 일치(전체 1,201개 실패 0, 2026-12-14T05:47:39.458Z). 문서 72e552c, main 기록 합침 05131a2, 병합 d12d993(`-X theirs` — 결과 트리를 `git merge-tree`로 미리 확인한 777826e가 브랜치 트리와 차이 0). `node scripts/check-method.mjs --id NET-12`(병합 직후) → ✅ 11개, ⚠ 허용됨 test-unchanged·test-edits(허용 기록 안 O88), ❌ 0, ➖ merge-record(이 커밋에서 ✅) [확인됨]. 다음: NET-13(DNS 이름 나중에 채우기 — net8-cases P23~P35). 사용자 확인 대기(그대로): HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토.
 - 2026-12-14(마흔한 번째 세션): **[NET-12] 구현 끝·허용 대기** — 계획 7101385, 테스트 207c1fb(E886 일치), 구현 689c716·f18cabb·f24b351·1f0586e·dfc6ae9·c8a0d18, 실측 01ccb96. E887 1회차: 새 Rust 13·실제 앱 1 통과, 실패는 v22(예상)·net12-static P36(테스트 도우미 결함). **사용자 확인 대기 맨 앞**: "테스트 수정 허용" — ① v22 칸 목록 `listed` ② net12-static `body()` 끝 찾기. 그 밖 대기: HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토.
 - 2026-12-14(마흔한 번째 세션): **[NET-12] 시작** — `feat/NET-12`(main b25c2fe), 자율 진행 ①. 한 줄 보고: 목표 = 수집기가 보내는 이름 줄(`{"proc_name":{…}}`)을 앱이 엄격하게 받아 연결 표·화면에 "먼저 돌던 프로그램"으로 보임 / 범위 = `src/core/net_client.rs`(`Msg::ProcName`·`Step::ProcName`·엄격 줄 꼴), `src/core/net_client_win.rs`(`Sink::proc_name` 기본 구현·읽기 고리), `src/core/netconn.rs`(`Table::proc_name`·`Proc`/`ConnRow`/`ProgSummary`의 `listed`·KP 1 같은 이름 승격·합계 열쇠 공간), `src/core/net_link.rs`(`Sink::proc_name`·이름 1024자 상한·`ConnView`/`ProgView`의 `listed`), `ui/net.js`(경로 칸 고정 문구·합계 열쇠 `l:`), `src/core/collector.rs`(디버그 재생이 이름 줄을 같은 꼴로 냄), 새 테스트 `test/net/net12_names.rs`·`test/net/net12-app.test.ts`·`test/net/net12-static.test.ts` / 하지 않을 것 = DNS 나중 채우기(NET-13), 경로 얻기(D-P2 (나)), 수집기 릴리스 동작. **사용자 확인 대기**: `test/net/net6_conns.rs` v22 칸 목록에 `"listed"`(테스트 수정 허용 — 보안 단언 넓힘). 아래 "[NET-12] 계획".
@@ -3560,6 +3561,41 @@
   - **E888 일치**: 구현 전 — 제품 소스 b25c2fe(`git checkout b25c2fe -- src ui`, net12_names.rs는 구현 전 API로 빌드 안 되어 잠시 밖으로) + 고친 net6_conns.rs에서 `npm test -- test/net/net6_conns.rs` → 9개 중 v22만 단언 실패 "칸 목록"(left 11칸 listed 없음)(last-run 2026-12-14T05:10:48.708Z) [확인됨]; 구현 뒤 — E887 2회차에서 v22 통과 [확인됨].
   - **E889 일치**(1회차, 73a668c 내용): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-12-1.log"` → 1,201개(1,184 + 새 17) 실패 0, Rust 488개 실패 0, 종료 0(last-run 2026-12-14T05:47:39.458Z, full) [확인됨]. 환경 실패 0.
   - hook 기록(의도한 보수적 동작 둘): ① 같은 명령에 `*>` 리다이렉트와 last-run 기록 읽기를 함께 넣자 "hook 상태 폴더는 Claude가 직접 쓸 수 없습니다"로 막힘 → 명령을 나눔 ② 파일 쓰기 스크립트의 글 안에 hook 상태 폴더 경로가 들어 있어도 같은 이유로 막힘 → 경로 글자를 뺌.
+
+### [NET-13] 계획
+- 근거: 목적 나무 NET-13(NET 보고서 결정 6 — 검토 F6: 연결이 DNS 답보다 먼저 생기면 이름이 끝까지 빈 칸). NET-12 다음. 자율 진행 ①.
+- 보안 사례(O10·O59): net8-cases P23~P35는 NET-8 계획에서 **이 노드에 배정**됨(검토자가 "줄 뒤에 온 답으로 채우기"를 직접 다룬 사례). 이 노드의 입력은 이미 받던 DNS-Client 3008 답 그대로이고, 바뀌는 것은 그 답을 **이미 있는 줄**에도 쓰는 것뿐 → 새 사례 받지 않음(**새 공격면 아님** 판단 — 새 입력 경로·새 권한·새 바깥 연결·새 확인 창 없음, NET 보고서 결정 항목 O92).
+  - P22(멈춤 중 DNS 답 — NET-12 배정)의 "DNS 답" 부분은 채우기가 생기는 이 노드에서 처음 뜻이 생김 → 이 노드에서 시험(t9). 재배정은 NET 보고서 결정 항목(O28).
+  - P27(수집기 판정 층 — 새 세대 시작 뒤 도착한 옛 답)·P35(다른 계정 앱의 줄 채우기)는 수집기 쪽 회귀. 기존 시험이 덮음: `test/net/net3b_route.rs` r4_pid_reuse_order_and_late_events ⓓ(시작보다 앞 시각의 늦은 DNS는 새 주인에게 안 감), r1_owner_by_event_kind(가짜 DNS는 쓴 프로그램 계정으로), h1_account_lines_go_to_that_account_and_system_to_identified(계정 줄은 그 계정에만). 새 시험 없음 — 결정 항목에 적음.
+- 결정(자율 승인 — 사용자 사후 검토, NET 보고서 결정 항목):
+  - D-P9 (가): 끝(KP 2) 뒤 온 그 PID의 답은 기존 줄에 채우지 않음. D-P10 (가): 이미 이름이 있는 줄은 바꾸지 않음(빈 칸만). D-P8 (가): 멈춤 중에는 채우지 않고, 재개 뒤 반영.
+  - D-Q1(Claude가 정함 — P23·P24·P25·P29): 표에 **채울 줄 색인** `(PID, 주소) → 이름 빈 줄 id 목록`을 둔다. 이름 없이 만든 줄만 넣고, 답이 오면 그 열쇠의 줄만 채운 뒤 열쇠를 지운다(한 답이 건드리는 줄 = 그 열쇠의 줄 — 표 전체 훑기 0). **그 PID의 세대가 바뀌면**(KP 1 새 세대, KP 2, 목록 이름 새 세대) 그 PID의 색인을 지운다 — 옛 세대(세대 0 포함) 줄은 그 뒤 답으로 채워지지 않는다. 목록 이름 PID에 같은 이름 KP 1(경로만 채움 — NET-12 P5)은 세대가 그대로라 지우지 않는다.
+  - D-Q2(Claude가 정함 — P31): 줄 상한으로 지운 줄은 색인에서도 뺀다(되살리기 0, 색인 크기 ≤ 줄 수).
+  - D-Q3(Claude가 정함 — P22·D-P8): `Table::set_hold(bool)` — 멈춤 동안 답은 DNS 기억에만 두고 줄은 그대로. 멈춤이 풀리는 순간 색인의 열쇠마다 DNS 기억에 이름이 있으면 채운다(한 번, 색인 크기만큼). NetLink는 `event`·`page` 때 멈춤 깃발을 `set_hold`로 넘긴다.
+  - D-Q4(Claude가 정함 — P32): 채우면 그 줄의 `name`과 `rev`만 바뀐다(새 rev). 프로그램 합계와 그 rev는 그대로.
+  - 결정적 대리 지표(P29, O43): `Table::fill_touches()` — 채우기가 건드린 줄 수 누계.
+- 새 테스트(red 대상) `test/net/net13_fill.rs`(Table·NetLink 직접):
+  - t1 P23: 줄(pid P, 주소 X) 뒤 Q의 답 X → P 줄 이름 없음·rev 그대로. 긍정 전제: P의 답 X → 이름 채움·rev 커짐·`changed_since(옛 rev)`에 그 줄.
+  - t2 P24: a.exe 줄 X → KP 2 → KP 1 b.exe → b 줄 X → b의 답 X → a 줄 이름 없음·rev 그대로, b 줄 이름 있음. 변형: 목록 이름 세대 줄 → KP 2 → KP 1 → 답(같은 기대).
+  - t3 P25: 시작 기록 없는 P 줄(세대 0) → KP 2 → (KP 1 놓침) 답 X → 옛 줄 이름 없음. 긍정 전제: KP 2 없이 답이면 채움(다른 PID로).
+  - t4 P26: KP 2 뒤 같은 P의 답 → 기존 줄 채움 0.
+  - t5 P28: 채운 줄에 다른 이름 답 1,000번 → 이름 그대로·rev 그대로. 같은 이름 다시 → rev 그대로.
+  - t6 P29: 같은 PID 줄 10,000개(주소 64개에 나눔) 뒤 답 10,000번 → `fill_touches()` ≤ 10,000(줄 수), 긍정 전제 ≥ 1.
+  - t7 P31: 줄 상한(작은 Limits)으로 id 1을 지운 뒤 id 1의 (pid, 주소) 답 → 줄 수·지운 줄 수 그대로, id 1 없음. 긍정 전제: 남은 같은 열쇠 줄은 채워짐.
+  - t8 P32: 채운 줄의 id·started·sent·recv·prog·path·pid 그대로, rev만 커짐. 합계(`programs_between`)와 그 rev 그대로. 끝까지 이어 받으면(`changed_since`) 채운 줄 옴.
+  - t9 P22: NetLink 멈춤 중 답 → 줄 peer·rev 그대로, 재개 뒤 `page` → 채움(긍정 전제).
+  - t10 P33: 채운 이름 글자 — `Example.COM.` → `example.com`, 300자 → 잘림 `…`, `a‮b.example` 그대로(화면 규칙은 앱 시험).
+- 회귀(구현 전에도 통과, red 대상 밖 — O9) `test/net/net13_fill_regress.rs`:
+  - r1 P26 뒤: KP 2 → KP 1 새 세대 → 새 줄에 옛 답 이름 0. r2 P30: DNS 기억 4,096을 넘긴 뒤 새로 생긴 피해 줄은 이름 없음(지금처럼). r3 P34: 루프백 답(127.0.0.1·::1·::ffff:127.0.0.1) 뒤 줄 수·rev 그대로.
+  - P30 앞 절반(이미 있는 줄에 채운 이름이 밀어내기 뒤에도 남음)은 채우기가 있어야 하므로 net13_fill.rs t6과 함께 — t11로 둠: 피해 줄에 답 → 채움 → 다른 주소 답 5,000개 → 피해 줄 이름 그대로.
+- 실제 앱(O31) `test/net/net13-app.test.ts`(디버그 앱 + 기록 재생): 연결 먼저 → 같은 PID 답 → 화면 줄 peer가 `이름:포트`로 바뀜. 다른 PID 답 줄은 그대로. 답 이름 `<img src=x onerror=alert(1)>.example`은 글자 그대로·`[data-conn]` 안 img·script 0, `a‮b.example`은 ⟨U+202E⟩.
+- 기존 테스트: 바꾸지 않음(줄 뒤 답을 "안 붙음"으로 단언한 기존 시험 없음 — Grep `3008`·`fn dns` 9개 파일 확인: 답이 줄보다 먼저이거나 다른 PID).
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — HKCU 시험 키 6개 지우기(사용자 확인), INFRA-26·O97·O98·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토.
+- 예상:
+  - E890: red — `npm run test:red -- test/net/net13_fill.rs test/net/net13-app.test.ts` → 오류 0, Rust t1~t11·node 실제 앱 모두 단언 실패(stub: `set_hold`·`fill_touches`는 빈 함수 — `fill_touches` 0이라 t6 긍정 전제에서 실패). 판정: 오류 0이고 모두 단언 실패면 일치(stub에서 통과하는 단언만 있는 시험은 O15로 회귀 파일에 옮기고 적음).
+  - E891: 회귀 — 테스트 커밋 때 `npm test -- test/net/net13_fill_regress.rs` → 실패 0. 판정: 실패 0이면 일치.
+  - E892: 구현 뒤 `npm test -- test/net/net13_fill.rs test/net/net13_fill_regress.rs test/net/net13-app.test.ts test/net/net12_names.rs test/net/net2_table.rs test/net/net6_conns.rs test/net/net4b_link.rs test/net/net6-app.test.ts` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
+  - E893: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-13-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,201 + 새 테스트 수. 판정: 그 안에 실패 0이면 일치.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
