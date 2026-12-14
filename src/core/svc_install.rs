@@ -150,6 +150,15 @@ pub fn expected(dir: &str) -> Result<Config, Fail> {
     })
 }
 
+/// [NET-11] 다시 설정(업데이트)의 그룹 칸(net11-cases D-G1 (다)): 지금 그룹이 비었으면 None(NULL — 안 바꿈, 새 설치처럼 값을 만들지 않음),
+/// 비지 않았거나 못 읽었으면 `""`(그룹 없음으로 되돌림 — G1). 읽기와 바꾸기 사이에 남은 그룹은 `matches` "그룹"이 잡음(G7)
+pub fn reconfigure_group(current: Option<&str>) -> Option<&'static str> {
+    match current {
+        Some("") => None,
+        _ => Some(""),
+    }
+}
+
 fn sorted_lower(v: &[String]) -> Vec<String> {
     let mut v: Vec<String> = v.iter().map(|s| s.to_lowercase()).collect();
     v.sort();
