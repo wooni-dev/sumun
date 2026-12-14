@@ -154,6 +154,12 @@ pub struct Table {
     lost: u64,
     // [NET-7] 지금 반영하는 이벤트의 시각(push_at)
     now: u64,
+    // [NET-13] 채울 줄 색인(D-Q1): (PID, 주소) → 이름 없이 만든 그 PID 지금 세대의 줄 id. 세대가 바뀌면 그 PID 몫을 지운다
+    pending: HashMap<(u32, IpAddr), Vec<u64>>,
+    // [NET-13] 멈춤 중(D-Q3 — 답은 DNS 기억에만, 풀릴 때 채움)
+    hold: bool,
+    // [NET-13] 채우기가 건드린 줄 수 누계(P29 대리 지표)
+    fill_touches: u64,
 }
 
 impl Table {
@@ -176,6 +182,9 @@ impl Table {
             evicted: 0,
             lost: 0,
             now: 0,
+            pending: HashMap::new(),
+            hold: false,
+            fill_touches: 0,
         }
     }
 
@@ -236,6 +245,48 @@ impl Table {
 
     pub fn dropped(&self) -> u64 {
         self.dropped
+    }
+
+    /// [NET-13] 기록 멈춤(D-P8 (가)·D-Q3): 멈춘 동안 DNS 답은 기억에만 두고 줄은 바꾸지 않는다.
+    /// 멈춤이 풀리는 순간 색인의 열쇠마다 DNS 기억에 이름이 있으면 채운다(한 번, 색인 크기만큼)
+    pub fn set_hold(&mut self, hold: bool) {
+        let was = self.hold;
+        self.hold = hold;
+        if was && !hold {
+            let keys: Vec<(u32, IpAddr)> = self.pending.keys().copied().collect();
+            for k in keys {
+                if let Some((n, _)) = self.dns.get(&k).cloned() {
+                    self.fill(k, &n);
+                }
+            }
+        }
+    }
+
+    /// [NET-13] 채우기가 건드린 줄 수 누계(P29 — 한 답이 건드리는 줄 = 그 열쇠의 줄)
+    pub fn fill_touches(&self) -> u64 {
+        self.fill_touches
+    }
+
+    // [NET-13] (PID, 주소)의 이름 빈 줄만 채운다(D-P10 (가)). 채운 줄은 name·rev만 바뀐다(D-Q4). 열쇠는 지운다
+    fn fill(&mut self, key: (u32, IpAddr), name: &str) {
+        if self.hold {
+            return;
+        }
+        let Some(ids) = self.pending.remove(&key) else { return };
+        for id in ids {
+            let Some((_, row)) = self.rows.get_mut(&id) else { continue };
+            self.fill_touches = self.fill_touches.saturating_add(1);
+            if row.name.is_none() {
+                row.name = Some(name.to_string());
+                row.rev = self.next_rev;
+                self.next_rev += 1;
+            }
+        }
+    }
+
+    // [NET-13] 그 PID의 세대가 바뀜 — 옛 세대 줄은 그 뒤 답으로 채우지 않는다(D-P9 (가), P24·P25)
+    fn forget_pending(&mut self, pid: u32) {
+        self.pending.retain(|(p, _), _| *p != pid);
     }
 
     /// 줄 수(복제하지 않음 — NET-4b B12)
@@ -342,13 +393,24 @@ impl Table {
         self.next_id += 1;
         let rev = self.next_rev;
         self.next_rev += 1;
+        if name.is_none() {
+            self.pending.entry((key.pid, key.addr)).or_default().push(id);
+        }
         let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev, started: self.now, listed };
         self.by_key.insert(key.clone(), id);
         self.rows.insert(id, (key, row));
         while self.rows.len() > self.limits.max_conns.max(1) {
-            if let Some((_, (k, _))) = self.rows.pop_first() {
+            if let Some((old, (k, _))) = self.rows.pop_first() {
                 self.by_key.remove(&k);
                 self.evicted = self.evicted.saturating_add(1);
+                // [NET-13] 지운 줄은 색인에서도 뺀다(D-Q2 — 되살리기 0, P31)
+                let pk = (k.pid, k.addr);
+                if let Some(v) = self.pending.get_mut(&pk) {
+                    v.retain(|x| *x != old);
+                    if v.is_empty() {
+                        self.pending.remove(&pk);
+                    }
+                }
             }
         }
         // 프로그램 합계: 없으면 만들고, 상한을 넘으면 가장 오래 안 쓴 것부터 지운다
@@ -390,6 +452,8 @@ impl Table {
             self.dns_seq += 1;
             self.dns.insert(key, (name.clone(), self.dns_seq));
             self.dns_order.push_back((key, self.dns_seq));
+            // [NET-13] 줄이 먼저 생긴 경우: 같은 PID 지금 세대의 이름 빈 줄을 채움(D-Q1)
+            self.fill(key, &name);
             while self.dns.len() > self.limits.max_dns.max(1) {
                 let Some((k, s)) = self.dns_order.pop_front() else { break };
                 if self.dns.get(&k).map(|(_, cur)| *cur == s).unwrap_or(false) {
@@ -421,6 +485,7 @@ impl Table {
             self.procs.remove(&pid);
             self.dns.retain(|(p, _), _| *p != pid);
         }
+        self.forget_pending(pid);
         self.add_proc(pid, name.to_string(), String::new(), true);
     }
 
@@ -458,6 +523,7 @@ impl Table {
         }
         self.procs.remove(&pid);
         self.dns.retain(|(p, _), _| *p != pid);
+        self.forget_pending(pid);
         if ev.id == 2 {
             return true;
         }
