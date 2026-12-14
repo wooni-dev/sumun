@@ -8,12 +8,16 @@
 //! - 연결을 받으면 **다음 인스턴스를 먼저 만든 뒤** 넘긴다: 이름이 풀리는 순간이 없다(M2).
 //! - [NET-3b] 앱 신원(docs/ai/net3b-cases.md B1·B24, D-B9): 연결 토큰을 흉내 내어(식별 수준이면 충분) 토큰 사용자 SID를 읽고 바로 되돌린다.
 //!   SQOS 없이 연 클라이언트(1368)·익명(1347)은 신원 모름 — 계정 줄을 받지 않는다. 앱 PID·세션 번호로 찾지 않는다(M6·B2).
+//! - [NET-9] 받아들이기 고리는 자리를 기다리며 잠들지 않는다(docs/ai/net9-cases.md AF1~AF4·AF8·AF9): 상한이면 기다림 스레드
+//!   (신원 있음은 계정마다 1·모두 `WAITERS` — D-W1, 신원 모름은 풀 전체에 1 — D-AF2 바꿈)가 같은 열쇠의 클라이언트만 깨워(D-AF4 (나)) 최대 500ms 기다리고,
+//!   기다림 자리가 없으면 바로 판 줄 없이 끊는다.
 use crate::core::collector::{Client, Hub};
 use std::ffi::c_void;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, LocalFree, ERROR_IO_PENDING, ERROR_PIPE_CONNECTED, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::Security::Authorization::{ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
 use windows_sys::Win32::Security::{GetTokenInformation, RevertToSelf, TokenUser, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER};
@@ -42,10 +46,23 @@ pub enum ServerState {
     Stopped,
 }
 
+/// [NET-9] 신원 있는 연결이 상한일 때 떠난 자리를 기다리는 스레드: 계정마다 1개, 모두 이만큼(D-W1 — net9-cases AF4·AF8). 신원 모름은 따로 1개
+const WAITERS: usize = 4;
+
+/// 기다림 스레드가 같은 열쇠의 다음 nudge까지 두는 간격(같은 열쇠 연결이 몰려도 깨우기는 이 간격에 한 번 — AF9)
+const NUDGE_GAP: Duration = Duration::from_millis(100);
+
+struct Waiting {
+    /// 기다림 스레드가 도는 열쇠(계정 SID, 신원 모름은 None) → 그 사이 들어와 바꿔 기다릴 가장 최근 연결
+    accounts: HashMap<Option<String>, Option<Pipe>>,
+    stats: AcceptStats,
+}
+
 struct Shared {
     stop: AtomicBool,
     state: Mutex<ServerState>,
     writers: Mutex<Vec<JoinHandle<()>>>,
+    waiting: Mutex<Waiting>,
 }
 
 pub struct Server {
@@ -54,9 +71,29 @@ pub struct Server {
     accept: Option<JoinHandle<()>>,
 }
 
+/// [NET-9] 받아들이기 숫자(시험·진단 — 결정적 지표, net9-cases D-AF5)
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AcceptStats {
+    /// 받아들이기 고리가 자리를 기다리며 잠든 횟수(NET-9부터 고리는 잠들지 않아 늘 0 — 다시 잠들게 바꾸면 여기서 센다)
+    pub loop_sleeps: u64,
+    /// 상한·닫힘으로 판 줄 없이 끊은 연결 수(기다림 스레드가 끝내 끊은 것 포함)
+    pub closed_full: u64,
+    /// 시작한 기다림 스레드 수
+    pub waiters_started: u64,
+    /// 지금 도는 기다림 스레드 수
+    pub waiters_now: usize,
+    /// 기다림 스레드가 동시에 돈 최대 수
+    pub waiters_max: usize,
+}
+
 impl Server {
     pub fn state(&self) -> ServerState {
         *self.shared.state.lock().unwrap()
+    }
+
+    pub fn stats(&self) -> AcceptStats {
+        let w = self.shared.waiting.lock().unwrap();
+        AcceptStats { waiters_now: w.accounts.len(), ..w.stats }
     }
 
     /// 멈춤: 모든 클라이언트를 닫고 인스턴스를 모두 닫는다(돌아오면 이름이 없다)
@@ -327,32 +364,120 @@ pub fn serve_sddl(name: &str, hub: Hub, retry: Duration, sddl: &str) -> Result<S
         stop: AtomicBool::new(false),
         state: Mutex::new(if !first.is_empty() { ServerState::Serving } else { ServerState::Waiting }),
         writers: Mutex::new(Vec::new()),
+        waiting: Mutex::new(Waiting { accounts: HashMap::new(), stats: AcceptStats::default() }),
     });
     let (sh, hb) = (shared.clone(), hub.clone());
     let accept = std::thread::spawn(move || accept_loop(wname, sd, first, sh, hb, retry));
     Ok(Server { shared, hub, accept: Some(accept) })
 }
 
-// 상한이면 붙은 클라이언트를 한 번 깨워(nudge) 떠난 자리가 비기를 잠깐(최대 500ms) 기다린다
-fn attach_soon(hub: &Hub, who: Option<&str>) -> Option<Client> {
-    let attach = || match who {
+fn keep_thread(sh: &Shared, t: JoinHandle<()>) {
+    let mut ws = sh.writers.lock().unwrap();
+    ws.retain(|w| !w.is_finished());
+    ws.push(t);
+}
+
+// 판 줄 없이 끊음(상한·닫힘) — 센 뒤에 끊는다(클라이언트가 끊김을 보면 이미 셈)
+fn refuse(sh: &Shared, pipe: Pipe) {
+    sh.waiting.lock().unwrap().stats.closed_full += 1;
+    close(pipe);
+}
+
+enum Claim {
+    /// 새 기다림 스레드를 시작한다
+    Start(Pipe),
+    /// 그 열쇠의 기다림 스레드에 맡겼다(그 스레드가 이 연결로 바꿔 기다림) — 밀려난 앞 맡김이 있으면 끊을 것
+    Deposited(Option<Pipe>),
+    /// 기다림 자리가 없다 — 끊을 것
+    Full(Pipe),
+}
+
+// [NET-9] 기다림 자리를 잡는다(열쇠: 계정 SID, 신원 모름은 None). 그 열쇠의 기다림 스레드가 이미 있으면 이 연결을 맡긴다(가장 최근 것만 —
+// 앞 맡김은 밀려나 끊김). 신원 있음 기다림이 모두 WAITERS개면 못 잡음. 신원 모름 기다림은 풀 전체에 하나(WAITERS와 따로)
+fn claim_waiter(sh: &Shared, who: &Option<String>, pipe: Pipe) -> Claim {
+    let mut w = sh.waiting.lock().unwrap();
+    if let Some(slot) = w.accounts.get_mut(who) {
+        return Claim::Deposited(slot.replace(pipe));
+    }
+    if who.is_some() && w.accounts.keys().filter(|k| k.is_some()).count() >= WAITERS {
+        return Claim::Full(pipe);
+    }
+    w.accounts.insert(who.clone(), None);
+    w.stats.waiters_started += 1;
+    w.stats.waiters_max = w.stats.waiters_max.max(w.accounts.len());
+    Claim::Start(pipe)
+}
+
+// [NET-9] 받아들이기 고리 밖에서: 같은 열쇠의 클라이언트만 깨워(떠났으면 쓰기 오류로 자리가 빔 — NUDGE_GAP에 한 번) 연결마다 최대 500ms 자리를 기다린다.
+// 그 사이 같은 열쇠의 새 연결이 맡겨지면 기다리던 연결은 끊고 새 연결로 처음부터 기다린다(폭주 끝의 정상 연결이 밀려 끊기지 않게).
+// 붙으면 이 스레드가 그대로 쓰기 스레드가 된다. 멈춤·닫힘이면 바로 끝
+fn wait_slot(sh: Arc<Shared>, hub: Hub, pipe: Pipe, who: Option<String>) {
+    let attach = || match &who {
         Some(sid) => hub.attach_account(sid),
         None => hub.attach_unknown(),
     };
-    if let Some(c) = attach() {
-        return Some(c);
-    }
-    if hub.is_shut() {
-        return None;
-    }
-    hub.nudge();
-    for _ in 0..25 {
+    let nudge = || match &who {
+        Some(sid) => hub.nudge_account(sid),
+        None => hub.nudge_unknown(),
+    };
+    let mut pipe = pipe;
+    nudge();
+    let mut nudged = Instant::now();
+    let mut tries = 0;
+    let mut got = None;
+    while tries < 25 {
+        if sh.stop.load(Ordering::SeqCst) || hub.is_shut() {
+            break;
+        }
         std::thread::sleep(Duration::from_millis(20));
+        tries += 1;
+        let newer = sh.waiting.lock().unwrap().accounts.get_mut(&who).and_then(Option::take);
+        if let Some(p) = newer {
+            refuse(&sh, std::mem::replace(&mut pipe, p));
+            tries = 0;
+            if nudged.elapsed() >= NUDGE_GAP {
+                nudge();
+                nudged = Instant::now();
+            }
+        }
         if let Some(c) = attach() {
-            return Some(c);
+            got = Some(c);
+            break;
         }
     }
-    None
+    let left = sh.waiting.lock().unwrap().accounts.remove(&who).flatten();
+    if let Some(p) = left {
+        refuse(&sh, p);
+    }
+    match got {
+        Some(client) => writer(pipe, client),
+        None => refuse(&sh, pipe),
+    }
+}
+
+// 연결 하나를 넘긴다. 받아들이기 고리는 여기서 잠들지 않는다(D-AF2·D-W1): 자리가 없으면 기다림 스레드에 넘기거나
+// (계정마다 1·모두 WAITERS, 신원 모름은 풀 전체에 1) 바로 판 줄 없이 끊는다
+fn hand_off(sh: &Arc<Shared>, hub: &Hub, pipe: Pipe) {
+    let who = client_sid(&pipe);
+    let now = match &who {
+        Some(sid) => hub.attach_account(sid),
+        None => hub.attach_unknown(),
+    };
+    if let Some(client) = now {
+        keep_thread(sh, std::thread::spawn(move || writer(pipe, client)));
+        return;
+    }
+    if hub.is_shut() {
+        return refuse(sh, pipe);
+    }
+    match claim_waiter(sh, &who, pipe) {
+        Claim::Start(pipe) => {
+            let (s, h) = (sh.clone(), hub.clone());
+            keep_thread(sh, std::thread::spawn(move || wait_slot(s, h, pipe, who)));
+        }
+        Claim::Deposited(Some(old)) | Claim::Full(old) => refuse(sh, old),
+        Claim::Deposited(None) => {}
+    }
 }
 
 fn accept_loop(name: Vec<u16>, sd: Sd, mut first: Vec<Pipe>, sh: Arc<Shared>, hub: Hub, retry: Duration) {
@@ -404,16 +529,11 @@ fn accept_loop(name: Vec<u16>, sd: Sd, mut first: Vec<Pipe>, sh: Arc<Shared>, hu
         let l = ls.swap_remove(i);
         let ok = l.done == Some(true);
         let pipe = l.into_pipe();
-        let client = if ok { attach_soon(&hub, client_sid(&pipe).as_deref()) } else { None };
-        match client {
-            Some(client) => {
-                let t = std::thread::spawn(move || writer(pipe, client));
-                let mut ws = sh.writers.lock().unwrap();
-                ws.retain(|w| !w.is_finished());
-                ws.push(t);
-            }
-            // 연결 오류이거나 상한(N10)·닫힘 — 판 줄 없이 끊음
-            None => close(pipe),
+        if ok {
+            hand_off(&sh, &hub, pipe);
+        } else {
+            // 연결 오류 — 판 줄 없이 끊음
+            close(pipe);
         }
     }
 }
