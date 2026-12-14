@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-14(마흔세 번째 세션): **[NET-10] 시작** — `feat/NET-10`(main f6d53d2), 자율 진행 ①, 사용자 "이어서". 한 줄 보고: 목표 = Entra(회사·학교 Microsoft) 계정 SID `S-1-12-1-…`도 사람 계정으로 판정해 그 계정의 줄이 보이게(목적 나무 NET-10, NET 보고서 결정 5) / 범위 = `src/core/owner.rs`(`person_sid` 새 꼴, 새 `domain_sid_ok`·`session_sid`, `Tracker` 세션 경로의 같은 Entra SID 두 세션 → 모름), `src/core/owner_win.rs`(`session_table`이 `session_sid` 부름), 새 사례 `docs/ai/net10-cases.md`, 실측 `scripts/probe/net10-review/sid-forms.ps1`, 새 테스트 `test/net/net10_entra.rs`·`test/net/net10_entra_regress.rs`, 문서(`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/for-me/NET-10.md`) / 하지 않을 것 = '@' 이름 조회(D-E3), `S-1-5-21`의 같은 SID 두 세션 규칙, `owner_of_sid`·앱 쪽 변경, Entra PC 실측(세션 밖). 아래 "[NET-10] 계획".
 - 2026-12-14(마흔세 번째 세션): **[NET-9] 끝** — 병합 fe95233(충돌 0). `node scripts/check-method.mjs --id NET-9`(병합 직후) → ✅ 10개, ➖ merge-record(기록 대기), **❌ 2**: ① predictions-measured "실측 기록 없음 → E894~E899" — 실측 기록을 `### [NET-9] 실측 기록` 제목으로 써서 계획 절 밖으로 빠짐(이 기록 커밋에서 `- 실측 기록` 줄로 바꿈) ② test-edits "f71cc55: test/net/net9_nudge_rate.rs" — O26 ② 재현 테스트 커밋 제목에 `테스트:` 글자가 없어(`재현 테스트(O26 결함):`) "구현 커밋의 테스트 추가"로 셈. 내용은 test/만 더한 새 파일(기존 테스트 수정 0). 병합된 이력이라 고치지 않음 → 방식 관찰 O103(`docs/method-feedback.md`), NET 보고서 사후 검토 결정 항목. 다음: NET-10(Entra 계정 SID — 결정 5, 보안 사례 받음).
 - 2026-12-14(마흔세 번째 세션): **[NET-9] 구현·문서 끝** — 계획 bcecf31, 실측 b7cae95, 테스트 dce642c(E894·E895 일치), 구현 72092e5(E896 불일치 — 3회차 통과, D-AF2를 "신원 모름도 고리 밖 기다림 1개 + 새 연결로 바꿔 기다림"으로), O26 결함(E897 불일치 — 같은 계정 깨우기 초당 28줄) 69747de·f71cc55·0c720b3, E899 일치(2회차 1,228개 실패 0, 2026-12-14T09:16:57.013Z). 기존 테스트 수정 0. NET-9b ⬜ 더함. 사용자 확인 대기(그대로): HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토(NET-9 결정 항목 — D-AF2 바꿈, D-W1, NUDGE_GAP 250ms, NET-9b 재배정, AF5·AF6 받아들이는 위험, 두 번째 계정 실측 NET-5k 검토).
 - 2026-12-14(마흔세 번째 세션): **[NET-9] 시작** — `feat/NET-9`(main dd1214a), 자율 진행 ①, 사용자 "이어서". 한 줄 보고: 목표 = 신원 모름 연결 폭주가 받아들이기 고리를 잠재워 정상 앱 판 줄이 늦어지지 않게(목적 나무 NET-9, NET 보고서 결정 3) / 범위 = `src/core/pipe_server.rs`(`accept_loop`·`attach_soon` — 신원 모름은 기다림 없이 끊음, 신원 있음은 기다림 스레드로(계정마다 1·모두 4), 새 `Server::stats`·`AcceptStats`), `src/core/collector.rs`(새 `Hub::nudge_account`), 새 사례 `docs/ai/net9-cases.md`, 실측 `scripts/probe/net9-review/net9-probe.ps1`, 새 테스트 `test/net/net9_accept.rs`·`test/net/net9_accept_regress.rs` / 하지 않을 것 = 원천 시작 규칙·앱 231 다시 시도·CPU(NET-9b로), 앱 쪽 기준, 상한 숫자, 인스턴스 수. 아래 "[NET-9] 계획".
@@ -3659,6 +3660,36 @@
   - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net-report-review/accept-flood.ps1 -Workers 12 -FloodSeconds 30 -Probes 6` → `flood_ident_first_byte_ms=3,0,1,1,22,0` / `over_5000ms=0 of 6` / `flood_connections=10171` [확인됨].
 - **E899 일치**(2회차, 0c720b3 내용): 1회차 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-9-1.log"` → 단언 실패 1(`test/wid/wid1-app-regression.test.ts` WD4 "page 대상 수 그대로" 2 vs 1 — 수집기 파이프와 무관한 위젯 창 시험, 흔들림 대장 첫 줄), Rust 514개 실패 0, 종료 1. 원인 기록: 흔들림 대장(원인 [추측] 병렬 부하에서 CDP 대상 정리 늦음). 단독 `npm test -- test/wid/wid1-app-regression.test.ts` → 2개 실패 0. 2회차 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-9-2.log"` → 1,228개(1,216 + 새 12 — 계획 11 + O26 재현 1) 실패 0, Rust 514개 실패 0, 종료 0(last-run 2026-12-14T09:16:57.013Z, full) [확인됨]. 환경 실패 0.
 - hook 기록: ① 셸(sed)로 test/ 파일 고치기 막힘 — 의도한 보수적 동작 ② `ls`·`grep`으로 `.claude/state/` 아래 junit을 보려다 "hook 상태 폴더는 Claude가 직접 쓸 수 없습니다"로 막힘(읽기 명령인데) — 의도한 보수적 동작으로 봄(Grep 도구로 읽음).
+
+### [NET-10] 계획
+- 근거: 목적 나무 NET-10(NET 보고서 결정 5 — 검토 F5: Entra(회사·학교 Microsoft) 계정으로 로그온하면 세션 사용자 SID가 `S-1-12-1-…`라 모든 줄이 "계정 모름"). NET-9 다음. 자율 진행 ①.
+- 보안 사례(O10·O59): 사람 계정 판정(누구의 줄을 누구에게 보낼지)을 바꾸므로 **새로 받음** — 별도 컨텍스트 검토 에이전트, `docs/ai/net10-cases.md` E1~E12·D-E1~D-E6(2026-12-14). 사례 번호는 예상 번호(E900~)와 구별해 "net10 E1"로 적는다. 새 공격면(새 입력 경로·권한·바깥 출력·바깥 연결·확인 창) 없음 — 같은 이름 조회 길의 판정 글자만 넓힘 → NET 보고서 결정 항목에도 올림(O92). 검토자 실험 스크립트 `scripts/probe/net10-review/sid-forms.ps1`은 다음 `[NET-10] 실측` 커밋으로 남긴다(O55).
+- 결정(자율 승인 — 사용자 사후 검토, NET 보고서 결정 항목): 검토 추천 그대로.
+  - D-E1 (가)+(다): `person_sid`가 종류 1이고 `S-1-12-1-` + 10진 u32 조각 정확히 넷이면 받음. 그리고 세션 표를 만들 때 조회 도메인과 결과 꼴을 묶음 — 새 순수 함수 `domain_sid_ok(domain, sid)`: 도메인이 `AzureAD`(ASCII 대소문자 무시, 앞뒤 글자 더함 없음)이면 SID가 `S-1-12-`로 시작할 때만, 아니면 SID가 `S-1-12-`로 시작하지 않을 때만 참(꼴·종류는 그 뒤 `person_sid`가 봄). 새 순수 함수 `session_sid(domain, user, lookup)`가 `account_query` → `lookup` → `domain_sid_ok` 차례로 묶고, `owner_win::session_table`은 이것을 부름(가짜 조회로 시험 가능하게).
+  - D-E2 (나): 새 꼴만 정규형(앞 0 거부 — `0` 하나는 받음, 최대 10자리, u32 안). 기존 `S-1-5-21` 판정 글자는 그대로.
+  - D-E3 (가): '@' 거부 그대로(`account_query` 변경 없음). Entra PC 실측 뒤 다시 결정.
+  - D-E4 (가): 같은 세션 표에서 **서로 다른 세션 번호** 둘 이상이 같은 `S-1-12-1-…` SID로 풀리면 그 SID의 세션 판정은 모두 모름(Tracker 세션 경로). `S-1-5-21`은 지금처럼(범위 밖 — 보고서 결정 항목에 기록).
+  - D-E5 (가): `owner_of_sid` 바꾸지 않음, 시험으로 고정.
+  - D-E6 (가): Entra PC 실측(net10 E7, E4 겹침 규칙, E5 `WTSUserName` 꼴, LOCAL SERVICE의 `AzureAD\이름` 조회)은 세션 밖 조건(Entra 가입 PC·회사·학교 계정)으로 기록. 실제 클라이언트 실측(O31)은 이 PC에서 Entra 경로를 볼 수 없음 → NET 보고서 결정 항목(O52). 이 PC 자기 계정(`S-1-5-21`) 실제 판정은 기존 `test/net/net3h_owner_win.rs`로 E902에서 다시 봄.
+- 새 테스트(red 대상) `test/net/net10_entra.rs`:
+  - n1 net10 E1·E2·E3·E12: `person_sid` — 받는 꼴(Some, 돌려준 글자 = 입력 바이트 그대로) `S-1-12-1-1-2-3-4`·`-0-0-0-0`·`-4294967295`×4·`-500-1-2-3`·`-1-2-3-500`(긍정 전제 먼저), 거부 꼴(E1 종류 0·2~11·u32::MAX, E2 목록, E3 목록).
+  - n2 net10 E10: `domain_sid_ok` — 참: (`AzureAD`·`azuread`·`AZUREAD`, Entra SID), (`wooni`·`CORP`, `S-1-5-21-…`). 거짓: (`CORP`·`wooni`·`Window Manager`·빈 글자·`AzureAD `·`AzureAD.`·`xAzureAD`, Entra SID), (`AzureAD`, `S-1-5-21-…`·`S-1-5-90-0-1`·`S-1-5-18`).
+  - n3 net10 E5·E6·E10: `session_sid` + 가짜 조회(부른 글자 기록) — {AzureAD, john} → Entra SID(종류 1)면 Some(긍정 전제), 조회 None이면 None, {CORP, x} → Entra SID면 None, {AzureAD, x} → `S-1-5-90-0-1`(종류 1)이면 None, {wooni, wooni} → `S-1-5-21-…`(종류 1)이면 Some(긍정 전제), 조회기에 간 글자는 `도메인\이름` 그대로, {AzureAD, john@contoso.com}·{"", john@contoso.com}·{CORP, ""} → None이고 조회기 부른 횟수 0.
+  - n4 net10 E4: Tracker — 세션 1만 Entra X → 세션 1 프로세스 줄 X(긍정 전제). 새 Tracker에서 세션 1·2 모두 X → 세션 1·2 프로세스 줄 모두 판정 없음(X 0), `unknown()` 늘어남. 시스템(세션 0 서비스) 줄은 그대로(긍정 전제는 첫 판).
+  - n5 net10 E9·E11: Tracker — 세션 1 Entra X, 세션 2 로컬 Y → 세션 1 줄은 X만, 세션 2 줄은 Y만(서로 0), 그리고 `owner_of_sid(X)` = Account(X).
+- 회귀(구현 전에도 통과, red 대상 밖 — O9) `test/net/net10_entra_regress.rs`:
+  - r1 net10 E8: `S-1-5-21` 받는 꼴·거부 꼴(검토 목록).
+  - r2 net10 E9 긍정 전제: `owner_of_sid("S-1-5-90-0-1")` = System, `owner_of_sid` 시스템 목록(`S-1-5-18`·`-19`·`-20`) 그대로.
+  - r3 net10 E6(Tracker 몫): 세션 3 sid None → 세션 3 프로세스 줄 판정 없음·`unknown()` 늘어남, 긍정 전제 `S-1-5-21` A 세션은 A.
+  - r4 net10 E5(함수 몫): `account_query("AzureAD","john@contoso.com")`·`("", "john@contoso.com")`·`("CORP","")` None, `("AzureAD","john")` = `Some("AzureAD\john")`.
+- 기존 테스트: 바꾸지 않음(`person_sid(sid, u)` 모양 그대로). 깨지면 멈추고 보고.
+- stub(O2·O62, 커밋 안 함 — 첫 구현 커밋에 넣음): `owner.rs`에 `pub fn domain_sid_ok(_: &str, _: &str) -> bool { false }`, `pub fn session_sid(_: &str, _: &str, _: impl FnMut(&str) -> Option<(String, u32)>) -> Option<(String, u32)> { None }`.
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — HKCU 시험 키 6개 지우기(사용자 확인), INFRA-26·O97·O98·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토, 새로 Entra PC 실측(D-E6 — Entra 가입 PC·회사·학교 계정이 생길 때).
+- 예상:
+  - E900: red — `npm run test:red -- test/net/net10_entra.rs` → 오류 0, n1~n5 모두 단언 실패(stub: `domain_sid_ok` 늘 거짓, `session_sid` 늘 None, `person_sid`는 지금 코드 — Entra 꼴 None). 판정: 오류 0이고 5개 모두 단언 실패면 일치.
+  - E901: 회귀 — 테스트 커밋 때 `npm test -- test/net/net10_entra_regress.rs` → 4개 실패 0. 판정: 실패 0이면 일치.
+  - E902: 구현 뒤 `npm test -- test/net/net10_entra.rs test/net/net10_entra_regress.rs test/net/net3g_owner.rs test/net/net3h_owner_win.rs test/net/net3b_route.rs` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
+  - E903: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-10-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,228 + 새 9 = 1,237(Rust 514 + 9 = 523). 판정: 그 안에 실패 0이고 개수가 맞으면 일치.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
