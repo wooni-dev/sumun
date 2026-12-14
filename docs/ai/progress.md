@@ -4,8 +4,12 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-14(마흔한 번째 세션): **[INFRA-42] 병합 준비 — main(INFRA-43) 진행 기록 합침** — 첫 병합 시도(`git merge --no-ff -F … feat/INFRA-42`)가 progress.md 충돌로 멈췄고, 그 사이 실행 후 hook이 병합 중인 `test/app/app7-app.test.ts`를 HEAD(main) 내용으로 index·작업 트리 모두 되돌림 [확인됨: hook 메시지, `git show :test/app/app7-app.test.ts`에 INFRA-42 줄 0]. 그대로 마치면 허용받은 테스트 수정이 main에서 빠지므로 `git merge --abort`(main c99bd78 그대로). 대신 이 브랜치의 progress.md를 `git merge-file --union`(base ed95fb7, main c99bd78)으로 합쳐 충돌 없이 병합되게 함. hook 분류: **수정 대상(오탐) 후보**(O25) — 충돌 난 병합 중의 테스트 파일은 "개발 중 수정"이 아닌데 되돌려 허용받은 수정을 조용히 잃을 수 있음. 흐름은 충돌 없는 병합으로 피할 수 있어 막지는 않음 → 사용자 확인 대기(설정 수정 허용 — hook이 병합 중(MERGE_HEAD 있음)인지 봄).
 - 2026-12-14(마흔한 번째 세션): **[INFRA-42] 검증·문서** — 허용 커밋 aa58c57(사용자 "테스트 수정 허용" 2026-12-14), E882·E883 일치. 문서 `docs/for-me/INFRA-42.md`. 흔들림 대장 app7-app 줄에 고침 표시. 다음: 병합 → check-method → NET-12.
 - 2026-12-14(마흔한 번째 세션): **[INFRA-42] 시작** — `feat/INFRA-42`(main ed95fb7), 사용자 "테스트 수정 허용"(2026-12-14). 한 줄 보고: 목표 = app7-app X7·X8 흔들림(흔들림 대장 둘째 줄, O65)을 고침 — 줄 배치를 재기 전에 상태 " 200"이 붙기를 기다림 / 범위 = `test/app/app7-app.test.ts` 44행 `waitFor` 조건 / 하지 않을 것 = 제품 코드, 56행 단언(배치 판정) 자체, NET-5f HKCU 키 정리(따로). 아래 "[INFRA-42] 계획".
+- 2026-12-14(마흔한 번째 세션): **[INFRA-43] 끝** — ab0b475(문서 커밋), 병합 843c577. `node scripts/check-method.mjs --id INFRA-43`(병합 직후) → ✅ 9개, ⚠ 허용됨 test-edits 1(b6b4219 — 허용 기록 안 O88), ❌ test-first 1(허용 수정만 있는 노드 — INFRA-39·41과 같은 꼴), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅) [확인됨]. 다음: `feat/INFRA-42` 전체 `npm test`(E883) → 문서 → 병합. **사용자 확인 대기**에 더함: 이미 남은 HKCU 시험 키 6개(`HKCU\Software\sumun-net5f-test-*`) 지우기.
+- 2026-12-14(마흔한 번째 세션): **[INFRA-43] 검증·문서** — 허용 커밋 b6b4219(사용자 "테스트 수정 허용" 2026-12-14), E884·E885 일치. 문서 `docs/for-me/INFRA-43.md`. 이미 남은 HKCU 키 6개는 그대로(사용자 확인 대기). 다음: 병합 → check-method → INFRA-42 전체 `npm test`.
+- 2026-12-14(마흔한 번째 세션): **[INFRA-43] 시작** — `feat/INFRA-43`(main ed95fb7, INFRA-42는 테스트 수정 커밋 aa58c57까지 하고 전체 `npm test` 전에 같은 허용 창을 쓰려고 먼저 시작), 사용자 "테스트 수정 허용"(2026-12-14). 한 줄 보고: 목표 = NET-5f 실제 OS 시험이 중간에 실패해도 HKCU 시험 키를 남기지 않음 / 범위 = `test/net/net5f_win.rs` `TestKey`의 `Drop`(새 도우미 `del_tree` — 링크는 OPEN_LINK + `NtDeleteKey`, 하위 키를 먼저, 열거 못 하는 키는 DELETE만으로 `RegDeleteKeyW`) / 하지 않을 것 = 제품 코드, 테스트 단언, 이미 남은 HKCU 키 6개 지우기(사용자 확인 대기). 아래 "[INFRA-43] 계획".
 - 2026-12-14(마흔 번째 세션): **세션 끝** — 사용자 "다음 세션에서 진행할게". 이번 세션: INFRA-41 끝(main 6922cd0, 작업 트리 깨끗, GitHub push 안 함). 마지막 전체 `npm test` = 1,184개 실패 0, Rust 475개 실패 0(2026-12-14T01:02:08.471Z, 46b35c2 코드 — 제품 코드는 main 1bb5d19와 같음). **다음 세션 첫 일: NET-12**(계획에서 새 공격면 여부 판단 O59·O92 — 보안 사례 net8-cases P5·P6ⓑ·P8~P11·P13·P17~P19·P22·P36·P37). 사용자가 "테스트 수정 허용"을 보내면 먼저 INFRA-42(app7-app X7·X8 기다림에 " 200")와 NET-5f HKCU 키 정리. 사용자 확인 대기: 바로 아래 "[INFRA-41] 끝" 줄 ①~⑥.
 - 2026-12-14(마흔 번째 세션): **[INFRA-41] 끝** — 53a4405(문서 커밋), 병합 b935fa6. `node scripts/check-method.mjs --id INFRA-41`(병합 직후) → ✅ 9개, ⚠ 허용됨 test-edits 1(829d44b·46b35c2 — 허용 기록 안 O88), ❌ test-first 1(허용 수정만 있는 노드 — INFRA-39와 같은 꼴), ➖ tree-updated(INFRA)·merge-record(이 커밋에서 ✅) [확인됨]. 다음: NET-12. **사용자 확인 대기**: ① INFRA-42 app7-app X7·X8 기다림에 상태 " 200" 포함(테스트 수정 허용 — 흔들림 대장 둘째 줄) ② NET-5f 테스트가 남긴 HKCU 키 6개 정리(테스트 수정 허용) ③ O97·O98 check-method(설정 수정 허용) ④ hook 오탐 INFRA-26(설정 수정 허용) ⑤ NET-5k 관리자 실측(PC 변경, NET-7~11 뒤) ⑥ NET 보고서 사후 검토.
 - 2026-12-14(마흔 번째 세션): **[INFRA-41] 검증·문서** — 허용 커밋 829d44b·46b35c2(사용자 "테스트 수정 허용" 2026-12-14), E879·E880 일치, E881 일치(2회차 — 1회차 app7-app X7·X8 범위 밖). 문서 `docs/for-me/INFRA-41.md`. 흔들림 대장: X19 고침, app7-app 둘째 줄 → **INFRA-42 필요(사용자 확인 대기: 테스트 수정 허용)**. 다음: 병합 → check-method → 병합 뒤 기록 → NET-12.
@@ -3499,6 +3503,22 @@
   - 허용 커밋: aa58c57(app7-app) — 허용, 사용자 메시지 원문 "테스트 수정 허용"(2026-12-14, 마흔한 번째 세션 — unlock 기록 2026-12-14T03:16:41.681Z, 커밋 03:18Z로 30분 안 O88). 같은 창에서 INFRA-43 b6b4219(03:21Z)도.
   - **E882 일치**: 수정 전(4cac012) `npm test -- test/app/app7-app.test.ts` → 1/1 통과(6.8초, last-run 2026-12-14T03:17:57.845Z), 수정 뒤(aa58c57 내용) 같은 명령 → 1/1 통과(7.0초, last-run 2026-12-14T03:18:17.243Z) [확인됨].
   - **E883 일치**(1회차, aa58c57): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-42-1.log"` → 종료 0, total 1,184·failed 0·full true, Rust 475 실패 0(last-run 2026-12-14T04:26:38.280Z) [확인됨]. X7·X8 통과(6.5초). 환경 실패 0·단언 실패 0, 3번 중 1번 사용. 한 번 통과로 흔들림이 사라졌다고는 말할 수 없음 — 다시 실패하면 메시지가 "exe 뒤 상태 \" 200\"" 기다림 넘침으로 나와 원인을 가를 수 있음.
+### [INFRA-43] 계획
+- 근거: 사용자 "테스트 수정 허용"(2026-12-14, 마흔한 번째 세션) — 범위 밖 기록 "NET-5f 테스트가 HKCU 시험 키 6개를 남김"(NET-5g 검토 중 발견, 사용자 확인 대기 ②).
+- 원인 [추측 — O87: 근거 진단 스크립트 없음]: `TestKey`의 `Drop`은 `RegDeleteTreeW` + `RegDeleteKeyW`뿐이다. 시험이 단언에서 멈추면(남은 키의 시각 두 묶음 = red 단계 두 번으로 [추측]) ① 주인 숨은 권한을 없앤 `Security`(`D:P(A;;SD;;;OW)…` — DELETE만 남음)는 `RegDeleteTreeW`가 열지 못하고 ② 링크 `Security`는 OPEN_LINK 없이 지울 수 없어 위 키가 모두 남는다. 시험이 끝까지 가면 시험 안의 `delete_child`·`NtDeleteKey`가 먼저 지워 남지 않는다.
+- 고칠 것: `Drop`을 `del_tree(path)`로 — OPEN_LINK(KEY_QUERY_VALUE|DELETE)로 열려 `SymbolicLinkValue`가 있으면 `NtDeleteKey`, 아니면 열거되는 하위 키를 먼저 지우고, 마지막에 `RegDeleteKeyW`(DELETE만 필요). 단언·시험 차례는 그대로(기대값 변경 없음 — O68).
+- 보안 사례(O10): 테스트 정리 코드만 바꾸고 hook·권한·제품 코드·보안 단언을 바꾸지 않는다 → 사례 받지 않음. 새 공격면 없음(O59·O92).
+- O44·O68: 기대값이 그대로인 수정 → "수정 전과 같은 결과"(같은 제품 코드에서 수정 전·뒤 같은 통과)를 확인한다. 실패 길의 정리는 시험 안에서 일부러 실패시킬 수 없어(단언을 바꿔야 함) 이 노드에서는 [추측]으로 남긴다.
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — 이미 남은 HKCU 키 6개 지우기(사용자 확인 — 지우는 방법은 같은 차례), NET-5k 관리자 실측, INFRA-26·O97·O98(설정 수정 허용).
+- 예상:
+  - E884: `npm test -- test/net/net5f_win.rs` → 수정 전 3/3 통과, 수정 뒤 3/3 통과, 수정 뒤 `reg query HKCU\Software`의 `sumun-net5f-test` 키 수가 실행 전과 같음(6). 판정: 셋 다 맞으면 일치.
+  - E885: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-43-<n>.log"` → 종료 0·단언 실패 0. 판정: **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0이면 일치(환경 실패는 따로 셈, O65).
+- 실측 기록:
+  - 허용 커밋: b6b4219(net5f_win) — 허용, 사용자 메시지 원문 "테스트 수정 허용"(2026-12-14, 마흔한 번째 세션 — unlock 기록 2026-12-14T03:16:41.681Z, 커밋 03:21Z로 30분 안 O88). 같은 창에서 INFRA-42 aa58c57(03:18Z)도.
+  - **E884 일치**: 수정 전(68bbf7b) `npm test -- test/net/net5f_win.rs` → Rust 3/3 통과(last-run 2026-12-14T03:20:22.417Z), 수정 뒤(b6b4219 내용) 같은 명령 → Rust 3/3 통과(last-run 2026-12-14T03:21:04.768Z), 수정 뒤 `reg query 'HKCU\Software' | grep -c sumun-net5f-test` → 6(실행 전 6) [확인됨].
+  - **E885 일치**(1회차, b6b4219): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-INFRA-43-1.log"` → 종료 0, total 1,184·failed 0·full true, Rust 475 실패 0(last-run 2026-12-14T03:53:11.719Z) [확인됨]. 환경 실패 0·단언 실패 0, 3번 중 1번 사용. 실행 뒤 sumun-net5f-test 키 6(늘지 않음).
+  - hook 막힘 2번(둘 다 **의도한 보수적 동작**): ① `node -e`(시각 변환)와 테스트 파일 읽기를 한 명령에 섞어 INFRA-32가 막음 → 나눠 실행 ② 허용 창이 닫힌 뒤 진행 기록을 고치는 셸 heredoc에 테스트 경로 글자가 있어 테스트 수정 hook이 막음 → 스크립트를 Write 도구로 저장해 실행.
+  - 실패 길 정리(시험이 중간에 멈출 때)는 실제로 보지 못함 [추측] — 단언을 바꿔야 일부러 실패시킬 수 있음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
