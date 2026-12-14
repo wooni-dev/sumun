@@ -83,6 +83,7 @@ pub struct ConnRow {
     pub rev: u64,
     /// [NET-7] 줄을 처음 만든 시각(유닉스 밀리초 — 앱이 이벤트를 받은 PC 시계, D-W1 (가)). 모르면 0(D-W2). 크기가 바뀌어도 그대로(D-W4)
     pub started: u64,
+    pub listed: bool,
 }
 
 impl ConnRow {
@@ -105,6 +106,7 @@ pub struct ProgSummary {
     pub recv: u64,
     /// 만든 연결 줄 수
     pub conns: u64,
+    pub listed: bool,
 }
 
 #[derive(Clone)]
@@ -112,6 +114,8 @@ struct Proc {
     prog: String,
     path: String,
     gen: u64,
+    // [NET-12] 목록 이름(경로 모름 — D-P3)
+    listed: bool,
 }
 
 #[derive(Clone, PartialEq, Eq, Hash)]
@@ -310,7 +314,7 @@ impl Table {
                 self.next_rev += 1;
                 new_rev = Some(row.rev);
             }
-            prog_key = summary_key(&row.prog, &row.path);
+            prog_key = summary_key(&row.prog, &row.path, row.listed);
         }
         self.prog_seq += 1;
         if let Some((p, seq, rev)) = self.progs.get_mut(&prog_key) {
@@ -328,17 +332,17 @@ impl Table {
 
     // 새 줄. 상한을 넘으면 가장 오래된 줄부터 지운다
     fn open(&mut self, key: Key) -> u64 {
-        let (prog, path) = match (self.procs.get(&key.pid), key.pid) {
-            (Some(p), _) => (p.prog.clone(), p.path.clone()),
-            (None, 0) | (None, 4) => ("System".to_string(), String::new()),
-            (None, pid) => (format!("(pid {pid})"), String::new()),
+        let (prog, path, listed) = match (self.procs.get(&key.pid), key.pid) {
+            (Some(p), _) => (p.prog.clone(), p.path.clone(), p.listed),
+            (None, 0) | (None, 4) => ("System".to_string(), String::new(), false),
+            (None, pid) => (format!("(pid {pid})"), String::new(), false),
         };
         let name = self.dns.get(&(key.pid, key.addr)).map(|(n, _)| n.clone());
         let id = self.next_id;
         self.next_id += 1;
         let rev = self.next_rev;
         self.next_rev += 1;
-        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev, started: self.now };
+        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev, started: self.now, listed };
         self.by_key.insert(key.clone(), id);
         self.rows.insert(id, (key, row));
         while self.rows.len() > self.limits.max_conns.max(1) {
@@ -348,10 +352,10 @@ impl Table {
             }
         }
         // 프로그램 합계: 없으면 만들고, 상한을 넘으면 가장 오래 안 쓴 것부터 지운다
-        let sk = summary_key(&prog, &path);
+        let sk = summary_key(&prog, &path, listed);
         self.prog_seq += 1;
         let seq = self.prog_seq;
-        let entry = self.progs.entry(sk.clone()).or_insert_with(|| (ProgSummary { prog, path, sent: 0, recv: 0, conns: 0 }, seq, rev));
+        let entry = self.progs.entry(sk.clone()).or_insert_with(|| (ProgSummary { prog, path, sent: 0, recv: 0, conns: 0, listed }, seq, rev));
         entry.0.conns = entry.0.conns.saturating_add(1);
         entry.1 = seq;
         entry.2 = rev;
@@ -402,20 +406,28 @@ impl Table {
     }
 
     // Kernel-Process 1(시작)·2(끝)
-    fn process(&mut self, ev: &RawEvent) -> bool {
-        let Some(pid) = ev.data.get("ProcessID").and_then(|v| v.parse::<u32>().ok()) else { return false };
-        // 같은 PID의 옛 이름·DNS는 지운다(N30 — 다시 쓰인 PID에 옛 이름이 붙지 않게)
-        self.procs.remove(&pid);
-        self.dns.retain(|(p, _), _| *p != pid);
-        if ev.id == 2 {
-            return true;
+    /// [NET-12] 목록 이름 줄(D-P5 (다)·D-P6 (나)): 기록 이름과 같으면 아무것도 안 함(줄·rev·DNS 그대로 — P5·P17·P18),
+    /// 다르면(또는 기록 없음) 새 세대 목록 이름. 기록이 있던 PID면 그 DNS 기억을 지운다(KP 1과 같게). 기존 줄은 바꾸지 않는다
+    pub fn proc_name(&mut self, pid: u32, name: &str) {
+        if pid == 0 || pid == 4 || name.is_empty() {
+            return;
         }
-        let path = ev.data.get("ImageName").cloned().unwrap_or_default();
-        let prog = path.rsplit(['\\', '/']).next().unwrap_or("").to_string();
-        let prog = if prog.is_empty() { format!("(pid {pid})") } else { prog };
+        let had = match self.procs.get(&pid) {
+            Some(p) if p.prog == name => return,
+            Some(_) => true,
+            None => false,
+        };
+        if had {
+            self.procs.remove(&pid);
+            self.dns.retain(|(p, _), _| *p != pid);
+        }
+        self.add_proc(pid, name.to_string(), String::new(), true);
+    }
+
+    fn add_proc(&mut self, pid: u32, prog: String, path: String, listed: bool) {
         let gen = self.next_gen;
         self.next_gen += 1;
-        self.procs.insert(pid, Proc { prog, path, gen });
+        self.procs.insert(pid, Proc { prog, path, gen, listed });
         self.proc_order.push_back((pid, gen));
         while self.procs.len() > MAX_PROCS {
             let Some((p, g)) = self.proc_order.pop_front() else { break };
@@ -427,12 +439,42 @@ impl Table {
             let procs = &self.procs;
             self.proc_order.retain(|(p, g)| procs.get(p).map(|x| x.gen == *g).unwrap_or(false));
         }
+    }
+
+    fn process(&mut self, ev: &RawEvent) -> bool {
+        let Some(pid) = ev.data.get("ProcessID").and_then(|v| v.parse::<u32>().ok()) else { return false };
+        let path = ev.data.get("ImageName").cloned().unwrap_or_default();
+        let prog = path.rsplit(['\\', '/']).next().unwrap_or("").to_string();
+        let prog = if prog.is_empty() { format!("(pid {pid})") } else { prog };
+        // [NET-12] 목록 이름으로 본 같은 프로세스의 시작 이벤트(P5): 이름이 같으면 세대·DNS 그대로 경로만 채움
+        if ev.id == 1 {
+            if let Some(p) = self.procs.get_mut(&pid) {
+                if p.listed && p.prog == prog {
+                    p.path = path;
+                    p.listed = false;
+                    return true;
+                }
+            }
+        }
+        self.procs.remove(&pid);
+        self.dns.retain(|(p, _), _| *p != pid);
+        if ev.id == 2 {
+            return true;
+        }
+        self.add_proc(pid, prog, path, false);
         true
     }
 }
 
-fn summary_key(prog: &str, path: &str) -> String {
-    if path.is_empty() { prog.to_string() } else { path.to_string() }
+// 합계 열쇠: 경로 있는 줄·시작 기록 없는 이름·목록 이름(D-P3)은 서로 다른 공간 — 이름 글자가 같아도 섞이지 않는다(P8)
+fn summary_key(prog: &str, path: &str, listed: bool) -> String {
+    if listed {
+        format!("l:{prog}")
+    } else if path.is_empty() {
+        format!("n:{prog}")
+    } else {
+        format!("p:{path}")
+    }
 }
 
 // IPv4: 십진 숫자, 첫 바이트가 낮은 자리(net0 실측)
