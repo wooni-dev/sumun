@@ -49,12 +49,14 @@ pub enum ServerState {
 /// [NET-9] 신원 있는 연결이 상한일 때 떠난 자리를 기다리는 스레드: 계정마다 1개, 모두 이만큼(D-W1 — net9-cases AF4·AF8). 신원 모름은 따로 1개
 const WAITERS: usize = 4;
 
-/// 기다림 스레드가 같은 열쇠의 다음 nudge까지 두는 간격(같은 열쇠 연결이 몰려도 깨우기는 이 간격에 한 번 — AF9)
-const NUDGE_GAP: Duration = Duration::from_millis(100);
+/// 같은 열쇠의 다음 nudge까지 두는 간격 — 기다림 스레드가 거듭 생겨도 열쇠마다 이 간격에 한 번(AF9, O26 결함 f71cc55)
+const NUDGE_GAP: Duration = Duration::from_millis(250);
 
 struct Waiting {
     /// 기다림 스레드가 도는 열쇠(계정 SID, 신원 모름은 None) → 그 사이 들어와 바꿔 기다릴 가장 최근 연결
     accounts: HashMap<Option<String>, Option<Pipe>>,
+    /// 열쇠마다 마지막으로 깨운 시각(기다림 스레드 수명과 상관없이 NUDGE_GAP을 지키려고)
+    nudged: HashMap<Option<String>, Instant>,
     stats: AcceptStats,
 }
 
@@ -364,7 +366,7 @@ pub fn serve_sddl(name: &str, hub: Hub, retry: Duration, sddl: &str) -> Result<S
         stop: AtomicBool::new(false),
         state: Mutex::new(if !first.is_empty() { ServerState::Serving } else { ServerState::Waiting }),
         writers: Mutex::new(Vec::new()),
-        waiting: Mutex::new(Waiting { accounts: HashMap::new(), stats: AcceptStats::default() }),
+        waiting: Mutex::new(Waiting { accounts: HashMap::new(), nudged: HashMap::new(), stats: AcceptStats::default() }),
     });
     let (sh, hb) = (shared.clone(), hub.clone());
     let accept = std::thread::spawn(move || accept_loop(wname, sd, first, sh, hb, retry));
@@ -408,7 +410,31 @@ fn claim_waiter(sh: &Shared, who: &Option<String>, pipe: Pipe) -> Claim {
     Claim::Start(pipe)
 }
 
-// [NET-9] 받아들이기 고리 밖에서: 같은 열쇠의 클라이언트만 깨워(떠났으면 쓰기 오류로 자리가 빔 — NUDGE_GAP에 한 번) 연결마다 최대 500ms 자리를 기다린다.
+// 같은 열쇠의 클라이언트만 깨운다 — 그 열쇠를 NUDGE_GAP 안에 이미 깨웠으면 건너뜀(어느 기다림 스레드가 깨웠든)
+fn nudge_due(sh: &Shared, hub: &Hub, who: &Option<String>) {
+    let due = {
+        let mut w = sh.waiting.lock().unwrap();
+        let now = Instant::now();
+        if w.nudged.len() > 64 {
+            w.nudged.retain(|_, t| now.duration_since(*t) < NUDGE_GAP);
+        }
+        match w.nudged.get(who) {
+            Some(t) if now.duration_since(*t) < NUDGE_GAP => false,
+            _ => {
+                w.nudged.insert(who.clone(), now);
+                true
+            }
+        }
+    };
+    if due {
+        match who {
+            Some(sid) => hub.nudge_account(sid),
+            None => hub.nudge_unknown(),
+        }
+    }
+}
+
+// [NET-9] 받아들이기 고리 밖에서: 같은 열쇠의 클라이언트만 깨워(떠났으면 쓰기 오류로 자리가 빔 — 열쇠마다 NUDGE_GAP에 한 번) 연결마다 최대 500ms 자리를 기다린다.
 // 그 사이 같은 열쇠의 새 연결이 맡겨지면 기다리던 연결은 끊고 새 연결로 처음부터 기다린다(폭주 끝의 정상 연결이 밀려 끊기지 않게).
 // 붙으면 이 스레드가 그대로 쓰기 스레드가 된다. 멈춤·닫힘이면 바로 끝
 fn wait_slot(sh: Arc<Shared>, hub: Hub, pipe: Pipe, who: Option<String>) {
@@ -416,13 +442,8 @@ fn wait_slot(sh: Arc<Shared>, hub: Hub, pipe: Pipe, who: Option<String>) {
         Some(sid) => hub.attach_account(sid),
         None => hub.attach_unknown(),
     };
-    let nudge = || match &who {
-        Some(sid) => hub.nudge_account(sid),
-        None => hub.nudge_unknown(),
-    };
     let mut pipe = pipe;
-    nudge();
-    let mut nudged = Instant::now();
+    nudge_due(&sh, &hub, &who);
     let mut tries = 0;
     let mut got = None;
     while tries < 25 {
@@ -435,11 +456,9 @@ fn wait_slot(sh: Arc<Shared>, hub: Hub, pipe: Pipe, who: Option<String>) {
         if let Some(p) = newer {
             refuse(&sh, std::mem::replace(&mut pipe, p));
             tries = 0;
-            if nudged.elapsed() >= NUDGE_GAP {
-                nudge();
-                nudged = Instant::now();
-            }
         }
+        // 앞 깨우기가 간격에 막혔으면 간격이 지나는 대로 깨운다
+        nudge_due(&sh, &hub, &who);
         if let Some(c) = attach() {
             got = Some(c);
             break;
