@@ -96,15 +96,43 @@ pub fn account_query(domain: &str, user: &str) -> Option<String> {
     (name_part_ok(domain) && name_part_ok(user)).then(|| format!("{domain}\\{user}"))
 }
 
-/// 사람 계정 SID인가: 종류 1(SidTypeUser)이고 `S-1-5-21-a-b-c-RID` 꼴(U12 ⓔ)
+/// 사람 계정 SID인가: 종류 1(SidTypeUser)이고 `S-1-5-21-a-b-c-RID` 꼴(U12 ⓔ),
+/// 또는 Entra(회사·학교 Microsoft) `S-1-12-1-a-b-c-d` 꼴 — 정규형 10진 u32 조각 정확히 넷(NET-10 D-E1 (가)·D-E2 (나))
 pub fn person_sid(sid: &str, sid_use: u32) -> Option<String> {
     if sid_use != 1 {
         return None;
     }
+    if let Some(rest) = sid.strip_prefix("S-1-12-1-") {
+        return (four_parts(rest, true)).then(|| sid.to_string());
+    }
     let rest = sid.strip_prefix("S-1-5-21-")?;
+    four_parts(rest, false).then(|| sid.to_string())
+}
+
+/// 조각 정확히 넷, 각 10진 숫자 1~10자리·u32 안. canon이면 앞 0 거부(`0` 하나는 받음)
+fn four_parts(rest: &str, canon: bool) -> bool {
     let parts: Vec<&str> = rest.split('-').collect();
-    let ok = parts.len() == 4 && parts.iter().all(|x| !x.is_empty() && x.len() <= 10 && x.bytes().all(|b| b.is_ascii_digit()) && x.parse::<u32>().is_ok());
-    ok.then(|| sid.to_string())
+    parts.len() == 4
+        && parts.iter().all(|x| {
+            !x.is_empty()
+                && x.len() <= 10
+                && x.bytes().all(|b| b.is_ascii_digit())
+                && x.parse::<u32>().is_ok()
+                && !(canon && x.len() > 1 && x.starts_with('0'))
+        })
+}
+
+const ENTRA_PREFIX: &str = "S-1-12-";
+
+/// 조회한 도메인과 결과 SID 꼴이 맞나(NET-10 D-E1 (다)): `AzureAD` 도메인이면 `S-1-12-…`만, 그 밖 도메인이면 `S-1-12-…` 아닌 것만
+pub fn domain_sid_ok(domain: &str, sid: &str) -> bool {
+    domain.eq_ignore_ascii_case("AzureAD") == sid.starts_with(ENTRA_PREFIX)
+}
+
+/// 세션 사용자(도메인·이름) → (SID, 종류): `도메인\이름` 조회 뒤 도메인과 꼴이 맞을 때만(조회 못 하는 이름이면 조회기를 부르지 않음)
+pub fn session_sid(domain: &str, user: &str, mut lookup: impl FnMut(&str) -> Option<(String, u32)>) -> Option<(String, u32)> {
+    let q = account_query(domain, user)?;
+    lookup(&q).filter(|(sid, _)| domain_sid_ok(domain, sid))
 }
 
 /// 시작 이벤트의 SessionID 칸 → 세션 번호(10진 u32만, 4294967295 거부 — U7)
@@ -237,7 +265,9 @@ impl Tracker {
                 .find(|f| f.id == s)
                 .filter(|f| f.logon <= p.create)
                 .and_then(|f| f.sid.as_ref())
-                .and_then(|(sid, u)| person_sid(sid, *u));
+                .and_then(|(sid, u)| person_sid(sid, *u))
+                // NET-10 D-E4 (가): 다른 세션도 같은 Entra SID로 풀렸으면(짧은 이름 겹침 — 남의 줄이 샐 수 있음) 모름
+                .filter(|sid| !(sid.starts_with(ENTRA_PREFIX) && list.iter().any(|g| g.id != s && g.sid.as_ref().is_some_and(|(o, _)| o == sid))));
             Some(match sid {
                 Some(sid) => Dec::Sid(sid),
                 None => Dec::Unknown,
