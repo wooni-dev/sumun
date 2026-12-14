@@ -175,7 +175,10 @@ impl NetLink {
     /// [NET-6b] 프로그램 합계는 rev가 (after, 이번 몫 마지막 줄의 rev] 안인 것을 줄과 섞어 차례대로 넣는다 — 바이트 상한도 함께 센다.
     /// 합계의 rev는 늘 표에 남은 줄의 가장 큰 rev 이하라, 끝까지 이어 받으면 바뀐 합계를 모두 받는다(V12)
     pub fn page(&self, after: u64) -> ConnPage {
-        let g = self.lock();
+        // [NET-13] 멈춤이 풀렸으면 미룬 채우기를 먼저 반영(D-Q3). 깃발은 잠금 밖에서 읽는다(잠금 차례 꼬임 0)
+        let hold = (self.paused)();
+        let mut g = self.lock();
+        g.table.set_hold(hold);
         let own = self.own_pid;
         let cand = g.table.programs_between(after, u64::MAX);
         let mut ci = 0usize;
@@ -258,7 +261,11 @@ impl Sink for NetLink {
             cap_path(&mut e);
         }
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
-        self.lock().table.push_at(&e, now);
+        // [NET-13] 멈춤 중에는 DNS 답으로 기존 줄을 채우지 않음(D-P8 (가)·D-Q3). 깃발은 잠금 밖에서 읽는다
+        let hold = (self.paused)();
+        let mut g = self.lock();
+        g.table.set_hold(hold);
+        g.table.push_at(&e, now);
     }
 
     fn status(&self, lost: u64, unowned: u64) {
