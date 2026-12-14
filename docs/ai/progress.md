@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-14(마흔세 번째 세션): **[NET-9] 구현·문서 끝** — 계획 bcecf31, 실측 b7cae95, 테스트 dce642c(E894·E895 일치), 구현 72092e5(E896 불일치 — 3회차 통과, D-AF2를 "신원 모름도 고리 밖 기다림 1개 + 새 연결로 바꿔 기다림"으로), O26 결함(E897 불일치 — 같은 계정 깨우기 초당 28줄) 69747de·f71cc55·0c720b3, E899 일치(2회차 1,228개 실패 0, 2026-12-14T09:16:57.013Z). 기존 테스트 수정 0. NET-9b ⬜ 더함. 사용자 확인 대기(그대로): HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토(NET-9 결정 항목 — D-AF2 바꿈, D-W1, NUDGE_GAP 250ms, NET-9b 재배정, AF5·AF6 받아들이는 위험, 두 번째 계정 실측 NET-5k 검토).
+- 2026-12-14(마흔세 번째 세션): **[NET-9] 시작** — `feat/NET-9`(main dd1214a), 자율 진행 ①, 사용자 "이어서". 한 줄 보고: 목표 = 신원 모름 연결 폭주가 받아들이기 고리를 잠재워 정상 앱 판 줄이 늦어지지 않게(목적 나무 NET-9, NET 보고서 결정 3) / 범위 = `src/core/pipe_server.rs`(`accept_loop`·`attach_soon` — 신원 모름은 기다림 없이 끊음, 신원 있음은 기다림 스레드로(계정마다 1·모두 4), 새 `Server::stats`·`AcceptStats`), `src/core/collector.rs`(새 `Hub::nudge_account`), 새 사례 `docs/ai/net9-cases.md`, 실측 `scripts/probe/net9-review/net9-probe.ps1`, 새 테스트 `test/net/net9_accept.rs`·`test/net/net9_accept_regress.rs` / 하지 않을 것 = 원천 시작 규칙·앱 231 다시 시도·CPU(NET-9b로), 앱 쪽 기준, 상한 숫자, 인스턴스 수. 아래 "[NET-9] 계획".
 - 2026-12-14(마흔두 번째 세션): **세션 끝** — 사용자 "다음 세션에 이어서할게". 이번 세션: NET-12 끝(허용 커밋 f443407·73a668c, 병합 d12d993·기록 bab8339), NET-13 끝(병합 1340673·기록 cb2a5e1). 작업 트리 깨끗, GitHub push 안 함. 마지막 전체 `npm test` = 1,216개 실패 0(2026-12-14T06:37:03.451Z, NET-13 dbacdc5 코드 — 그 뒤 main은 docs/만). **다음 세션 첫 일**: NET-9(익명 연결 반복에 수집기 연결 지연 — 결정 3, 받아들이기 고리라 새 보안 사례를 검토 에이전트에게 받음 O10·O59) → NET-10 → NET-11 → NET-5k(사용자 실행) → NET 큰 단위 마무리. 사용자 확인 대기: HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토(NET-12·13 결정 항목 포함).
 - 2026-12-14(마흔두 번째 세션): **[NET-13] 끝** — 계획 8128510, 테스트 f1a2bae, 구현 cf61a8b·dbacdc5, 문서 0622d5f, 병합 1340673(충돌 0). E890~E893 일치(전체 1,216개 실패 0, 2026-12-14T06:37:03.451Z). `node scripts/check-method.mjs --id NET-13`(병합 직후) → ✅ 12개, ❌ 0, ➖ merge-record(이 커밋에서 ✅) [확인됨]. 기존 테스트 수정 0. 다음: NET-9(익명 연결 반복에 수집기 연결 지연 — 결정 3). 사용자 확인 대기(그대로): HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토(NET-12·13 결정 항목 포함 — v22 칸 넓힘, 새 공격면 아님 판단, P22 재배정, P27·P35 기존 시험으로).
 - 2026-12-14(마흔두 번째 세션): **[NET-13] 시작** — `feat/NET-13`(main bab8339), 자율 진행 ①. 한 줄 보고: 목표 = 줄이 생긴 뒤 온 같은 PID·같은 세대의 DNS 답으로 이름이 빈 줄만 채움(목적 나무 NET-13, NET 보고서 결정 6) / 범위 = `src/core/netconn.rs`(`Table`의 채울 줄 색인 `pending`·`fill`·`set_hold`·`fill_touches`, `open`·`dns_answer`·`process`·`proc_name`·줄 밀어내기에서 색인 관리), `src/core/net_link.rs`(`event`·`page`가 멈춤 깃발을 `set_hold`로), 새 테스트 `test/net/net13_fill.rs`·`test/net/net13_fill_regress.rs`·`test/net/net13-app.test.ts` / 하지 않을 것 = 화면 코드(`ui/net.js`는 줄을 통째로 다시 그림 — 바꿀 것 없음), 수집기, 경로 얻기, 이미 이름 있는 줄 바꾸기. 아래 "[NET-13] 계획".
@@ -3605,6 +3607,58 @@
   - **E893 일치**(1회차, dbacdc5 내용): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-13-1.log"` → 1,216개(1,201 + 새 15) 실패 0, Rust 502개 실패 0, 종료 0(last-run 2026-12-14T06:37:03.451Z, full) [확인됨]. 환경 실패 0.
   - hook 기록(의도한 보수적 동작 둘): ① 커밋과 `cd`를 한 명령에 넣자 규칙 D로 막힘 → `git -C`로 나눔 ② 진행 기록을 쓰는 스크립트 글 안에 테스트 경로가 들어 있자 테스트 수정으로 보고 막힘(O45와 같은 꼴) → 기록 글을 Write 도구로 임시 파일에 두고 스크립트가 읽어 넣음.
 
+### [NET-9] 계획
+- 근거: 목적 나무 NET-9(NET 보고서 결정 3 — 검토 F3: 같은 PC의 다른 프로그램이 익명 연결을 빠르게 반복하면 받아들이기 고리가 연결마다 최대 500ms 잠들어 정상 앱의 판 줄이 늦어짐). NET-13 다음. 자율 진행 ①.
+- 보안 사례(O10·O59): 받아들이기 규칙을 바꾸므로 **새로 받음** — 별도 컨텍스트 검토 에이전트, `docs/ai/net9-cases.md` AF1~AF20·D-AF1~D-AF9(2026-12-14). 검토자 실험 스크립트 `scripts/probe/net9-review/net9-probe.ps1`은 다음 `[NET-9] 실측` 커밋으로 남긴다(O55).
+- 결정(자율 승인 — 사용자 사후 검토, NET 보고서 결정 항목):
+  - D-AF1 (나): 같은 사용자 프로그램의 **신원 모름** 폭주까지 막고, 같은 SID로 자기 계정 자리를 쥐는 것(AF6)·다른 두 계정이 신원 있음 풀 8을 채우는 것(AF5 — 지연이 아니라 거부, net3 D-M5 몫)은 받아들이는 위험으로 기록.
+  - D-AF2 (나): 신원 모름 연결이 상한이면 **기다리지 않고**(nudge 없이) 판 줄 없이 끊음. (다)(신원 모름 거부)는 기존 시험 클라이언트가 SQOS 없이 열어 고르지 않음.
+  - D-AF3 (나)+(다) 섞음 — D-W1(Claude가 정함): 신원 있는 연결이 상한이면 받아들이기 고리는 잠들지 않고 **기다림 스레드**에 넘김. 기다림은 **계정마다 1개·모두 4개**(`WAITERS`)까지, 넘으면 바로 판 줄 없이 끊음. 기다림 스레드는 지금처럼 최대 500ms(20ms × 25) 그 계정 자리가 비기를 보고, 멈춤·닫힘이면 바로 끝남. 흉내 내기(신원 판정)는 지금처럼 받아들이기 스레드에서 하고 넘김(AF13).
+  - D-AF4 (나): nudge는 **상한에 걸린 그 계정의 클라이언트만**(`Hub::nudge_account`). 속도는 계정마다 기다림 1개라 계정마다 500ms에 1번으로 묶임((다)의 속도 제한 몫).
+  - D-AF5: 시험의 주 검사는 결정적 지표(받아들이기 고리가 잠든 횟수 `loop_sleeps` = 0, 판 줄 없이 끊은 수, 기다림 최대 수, 받은 심장 박동 수). 시간 기준 (나)(2.5초 이하)는 실제 클라이언트 실측(E897)에서만.
+  - D-AF6 (다): 다른 계정 사례는 Hub 단위(SID 글자 둘)로. 신원 주입 시험 자리를 만들지 않음 → AF20 해당 없음(새 공개 함수 `Server::stats`·`Hub::nudge_account`는 라이브러리 함수 — 환경 변수·인자 0). 두 번째 실제 계정 실측(나)은 NET-5k 때 검토(보고서 결정 항목).
+  - D-AF7·AF15(신원 모름만으로 원천 시작·`life` 잠금 아래 시작)·AF16(앱 열기 함수의 231 굶김)·AF18(CPU): **NET-9b로 나눔**(목적 나무에 ⬜ 더함) — 원천 시작 규칙을 바꾸면 SQOS 없이 여는 기존 node 시험 클라이언트(재생 줄)가 깨질 수 있어 영향을 먼저 세야 함. 재배정은 NET 보고서 결정 항목(O28).
+  - D-AF8 (가): 앱 쪽은 바꾸지 않음. D-AF9 (가): 앱 판 줄 전 기준 그대로 — AF17은 기존 net4 A13 시험(`test/net/net4_client.rs`)이 덮음.
+  - 해당 없음·기존 시험: AF7(낮은 무결성 — `test/net/net3_pipe.rs` p2_low_integrity_cannot_open_even_read_only), AF14(PID·세션 제한을 두지 않음).
+- 새 테스트(red 대상) `test/net/net9_accept.rs`(시험 파이프 + 실제 클라이언트, Hub 직접):
+  - a1 AF1·AF2①②③: 신원 모름 8자리(SQOS 없음 4·익명 4)를 쥔 뒤 신원 모름 연결 40번(SQOS 없음·익명·열자마자 닫기 섞음) → 받은 줄 0·모두 끊김, `stats().loop_sleeps` = 0, 긍정 전제 `stats().closed_full` ≥ 26(열자마자 닫기 빼고). 그 뒤 식별 연결은 판 줄.
+  - a3 AF4(같은 계정으로 대신): 계정마다 2, 살아 있는 식별 2자리 → 식별 연결 20번 → 판 줄 0, `loop_sleeps` = 0, `waiters_max` ≤ 1, 긍정 전제 `waiters_started` ≥ 1. 그동안 신원 모름 연결 하나가 판 줄(다른 풀).
+  - a5 AF8: 계정마다 1, 16 스레드가 식별 연결 200번 동시 → `waiters_max` ≤ 4(그리고 계정 하나라 ≤ 1), 긍정 전제 `waiters_started` ≥ 1. 끝난 뒤 `waiters_now` = 0(2초 안).
+  - a6 AF9(파이프): 심장 박동 10초로 둔 식별 읽기 클라이언트 + 신원 모름 8자리 + 상한에 걸린 신원 모름 30번 → 읽기 클라이언트가 받은 심장 박동 0. 긍정 전제: 계정마다 1에서 같은 계정 식별 연결 하나 → 읽기 클라이언트가 심장 박동 ≥ 1.
+  - a7 AF9(Hub): 계정 "A" 1개·"B" 2개 붙임, `nudge_account("B")` → B 클라이언트 `next()`가 300ms 안에 심장 박동, A는 300ms 안에 안 돌아옴(심장 박동 10초).
+- 회귀(구현 전에도 통과, red 대상 밖 — O9) `test/net/net9_accept_regress.rs`:
+  - r1 AF2④: 읽지 않는 신원 모름 8자리 뒤 식별 연결 판 줄(B23 ⓒ와 같은 꼴, 쓰기 막힌 판).
+  - r2 AF10: 계정마다 2, 살아 있는 식별 1 + 연결 X → X 핸들 닫고 곧바로 Y → Y 판 줄(떠난 자리 기다림). 긍정 전제: 살아 있는 2자리면 셋째는 판 줄 없이 끊김.
+  - r3 AF11: 식별·신원 모름 섞어 64개 동시 열기 × 3번 → 판 줄 받고 살아 있는 수 신원 모름 ≤ 8·계정 ≤ 4(Hub `clients()` 최대 ≤ 12).
+  - r4 AF12: 상한 폭주(신원 모름·식별) 5초 동안 같은 이름 첫 인스턴스 만들기 → 성공 0. 긍정 전제: 멈춘 뒤 성공.
+  - r5 AF13: 섞인 연결 300번 폭주 뒤 식별 연결은 자기 계정 표식·신원 모름은 계정 표식 0(긍정 전제 계정 없는 줄은 받음).
+  - r6 AF19: 상한 식별 폭주 중 `stop()` → 2초 안에 돌아오고, 그 뒤 연결은 이름 없음. 긍정 전제: 멈춤 전에는 판 줄.
+- 기존 테스트: 바꾸지 않을 것으로 봄 — `test/net/net3_pipe.rs` p7(신원 모름 상한 뒤 자리 남)은 다시 시도 5초 고리라 기다림 없이도 심장 박동(200ms) 안에 자리가 남 [추측]. 깨지면 멈추고 보고.
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — HKCU 시험 키 6개 지우기(사용자 확인), INFRA-26·O97·O98·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토.
+- 예상:
+  - E894: red — `npm run test:red -- test/net/net9_accept.rs` → 오류 0, a1·a3·a5·a6·a7 모두 단언 실패(stub: `Server::stats`는 모두 0, `Hub::nudge_account`는 빈 함수). 판정: 오류 0이고 5개 모두 단언 실패면 일치.
+  - E895: 회귀 — 테스트 커밋 때 `npm test -- test/net/net9_accept_regress.rs` → 6개 실패 0. 판정: 실패 0이면 일치.
+  - E896: 구현 뒤 `npm test -- test/net/net9_accept.rs test/net/net9_accept_regress.rs test/net/net3_pipe.rs test/net/net3b_pipe.rs test/net/net3b_pipe_keep.rs test/net/net3_hub.rs test/net/net3b_route.rs test/net/net4_client.rs` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
+  - E897: 실제 클라이언트(O31) — 구현 뒤 디버그 수집기 빌드로 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net9-review/net9-probe.ps1 -Workers 12 -FloodSeconds 12` → `C.over_2500ms=0`·`C.over_5000ms=0`, 붙은 클라이언트 줄 `C.reader_lines_during` ÷ `C.flood_secs` ≤ 1.5(심장 박동 초당 1 — 신원 모름 nudge 0). 그리고 `scripts/probe/net-report-review/accept-flood.ps1 -Workers 12 -FloodSeconds 30 -Probes 6` → `over_5000ms=0`, 최대 ≤ 2500ms. 판정: 셋 모두 맞으면 일치.
+  - E898 [탐색]: E897 net9-probe의 `B.max_threads`(자리 안 찬 폭주의 스레드 최대 — 원천 시작·멈춤 몫, NET-9b)를 기록만.
+  - E899: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-9-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,216 + 새 테스트 수(11). 판정: 그 안에 실패 0이면 일치.
+
+### [NET-9] 실측 기록
+- E894 일치·E895 일치: 테스트 커밋 dce642c 메시지.
+- **E896 불일치**(3회차에 실패 0 — 기준 "최대 2번"): 구현 커밋 72092e5 메시지. 1·2회차 예상 밖 실패(기존 `test/net/net3_pipe.rs` p10·새 회귀 r5)로 D-AF2 (나)를 "신원 모름도 고리 밖 기다림 1개 + 같은 열쇠 새 연결로 바꿔 기다림"으로 바꿈 — NET 보고서 결정 항목. 흔들림 아님(코드 원인).
+- E897(72092e5 디버그 수집기 — `target/debug/sumun-collector.exe` 2026-12-14 17:00:38 빌드, 그 뒤 `cargo build --bin sumun-collector`는 바꿀 것 없음):
+  - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net9-review/net9-probe.ps1 -Workers 12 -FloodSeconds 12` → `A.baseline_ident_first_byte_ms=1,1,1` / `B.unfilled_flood_connections=19047 busy231=124741 max_threads=131 max_handles=229` / `C.flood_secs=12 reader_lines_during=342 flood_connections=81079 busy231=419957` / `C.flood_ident_first_byte_ms`(1,027개) 최대 31 / `C.over_2500ms=0 over_5000ms=0 of 1027` / `C.max_threads=19 max_handles=133` / `collector_exited=True tempdir_left=False` [확인됨].
+  - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net-report-review/accept-flood.ps1 -Workers 12 -FloodSeconds 30 -Probes 6` → `baseline_ident_first_byte_ms=1,1,1` / `flood_ident_first_byte_ms=1,5,2,0,22,0` / `over_5000ms=0 of 6` / `flood_connections=10228` / `collector_exited=True` [확인됨].
+  - 판정: 첫 바이트 기준(over_2500·over_5000 0, accept-flood 최대 22 ≤ 2500)은 맞음. **붙은 클라이언트 줄 342 ÷ 12초 = 28.5 > 1.5 → E897 불일치**.
+- **결함(O26 ① 기록, 범위 안 — AF9 nudge 증폭)**: 원인 [추측: 코드 근거] — 측정의 식별 탐침 연결(1,027번, 읽기 클라이언트와 같은 계정)이 빠르게 열고 닫혀 떠난 줄 모르는 자리가 계정 상한 4를 채움 → 상한마다 기다림 스레드가 새로 시작하고, 시작할 때마다 `nudge_account`를 부름(100ms 간격 NUDGE_GAP은 한 기다림 스레드 안에서만 지켜짐). 스레드가 곧 자리를 얻고 끝나면 다음 상한에서 또 깨움 → 같은 계정 클라이언트가 초당 약 28줄의 심장 박동을 받음. 구현 전(고리 500ms)에는 초당 약 2줄. 신원 모름 폭주는 식별 클라이언트를 깨우지 않음(a6 통과)이라 다른 계정 피해는 아님. 고칠 것: 같은 열쇠의 nudge 간격을 기다림 스레드 수명과 상관없이 지킴. 재현 테스트 → 수정 순서로.
+- E898 [탐색]: `B.max_threads=131`(자리 안 찬 폭주 — 구현 전 검토자 134). NET-9b 몫으로 기록만.
+- O26 결함 처리: 기록 69747de → 재현 테스트 f71cc55(`npm run test:red -- test/net/net9_nudge_rate.rs` → 단언 실패 1 "받은 심장 박동 199, 경과 4.35초, 상한 20") → 수정 0c720b3(`nudge_due`, NUDGE_GAP 250ms — 관련 57개 실패 0, last-run 2026-12-14T08:07:21.771Z).
+- 추가 실측(계획 밖 — 수정 0c720b3 디버그 수집기, 2026-12-14 17:05:55 빌드):
+  - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net9-review/net9-probe.ps1 -Workers 12 -FloodSeconds 12`(첫 바이트 줄은 개수·최대로 요약해 출력) → `B.unfilled_flood_connections=19265 max_threads=130 max_handles=229` / `C.flood_secs=12.2 reader_lines_during=48 flood_connections=86519` / `C.flood_ident_first_byte_ms count=145 max=266` / `C.over_2500ms=0 over_5000ms=0 of 145` / `C.max_threads=19 max_handles=133` / `collector_exited=True tempdir_left=False` [확인됨]. 붙은 클라이언트 48 ÷ 12.2 = 초당 3.9줄(검토자 AF9 예시 초당 5 이하 안, E897 기준 1.5는 넘음 — E897 판정은 불일치 그대로).
+  - `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net-report-review/accept-flood.ps1 -Workers 12 -FloodSeconds 30 -Probes 6` → `flood_ident_first_byte_ms=3,0,1,1,22,0` / `over_5000ms=0 of 6` / `flood_connections=10171` [확인됨].
+- **E899 일치**(2회차, 0c720b3 내용): 1회차 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-9-1.log"` → 단언 실패 1(`test/wid/wid1-app-regression.test.ts` WD4 "page 대상 수 그대로" 2 vs 1 — 수집기 파이프와 무관한 위젯 창 시험, 흔들림 대장 첫 줄), Rust 514개 실패 0, 종료 1. 원인 기록: 흔들림 대장(원인 [추측] 병렬 부하에서 CDP 대상 정리 늦음). 단독 `npm test -- test/wid/wid1-app-regression.test.ts` → 2개 실패 0. 2회차 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-9-2.log"` → 1,228개(1,216 + 새 12 — 계획 11 + O26 재현 1) 실패 0, Rust 514개 실패 0, 종료 0(last-run 2026-12-14T09:16:57.013Z, full) [확인됨]. 환경 실패 0.
+- hook 기록: ① 셸(sed)로 test/ 파일 고치기 막힘 — 의도한 보수적 동작 ② `ls`·`grep`으로 `.claude/state/` 아래 junit을 보려다 "hook 상태 폴더는 Claude가 직접 쓸 수 없습니다"로 막힘(읽기 명령인데) — 의도한 보수적 동작으로 봄(Grep 도구로 읽음).
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
@@ -3616,6 +3670,7 @@
 | `test/app/app7-app.test.ts` "X7·X8 실제 앱" 줄 배치(56행 — 같은 값 12 vs 314.385) | 2026-12-14 | 단언(원인 [추측]: 상태 " 200"이 붙기 전 줄을 잼 — j=0) | 1 | INFRA-41 E881 1회차 | **둘째 기록 → O65 작은 단위 INFRA-42**(기다림 조건에 " 200" — 사용자 확인 대기: 테스트 수정 허용). 단독 1/1 통과 → **INFRA-42 aa58c57에서 고침**(기다림에 exe 뒤 " 200") |
 | `test/net/net4d-load-regression.test.ts` d2 긍정 전제 "충분히 많이 부름"(146행, 4,790 < 5,000) | 2026-12-09 | 단언(호출 횟수 — 시간 민감) | 1 | NET-6 E796 2회차 | **흔들림 아님 — NET-6 O26 결함**(화면이 창 명령을 느리게 함, 3f1a702에서 고침 — 수정 뒤 단독 8,300·전체 8,790번). 이 줄은 흔들림 셈에 넣지 않음 |
 | `test/net/net4d-load-regression.test.ts` d2 긍정 전제 "충분히 많이 부름"(146행, 4,320·4,340 < 5,000) | 2026-12-11 | 단언(호출 횟수 — 시간 민감, 환경 [추측]: PC 타이머 15.6ms 단위) | 1(전체 1 + 단독 5 — main 판 1 포함, 2026-12-11 모두 4,220~4,530번) | NET-3h E820 | **흔들림 아니라 지금 PC에서 매번 실패**(원인 미상 — 타이머·창 가림 가설 둘 다 맞지 않음). 범위 밖 문제로 올림 — 작은 단위(긍정 전제를 환경과 무관하게, 기준선 대비 O43) 후보. **INFRA-40 12cc3ab에서 고침**(원인 E822: 앱 명령 몫이 PC 상태에 따라 10초 약 4,400번까지 줄어듦 — 긍정 전제를 같은 실행 몫 × 5 × 0.5로) |
+| `test/wid/wid1-app-regression.test.ts` WD4·WD5·WD2 "page 대상 수 그대로"(46행, 2 vs 1) | 2026-12-14 | 단언(CDP page 대상 수 — 원인 [추측]: 전체 병렬 부하에서 막힌 창·Worker 대상 정리가 늦음. 같은 테스트의 보안 단언 leaks=[]는 통과) | 1 | NET-9 E899 1회차 | 관찰 — 단독 1/1 통과(2 테스트 모두) |
 | `test/core/CORE-T.test.ts` "CORE 시작 거절" | 2026-11-17 | 환경(EADDRINUSE) | 1 | INFRA-22 범위 밖 | 관찰 |
 | `test/core/query.rs` n10 "tunnel-gone 응답 코드"(118행, 기대 502·실제 200) | 2026-11-23, 2026-12-02 | 단언 | 2 | INFRA-35 E720 1회차, NET-4d E787 2회차 | **INFRA-39 67107cf에서 고침**(같은 모양 pause.rs v3d 47156e7) — E790 3회차 통과. 이전 기록: 단독 4/4 통과(두 번 다). 원인 [추측]: `closed_port()`로 고른 닫힌 포트를 병렬 실행 중 다른 프로세스가 열어 CONNECT가 성공 |
 | `test/core/CORE-T.test.ts` "CORE 보호" | 2026-11-16 | 미상(메시지 못 봄) | 1 | APP-4 범위 밖 | 관찰 |

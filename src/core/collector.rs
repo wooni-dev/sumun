@@ -430,6 +430,30 @@ impl Hub {
         self.0.cv.notify_all();
     }
 
+    /// [NET-9] 계정 `sid`로 붙은 클라이언트에만 심장 박동을 보내게 한다(D-AF4 (나))
+    pub fn nudge_account(&self, sid: &str) {
+        let mut st = self.0.st.lock().unwrap();
+        for q in st.clients.values_mut() {
+            if matches!(&q.kind, Kind::Account(s) if s == sid) {
+                q.beat = true;
+            }
+        }
+        drop(st);
+        self.0.cv.notify_all();
+    }
+
+    /// [NET-9] 신원 모름으로 붙은 클라이언트에만 심장 박동을 보내게 한다(신원 모름 상한 — 신원 있는 클라이언트는 깨우지 않음)
+    pub fn nudge_unknown(&self) {
+        let mut st = self.0.st.lock().unwrap();
+        for q in st.clients.values_mut() {
+            if q.kind == Kind::Unknown {
+                q.beat = true;
+            }
+        }
+        drop(st);
+        self.0.cv.notify_all();
+    }
+
     /// 닫혔는가(close_all 뒤)
     pub fn is_shut(&self) -> bool {
         self.0.st.lock().unwrap().shut
