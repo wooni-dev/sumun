@@ -111,6 +111,8 @@ pub struct ConnView {
     pub relay: bool,
     /// [NET-7] 줄을 처음 만든 시각(유닉스 밀리초, 모르면 0 — D-W2). 2^53보다 작아 숫자 그대로 보낸다
     pub started: u64,
+    /// [NET-12] 목록 이름 줄(경로 모름 — D-P3)
+    pub listed: bool,
 }
 
 /// [NET-6b] 창에 보내는 프로그램 합계 하나(D-V7). conns·sent·recv는 10진 글자(V24와 같은 이유)
@@ -122,6 +124,8 @@ pub struct ProgView {
     pub conns: String,
     pub sent: String,
     pub recv: String,
+    /// [NET-12] 목록 이름 합계(D-P3)
+    pub listed: bool,
 }
 
 /// [NET-6] 창에 보내는 한 번 몫. 머리는 고정 문구, 지운 줄·놓친·버린·계정 모름은 숫자 칸(D-V5·D-V6 — 글자 해석 충돌 없음, V10)
@@ -153,11 +157,12 @@ fn view(r: &ConnRow, own_pid: u32) -> ConnView {
         recv: r.recv.to_string(),
         relay: r.pid == own_pid,
         started: r.started,
+        listed: r.listed,
     }
 }
 
 fn prog_view(rev: u64, p: &ProgSummary) -> ProgView {
-    ProgView { rev, prog: p.prog.clone(), path: p.path.clone(), conns: p.conns.to_string(), sent: p.sent.to_string(), recv: p.recv.to_string() }
+    ProgView { rev, prog: p.prog.clone(), path: p.path.clone(), conns: p.conns.to_string(), sent: p.sent.to_string(), recv: p.recv.to_string(), listed: p.listed }
 }
 
 fn json_len<T: serde::Serialize>(v: &T) -> usize {
@@ -216,13 +221,20 @@ impl NetLink {
     }
 }
 
-// 1024자를 넘는 경로는 앞을 잘라 "…" + 끝 1023자
+// 1024자를 넘는 글자는 앞을 잘라 "…" + 끝 1023자(프로그램 이름·확장자가 끝에 남게)
+fn cap_chars(p: &str) -> Option<String> {
+    let n = p.chars().count();
+    if n > MAX_PATH_CHARS {
+        let tail: String = p.chars().skip(n - (MAX_PATH_CHARS - 1)).collect();
+        return Some(format!("…{tail}"));
+    }
+    None
+}
+
 fn cap_path(e: &mut RawEvent) {
     if let Some(p) = e.data.get_mut("ImageName") {
-        let n = p.chars().count();
-        if n > MAX_PATH_CHARS {
-            let tail: String = p.chars().skip(n - (MAX_PATH_CHARS - 1)).collect();
-            *p = format!("…{tail}");
+        if let Some(c) = cap_chars(p) {
+            *p = c;
         }
     }
 }
@@ -257,5 +269,12 @@ impl Sink for NetLink {
 
     fn dropped(&self, n: u64) {
         self.lock().dropped = n;
+    }
+
+    /// [NET-12] 목록 이름(P13 — 경로와 같은 1024자 상한). 멈춤 중에도 기억에는 넣는다 — 기존 줄은 바뀌지 않고(D-P6 (나))
+    /// 멈춤 중에는 새 줄이 생기지 않아 화면이 그대로다(D-P8 (가))
+    fn proc_name(&self, pid: u32, name: String) {
+        let name = cap_chars(&name).unwrap_or(name);
+        self.lock().table.proc_name(pid, &name);
     }
 }

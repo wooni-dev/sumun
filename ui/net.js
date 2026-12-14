@@ -40,6 +40,9 @@
   const two = (n) => String(n).padStart(2, '0');
   const hms = (ms) => { const t = new Date(ms); return `${two(t.getHours())}:${two(t.getMinutes())}:${two(t.getSeconds())}`; };
 
+  // 경로가 없을 때의 고정 문구: 목록 이름(먼저 돌던 프로그램)과 시작 기록 없음을 구별(NET-12 D-P3)
+  const noPath = (x) => (x.listed === true ? '경로 모름 — 먼저 돌던 프로그램' : '시작 기록 없음');
+
   function draw(c) {
     let li = rows.get(c.id);
     if (!li) {
@@ -62,6 +65,9 @@
     li.dataset.started = String(started);
     if (c.relay === true) li.dataset.relay = '1';
     else delete li.dataset.relay;
+    // [NET-12] 목록 이름 줄(경로 모름 — D-P3). 이름 글자가 아니라 listed 칸으로 구별(P8)
+    if (c.listed === true) li.dataset.listed = '1';
+    else delete li.dataset.listed;
     const kind = document.createElement('span');
     kind.dataset.kind = '';
     kind.textContent = '연결';
@@ -73,7 +79,7 @@
       span('peer', peer + hostNote(String(c.peer))),
       span('sent', String(c.sent)),
       span('recv', String(c.recv)),
-      span('path', path || '시작 기록 없음'),
+      span('path', path || noPath(c)),
       span('relay', c.relay === true ? '프록시 중계' : ''),
     ];
     const kids = [];
@@ -86,7 +92,7 @@
 
   // 프로그램 합계 한 개(D-V7). 같은 열쇠는 rev가 더 큰 것만 반영
   function drawSum(g) {
-    const key = g.path ? `p:${g.path}` : `n:${g.prog}`;
+    const key = g.listed === true ? `l:${g.prog}` : g.path ? `p:${g.path}` : `n:${g.prog}`;
     let s = sums.get(key);
     if (s && !(g.rev > s.rev)) return;
     if (!s) {
@@ -105,7 +111,9 @@
     li.dataset.conns = String(g.conns);
     li.dataset.sent = String(g.sent);
     li.dataset.recv = String(g.recv);
-    const parts = [span('prog', cut(prog)), span('conns', `연결 ${g.conns}`), span('sent', String(g.sent)), span('recv', String(g.recv)), span('path', path || '시작 기록 없음')];
+    if (g.listed === true) li.dataset.listed = '1';
+    else delete li.dataset.listed;
+    const parts = [span('prog', cut(prog)), span('conns', `연결 ${g.conns}`), span('sent', String(g.sent)), span('recv', String(g.recv)), span('path', path || noPath(g))];
     const kids = [];
     parts.forEach((p, i) => {
       if (i) kids.push(document.createTextNode(' '));

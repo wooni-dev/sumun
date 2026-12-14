@@ -552,6 +552,13 @@ impl Source for ReplaySource {
                                     if !out.publish(&e) {
                                         return;
                                     }
+                                } else if let crate::core::net_client::Msg::ProcName { pid, name } = crate::core::net_client::classify(&l) {
+                                    // [NET-12] 디버그 재생의 이름 줄(P37): 앱과 같은 엄격 분류를 거쳐 수집기 꼴로 다시 만듦
+                                    if let Some(x) = proc_name_line(pid, &name) {
+                                        if !out.publish(&x) {
+                                            return;
+                                        }
+                                    }
                                 }
                             }
                         }

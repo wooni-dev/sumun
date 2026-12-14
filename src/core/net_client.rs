@@ -192,6 +192,8 @@ pub enum Msg {
     Event(RawEvent),
     Status { lost: u64, unowned: u64 },
     StartFailed(u32),
+    /// [NET-12] 목록 이름 줄(D-P1 (가))
+    ProcName { pid: u32, name: String },
     Bad,
 }
 
@@ -243,6 +245,20 @@ struct FailedLine {
     code: u32,
 }
 
+// [NET-12] 목록 이름 줄 `{"proc_name":{"pid":N,"name":"…"}}` — 두 겹 모두 모르는 칸·같은 키 거부(P36)
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProcNameBody {
+    pid: u32,
+    name: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProcNameLine {
+    proc_name: ProcNameBody,
+}
+
 /// 한 줄 → 메시지. 판 줄·심장 박동은 바이트가 정확히 같을 때만, 나머지는 꼴이 정확할 때만
 pub fn classify(line: &str) -> Msg {
     if line == HELLO {
@@ -262,6 +278,13 @@ pub fn classify(line: &str) -> Msg {
             return Msg::StartFailed(f.code);
         }
     }
+    // [NET-12] PID 0·4(커널 — 고정 "System")·빈 이름은 수집기가 보내지 않는 꼴이라 버린 줄
+    if let Ok(p) = serde_json::from_str::<ProcNameLine>(line) {
+        let ProcNameBody { pid, name } = p.proc_name;
+        if pid != 0 && pid != 4 && !name.is_empty() {
+            return Msg::ProcName { pid, name };
+        }
+    }
     Msg::Bad
 }
 
@@ -273,6 +296,8 @@ pub enum Step {
     Event(RawEvent),
     Status { lost: u64, unowned: u64 },
     StartFailed(u32),
+    /// [NET-12] 목록 이름
+    ProcName { pid: u32, name: String },
     /// 그 줄만 버리고 센다
     Drop,
     /// 첫 줄이 정확한 판 줄이 아님 — 끊는다
@@ -304,6 +329,7 @@ impl Session {
             Msg::Event(e) => Step::Event(e),
             Msg::Status { lost, unowned } => Step::Status { lost, unowned },
             Msg::StartFailed(c) => Step::StartFailed(c),
+            Msg::ProcName { pid, name } => Step::ProcName { pid, name },
         }
     }
 }
