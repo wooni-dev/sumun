@@ -3553,6 +3553,11 @@
   - E887 1회차(c8a0d18 내용): `npm test -- test/net/net12_names.rs test/net/net12-static.test.ts test/net/net12-app.test.ts test/net/net6_conns.rs test/net/net4_client.rs test/net/net4b_link.rs test/net/net6-app.test.ts test/net/net7-app.test.ts` → Rust 43개 중 실패 1(v22 — 예상), node 13개 중 실패 1(**예상 밖**: net12-static P36 — 테스트 도우미 `body()` 결함, 실측 01ccb96 `node scripts/probe/net12-body.mjs` → 잘린 글자의 fn ["state"]뿐)(last-run 2026-12-14T04:43:43.625Z) [확인됨]. 판정 보류 — 허용 뒤 2회차(O57 두 번 한도 안).
   - **테스트 결함(멈춤 위험 — 사용자 확인 대기)**: net12-static P36은 red 1번·1회차 1번 실패 — 고치기 전에 또 돌리면 연속 3번으로 멈춤 장치(O53)가 켜지므로 허용 전에는 돌리지 않음. 고칠 것: 도우미 `body()`의 끝 찾기를 최상위 `}`(`/\n\}\n/`)로 — 기대값 그대로(O68: 고친 테스트가 수정 전 코드 main b25c2fe에서 실패·c8a0d18에서 통과로 확인).
   - **사용자 확인 대기(테스트 수정 허용 한 번에 둘)**: ① `test/net/net6_conns.rs` v22 칸 목록에 `"listed"`(보안 단언 넓힘 — 별도 커밋 O72, O44·O61 변이 확인, NET 보고서 결정 항목) ② `test/net/net12-static.test.ts` 도우미 `body()` 끝 찾기(테스트 구조 — O48). 허용 뒤: 두 커밋 → E887 2회차 → E888 → E889 → 문서 → 병합.
+  - **허용**: f443407 허용(v22 `listed` — 보안 단언 넓힘), 73a668c 허용(net12-static `body()` 끝 찾기 — 기대값 그대로 O68). 사용자 메시지 원문 "테스트 수정 허용"(2026-12-14, 마흔두 번째 세션 — hook "사용자가 커밋된 테스트 수정을 30분간 허용했습니다").
+  - **E887 불일치**: 1회차는 v22 말고도 예상 밖 실패 1(net12-static P36 — 테스트 도우미 결함, 위). 2회차(73a668c 내용): 같은 명령 → 56개 실패 0, 종료 0(last-run 2026-12-14T05:13:57.209Z) [확인됨] — v22는 허용 수정 뒤라 통과. O57 두 번 한도 안.
+  - **E888 일치**: 구현 전 — 제품 소스 b25c2fe(`git checkout b25c2fe -- src ui`, net12_names.rs는 구현 전 API로 빌드 안 되어 잠시 밖으로) + 고친 net6_conns.rs에서 `npm test -- test/net/net6_conns.rs` → 9개 중 v22만 단언 실패 "칸 목록"(left 11칸 listed 없음)(last-run 2026-12-14T05:10:48.708Z) [확인됨]; 구현 뒤 — E887 2회차에서 v22 통과 [확인됨].
+  - **E889 일치**(1회차, 73a668c 내용): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-12-1.log"` → 1,201개(1,184 + 새 17) 실패 0, Rust 488개 실패 0, 종료 0(last-run 2026-12-14T05:47:39.458Z, full) [확인됨]. 환경 실패 0.
+  - hook 기록(의도한 보수적 동작 둘): ① 같은 명령에 `*>` 리다이렉트와 last-run 기록 읽기를 함께 넣자 "hook 상태 폴더는 Claude가 직접 쓸 수 없습니다"로 막힘 → 명령을 나눔 ② 파일 쓰기 스크립트의 글 안에 hook 상태 폴더 경로가 들어 있어도 같은 이유로 막힘 → 경로 글자를 뺌.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
