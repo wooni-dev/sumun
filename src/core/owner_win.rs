@@ -1,7 +1,7 @@
 //! [NET-3h] 계정 출처 Windows 조회(docs/ai/net3d-cases.md — NET-3d E806~E813: LOCAL SERVICE도 모두 얻음).
 //! 프로세스를 열지 않는다. 결과는 판정 층(`owner::Tracker`)이 판정한다. **ETW 콜백에서 부르지 않는다**(D-U13 — etw.rs `resolver` 스레드만).
 //! 시각은 ETW 머리와 같은 1601년부터 100ns 시스템 시각.
-use crate::core::owner::{account_query, ProcFact, ServiceFact, SessionFact};
+use crate::core::owner::{session_sid, ProcFact, ServiceFact, SessionFact};
 use std::ffi::c_void;
 use std::time::{SystemTime, UNIX_EPOCH};
 use windows_sys::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
@@ -221,7 +221,8 @@ pub fn session_table() -> Vec<SessionFact> {
         // 이름을 읽는 사이 로그오프·새 로그온이 있었으면 버림(U10)
         let same = session_logon(id) == Some(logon);
         let sid = match (user, domain) {
-            (Some(u), Some(d)) if same => account_query(&d, &u).and_then(|q| lookup(&q)),
+            // 도메인과 결과 꼴을 묶음(NET-10 D-E1 (다) — AzureAD ↔ S-1-12-)
+            (Some(u), Some(d)) if same => session_sid(&d, &u, lookup),
             _ => None,
         };
         out.push(SessionFact { id, logon, sid });
