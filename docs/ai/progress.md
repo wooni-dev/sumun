@@ -4,6 +4,8 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-14(마흔세 번째 세션): **[NET-11] 구현·문서 끝** — 계획 c859d61, 실측 7ff32fc, 테스트 d7b71d1(E904·E905 일치), 구현 7a1da37·27ee661(E906 일치 1회차), E907 일치(1회차 1,241개 실패 0, 2026-12-14T12:55:27.309Z). 기존 테스트 수정 0. 사용자 확인 대기에 더함: NET 보고서 사후 검토에 **NET-11 결정 항목**(D-G1 (다) — 보고서 결정 7 추천 (가)에서 바꿈, D-G2~D-G5, 새 공격면 아님), NET-5k에 업데이트 뒤 서비스 키 값 집합 비교(D-G3).
+- 2026-12-14(마흔세 번째 세션): **[NET-11] 시작** — `feat/NET-11`(main 510444f), 자율 진행 ①. 한 줄 보고: 목표 = 업데이트(다시 설정) 뒤에도 새 설치와 같은 서비스 등록 값(빈 `Group` 값을 만들지 않음, 목적 나무 NET-11·NET 보고서 결정 7) / 범위 = `src/core/svc_install.rs`(새 `reconfigure_group`), `src/core/svc_setup_win.rs`(`WinSetup::reconfigure`가 지금 그룹을 읽어 고름), 새 사례 `docs/ai/net11-cases.md`, 실측 `scripts/probe/net11-review/group-shapes.ps1`, 새 테스트 `test/net/net11_group.rs`·`test/net/net11_group_regress.rs`, 문서(`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/for-me/NET-11.md`) / 하지 않을 것 = 의존 칸 변경(D-G2), 설치기 레지스트리 읽기·지우기(D-G4·G6), 관리자 설치·업데이트 실측(NET-5k — 사용자 확인 ⑤). 아래 "[NET-11] 계획".
 - 2026-12-14(마흔세 번째 세션): **[NET-10] 끝** — 병합 8e34efd(충돌 0). `node scripts/check-method.mjs --id NET-10`(병합 직후) → ✅ 12개(plan-first·test-first·test-commits-test-only·test-unchanged·test-edits·message-format·user-doc·user-doc-lines·user-doc-lines-valid·predictions-measured·progress-updated·tree-updated), ➖ merge-record(기록 대기 — 이 커밋으로 채움), ❌ 0 [확인됨]. 다음: NET-11(업데이트 뒤 빈 Group 값 — 결정 7). 사용자 확인 대기는 위 "[NET-10] 구현·문서 끝" 줄 그대로.
 - 2026-12-14(마흔세 번째 세션): **[NET-10] 구현·문서 끝** — 계획 c140cde, 실측 6f0ce7a, 테스트 1268de4(E900·E901 일치), 구현 a1bd0b5·f321ac7(E902 일치 1회차), E903 일치(1회차 1,237개 실패 0, 2026-12-14T12:11:25.333Z). 기존 테스트 수정 0. 사용자 확인 대기(그대로 + 더함): HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토(NET-9 결정 항목 + **NET-10 결정 항목** — D-E1~D-E6 추천대로, 새 공격면 아님 판단(O92), D-E4를 `S-1-5-21`에도 둘지, Entra PC 실측(D-E6 — '@' 이름이면 여전히 안 보임)).
 - 2026-12-14(마흔세 번째 세션): **[NET-10] 시작** — `feat/NET-10`(main f6d53d2), 자율 진행 ①, 사용자 "이어서". 한 줄 보고: 목표 = Entra(회사·학교 Microsoft) 계정 SID `S-1-12-1-…`도 사람 계정으로 판정해 그 계정의 줄이 보이게(목적 나무 NET-10, NET 보고서 결정 5) / 범위 = `src/core/owner.rs`(`person_sid` 새 꼴, 새 `domain_sid_ok`·`session_sid`, `Tracker` 세션 경로의 같은 Entra SID 두 세션 → 모름), `src/core/owner_win.rs`(`session_table`이 `session_sid` 부름), 새 사례 `docs/ai/net10-cases.md`, 실측 `scripts/probe/net10-review/sid-forms.ps1`, 새 테스트 `test/net/net10_entra.rs`·`test/net/net10_entra_regress.rs`, 문서(`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/for-me/NET-10.md`) / 하지 않을 것 = '@' 이름 조회(D-E3), `S-1-5-21`의 같은 SID 두 세션 규칙, `owner_of_sid`·앱 쪽 변경, Entra PC 실측(세션 밖). 아래 "[NET-10] 계획".
@@ -3699,6 +3701,32 @@
 - 실제 클라이언트(O31·O52): 이 PC는 Entra 계정이 아니라 Entra 경로를 실제 앱으로 볼 수 없음(검토 실험 1 — `AzureAD\wooni` 조회 1332). 자기 계정(`S-1-5-21`) 실제 세션 표 판정은 net3h h3·h5가 E902·E903에서 통과. Entra PC 실측(D-E6)은 NET 보고서 사후 검토 결정 항목 — 세션 밖 조건.
 - hook 기록: ① Bash 도구에서 `git commit -q -F "C:\…\net10-plan-msg.txt"`가 규칙 C로 막힘(같은 명령을 PowerShell 도구로 보내면 통과) — 원인 [추측] Git Bash의 역슬래시 경로 해석 차이, 흐름을 막지 않아 의도한 보수적 동작으로 봄 ② 셸 heredoc 파이썬(문서 고치기)에 테스트 경로 글자가 있어 "커밋된 테스트 파일은 수정할 수 없습니다"로 막힘 — 의도한 보수적 동작(O45), 스크립트를 저장소 밖 파일로 빼서 실행.
 
+### [NET-11] 계획
+- 근거: 목적 나무 NET-11(NET 보고서 결정 7 — NET-5h E869: 새 설치는 서비스 키에 `Group` 값이 없는데, 같은 설치 파일로 업데이트하면 다시 설정이 그룹 `""`를 넘겨 빈 `Group` 값이 생김). NET-10 다음. 자율 진행 ①.
+- 보안 사례(O10·O59): 서비스 등록 설정(net5-cases I7 — NET-5에 배정, 이 노드에는 없음)을 바꾸므로 **새로 받음** — 별도 컨텍스트 검토 에이전트, `docs/ai/net11-cases.md` G1~G9·D-G1~D-G5(2026-12-14). 새 공격면 없음(기존 QueryServiceConfigW·ChangeServiceConfigW만, 새 입력·쓰기 경로 0) → NET 보고서 결정 항목에도 올림(O92·D-G5). 검토자 실험 스크립트 `scripts/probe/net11-review/group-shapes.ps1`은 다음 `[NET-11] 실측` 커밋으로(O55).
+- 결정(자율 승인 — 사용자 사후 검토, NET 보고서 결정 항목):
+  - **D-G1 (다) — 보고서 결정 7 추천 (가)에서 바꿈**(원래 기대 "다시 설정에도 null", 바꾼 이유: 검토 G1 — 늘 null이면 누가 그룹을 넣어 둔 경우 업데이트가 되돌리지 못하고 `matches` "그룹" 실패가 업데이트마다 반복. O93에 준해 기록·보고서 결정 항목). 업데이트는 먼저 지금 그룹을 읽어(QueryServiceConfigW) **비었으면 null(안 바꿈), 비지 않았거나 못 읽었으면 `""`(그룹 없음으로 되돌림)**. 판정은 새 순수 함수 `svc_install::reconfigure_group(current: Option<&str>) -> Option<&'static str>`(None = null 넘김), `WinSetup::reconfigure`가 부름. 경쟁(G7)은 기존 맞춰 보기(`matches` "그룹")가 실패로 막음. 그룹이 있던 경우 고친 뒤 빈 값이 남는 것은 받아들임(뜻 같음 [추측]).
+  - D-G2 (가): 의존 칸 `\0\0` 그대로. D-G4 (가): 설치기에 레지스트리 읽기 더하지 않음. D-G3 (나): 실제 키 값 집합 비교(새 설치 뒤·업데이트 뒤 `Services\sumun-collector`의 이름·형·바이트, Group 없음 — 긍정 전제 vwifibus·Spooler)는 관리자 실측 → **NET-5k 목록에 더함**(설치·업데이트는 사용자 확인 ⑤). 실제 클라이언트 실측(O31)도 그때 — NET 보고서 결정 항목(O52).
+- 새 테스트(red 대상) `test/net/net11_group.rs`:
+  - n1 G1·D-G1: `reconfigure_group(Some(""))` = None(긍정 — 새 설치와 같게 안 바꿈), `Some("X")`·`Some(" ")`·`Some("SpoolerGroup")` = `Some("")`(되돌림), None(못 읽음) = `Some("")`.
+  - n2 G5·G8·D-G2(소스 검사 — `src/core/svc_setup_win.rs`를 실행 때 읽음): `fn reconfigure(` 본문에 `reconfigure_group(`이 있고, 계정 `wide(ACCOUNT)`·표시 이름 `wide(DISPLAY_NAME)`·의존 `no_deps.as_ptr()`·이미지 경로 `wide(image_path)`가 그대로 있음(긍정 전제: 본문을 실제로 찾았는지 `ChangeServiceConfigW(` 포함).
+- 회귀(구현 전에도 통과, red 대상 밖 — O9) `test/net/net11_group_regress.rs`:
+  - r1 G5: `svc_install::expected(dir)`의 group = `""`(이름 있는 그룹을 쓰지 않음).
+  - r2 G7·G9: `matches(expected, got)`에서 got.group = "X"면 Err("그룹"), 긍정 전제 got = expected면 Ok.
+  - 기존 G9 회귀(업데이트는 reconfigure 1회·create 0회, group="x" 실패)는 `test/net/net5c_setup.rs`·`test/net/net5j_setup.rs`가 덮음 — E906에서 함께 돌림.
+- stub(O2·O62, 커밋 안 함 — 첫 구현 커밋에 넣음): `svc_install.rs`에 `pub fn reconfigure_group(_: Option<&str>) -> Option<&'static str> { Some("") }`(지금 동작).
+- 기존 테스트: 바꾸지 않음. 깨지면 멈추고 보고.
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — 그대로(NET-10 줄) + NET-5k에 NET-11 키 값 집합 비교 더함.
+- 예상:
+  - E904: red — `npm run test:red -- test/net/net11_group.rs` → 오류 0, n1·n2 모두 단언 실패(stub은 늘 `Some("")` — n1 첫 줄 `Some("")` ≠ None, n2 본문에 `reconfigure_group(` 없음). 판정: 오류 0이고 2개 모두 실패면 일치.
+  - E905: 회귀 — 테스트 커밋 때 `npm test -- test/net/net11_group_regress.rs` → 2개 실패 0. 판정: 실패 0이면 일치.
+  - E906: 구현 뒤 `npm test -- test/net/net11_group.rs test/net/net11_group_regress.rs test/net/net5c_setup.rs test/net/net5j_setup.rs test/net/net5i_setup.rs test/net/net5i_regression.rs` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
+  - E907: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-11-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,237 + 새 4 = 1,241(Rust 523 + 4 = 527). 판정: 그 안에 실패 0이고 개수가 맞으면 일치.
+- 실측 기록:
+- E904 일치·E905 일치: 테스트 커밋 d7b71d1 메시지(red 2개 실패·오류 0, 실행기 분류 단언 1·그 밖 1(n2 메시지 단 `assert!` — 마지막 단언에서 실패), last-run 2026-12-14T12:20:06.969Z; 회귀 2개 실패 0, last-run 2026-12-14T12:20:19.526Z).
+- E906 일치(1회차): 구현 커밋 27ee661 메시지 — `npm test -- test/net/net11_group.rs test/net/net11_group_regress.rs test/net/net5c_setup.rs test/net/net5j_setup.rs test/net/net5i_setup.rs test/net/net5i_regression.rs` → Rust 30개 실패 0(last-run 2026-12-14T12:21:29.712Z).
+- **E907 일치**(1회차, 27ee661 내용): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-11-1.log"` → 1,241개 실패 0, Rust 527개 실패 0, 종료 0(last-run 2026-12-14T12:55:27.309Z, full) [확인됨]. 환경 실패 0.
+- 실제 클라이언트(O31·O52): 업데이트 뒤 서비스 키에 Group 값이 없는지는 관리자 설치·업데이트가 필요(이 PC에 수집기 설치 안 됨 — 검토 X0) → NET-5k 목록에 더함(목적 나무), NET 보고서 결정 항목.
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|

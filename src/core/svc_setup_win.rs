@@ -6,7 +6,7 @@
 //! - 강제 종료는 `pid_exe`로 확인한 그 PID를 **같은 핸들에서 다시 확인**한 뒤에만(I25 — PID 재사용 H9).
 use crate::core::etw;
 use crate::core::service::SERVICE_NAME;
-use crate::core::svc_install::{security_path, Config, ParamsState, SecurityKey, SetupOs, Status};
+use crate::core::svc_install::{reconfigure_group, security_path, Config, ParamsState, SecurityKey, SetupOs, Status};
 use crate::core::svc_plan::{ACCOUNT, ERROR_CONTROL, SERVICE_TYPE, START_TYPE, WER_KEY, WER_VALUE};
 use crate::core::trace_record::SERVICE_PARAMETERS;
 use std::ffi::c_void;
@@ -529,6 +529,21 @@ impl Drop for WinSetup {
     }
 }
 
+/// 서비스의 지금 그룹(QueryServiceConfigW — 못 읽으면 None)
+fn current_group(h: SC_HANDLE) -> Option<String> {
+    let mut need = 0u32;
+    unsafe { QueryServiceConfigW(h, std::ptr::null_mut(), 0, &mut need) };
+    if need == 0 || need > MAX_BUF {
+        return None;
+    }
+    let mut buf = vec![0u64; (need as usize).div_ceil(8)];
+    let qc = buf.as_mut_ptr() as *mut QUERY_SERVICE_CONFIGW;
+    if unsafe { QueryServiceConfigW(h, qc, need, &mut need) } == 0 {
+        return None;
+    }
+    Some(unsafe { from_pwstr((*qc).lpLoadOrderGroup) })
+}
+
 impl SetupOs for WinSetup {
     fn exists(&mut self) -> Result<bool, u32> {
         match self.svc() {
@@ -567,6 +582,10 @@ impl SetupOs for WinSetup {
     fn reconfigure(&mut self, image_path: &str) -> Result<(), u32> {
         let h = self.svc()?;
         let (empty, no_deps) = (wide(""), multi_wide(&[]));
+        // [NET-11] 그룹 칸: 지금 그룹이 비었으면 NULL(안 바꿈 — 빈 Group 값을 만들지 않음), 아니면·못 읽으면 ""(되돌림)
+        let current = current_group(h);
+        let group = reconfigure_group(current.as_deref()).map(wide);
+        let group_ptr = group.as_ref().map_or(std::ptr::null(), |g| g.as_ptr());
         let ok = unsafe {
             ChangeServiceConfigW(
                 h,
@@ -574,7 +593,7 @@ impl SetupOs for WinSetup {
                 START_TYPE,
                 ERROR_CONTROL,
                 wide(image_path).as_ptr(),
-                empty.as_ptr(),
+                group_ptr,
                 std::ptr::null_mut(),
                 no_deps.as_ptr(),
                 wide(ACCOUNT).as_ptr(),
