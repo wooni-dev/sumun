@@ -41,7 +41,8 @@ test('X7·X8 실제 앱: 숨은 문자 표시·뒤집힘 없음·상세 헤더�
       await dest.close();
     }
     assert.equal(r.startsWith('HTTP/1.1 200'), true, `중계: ${r.split('\r\n')[0]}`);
-    await waitFor(async () => (await line('gnp.exe')) != null, 5000, 'U+202E 경로 줄');
+    // 줄 배치는 상태 " 200"이 붙은 뒤에 잰다(INFRA-42 — 붙기 전이면 j=0으로 잘못 잼)
+    await waitFor(async () => { const t = await line('gnp.exe'); return t != null && t.indexOf(' 200', t.indexOf('exe')) >= 0; }, 5000, 'U+202E 경로 줄(exe 뒤 상태 " 200")');
     const l = await line('gnp.exe');
     assert.equal(l.includes('⟨U+202E⟩'), true, `줄에 보이는 표시: ${JSON.stringify(l)}`);
     assert.equal(l.includes(RLO), false, '줄 글자에 U+202E 그대로 없음');
