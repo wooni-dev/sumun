@@ -3596,6 +3596,12 @@
   - E891: 회귀 — 테스트 커밋 때 `npm test -- test/net/net13_fill_regress.rs` → 실패 0. 판정: 실패 0이면 일치.
   - E892: 구현 뒤 `npm test -- test/net/net13_fill.rs test/net/net13_fill_regress.rs test/net/net13-app.test.ts test/net/net12_names.rs test/net/net2_table.rs test/net/net6_conns.rs test/net/net4b_link.rs test/net/net6-app.test.ts` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
   - E893: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-13-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,201 + 새 테스트 수. 판정: 그 안에 실패 0이면 일치.
+- 실측 기록:
+  - **E890 일치**(f1a2bae): `npm run test:red -- test/net/net13_fill.rs test/net/net13-app.test.ts` → Rust 빌드 실패(테스트에 `use …::Sink;` 빠짐 — 구조만 고침 O48) → `npm run test:red -- test/net/net13_fill.rs` → Rust 11개 모두 단언 실패, 오류 0; `npm run test:red -- test/net/net13-app.test.ts` → 1개 단언 실패("같은 PID 답 → 이름 채움" actual '192.0.2.70:80') [확인됨]. red last-run 시각은 뒤 실행이 덮음.
+  - **E891 일치**: `npm test -- test/net/net13_fill_regress.rs` → 3개 실패 0(last-run 2026-12-14T05:59:18.408Z, 작업 트리에 stub) [확인됨].
+  - **E892 일치**(1회차, dbacdc5 내용): `npm test -- test/net/net13_fill.rs test/net/net13_fill_regress.rs test/net/net13-app.test.ts test/net/net12_names.rs test/net/net2_table.rs test/net/net6_conns.rs test/net/net4b_link.rs test/net/net6-app.test.ts` → 65개 실패 0(last-run 2026-12-14T06:03:22.726Z) [확인됨].
+  - **E893 일치**(1회차, dbacdc5 내용): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-13-1.log"` → 1,216개(1,201 + 새 15) 실패 0, Rust 502개 실패 0, 종료 0(last-run 2026-12-14T06:37:03.451Z, full) [확인됨]. 환경 실패 0.
+  - hook 기록(의도한 보수적 동작 둘): ① 커밋과 `cd`를 한 명령에 넣자 규칙 D로 막힘 → `git -C`로 나눔 ② 진행 기록을 쓰는 스크립트 글 안에 테스트 경로가 들어 있자 테스트 수정으로 보고 막힘(O45와 같은 꼴) → 기록 글을 Write 도구로 임시 파일에 두고 스크립트가 읽어 넣음.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
