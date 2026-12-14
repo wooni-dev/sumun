@@ -9,12 +9,12 @@ import path from 'node:path';
 import { ROOT } from '../core/_app.mjs';
 
 const read = (f) => (existsSync(path.join(ROOT, f)) ? readFileSync(path.join(ROOT, f), 'utf8') : '');
-// fn 이름부터 다음 최상위 닫는 괄호(줄 첫 칸 또는 4칸 들여쓴 "}")까지
+// head부터 다음 최상위 닫는 괄호(줄 첫 칸의 "}")까지
 const body = (src, head) => {
   const i = src.indexOf(head);
   if (i < 0) return '';
   const rest = src.slice(i);
-  const end = rest.search(/\n(?: {4})?\}\n/);
+  const end = rest.search(/\n\}\n/);
   return end < 0 ? rest : rest.slice(0, end);
 };
 
