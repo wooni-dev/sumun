@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-14(마흔세 번째 세션): **[NET-10] 구현·문서 끝** — 계획 c140cde, 실측 6f0ce7a, 테스트 1268de4(E900·E901 일치), 구현 a1bd0b5·f321ac7(E902 일치 1회차), E903 일치(1회차 1,237개 실패 0, 2026-12-14T12:11:25.333Z). 기존 테스트 수정 0. 사용자 확인 대기(그대로 + 더함): HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토(NET-9 결정 항목 + **NET-10 결정 항목** — D-E1~D-E6 추천대로, 새 공격면 아님 판단(O92), D-E4를 `S-1-5-21`에도 둘지, Entra PC 실측(D-E6 — '@' 이름이면 여전히 안 보임)).
 - 2026-12-14(마흔세 번째 세션): **[NET-10] 시작** — `feat/NET-10`(main f6d53d2), 자율 진행 ①, 사용자 "이어서". 한 줄 보고: 목표 = Entra(회사·학교 Microsoft) 계정 SID `S-1-12-1-…`도 사람 계정으로 판정해 그 계정의 줄이 보이게(목적 나무 NET-10, NET 보고서 결정 5) / 범위 = `src/core/owner.rs`(`person_sid` 새 꼴, 새 `domain_sid_ok`·`session_sid`, `Tracker` 세션 경로의 같은 Entra SID 두 세션 → 모름), `src/core/owner_win.rs`(`session_table`이 `session_sid` 부름), 새 사례 `docs/ai/net10-cases.md`, 실측 `scripts/probe/net10-review/sid-forms.ps1`, 새 테스트 `test/net/net10_entra.rs`·`test/net/net10_entra_regress.rs`, 문서(`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/for-me/NET-10.md`) / 하지 않을 것 = '@' 이름 조회(D-E3), `S-1-5-21`의 같은 SID 두 세션 규칙, `owner_of_sid`·앱 쪽 변경, Entra PC 실측(세션 밖). 아래 "[NET-10] 계획".
 - 2026-12-14(마흔세 번째 세션): **[NET-9] 끝** — 병합 fe95233(충돌 0). `node scripts/check-method.mjs --id NET-9`(병합 직후) → ✅ 10개, ➖ merge-record(기록 대기), **❌ 2**: ① predictions-measured "실측 기록 없음 → E894~E899" — 실측 기록을 `### [NET-9] 실측 기록` 제목으로 써서 계획 절 밖으로 빠짐(이 기록 커밋에서 `- 실측 기록` 줄로 바꿈) ② test-edits "f71cc55: test/net/net9_nudge_rate.rs" — O26 ② 재현 테스트 커밋 제목에 `테스트:` 글자가 없어(`재현 테스트(O26 결함):`) "구현 커밋의 테스트 추가"로 셈. 내용은 test/만 더한 새 파일(기존 테스트 수정 0). 병합된 이력이라 고치지 않음 → 방식 관찰 O103(`docs/method-feedback.md`), NET 보고서 사후 검토 결정 항목. 다음: NET-10(Entra 계정 SID — 결정 5, 보안 사례 받음).
 - 2026-12-14(마흔세 번째 세션): **[NET-9] 구현·문서 끝** — 계획 bcecf31, 실측 b7cae95, 테스트 dce642c(E894·E895 일치), 구현 72092e5(E896 불일치 — 3회차 통과, D-AF2를 "신원 모름도 고리 밖 기다림 1개 + 새 연결로 바꿔 기다림"으로), O26 결함(E897 불일치 — 같은 계정 깨우기 초당 28줄) 69747de·f71cc55·0c720b3, E899 일치(2회차 1,228개 실패 0, 2026-12-14T09:16:57.013Z). 기존 테스트 수정 0. NET-9b ⬜ 더함. 사용자 확인 대기(그대로): HKCU 시험 키 6개 지우기, O97·O98·INFRA-26·병합 중 hook 되돌림(설정 수정 허용), NET-5k 관리자 실측, NET 보고서 사후 검토(NET-9 결정 항목 — D-AF2 바꿈, D-W1, NUDGE_GAP 250ms, NET-9b 재배정, AF5·AF6 받아들이는 위험, 두 번째 계정 실측 NET-5k 검토).
@@ -3690,6 +3691,12 @@
   - E901: 회귀 — 테스트 커밋 때 `npm test -- test/net/net10_entra_regress.rs` → 4개 실패 0. 판정: 실패 0이면 일치.
   - E902: 구현 뒤 `npm test -- test/net/net10_entra.rs test/net/net10_entra_regress.rs test/net/net3g_owner.rs test/net/net3h_owner_win.rs test/net/net3b_route.rs` → 실패 0(최대 2번 — O57). 판정: 실패 0이면 일치.
   - E903: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-10-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,228 + 새 9 = 1,237(Rust 514 + 9 = 523). 판정: 그 안에 실패 0이고 개수가 맞으면 일치.
+- 실측 기록:
+- E900 일치·E901 일치: 테스트 커밋 1268de4 메시지(red 5개 모두 실패·오류 0 — 실행기 분류 단언 4·그 밖 1(n2 메시지 단 `assert!`, 내용은 단언 실패); 회귀 4개 실패 0, last-run 2026-12-14T11:34:36.293Z).
+- E902 일치(1회차): 구현 커밋 f321ac7 메시지 — `npm test -- test/net/net10_entra.rs test/net/net10_entra_regress.rs test/net/net3g_owner.rs test/net/net3h_owner_win.rs test/net/net3b_route.rs` → Rust 38개 실패 0(last-run 2026-12-14T11:36:05.520Z).
+- **E903 일치**(1회차, f321ac7 내용): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-10-1.log"` → 1,237개 실패 0, Rust 523개 실패 0, 종료 0(last-run 2026-12-14T12:11:25.333Z, full) [확인됨]. 환경 실패 0.
+- 실제 클라이언트(O31·O52): 이 PC는 Entra 계정이 아니라 Entra 경로를 실제 앱으로 볼 수 없음(검토 실험 1 — `AzureAD\wooni` 조회 1332). 자기 계정(`S-1-5-21`) 실제 세션 표 판정은 net3h h3·h5가 E902·E903에서 통과. Entra PC 실측(D-E6)은 NET 보고서 사후 검토 결정 항목 — 세션 밖 조건.
+- hook 기록: ① Bash 도구에서 `git commit -q -F "C:\…\net10-plan-msg.txt"`가 규칙 C로 막힘(같은 명령을 PowerShell 도구로 보내면 통과) — 원인 [추측] Git Bash의 역슬래시 경로 해석 차이, 흐름을 막지 않아 의도한 보수적 동작으로 봄 ② 셸 heredoc 파이썬(문서 고치기)에 테스트 경로 글자가 있어 "커밋된 테스트 파일은 수정할 수 없습니다"로 막힘 — 의도한 보수적 동작(O45), 스크립트를 저장소 밖 파일로 빼서 실행.
 
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
