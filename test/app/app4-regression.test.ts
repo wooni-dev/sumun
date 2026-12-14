@@ -16,9 +16,11 @@ async function dest() {
   return { port: server.address().port, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-// 프록시에 원시 요청을 동시에 conc개씩(프록시가 응답 뒤 먼저 닫는다)
-function sendMany(port, dport, from, count, conc = 32) {
+// 프록시에 원시 요청을 동시에 conc개씩(프록시가 응답 뒤 먼저 닫는다).
+// 돌려주는 값 = 프록시에 연결돼 요청을 쓴 수(연결 실패는 코어 기록이 될 수 없다 — INFRA-41)
+async function sendMany(port, dport, from, count, conc = 32) {
   let next = from;
+  let wrote = 0;
   const end = from + count;
   const one = (i) => new Promise((res) => {
     const k = net.connect({ host: '127.0.0.1', port });
@@ -26,10 +28,11 @@ function sendMany(port, dport, from, count, conc = 32) {
     k.on('error', () => res());
     k.on('end', () => { k.destroy(); res(); });
     k.on('close', () => res());
-    k.on('connect', () => k.write(`GET http://127.0.0.1:${dport}/r-${i} HTTP/1.1\r\nHost: 127.0.0.1:${dport}\r\n\r\n`));
+    k.on('connect', () => { wrote++; k.write(`GET http://127.0.0.1:${dport}/r-${i} HTTP/1.1\r\nHost: 127.0.0.1:${dport}\r\n\r\n`); });
   });
   const worker = async () => { while (next < end) await one(next++); };
-  return Promise.all(Array.from({ length: conc }, worker));
+  await Promise.all(Array.from({ length: conc }, worker));
+  return wrote;
 }
 
 const evictedOf = (s) => Number(/ · 지운 기록 (\d+)건/.exec(s ?? '')?.[1] ?? 0);
@@ -50,10 +53,13 @@ test('X19·Z12·Y7: 20,000줄을 받아도 tick 하나의 긴 작업 ≤ 기준�
   const count = () => app.script('return document.getElementById("flows").childElementCount');
   const lt = () => app.script('const m = Math.max(0, ...window.__lt); window.__lt = []; return m;');
   // 줄은 요청이 끝난 순서대로 붙어 마지막 줄이 가장 큰 id가 아니다 [확인됨: scripts/probe/app4-fill.mjs] —
-  // 받은 줄 수로 판정한다: 창 줄 수(10,000까지) + 코어가 건수 상한으로 지운 수, 그 뒤 두 tick(600ms) 기다림
+  // 받은 줄 수로 판정한다: 창 줄 수(10,000까지) + 코어가 건수 상한으로 지운 수, 그 뒤 두 tick(600ms) 기다림.
+  // 기준은 보낸 수가 아니라 프록시에 요청을 쓴 누계(INFRA-41 — 연결 몇 개만 실패해도 경계값에 영영 못 미치지 않게)
+  let wroteTotal = 0;
   const fill = async (to, from) => {
-    await sendMany(port, d.port, from, to - from);
-    await waitFor(async () => (await count()) >= Math.min(to, 10000) && evictedOf(await app.state()) >= to - 10000, 120000, `${to}줄`);
+    wroteTotal += await sendMany(port, d.port, from, to - from);
+    const got = wroteTotal;
+    await waitFor(async () => (await count()) >= Math.min(got, 10000) && evictedOf(await app.state()) >= got - 10000, 120000, `${to}줄(쓴 누계 ${got})`);
     await sleep(600);
   };
   try {
@@ -85,7 +91,8 @@ test('X19·Z12·Y7: 20,000줄을 받아도 tick 하나의 긴 작업 ≤ 기준�
     // 주 검사는 결정적 지표(app4-batch-regression — 변경 묶음 ≤ 1,000노드)로 옮기고, 여기는 멈춤 수준만 잡는 안전망
     assert.ok(long <= base + 1000, `20,000줄까지 긴 작업 최대 ${long}ms ≤ 기준선 ${base}ms + 1,000ms(멈춤 안전망)`);
     assert.ok((await count()) <= 10000, '[data-flow] ≤ 10,000');
-    assert.ok(evictedOf(await app.state()) >= 10000, '긍정 전제: 코어도 건수 상한으로 지움');
+    assert.ok(wroteTotal >= 19500, `긍정 전제: 프록시에 요청을 쓴 누계 ${wroteTotal} ≥ 19,500`);
+    assert.ok(evictedOf(await app.state()) >= wroteTotal - 10000, `긍정 전제: 코어도 건수 상한으로 지움(쓴 누계 ${wroteTotal} − 10,000 이상)`);
     await waitFor(async () => JSON.stringify(await sortedIds(app)) === JSON.stringify(await coreIds(app)), 3000, '창 id = 코어 id');
   } finally {
     d.close();

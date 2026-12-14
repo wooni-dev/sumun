@@ -18,18 +18,21 @@ async function dest() {
   return { port: server.address().port, close: () => { server.closeAllConnections(); server.close(); } };
 }
 
-function sendMany(port, dport, count, conc = 32) {
+// 돌려주는 값 = 프록시에 연결돼 요청을 쓴 수(연결 실패는 코어 기록이 될 수 없다 — INFRA-41)
+async function sendMany(port, dport, count, conc = 32) {
   let next = 0;
+  let wrote = 0;
   const one = (i) => new Promise((res) => {
     const k = net.connect({ host: '127.0.0.1', port });
     k.on('data', () => {});
     k.on('error', () => res());
     k.on('end', () => { k.destroy(); res(); });
     k.on('close', () => res());
-    k.on('connect', () => k.write(`GET http://127.0.0.1:${dport}/b-${i} HTTP/1.1\r\nHost: 127.0.0.1:${dport}\r\n\r\n`));
+    k.on('connect', () => { wrote++; k.write(`GET http://127.0.0.1:${dport}/b-${i} HTTP/1.1\r\nHost: 127.0.0.1:${dport}\r\n\r\n`); });
   });
   const worker = async () => { while (next < count) await one(next++); };
-  return Promise.all(Array.from({ length: conc }, worker));
+  await Promise.all(Array.from({ length: conc }, worker));
+  return wrote;
 }
 
 const evictedOf = (s) => Number(/ · 지운 기록 (\d+)건/.exec(s ?? '')?.[1] ?? 0);
@@ -46,13 +49,15 @@ test('X19 대리 지표: 11,000줄을 받는 동안 #flows의 변경 묶음 하�
       new MutationObserver((ms) => { let n = 0; for (const m of ms) { n += m.addedNodes.length + m.removedNodes.length; window.__mb.added += m.addedNodes.length; }
         window.__mb.calls++; if (n > window.__mb.max) window.__mb.max = n; }).observe(document.getElementById('flows'), { childList: true });
       return true;`);
-    await sendMany(port, d.port, N);
+    const wrote = await sendMany(port, d.port, N);
+    // 긍정 전제: 지우기가 500건 넘게 일어나야 시험이 뜻이 있다(연결 실패가 많으면 기다리지 않고 바로 실패)
+    assert.ok(wrote >= N - 500, `긍정 전제: 프록시에 요청을 쓴 수 ${wrote} ≥ ${N - 500}`);
     const count = () => app.script('return document.getElementById("flows").childElementCount');
-    await waitFor(async () => (await count()) >= 10000 && evictedOf(await app.state()) >= N - 10000, 120000, `${N}줄`);
+    await waitFor(async () => (await count()) >= 10000 && evictedOf(await app.state()) >= wrote - 10000, 120000, `${wrote}줄`);
     await sleep(600);
     const mb = await app.script('return window.__mb;');
     assert.ok(mb.calls > 0 && mb.added >= 10000, `긍정 전제: 변경을 관찰함(${JSON.stringify(mb)})`);
-    assert.ok(evictedOf(await app.state()) >= N - 10000, '긍정 전제: 코어도 건수 상한으로 지움');
+    assert.ok(evictedOf(await app.state()) >= wrote - 10000, `긍정 전제: 코어도 건수 상한으로 지움(쓴 수 ${wrote} − 10,000 이상)`);
     assert.ok(mb.max <= 1000, `변경 묶음 하나의 추가+삭제 노드 최대 ${mb.max} ≤ 1,000 (${JSON.stringify(mb)})`);
   } finally {
     d.close();
