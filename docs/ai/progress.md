@@ -4,6 +4,7 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-15(마흔네 번째 세션): **[NET-9b] 구현·문서 끝** — 계획 62c6a60, 실측 1b32935, 테스트 66d0149(E908 일치), E910 일치, E911·E909 [탐색], E912 일치(1회차 1,243개 실패 0, 2026-12-15T00:06:24.649Z). 구현 커밋 없음, 기존 테스트 수정 0. 사용자 확인 대기에 더함: ⑤ NET-9c 시작 때 "테스트 수정 허용"(`test/net/net3b-collector.test.ts` E1을 식별 연결로), NET 보고서 사후 검토에 **NET-9b 결정 항목**(NET-9c 나눔·D-AF8 (가)·새 공격면 아님(O92)·AF18 CPU 43%·89% — 기준 25% 넘음).
 - 2026-12-15(마흔네 번째 세션): **[NET-9b] 시작** — `feat/NET-9b`(main cb7f580), 자율 진행 ①, 사용자 "다음 작업 진행". 한 줄 보고: 목표 = 신원 모름 연결 폭주 중에도 앱의 실제 열기·다시 붙기가 연결되는지(AF16), 신원 모름 연결의 원천 시작·멈춤 반복이 겹치거나 앱을 막지 않는지(AF15), 폭주 중 CPU(AF18)를 확인하고, SQOS 없이 여는 기존 시험의 영향을 셈(목적 나무 NET-9b) / 범위 = 새 회귀 테스트 `test/net/net9b_busy_regress.rs`(시험 파이프 + 앱 `net_client_win::spawn`), 새 실측 `scripts/probe/net9b/busy-cpu.ps1`(디버그 수집기 + 앱 열기 정책 클라이언트·CPU 시간), `docs/ai/purpose-tree.md`(NET-9c ⬜ 더함), 제품 코드 변경 없음 / 하지 않을 것 = 원천 시작 규칙 바꾸기(D-AF7 — 기존 시험 `test/net/net3b-collector.test.ts` E1을 바꿔야 해서 NET-9c로, 사용자 "테스트 수정 허용" 대기), 앱 231 다시 시도·`LISTENERS` 바꾸기(D-AF8 (가)). 아래 "[NET-9b] 계획".
 - 2026-12-14(마흔세 번째 세션): **세션 끝** — 사용자 "다음 세션에서 진행할게". 이번 세션: NET-9·NET-10·NET-11 끝(main d162935, 작업 트리 깨끗, GitHub push 안 함). 마지막 전체 `npm test` = 1,241개 실패 0(last-run 2026-12-14T12:55:27.309Z, 27ee661 코드 — 그 뒤 코드 변경 없음). **다음 세션 첫 일: NET-9b**(사용자 없이 가능). 사용자 확인 대기: ① NET 보고서 사후 검토(NET-9·NET-10·NET-11 결정 항목 — NET-11 D-G1은 보고서 추천에서 바꿈) ② "설정 수정 허용"(결정 13 `[RULE]`·O97·O98·INFRA-26·병합 중 hook 되돌림) ③ NET-5k 관리자 실측(NET-11 키 값 비교 더함) ④ HKCU 시험 키 6개 지우기.
 - 2026-12-14(마흔세 번째 세션): **[NET-11] 끝** — 병합 4665d5d(충돌 0). `node scripts/check-method.mjs --id NET-11`(병합 직후) → ✅ 12개, ➖ merge-record(기록 대기 — 이 커밋으로 채움), ❌ 0 [확인됨]. NET 보고서 순서 ④(결정 5·7 작은 단위) 끝. 다음: NET-9b(신원 모름 연결과 원천·앱 바쁨 — 사용자 없이 할 수 있음). 그 뒤 ⑤ 결정 13 `[RULE]`(check-method는 "설정 수정 허용" 필요)·⑥ NET-5k 관리자 실측은 사용자 확인 대기.
@@ -3754,6 +3755,13 @@
   - E910: 실제 클라이언트 — `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net9b/busy-cpu.ps1 -Workers 12 -FloodSeconds 10` → 자리 찬 폭주(`F.`)·자리 안 찬 폭주(`U.`) 각각 앱 정책 클라이언트 `connected=True`, 연결된 뒤 첫 바이트까지 ≤ 2500ms. 판정: 둘 다 맞으면 일치.
   - E911 [탐색]: 같은 실행의 수집기 CPU(한 코어 대비 %) — 기준선 5초·자리 찬 폭주 10초·자리 안 찬 폭주 10초·폭주 끝 5초 뒤.
   - E912: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-9b-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,241 + 2 = 1,243(Rust 527 + 2 = 529). 판정: 그 안에 실패 0이고 개수가 맞으면 일치.
+- 실측 기록:
+- E908 일치(1회차): 테스트 커밋 66d0149 메시지 — `npm test -- test/net/net9b_busy_regress.rs` → Rust 2개 실패 0(last-run 2026-12-14T23:30:36.973Z).
+- E909 [탐색]: 기록 못 함 — 실행기(nextest)가 통과한 테스트의 표준 출력을 보여 주지 않고 `.claude/state`·`target`의 결과 파일에도 없음(Grep "NET-9b r" 0건). 방법 결함 — 시작 수를 보려면 실패 메시지에 넣거나 실측 스크립트로 재야 함.
+- E910 일치(1b32935 실측 스크립트, 디버그 수집기 2026-12-15 08:28:13 빌드 — main 코드 그대로): `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/probe/net9b/busy-cpu.ps1 -Workers 12 -FloodSeconds 10` → `F.held=8 flood_connections=38201 flood_busy231=541180 flood_ms=10082` / `F.app connected=True connected_at_ms=2031 first_byte_after_open_ms=0 app_opens=3 app_busy231=4` / `U.held=0 flood_connections=32471 flood_busy231=678560 flood_ms=10014` / `U.app connected=True connected_at_ms=5051 first_byte_after_open_ms=1 app_opens=6 app_busy231=10` / `collector_exited=True tempdir_left=False` [확인됨]. 두 폭주 모두 연결·첫 바이트 ≤ 2500ms.
+- E911 [탐색](같은 실행): `A.idle_cpu_pct_one_core=0` / `F.cpu_pct_one_core=42.9` / `U.cpu_pct_one_core=88.9` / `Z.after_cpu_pct_one_core=0.3` [확인됨]. 검토자 AF18 예시 기준(한 코어 25%)을 넘음 → NET 보고서 결정 항목(고칠지 — NET-9c가 자리 안 찬 폭주의 원천 켜고 끄기를 없애면 줄 것 [추측], 받아들일지).
+- **E912 일치**(1회차, 66d0149 내용 = main 코드): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-9b-1.log"` → 1,243개 실패 0, Rust 529개 실패 0, 종료 0(last-run 2026-12-15T00:06:24.649Z, full) [확인됨]. 환경 실패 0.
+- 기존 테스트 수정 0. 구현 커밋 없음(제품 코드 변경 없음 — 계획대로).
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|
