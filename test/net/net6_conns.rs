@@ -77,7 +77,7 @@ fn v3_v4_query_accepts_only_after_u64() {
     }
 }
 
-// V22·D-V3: 창에 보내는 칸은 정확히 이 목록, sent·recv는 글자
+// V22·D-V3: 창에 보내는 칸은 정확히 이 목록, sent·recv는 글자(NET-15: 끝 시각 ended 더함 — 0이면 살아 있는 줄)
 #[test]
 fn v22_view_fields_are_fixed() {
     let (l, _) = link();
@@ -88,7 +88,7 @@ fn v22_view_fields_are_fixed() {
     let v = serde_json::to_value(&p.rows[0]).unwrap_or_default();
     let mut keys: Vec<String> = v.as_object().map(|o| o.keys().cloned().collect()).unwrap_or_default();
     keys.sort();
-    assert_eq!(keys, ["id", "listed", "path", "peer", "pid", "prog", "proto", "recv", "relay", "rev", "sent", "started"], "칸 목록");
+    assert_eq!(keys, ["ended", "id", "listed", "path", "peer", "pid", "prog", "proto", "recv", "relay", "rev", "sent", "started"], "칸 목록");
     assert_eq!(v["sent"].is_string() && v["recv"].is_string(), true, "sent·recv는 글자: {v}");
     assert_eq!((v["prog"].as_str(), v["peer"].as_str(), v["pid"].as_u64(), v["proto"].as_str()), (Some("curl.exe"), Some("192.0.2.1:80"), Some(9000), Some("TCP")), "값: {v}");
     let page = serde_json::to_value(&p).unwrap_or_default();
