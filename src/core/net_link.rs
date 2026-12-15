@@ -113,6 +113,8 @@ pub struct ConnView {
     pub started: u64,
     /// [NET-12] 목록 이름 줄(경로 모름 — D-P3)
     pub listed: bool,
+    /// [NET-15] 끝난 시각(유닉스 밀리초, 살아 있으면 0 — D-H2)
+    pub ended: u64,
 }
 
 /// [NET-6b] 창에 보내는 프로그램 합계 하나(D-V7). conns·sent·recv는 10진 글자(V24와 같은 이유)
@@ -158,6 +160,7 @@ fn view(r: &ConnRow, own_pid: u32) -> ConnView {
         relay: r.pid == own_pid,
         started: r.started,
         listed: r.listed,
+        ended: r.ended,
     }
 }
 
@@ -177,8 +180,11 @@ impl NetLink {
     pub fn page(&self, after: u64) -> ConnPage {
         // [NET-13] 멈춤이 풀렸으면 미룬 채우기를 먼저 반영(D-Q3). 깃발은 잠금 밖에서 읽는다(잠금 차례 꼬임 0)
         let hold = (self.paused)();
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
         let mut g = self.lock();
         g.table.set_hold(hold);
+        // [NET-15] UDP 조용함 훑기(D-H1 ④ — 끝날 줄이 없으면 훑지 않음, D-H7)
+        g.table.tick(now);
         let own = self.own_pid;
         let cand = g.table.programs_between(after, u64::MAX);
         let mut ci = 0usize;

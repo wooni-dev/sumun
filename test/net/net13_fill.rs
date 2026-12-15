@@ -86,8 +86,10 @@ fn t1_p23_only_same_pid_answer_fills() {
 fn t2_p24_old_generation_row_is_not_filled() {
     let mut t = table();
     feed(&mut t, [start(7600, "a.exe"), open(7600, 1)]);
-    let a = rows_of(&t, 7600)[0].clone();
-    feed(&mut t, [stop(7600), start(7600, "b.exe"), open(7600, 1), dns(7600, 1, "b.example")]);
+    let id_a = rows_of(&t, 7600)[0].id;
+    feed(&mut t, [stop(7600)]);
+    let a = by_id(&t, id_a).unwrap(); // NET-15: KP 2가 줄을 끝내며 rev를 올리므로 그 뒤 줄을 기준으로 봄
+    feed(&mut t, [start(7600, "b.exe"), open(7600, 1), dns(7600, 1, "b.example")]);
     let rows = rows_of(&t, 7600);
     let b = rows.iter().find(|r| r.prog == "b.exe").cloned();
     assert_eq!(b.and_then(|r| r.name), Some("b.example".to_string()), "긍정 전제: b의 줄은 채움: {rows:?}");
@@ -97,9 +99,11 @@ fn t2_p24_old_generation_row_is_not_filled() {
     let mut t = table();
     t.proc_name(7700, "l.exe");
     feed(&mut t, [open(7700, 2)]);
-    let l = rows_of(&t, 7700)[0].clone();
-    assert_eq!(l.listed, true, "긍정 전제: 목록 이름 줄");
-    feed(&mut t, [stop(7700), start(7700, "c.exe"), open(7700, 2), dns(7700, 2, "c.example")]);
+    let l0 = rows_of(&t, 7700)[0].clone();
+    assert_eq!(l0.listed, true, "긍정 전제: 목록 이름 줄");
+    feed(&mut t, [stop(7700)]);
+    let l = by_id(&t, l0.id).unwrap();
+    feed(&mut t, [start(7700, "c.exe"), open(7700, 2), dns(7700, 2, "c.example")]);
     let rows = rows_of(&t, 7700);
     assert_eq!(rows.iter().find(|r| r.prog == "c.exe").and_then(|r| r.name.clone()), Some("c.example".to_string()), "긍정 전제: c 줄 채움: {rows:?}");
     let l2 = by_id(&t, l.id).unwrap();
@@ -111,9 +115,11 @@ fn t2_p24_old_generation_row_is_not_filled() {
 fn t3_p25_generation_zero_row_after_end_is_not_filled() {
     let mut t = table();
     feed(&mut t, [open(7600, 1), open(7601, 1)]);
-    let old = rows_of(&t, 7600)[0].clone();
-    assert_eq!(old.prog, "(pid 7600)", "긍정 전제: 세대 0 줄");
-    feed(&mut t, [stop(7600), dns(7600, 1, "new.example"), dns(7601, 1, "other.example")]);
+    let old0 = rows_of(&t, 7600)[0].clone();
+    assert_eq!(old0.prog, "(pid 7600)", "긍정 전제: 세대 0 줄");
+    feed(&mut t, [stop(7600)]);
+    let old = by_id(&t, old0.id).unwrap(); // NET-15: KP 2 뒤 줄을 기준으로 봄
+    feed(&mut t, [dns(7600, 1, "new.example"), dns(7601, 1, "other.example")]);
     let o2 = by_id(&t, old.id).unwrap();
     assert_eq!((o2.name.clone(), o2.rev), (None, old.rev), "끝난 세대 0 줄은 새 프로그램 답으로 안 채움: {o2:?}");
     assert_eq!(rows_of(&t, 7601)[0].name.as_deref(), Some("other.example"), "긍정 전제: 끝나지 않은 세대 0 줄은 채움");
@@ -124,8 +130,10 @@ fn t3_p25_generation_zero_row_after_end_is_not_filled() {
 fn t4_p26_late_answer_after_end_does_not_fill() {
     let mut t = table();
     feed(&mut t, [start(7600, "a.exe"), start(7601, "b.exe"), open(7600, 1), open(7601, 1)]);
-    let a = rows_of(&t, 7600)[0].clone();
-    feed(&mut t, [stop(7600), dns(7600, 1, "late.example"), dns(7601, 1, "b.example")]);
+    let id_a = rows_of(&t, 7600)[0].id;
+    feed(&mut t, [stop(7600)]);
+    let a = by_id(&t, id_a).unwrap(); // NET-15: KP 2 뒤 줄을 기준으로 봄
+    feed(&mut t, [dns(7600, 1, "late.example"), dns(7601, 1, "b.example")]);
     let a2 = by_id(&t, a.id).unwrap();
     assert_eq!((a2.name.clone(), a2.rev), (None, a.rev), "KP 2 뒤 답은 안 채움: {a2:?}");
     assert_eq!(rows_of(&t, 7601)[0].name.as_deref(), Some("b.example"), "긍정 전제: 살아 있는 PID 줄은 채움");
