@@ -9,12 +9,16 @@
 //   - 프로그램 합계(D-V7): 응답의 progs를 따로 목록 [data-net-progs]에 — 줄이 밀려나도 남는다(V12). 글자 규칙은 줄과 같다.
 // [NET-7] - 시작 시각 칸(줄 맨 앞, D-W1~D-W3): 코어가 준 started(유닉스 밀리초)를 data-started에, 지역 시각 HH:MM:SS를 [data-col=started]에. 모르면 "-".
 //   - 한 작업에 100개(줄·합계)까지만 그리고 다음 작업으로 넘긴다 — 긴 이름 500줄을 한 번에 그리면 긴 작업 92~164ms(V5, 실측 e73c1c8).
+// [NET-15] - 끝난 줄(코어의 ended > 0 — 프로그램 끝·TCP 끊김·UDP 60초 조용, D-H1·D-H6)은 메인 목록에서 빼 [data-net-history] 맨 위로 옮긴다.
+//   같은 li(data-conn 그대로)에 data-ended(유닉스 밀리초)와 끝 시각 칸 [data-col=ended] HH:MM:SS. 상태 "연결 N"의 N = 메인 목록(살아 있는 줄) 수.
 (() => {
   const call = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args);
   const stateEl = document.querySelector('[data-net-state]');
   const pausedEl = document.querySelector('[data-net-paused]');
   const list = document.querySelector('[data-net-list]');
   const progList = document.querySelector('[data-net-progs]');
+  const histList = document.querySelector('[data-net-history]');
+  const histCount = document.querySelector('[data-net-history-count]');
   const rows = new Map();
   // 합계: 열쇠(경로, 없으면 이름) → { li, rev }
   const sums = new Map();
@@ -45,12 +49,17 @@
 
   function draw(c) {
     let li = rows.get(c.id);
+    // [NET-15] 끝 시각(유닉스 밀리초 — 살아 있으면 0)
+    const ended = Number.isSafeInteger(c.ended) && c.ended > 0 ? c.ended : 0;
     if (!li) {
       li = document.createElement('li');
       li.dataset.conn = String(c.id);
       rows.set(c.id, li);
-      list.append(li);
+      if (!ended) list.append(li);
     }
+    if (ended && li.parentNode !== histList) histList.prepend(li);
+    if (ended) li.dataset.ended = String(ended);
+    else delete li.dataset.ended;
     const prog = visible(String(c.prog));
     const peer = visible(String(c.peer));
     const path = c.path ? visible(String(c.path)) : '';
@@ -73,6 +82,7 @@
     kind.textContent = '연결';
     const parts = [
       kind,
+      ...(ended ? [span('ended', hms(ended))] : []),
       span('started', started ? hms(started) : '-'),
       span('prog', cut(prog)),
       span('pid', String(c.pid)),
@@ -171,7 +181,10 @@
       dropEvicted(Number(p.evicted) || 0);
       trim();
       // 바뀌었을 때만 쓴다 — 0.3초마다 같은 글자를 다시 쓰면 main 창의 다른 명령이 느려진다(O26 결함, net6-perf P1)
-      const st = `${p.head} · 연결 ${rows.size} · 지운 줄 ${num(p.evicted)} · 놓친 ${num(p.lost)} · 버린 ${num(p.dropped)} · 계정 모름 ${num(p.unowned)}`;
+      const live = list.childElementCount;
+      const hc = String(rows.size - live);
+      if (histCount.textContent !== hc) histCount.textContent = hc;
+      const st = `${p.head} · 연결 ${live} · 지운 줄 ${num(p.evicted)} · 놓친 ${num(p.lost)} · 버린 ${num(p.dropped)} · 계정 모름 ${num(p.unowned)}`;
       if (stateEl.textContent !== st) stateEl.textContent = st;
       const pz = p.paused ? '기록 멈춤 — 새 연결·크기는 다시 시작한 뒤부터' : '';
       if (pausedEl.textContent !== pz) pausedEl.textContent = pz;

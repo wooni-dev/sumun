@@ -43,6 +43,26 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); flex
 [data-net-list] [data-col="path"] { flex: 1 1 0; color: #777; }
 /* [NET-6b] 중계 칸(앱 자신의 연결 — D-V2), 프로그램 합계 목록(D-V7 — 최대 1,000개, 높이를 정해 스크롤) */
 [data-net-list] [data-col="relay"] { flex: none; color: #0b6bcb; }
+/* [NET-15] 끝난 연결 기록 패널(D-H6): 줄 규칙은 메인 목록과 같음(방향 격리 V16), 끝 시각 칸, 높이를 정해 스크롤 */
+.net-hist-head { padding: 2px 12px; color: #555; border-top: 1px solid #ddd; }
+[data-net-history] { margin: 0; padding: 0; list-style: none; overflow-y: auto; overflow-x: hidden; flex: 0 0 30%; min-height: 0; contain: strict; color: #666; }
+[data-net-history] li { display: flex; gap: 8px; padding: 2px 12px; border-bottom: 1px solid #f0f0f0; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden;
+  box-sizing: border-box; height: 23px; content-visibility: auto; contain-intrinsic-size: auto 23px; }
+[data-net-history] [data-kind] { flex: none; color: #777; }
+[data-net-history] [data-col] { unicode-bidi: isolate; direction: ltr; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+[data-net-history] [data-col="ended"], [data-net-history] [data-col="started"] { flex: none; color: #777; font-variant-numeric: tabular-nums; }
+[data-net-history] [data-col="ended"]::before { content: "끝 "; }
+[data-net-history] [data-col="started"]::before { content: "시작 "; }
+[data-net-history] [data-col="prog"] { flex: 0 1 14em; }
+[data-net-history] [data-col="pid"] { flex: none; color: #777; }
+[data-net-history] [data-col="pid"]::before { content: "pid "; }
+[data-net-history] [data-col="peer"] { flex: 0 1 22em; }
+[data-net-history] [data-col="sent"], [data-net-history] [data-col="recv"] { flex: none; }
+[data-net-history] [data-col="sent"]::before { content: "↑"; }
+[data-net-history] [data-col="recv"]::before { content: "↓"; }
+[data-net-history] [data-col="sent"]::after, [data-net-history] [data-col="recv"]::after { content: "B"; }
+[data-net-history] [data-col="path"] { flex: 1 1 0; color: #777; }
+[data-net-history] [data-col="relay"] { flex: none; color: #0b6bcb; }
 [data-net-progs] { margin: 0; padding: 0; list-style: none; max-height: 6.5em; overflow-y: auto; overflow-x: hidden; flex: none; contain: content; border-bottom: 1px solid #ddd; }
 [data-net-progs] li { display: flex; gap: 8px; padding: 1px 12px; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden; height: 21px; box-sizing: border-box; }
 [data-net-progs] [data-col] { unicode-bidi: isolate; direction: ltr; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
