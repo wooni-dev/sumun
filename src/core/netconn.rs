@@ -14,6 +14,8 @@ const DNS: &str = "Microsoft-Windows-DNS-Client";
 const KP: &str = "Microsoft-Windows-Kernel-Process";
 /// 기억하는 프로세스 수 상한(시작 기록) — 끝 기록을 놓쳐도 메모리가 늘지 않게
 const MAX_PROCS: usize = 8_192;
+/// [NET-15] UDP 줄은 마지막 이벤트 뒤 이만큼 조용하면 끝(D-H1 ④)
+pub const UDP_QUIET_MS: u64 = 60_000;
 
 /// 수집기가 보내는 이벤트 하나(ETW 칸 이름·글자 그대로)
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +86,10 @@ pub struct ConnRow {
     /// [NET-7] 줄을 처음 만든 시각(유닉스 밀리초 — 앱이 이벤트를 받은 PC 시계, D-W1 (가)). 모르면 0(D-W2). 크기가 바뀌어도 그대로(D-W4)
     pub started: u64,
     pub listed: bool,
+    /// [NET-15] 끝난 시각(유닉스 밀리초, 살아 있으면 0 — D-H1·D-H2)
+    pub ended: u64,
+    /// [NET-15] 마지막 이벤트 시각(UDP 조용함 — D-H1 ④)
+    pub last: u64,
 }
 
 impl ConnRow {
@@ -132,6 +138,8 @@ enum Dir {
     Open,
     Sent,
     Recv,
+    // [NET-15] TCP 끊김(13·29) — 그 열쇠의 줄을 끝냄, 없으면 아무것도 안 만듦(D-H1 ③)
+    Close,
 }
 
 pub struct Table {
@@ -160,6 +168,12 @@ pub struct Table {
     hold: bool,
     // [NET-13] 채우기가 건드린 줄 수 누계(P29 대리 지표)
     fill_touches: u64,
+    // [NET-15] PID → 그 PID의 살아 있는 줄 id(프로그램 끝·새 시작에 표 전체를 훑지 않게)
+    live_by_pid: HashMap<u32, Vec<u64>>,
+    // [NET-15] 이 시각 전에는 끝날 UDP 줄이 없음(D-H7 — tick이 자주 불려도 훑지 않게)
+    udp_deadline: u64,
+    // [NET-15] 멈춤이 풀린 뒤 첫 tick에서 살아 있는 UDP 줄의 마지막 시각을 그때로(D-H4)
+    udp_refresh: bool,
 }
 
 impl Table {
@@ -185,6 +199,9 @@ impl Table {
             pending: HashMap::new(),
             hold: false,
             fill_touches: 0,
+            live_by_pid: HashMap::new(),
+            udp_deadline: u64::MAX,
+            udp_refresh: false,
         }
     }
 
@@ -253,12 +270,88 @@ impl Table {
         let was = self.hold;
         self.hold = hold;
         if was && !hold {
+            self.udp_refresh = true;
             let keys: Vec<(u32, IpAddr)> = self.pending.keys().copied().collect();
             for k in keys {
                 if let Some((n, _)) = self.dns.get(&k).cloned() {
                     self.fill(k, &n);
                 }
             }
+        }
+    }
+
+    /// [NET-15] UDP 조용함 훑기(D-H1 ④·D-H4·D-H7): 마지막 이벤트 뒤 UDP_QUIET_MS 조용한 살아 있는 UDP 줄을 끝낸다(끝 시각 = 마지막 이벤트 시각).
+    /// 멈춤 중에는 세지 않고, 풀린 뒤 첫 tick에서 살아 있는 UDP 줄의 마지막 시각을 그때로 한다. 끝날 줄이 생길 수 없는 시각이면 훑지 않는다
+    pub fn tick(&mut self, now: u64) {
+        if self.hold {
+            return;
+        }
+        if self.udp_refresh {
+            self.udp_refresh = false;
+            for (_, r) in self.rows.values_mut() {
+                if r.proto == Proto::Udp && r.ended == 0 {
+                    r.last = now;
+                }
+            }
+            self.udp_deadline = now.saturating_add(UDP_QUIET_MS);
+            return;
+        }
+        if now < self.udp_deadline {
+            return;
+        }
+        let mut done = Vec::new();
+        let mut next = u64::MAX;
+        for (id, (_, r)) in self.rows.iter() {
+            if r.proto != Proto::Udp || r.ended != 0 {
+                continue;
+            }
+            let due = r.last.saturating_add(UDP_QUIET_MS);
+            if due <= now {
+                done.push((*id, r.last));
+            } else {
+                next = next.min(due);
+            }
+        }
+        self.udp_deadline = next;
+        for (id, last) in done {
+            self.end_row(id, last);
+        }
+    }
+
+    // [NET-15] 줄 하나를 끝낸다(D-H2·D-H3): ended·새 rev, 열쇠 색인·PID 색인·채울 줄 색인에서 뺌. 이미 끝났으면 아무것도 안 함
+    fn end_row(&mut self, id: u64, at: u64) {
+        let Some((key, row)) = self.rows.get_mut(&id) else { return };
+        if row.ended != 0 {
+            return;
+        }
+        row.ended = at.max(1);
+        row.rev = self.next_rev;
+        self.next_rev += 1;
+        let key = key.clone();
+        if self.by_key.get(&key) == Some(&id) {
+            self.by_key.remove(&key);
+        }
+        if let Some(v) = self.live_by_pid.get_mut(&key.pid) {
+            v.retain(|x| *x != id);
+            if v.is_empty() {
+                self.live_by_pid.remove(&key.pid);
+            }
+        }
+        let pk = (key.pid, key.addr);
+        if let Some(v) = self.pending.get_mut(&pk) {
+            v.retain(|x| *x != id);
+            if v.is_empty() {
+                self.pending.remove(&pk);
+            }
+        }
+    }
+
+    // [NET-15] 그 PID의 살아 있는 줄을 모두 끝낸다(D-H1 ①②)
+    fn end_pid(&mut self, pid: u32) {
+        let Some(ids) = self.live_by_pid.remove(&pid) else { return };
+        let at = self.now;
+        for id in ids {
+            self.end_row(id, at);
         }
     }
 
@@ -275,6 +368,10 @@ impl Table {
         let Some(ids) = self.pending.remove(&key) else { return };
         for id in ids {
             let Some((_, row)) = self.rows.get_mut(&id) else { continue };
+            // [NET-15] 끝난 줄은 채우지 않음(D-H3)
+            if row.ended != 0 {
+                continue;
+            }
             self.fill_touches = self.fill_touches.saturating_add(1);
             if row.name.is_none() {
                 row.name = Some(name.to_string());
@@ -324,6 +421,8 @@ impl Table {
             43 => (Proto::Udp, false, Dir::Recv),
             58 => (Proto::Udp, true, Dir::Sent),
             59 => (Proto::Udp, true, Dir::Recv),
+            13 => (Proto::Tcp, false, Dir::Close),
+            29 => (Proto::Tcp, true, Dir::Close),
             // 복사(18·34)는 받음과 같은 바이트를 또 낸다(NET-0) — 크기에 안 더함. 끊김·재전송 등도 무시
             _ => return true,
         };
@@ -345,18 +444,29 @@ impl Table {
         }
         let gen = self.procs.get(&pid).map(|p| p.gen).unwrap_or(0);
         let key = Key { pid, gen, proto, addr, dport, sport };
+        if let Dir::Close = dir {
+            if let Some(&id) = self.by_key.get(&key) {
+                let at = self.now;
+                self.end_row(id, at);
+            }
+            return true;
+        }
         let id = match self.by_key.get(&key) {
             Some(&id) => id,
             None => self.open(key.clone()),
         };
         let (sent, recv) = match dir {
-            Dir::Open => (0, 0),
+            Dir::Open | Dir::Close => (0, 0),
             Dir::Sent => (size, 0),
             Dir::Recv => (0, size),
         };
+        if proto == Proto::Udp {
+            self.udp_deadline = self.udp_deadline.min(self.now.saturating_add(UDP_QUIET_MS));
+        }
         let mut prog_key = String::new();
         let mut new_rev = None;
         if let Some((_, row)) = self.rows.get_mut(&id) {
+            row.last = self.now;
             let (s0, r0) = (row.sent, row.recv);
             row.sent = row.sent.saturating_add(sent);
             row.recv = row.recv.saturating_add(recv);
@@ -396,12 +506,22 @@ impl Table {
         if name.is_none() {
             self.pending.entry((key.pid, key.addr)).or_default().push(id);
         }
-        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev, started: self.now, listed };
+        let row = ConnRow { id, pid: key.pid, prog: prog.clone(), path: path.clone(), proto: key.proto, addr: key.addr, port: key.dport, name, sent: 0, recv: 0, rev, started: self.now, listed, ended: 0, last: self.now };
         self.by_key.insert(key.clone(), id);
+        self.live_by_pid.entry(key.pid).or_default().push(id);
         self.rows.insert(id, (key, row));
         while self.rows.len() > self.limits.max_conns.max(1) {
             if let Some((old, (k, _))) = self.rows.pop_first() {
-                self.by_key.remove(&k);
+                // [NET-15] 끝난 옛 줄이면 색인이 같은 열쇠의 새 줄을 가리킬 수 있다 — 그 줄을 가리킬 때만 지움(D-H3)
+                if self.by_key.get(&k) == Some(&old) {
+                    self.by_key.remove(&k);
+                }
+                if let Some(v) = self.live_by_pid.get_mut(&k.pid) {
+                    v.retain(|x| *x != old);
+                    if v.is_empty() {
+                        self.live_by_pid.remove(&k.pid);
+                    }
+                }
                 self.evicted = self.evicted.saturating_add(1);
                 // [NET-13] 지운 줄은 색인에서도 뺀다(D-Q2 — 되살리기 0, P31)
                 let pk = (k.pid, k.addr);
@@ -524,6 +644,8 @@ impl Table {
         self.procs.remove(&pid);
         self.dns.retain(|(p, _), _| *p != pid);
         self.forget_pending(pid);
+        // [NET-15] 프로그램 끝·같은 PID 새 시작(끝을 놓침) → 그 PID의 살아 있는 줄 끝(D-H1 ①②)
+        self.end_pid(pid);
         if ev.id == 2 {
             return true;
         }
