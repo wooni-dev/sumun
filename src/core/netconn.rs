@@ -665,6 +665,20 @@ fn summary_key(prog: &str, path: &str, listed: bool) -> String {
     }
 }
 
+/// [NET-16] Kernel-Network 이벤트의 (PID, 상대 주소, dport, sport) — 앱 표(`Table::net`)와 같은 해석(::ffff: 풀기, sport 없으면 0).
+/// 수집기가 보낸 TCP 연결 열쇠를 기억할 때 쓴다(D-K1 (다)). 칸이 틀리면 None
+pub fn kn_conn(ev: &RawEvent, v6: bool) -> Option<(u32, IpAddr, u16, u16)> {
+    let d = &ev.data;
+    let pid = d.get("PID")?.parse::<u32>().ok()?;
+    let addr = d.get("daddr").and_then(|v| if v6 { addr6(v) } else { addr4(v) })?;
+    let dport = port(d.get("dport")?)?;
+    let sport = match d.get("sport") {
+        None => 0,
+        Some(v) => port(v)?,
+    };
+    Some((pid, unmap(addr), dport, sport))
+}
+
 // IPv4: 십진 숫자, 첫 바이트가 낮은 자리(net0 실측)
 fn addr4(v: &str) -> Option<IpAddr> {
     if v.is_empty() || !v.bytes().all(|b| b.is_ascii_digit()) {

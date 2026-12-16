@@ -6,14 +6,17 @@
 //! - 시각(`ts`, ETW 머리 시각)으로 PID 재사용을 가린다(B6): 배운 프로세스가 생기기 전 시각의 이벤트는 그 계정이 아니다.
 //!   새 시작 이벤트는 그 PID의 옛 계정을 지우고(끝을 놓쳐도 — B6 ⓑ), 끝 이벤트는 보낸 뒤 지운다(늦은 이벤트는 모름 — 버림).
 //! - "시스템"은 SID로만(D-B3 (나)): S-1-5-18·19·20, 서비스 가상 계정 S-1-5-80-*, IIS S-1-5-82-*, DWM S-1-5-90-*, UMFD S-1-5-96-*. 세션 0으로는 판정하지 않는다(B8).
-use crate::core::netconn::RawEvent;
+use crate::core::netconn::{kn_conn, RawEvent};
 use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::net::IpAddr;
 
 pub const KN: &str = "Microsoft-Windows-Kernel-Network";
 pub const DNS: &str = "Microsoft-Windows-DNS-Client";
 pub const KP: &str = "Microsoft-Windows-Kernel-Process";
 /// 기억하는 PID → 계정 수 상한(넘으면 오래 배운 것부터 지움 → 모름 — B7)
 pub const MAX_PIDS: usize = 16_384;
+/// [NET-16] 기억하는 "보낸 TCP 연결" 열쇠 수 상한(넘으면 오래된 것부터 — 밀린 연결의 끊김은 안 보냄, D-K1 (다))
+pub const MAX_CONN_KEYS: usize = 16_384;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Owner {
@@ -45,12 +48,25 @@ struct Entry {
     seq: u64,
 }
 
+/// [NET-16] 보낸 TCP 연결의 열쇠: PID·그 PID를 배운 차례(PID 0·4는 0)·상대 주소·두 포트
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct ConnKey {
+    pid: u32,
+    seq: u64,
+    addr: IpAddr,
+    dport: u16,
+    sport: u16,
+}
+
 #[derive(Default)]
 pub struct Owners {
     map: HashMap<u32, Entry>,
     order: VecDeque<(u32, u64)>,
     seq: u64,
     unknown: u64,
+    /// [NET-16] 그 주인에게 보낸 TCP 열기·데이터 이벤트의 열쇠 → 주인(끊김 13·29는 여기 있을 때만 — D-K1 (다))
+    conns: HashMap<ConnKey, Owner>,
+    conn_order: VecDeque<ConnKey>,
 }
 
 impl Owners {
@@ -91,6 +107,8 @@ impl Owners {
     pub fn clear(&mut self) {
         self.map.clear();
         self.order.clear();
+        self.conns.clear();
+        self.conn_order.clear();
     }
 
     fn owner(&self, pid: u32, ts: i64) -> Option<Owner> {
@@ -103,9 +121,19 @@ impl Owners {
 
     /// 이벤트 하나를 보낼 계정(None = 보내지 않음). 아는 공급자의 이벤트를 못 보내면 "계정 모름"으로 센다
     pub fn route(&mut self, ev: &RawEvent, ts: i64) -> Option<Owner> {
+        if ev.provider == KN && matches!(ev.id, 13 | 29) {
+            // [NET-16] 끊김: 그 주인에게 이미 보낸 연결일 때만 그 주인에게, 못 보내도 모름에 안 셈(D-K1 (다)·D-K2 (다))
+            return self.close(ev, ts);
+        }
         let num = |k: &str| ev.data.get(k).and_then(|v| v.parse::<u32>().ok());
         let got = match ev.provider.as_str() {
-            KN => num("PID").and_then(|p| self.owner(p, ts)),
+            KN => {
+                let o = num("PID").and_then(|p| self.owner(p, ts));
+                if let (Some(o), Some(v6)) = (&o, tcp_family(ev.id)) {
+                    self.remember(ev, v6, ts, o.clone());
+                }
+                o
+            }
             DNS => self.owner(ev.header_pid, ts),
             KP => match num("ProcessID") {
                 None => None,
@@ -137,6 +165,45 @@ impl Owners {
         self.unknown
     }
 
+    // [NET-16] 시각 ts에 그 PID를 배운 차례(PID 0·4는 0, 모르면 None)
+    fn generation(&self, pid: u32, ts: i64) -> Option<u64> {
+        if pid == 0 || pid == 4 {
+            return Some(0);
+        }
+        self.map.get(&pid).filter(|e| ts >= e.since).map(|e| e.seq)
+    }
+
+    fn conn_key(&self, ev: &RawEvent, v6: bool, ts: i64) -> Option<ConnKey> {
+        let (pid, addr, dport, sport) = kn_conn(ev, v6)?;
+        let seq = self.generation(pid, ts)?;
+        Some(ConnKey { pid, seq, addr, dport, sport })
+    }
+
+    // [NET-16] 보낸 TCP 연결의 열쇠를 기억(상한 — 오래된 것부터)
+    fn remember(&mut self, ev: &RawEvent, v6: bool, ts: i64, owner: Owner) {
+        let Some(key) = self.conn_key(ev, v6, ts) else { return };
+        if self.conns.contains_key(&key) {
+            return;
+        }
+        self.conns.insert(key.clone(), owner);
+        self.conn_order.push_back(key);
+        while self.conns.len() > MAX_CONN_KEYS {
+            let Some(old) = self.conn_order.pop_front() else { break };
+            self.conns.remove(&old);
+        }
+        // 끊김으로 지운 열쇠의 차례 기록이 쌓이지 않게
+        if self.conn_order.len() > MAX_CONN_KEYS * 2 {
+            let conns = &self.conns;
+            self.conn_order.retain(|k| conns.contains_key(k));
+        }
+    }
+
+    // [NET-16] 끊김 13·29: 같은 열쇠(같은 PID·같은 차례)를 보낸 주인에게만, 보낸 뒤 열쇠를 지움
+    fn close(&mut self, ev: &RawEvent, ts: i64) -> Option<Owner> {
+        let key = self.conn_key(ev, ev.id == 29, ts)?;
+        self.conns.remove(&key)
+    }
+
     pub fn len(&self) -> usize {
         self.map.len()
     }
@@ -146,10 +213,19 @@ impl Owners {
     }
 }
 
-/// 보내는 이벤트·칸 목록(B12·B15). 목록 밖 공급자·Id면 None, 칸은 netconn이 쓰는 것만 남긴다
+// [NET-16] TCP 열기·데이터 이벤트의 주소 꼴(false = IPv4, true = IPv6), 그 밖은 None
+fn tcp_family(id: u32) -> Option<bool> {
+    match id {
+        10 | 11 | 12 => Some(false),
+        26 | 27 | 28 => Some(true),
+        _ => None,
+    }
+}
+
+/// 보내는 이벤트·칸 목록(B12·B15 — [NET-16] 끊김 13·29 더함, 칸은 같은 6칸). 목록 밖 공급자·Id면 None, 칸은 netconn이 쓰는 것만 남긴다
 pub fn keep_fields(provider: &str, id: u32, mut data: BTreeMap<String, String>) -> Option<BTreeMap<String, String>> {
     let keep: &[&str] = match provider {
-        KN if matches!(id, 10 | 11 | 12 | 26 | 27 | 28 | 42 | 43 | 58 | 59) => &["PID", "size", "daddr", "saddr", "dport", "sport"],
+        KN if matches!(id, 10 | 11 | 12 | 13 | 26 | 27 | 28 | 29 | 42 | 43 | 58 | 59) => &["PID", "size", "daddr", "saddr", "dport", "sport"],
         DNS if id == 3008 => &["QueryName", "QueryResults"],
         KP if id == 1 || id == 2 => &["ProcessID", "ImageName"],
         _ => return None,

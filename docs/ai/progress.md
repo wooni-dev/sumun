@@ -4,6 +4,10 @@
 2026-11-13 목표 변경으로 옛 로그(Node 버전 PRX·TLS·STO·UI·SEC, INFRA-1~14)는 맨 아래 "옛 기록(보관)" 절로 옮겼다. 새 세션은 그 절을 읽지 않아도 된다.
 
 ## 현재
+- 2026-12-16(마흔일곱 번째 세션): **[NET-16] 허용 수정·문서 끝, 병합 전 멈춤(사용자 확인 대기)** — 사용자 "테스트 수정 허용"(2026-12-16) → 허용 커밋 8811491(r6 — O44 4852d46 소스에서 실패 확인), E921 일치(63개 실패 0), E923 1회차 1,266개 중 환경 실패 38(Edge WebDriver 157 ↔ WebView2 159)·단언 실패 0 → 판정 보류, 문서(이 커밋). 사용자 "드라이버 바꿔도 돼"(2026-12-16) → msedgedriver 159 교체, E923 2회차 일치(1,266개 실패 0, 2026-12-16T02:42:51.885Z). 다음: 병합 → check-method.
+- 2026-12-16(마흔여섯 번째 세션): **세션 끝** — 사용자 "다음 세션에서 진행할게". 이번 세션: NET-15 끝(main 4852d46·기록 13205c0), NET-16 구현까지(`feat/NET-16` — 병합 전, 이 기록 커밋까지 작업 트리 깨끗, GitHub push 안 함). 마지막 전체 `npm test` = 1,254개 실패 0(2026-12-15T04:55:28.083Z, NET-15 055d598 코드). **다음 세션 첫 일**: 사용자 "테스트 수정 허용"을 받아 NET-16 마무리(r6 허용 커밋 — O44: main 4852d46 소스 + net16_close.rs 잠시 뺌에서 실패 확인 → E921 → E923 전체 → `docs/for-me/NET-16.md`·map.md·목적 나무 → 병합 → check-method). 사용자 확인 대기(그 밖): NET-14 push·그 PC 진단, HKCU 시험 키 6개, "설정 수정 허용" 묶음, NET-5k(+ NET-16 실제 13 PID), NET 보고서 사후 검토, NET-9c 허용(미룸).
+- 2026-12-16(마흔여섯 번째 세션): **[NET-16] 멈춤(사용자 확인 대기)** — 계획 bf4495c·실측 1d5dd13·사례 40b44ca·테스트 93d65a9(E918·E919 일치)·구현 e8f654d·8177d2b(E920·E922 일치). 필요한 것: "테스트 수정 허용"(r6 넓힘). 그 뒤 E921 → E923(전체) → 문서 → 병합.
+- 2026-12-16(마흔여섯 번째 세션): **[NET-16] 계획** — `feat/NET-16`(main 13205c0), 자율 진행 ①. 수집기가 KN 13·29를 그 주인에게 이미 보낸 TCP 연결 열쇠일 때만 보냄(D-K1 (다)). 검토 에이전트 사례 `docs/ai/net16-cases.md`. 사용자 "테스트 수정 허용"(2026-12-16)은 새 테스트 커밋 전이라 쓰지 않음(O78) — 새 테스트 커밋 뒤 다시 여쭘.
 - 2026-12-15(마흔여섯 번째 세션): **[NET-15] 끝** — 사용자 "테스트 수정 허용"(2026-12-15) → 허용 커밋 b0a3934(v22 `ended` — O44 a07fc5a 소스에서 실패 확인)·055d598(net13_fill t2~t4 — O68), E917 일치(1회차 1,254개 실패 0, Rust 538, 2026-12-15T04:55:28.083Z), 문서 0fdfa65, 병합 4852d46(충돌 0). `node scripts/check-method.mjs --id NET-15`(병합 직후) → ✅ 11개, ⚠ 허용됨 test-edits 1(두 커밋 모두 허용 기록 안 O88), ➖ merge-record(기록 대기 — 이 커밋으로 채움), ❌ 0 [확인됨]. NET 보고서 결정 항목에 더함: D-H1~D-H7, NET-16 나눔(O28), "새 공격면 아님"(O92), v22 넓힘(O61). **다음: NET-16**(수집기 KN 13·29 보내기 — 새 입력 경로라 검토 에이전트 사례 O10, `test/net/net3b_route.rs` 넓힘은 새 테스트 커밋 뒤 "테스트 수정 허용" 필요). 사용자 확인 대기(그대로): NET-14 진단 스크립트 push·그 PC 실행, HKCU 시험 키 6개, "설정 수정 허용" 묶음, NET-5k, NET 보고서 사후 검토, NET-9c 허용(미룸).
 - 2026-12-15(마흔다섯 번째 세션): **세션 끝** — 사용자 "다음 세션에서 진행할게". 브랜치 `feat/NET-15`(병합 전, 이 기록 커밋까지 작업 트리 깨끗). **다음 세션 첫 일**: 사용자 "테스트 수정 허용"을 받아 NET-15 마무리(v22 `ended` 커밋 — O44 a07fc5a 실패 확인, net13_fill t2~t4 커밋 — O68 a07fc5a·f35449a 통과 확인 → E917 전체 → `docs/for-me/NET-15.md`·map.md → 병합 → check-method). 그다음 NET-16(수집기 KN 13·29 — 검토 에이전트 사례 먼저). 사용자 확인 대기: ① 테스트 수정 허용(NET-15) ② NET-14 push(main 로컬 커밋 6803ae8·cd95d72)·그 PC 진단 ③ "설정 수정 허용" 묶음 ④ NET-5k ⑤ HKCU 시험 키 6개.
 - 2026-12-15(마흔다섯 번째 세션): **[NET-15] 계획** — 사용자 "다음 작업 진행". NET-14는 push(⑤)·그 PC 진단이 필요해 사용자 확인 대기 → 사용자 없이 되는 NET-15(앱·화면 몫)부터. 수집기 KN 13·29 보내기는 **NET-16**으로 나눔. 허용 필요: v22 `ended`·net13_fill t2~t4(새 테스트 커밋 뒤 여쭘).
@@ -3817,6 +3821,54 @@
 - [NET-15 테스트 수정] b0a3934 허용 — 사용자 "테스트 수정 허용"(2026-12-15 채팅): `test/net/net6_conns.rs` v22 칸 목록에 `"ended"`(원래 기대 12칸 → 13칸, 보안 단언 넓힘 — 별도 커밋 O72, NET 보고서 결정 항목 O61). O44: a07fc5a의 `src/core/netconn.rs`·`src/core/net_link.rs` + `test/net/net15_ended.rs` 잠시 뺌(a07fc5a 트리와 같은 테스트 묶음 — h9가 `ConnView.ended`를 써서 그 파일이 있으면 빌드 불가) → `npm test -- test/net/net6_conns.rs` → 실패 1 = v22 "칸 목록"(left에 ended 없음, last-run 2026-12-15T04:17:47.843Z) [확인됨]. 이전 방식(임시 worktree)은 INFRA-26b로 "설정 수정 허용"이 필요해 쓰지 않음.
 - [NET-15 테스트 수정] 055d598 허용 — 사용자 "테스트 수정 허용"(2026-12-15 채팅): `test/net/net13_fill.rs` t2(목록 이름 변형 포함)·t3·t4 — stop을 먼저 넣고 그 뒤 줄을 기준으로 "늦은 답이 이름·rev를 안 바꿈"(비교식·기대값 그대로 — O68). 위 구현 전 상태에서 `npm test -- test/net/net13_fill.rs` → 11개 실패 0(04:18:31.300Z, 수정 전과 같은 결과) / 복원 뒤 지금 코드 `npm test -- test/net/net13_fill.rs test/net/net6_conns.rs test/net/net15_ended.rs` → 29개 실패 0(04:20:18.266Z) [확인됨].
 - **E917 일치**(1회차, 055d598 코드): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-15-1.log"` → 1,254개 실패 0, 대상 외 실패 0, 큰 단위 대기 0, Rust 538개 실패 0, 종료 코드 0(last-run 2026-12-15T04:55:28.083Z) [확인됨]. 환경 실패 0.
+### [NET-16] 계획
+- 한 줄 보고: 목표 = 수집기가 TCP 끊김(Kernel-Network 13·29)을 앱에 보내 실제 PC에서도 끝난 TCP 연결이 기록 패널로 옮겨짐 — 단 그 주인에게 이미 보낸 연결의 끊김만(다른 계정에 주소가 새지 않게) / 범위 = `src/core/route.rs`(`keep_fields`에 KN 13·29 — 칸은 기존 6칸, `Owners`에 보낸 TCP 연결 열쇠 기억 `conns`·`conn_order`·새 상수 `MAX_CONN_KEYS`, `route`가 13·29는 열쇠가 있을 때만 그 주인에게·못 보내도 모름에 안 셈, `clear`가 열쇠도 버림), `src/core/netconn.rs`(새 `kn_addr` — 앱과 같은 주소 해석·`::ffff:` 풀기를 수집기 열쇠에 씀), 새 테스트 `test/net/net16_close.rs`·회귀 `test/net/net16_close_regress.rs`, 허용 수정 `test/net/net3b_route.rs` r6(13을 6칸 쪽으로, 목록 밖에 29 이웃·17·49), 문서(`docs/ai/net16-cases.md`·`docs/ai/purpose-tree.md`·`docs/ai/progress.md`·`docs/ai/map.md`·`docs/for-me/NET-16.md`), 실측 스크립트 `scripts/probe/net16-template.ps1`(검토 에이전트가 씀) / 하지 않을 것 = ETW 키워드·`manifest_event`·`etw.rs` 변경(K2 — 13·29는 이미 콜백까지 옴), 앱의 도착 순서 창(D-K3)·멈춤 중 끊김 모으기(D-K4), 줄에 ETW 시각 더하기
+- 근거: 사용자 "테스트 수정 허용"(2026-12-16) — NET-15가 끝나 다음 일 NET-16을 시작(자율 진행 ①). 받은 허용은 이 노드의 새 테스트 커밋 전이라 쓰지 않음(O78) — 새 테스트 커밋 뒤 다시 여쭘(사용자 확인 대기).
+- 보안 사례(O10·O59): **새로 받음** — 새 입력 경로(수집기가 앱에 보내는 이벤트 종류가 늘어남). 별도 컨텍스트 검토 에이전트가 `docs/ai/net16-cases.md` C1~C15·D-K1~D-K5를 씀(해결안 알려 주지 않음).
+- 결정(자율 승인 — 사용자 사후 검토, NET 보고서 결정 항목):
+  - D-K1 **(다)**(검토자 추천): 수집기는 그 주인에게 이미 보낸 TCP 열기·데이터 이벤트(10·11·12·26·27·28)와 열쇠(PID·그 PID를 배운 차례·주소(앱과 같은 해석, `::ffff:` 풀기)·dport·sport)가 같을 때만 13·29를 그 주인에게 보냄. 보낸 뒤 열쇠를 지움(같은 13 두 번째는 안 감). 기억 상한 `MAX_CONN_KEYS` 16,384(넘치면 오래된 것부터 — 밀린 연결은 프로그램 끝까지 살아 있음, 안전한 쪽 실패). PID 0·4는 차례 0(진짜 커널 연결도 열쇠가 있으면 System에게). 이벤트 놓침(`clear`) 때 열쇠도 버림.
+  - D-K2 **(다)**(검토자 추천): 보내지 못한 13·29는 "계정 모름"에 세지 않음.
+  - D-K3 **(가)**(검토자 추천 (나)와 다름 — O93 기록): 도착 순서 바뀜의 유령 줄은 받아들임(프로그램 끝·KP 2로 끝남). 이유: 사용자 결정 "목적에 맞게 먼저 다 만들고 난 다음에 고민"(2026-12-15) — K9는 [추측]이고 새지 않는 다듬기. NET 보고서 결정 항목(실제 ETW에서 빈도를 본 뒤).
+  - D-K4 **(가)**(검토자 추천 (나)와 다름 — O93 기록): 멈춤 중 13·29는 지금처럼 버림. 이유 같음. NET 보고서 결정 항목.
+  - D-K5 **(가)**: 실제 ETW 실측(13의 실제 PID — K10, 60초 수집)은 세션 밖 조건(관리자 — NET-5k와 함께). D-K1 (다)라서 PID가 어떻게 찍히든 새지 않음을 순수 입력으로 보임.
+  - 사례 배정: C1·C2·C3·C6(수집기 몫 — 열쇠 상한)·C7·C10(수집기 열쇠 꼴)·C11(수집기 — 다른 PID·UDP)·C12(수집기 — 중복) → 새 테스트. C5·C11·C12·C15(앱 — NET-15 코드 그대로 통과) → 회귀 파일(O9·O15). C4·C14 → `etw.rs` 차이 0(E922). C8·C9·C13 → D-K3·D-K4 (가)로 기대 없음(보고서). C6 실제 폭주·C2 실제 PID → D-K5.
+- 기존 테스트 수정(허용 필요 — O78·O72): `test/net/net3b_route.rs` r6의 `for id in [13, 14, …]`에서 13을 빼 6칸 목록 쪽으로(13·29), 목록 밖에 29의 이웃 30·31·32와 17·49를 더함(보안 단언 — 별도 커밋, O44: 고친 r6이 main 4852d46 소스에서 실패). 새 테스트 커밋 뒤 "테스트 수정 허용"을 받아 30분 안에.
+- 새 테스트 `test/net/net16_close.rs`(Rust 8 — `Owners`·`keep_fields` 순수 입력):
+  - k1 C1 PID 재사용: B 12(p,k) → KP 2(p) → A가 p를 배움 → 13(p,k) → None. ⓑ 새 p가 시스템(S-1-5-19) → None. 긍정 전제: A 12(p,k2) → 13(p,k2) → A
+  - k2 C2 PID 0·4: B 12(p,k) → 13(PID 4,k)·13(PID 0,k) → None. 긍정 전제: 12(4,k3) → 13(4,k3) → System
+  - k3 C3 `keep_fields` 13·29 = 정확히 6칸(r6과 같은 12칸 입력), 14·15·16·17·18·30·31·32·34·49·9999 → None
+  - k4 C7 D-K2: A 12(p,k) → KP 2 → 13(p,k) → None이고 모름 수 그대로. 긍정 전제: 끝 전 13은 A, 모르는 PID의 12는 모름 +1
+  - k6 C6·C12 상한·중복: 서로 다른 sport로 `MAX_CONN_KEYS`+1개 12 → 첫 열쇠의 13 None, 마지막 열쇠의 13 A. 같은 13 두 번째 None
+  - k7 C10 꼴: 28(`::ffff:192.0.2.5`) → 13(192.0.2.5 같은 포트) → A. sport만 다른 13 → None. 해석 못 하는 daddr의 13 → None
+  - k8 C11: UDP 42(같은 주소·포트) 뒤 13 → None, 다른 PID(같은 계정)의 13 → None. 긍정 전제: 12 뒤 13 → A
+  - k9 이벤트 놓침: 12 → `clear` → 다시 배움 → 13 → None
+- 회귀 `test/net/net16_close_regress.rs`(구현 전에도 통과 — O9, red 대상 밖, Rust 4):
+  - q1 C5 Tracker 판정 대기: 시작(대기) → 12 → 13 → 세션 표 → 시작·12·13 모두 같은 주인, 차례 그대로
+  - q2 C11 앱: X 12(k)·Y 12(같은 주소·포트·sport) → 13(X) → Y 살아 있음·X 끝. UDP 42 뒤 13 → UDP 줄 살아 있음
+  - q3 C12 앱: 13 두 번 → ended·rev 두 번째 그대로. KP 2로 끝난 줄에 13 → ended 그대로
+  - q4 C15 앱: size 없는 13 → 끝난 줄 0·dropped +1. size "0" → 끝남(긍정 전제)
+- 실제 클라이언트(O31): 실제 ETW 13·29는 관리자 수집기에서만 볼 수 있음(NET-7 E797 B) → NET 보고서 결정 항목(NET-5k·사용자 PC). 앱 쪽 13 처리의 실제 앱 실측은 NET-15 E916·net15-app a2로 함.
+- 미확인 항목(O13): 세션 안 — 없음. 세션 밖 — NET-14 진단(push ⑤·그 PC 실행), HKCU 시험 키 6개, "설정 수정 허용" 묶음, NET-5k(+ 이 노드의 실제 13 PID·60초 수집), NET 보고서 사후 검토, NET-9c 허용(미룸).
+- 예상:
+  - E918: red — 테스트 커밋 때 stub(`route.rs`에 `pub const MAX_CONN_KEYS: usize = 16_384;`만)으로 `npm run test:red -- test/net/net16_close.rs` → 8개 모두 실패, 유형은 assertion 실패(오류 0). 판정: 8개 모두 assertion 실패면 일치.
+  - E919: 회귀 — 테스트 커밋 때 `npm test -- test/net/net16_close_regress.rs` → 4개 실패 0. 판정: 실패 0이면 일치.
+  - E920: 구현 뒤 허용 전 `npm test -- test/net/net16_close.rs test/net/net16_close_regress.rs test/net/net3b_route.rs test/net/net3g_owner.rs test/net/net8_names.rs test/net/net10_entra.rs test/net/net10_entra_regress.rs test/net/net15_ended.rs` → 실패는 `net3b_route::r6_only_listed_events_and_fields_are_sent` **하나만**(새 테스트를 실패 남긴 채 돌리는 것은 두 번까지 — O57). 판정: 정확히 그 하나면 일치.
+  - E921: 허용 수정 뒤 같은 명령 → 실패 0. 판정: 실패 0이면 일치.
+  - E922: 구현 뒤 `git diff main -- src/core/etw.rs` → 출력 없음(C4 키워드·C14 `manifest_event` 그대로). 판정: 빈 출력이면 일치.
+  - E923: 전체 `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-16-<n>.log"` → **최대 3번 실행** 안에 끝까지 돈 1번이 단언 실패 0(환경 실패 따로 셈 O65), 개수 = 1,254 + 12 = 1,266(Rust 538 + 12 = 550). 판정: 그 안에 실패 0이고 개수가 맞으면 일치.
+- 실측 기록:
+
+- E918 일치: 테스트 커밋 93d65a9 — stub(`MAX_CONN_KEYS` 상수만)으로 `npm run test:red -- test/net/net16_close.rs` → 8개 모두 실패, 단언 실패 8·그 밖 패닉 0(last-run 2026-12-15T23:46:38.960Z), 실패 줄은 모두 "없다"·칸 목록 단언 [확인됨].
+- E919 일치: 같은 stub으로 `npm test -- test/net/net16_close_regress.rs` → 4개 실패 0(last-run 2026-12-15T23:47:02.291Z) [확인됨].
+- E920 일치: 8177d2b 코드로 `npm test -- test/net/net16_close.rs test/net/net16_close_regress.rs test/net/net3b_route.rs test/net/net3g_owner.rs test/net/net8_names.rs test/net/net10_entra.rs test/net/net10_entra_regress.rs test/net/net15_ended.rs` → 63개 중 실패 1 = `net3b_route::r6_only_listed_events_and_fields_are_sent`(last-run 2026-12-15T23:49:22.629Z) [확인됨]. 새 테스트 실패 남긴 채 돌림 0번.
+- E922 일치: `git diff main -- src/core/etw.rs` → 빈 출력 [확인됨].
+- **사용자 확인 대기**: "테스트 수정 허용" — `test/net/net3b_route.rs` r6: 13을 목록 밖에서 빼 13·29를 6칸 목록 쪽으로, 목록 밖에 30·31·32·17·49를 더함(보안 단언 — 별도 커밋 O72, O44: 고친 r6이 main 4852d46의 `src/core/route.rs`·`src/core/netconn.rs`에서 실패 — 그 소스는 새 테스트 net16_close.rs가 빌드되지 않으므로 그 파일을 잠시 뺌, NET-15 때와 같은 방식). 허용 뒤: 허용 커밋 → E921 → E923(전체) → 문서 → 병합.
+- [NET-16 테스트 수정] 8811491 허용 — 사용자 "테스트 수정 허용"(2026-12-16 채팅, 마흔일곱 번째 세션 첫 메시지): `test/net/net3b_route.rs` r6 — 6칸 목록에 13·29 더함(원래 기대: 13은 None), 목록 밖에서 13 빼고 30·31·32·49 더함(17은 원래 있었음 — 계획 줄의 "17·49 더함"은 49만 새로). 보안 단언 — 별도 커밋(O72), NET 보고서 결정 항목(O61). O44: main 4852d46의 `src/core/route.rs`·`src/core/netconn.rs` + `test/net/net16_close.rs` 잠시 뺌(새 상수·함수를 써서 구 소스에서 빌드 불가) → `npm test -- test/net/net3b_route.rs` → 10개 중 실패 1 = r6 "KN 13 칸 목록"(left None; last-run 2026-12-16T00:45:27.331Z) [확인됨]. 복원 뒤 `git status --short` → 테스트 파일 수정 하나만 [확인됨].
+- E921 일치: 8811491 코드로 E920과 같은 명령 → 63개 실패 0(last-run 2026-12-16T00:47:04.361Z) [확인됨].
+- E923 1회차(3번 중 1번째, 8811491 코드): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-16-1.log"` → 1,266개(개수 일치) 중 실패 38, Rust 550개 실패 0, 종료 코드 1(last-run 2026-12-16T01:16:33.604Z) [확인됨]. 실패 38은 **모두 환경 실패**(WebDriver 세션 시작 실패): 로그의 `Error:` 줄 중 "session not created" 아닌 것 0, 메시지 "This version of Microsoft Edge WebDriver only supports Microsoft Edge version 157 / Current browser version is 159.0.4402.55" 38번 [확인됨]. 단언 실패 0. 원인: PC의 WebView2 런타임이 159로 자동 업데이트됐는데 `%LOCALAPPDATA%\sumun-dev\msedgedriver.exe`는 157(research R-7). 코드와 무관 [추측 — 실패가 앱을 띄우는 WebDriver 테스트에만 났고 단언 전에 남]. 다시 돌려도 같으므로 2·3회차는 드라이버를 바꾼 뒤에 함. **판정 보류**.
+- 드라이버 교체(사용자 "드라이버 바꿔도 돼" 2026-12-16 채팅): `https://msedgedriver.microsoft.com/159.0.4402.55/edgedriver_win64.zip` → 작업 임시 폴더에 풀기 → `Get-AuthenticodeSignature` Valid·`CN=Microsoft Corporation`, ProductVersion 159.0.4402.55 → `%LOCALAPPDATA%\sumun-dev\msedgedriver.exe`(157.0.4341.46)를 `msedgedriver-157.exe.bak`으로 복사해 두고 교체, 교체 뒤 159.0.4402.55·Valid [확인됨]. research R-7의 157 기록은 이 줄이 갱신.
+- **E923 일치**(2회차, 8811491 코드 — 3번 중 2번째): `npm test *> "$env:CLAUDE_JOB_DIR\tmp\full-NET-16-2.log"` → 1,266개 실패 0, 큰 단위 대기 0, Rust 550개 실패 0, 종료 코드 0(last-run 2026-12-16T02:42:51.885Z) [확인됨]. 환경 실패 0·단언 실패 0. O65: 앞 실패 원인 기록 = 위 1회차 줄(드라이버 157 ↔ WebView2 159), 단독 통과 = 1회차 로그의 `test at` 줄에서 뽑은 실패 파일 22개(app1·app2·app2-regression·app3·app4·app4-batch-regression·app4-regression·app5·app6·app7·app8·APP-T·core1·core3·core4·core4b·core5·core5b·core5c·core5d·CORE-T·infra36)만 `npm test -- <그 22개>` → 41개 실패 0(last-run 2026-12-16T02:51:42.804Z — 그래서 마지막 last-run은 전체 실행이 아님) [확인됨].
+
 ## 흔들림 대장 (O89 — 같은 테스트 둘째 줄이면 O65 작은 단위)
 | 테스트 | 날짜 | 유형 | 횟수 | 기록 위치 | 상태 |
 |---|---|---|---|---|---|

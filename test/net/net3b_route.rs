@@ -129,7 +129,7 @@ fn r5_owner_table_is_bounded() {
 fn r6_only_listed_events_and_fields_are_sent() {
     let full = |pairs: &[(&str, &str)]| -> BTreeMap<String, String> { pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect() };
     let kn = full(&[("PID", "1"), ("size", "2"), ("daddr", "3"), ("saddr", "4"), ("dport", "5"), ("sport", "6"), ("seqnum", "7"), ("connid", "8"), ("provider", "x"), ("lost", "9"), ("hb", "1"), ("sumun_collector", "1")]);
-    for id in [10, 11, 12, 26, 27, 28, 42, 43, 58, 59] {
+    for id in [10, 11, 12, 13, 26, 27, 28, 29, 42, 43, 58, 59] {
         let k = keep_fields(KN, id, kn.clone());
         assert_eq!(
             k.as_ref().map(|m| m.keys().cloned().collect::<Vec<_>>()),
@@ -137,7 +137,7 @@ fn r6_only_listed_events_and_fields_are_sent() {
             "KN {id} 칸 목록"
         );
     }
-    for id in [13, 14, 15, 16, 17, 18, 34, 9999] {
+    for id in [14, 15, 16, 17, 18, 30, 31, 32, 34, 49, 9999] {
         assert_eq!(keep_fields(KN, id, kn.clone()), None, "KN 목록 밖 Id {id}");
     }
     let d = full(&[("QueryName", "a"), ("QueryResults", "b"), ("QueryType", "1"), ("DnsServerIpAddress", "192.0.2.53"), ("PID", "5")]);
